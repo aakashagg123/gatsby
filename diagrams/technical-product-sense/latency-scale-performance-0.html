@@ -31,5 +31,5 @@
   <div class="dgm-lt-row"><span class="dgm-lt-lbl">DB read</span><div class="dgm-lt-track"><div class="dgm-lt-bar" style="width:13.3%"></div></div><span class="dgm-lt-ms">+40 ms</span></div>
   <div class="dgm-lt-row"><span class="dgm-lt-lbl">External API</span><div class="dgm-lt-track"><div class="dgm-lt-bar hot" style="width:100%"></div></div><span class="dgm-lt-ms">+300 ms</span></div>
 
-  <div class="dgm-lt-note"><strong>The dominant hop:</strong> the usual culprits are database reads, external API calls, and serial work that could run in parallel. Cache, precompute, parallelize, move async, or stream — in that order of leverage.</div>
+  <div class="dgm-lt-note"><strong>The dominant hop:</strong> the usual culprits are database reads, external API calls, and serial work that could run in parallel. Then pick the lever that fits that hop: cache, precompute, parallelize, move async, or stream.</div>
 </div>

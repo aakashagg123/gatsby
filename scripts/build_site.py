@@ -226,8 +226,8 @@ LANDING = """<!doctype html>
     <a class="card" href="technical-product-sense/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
       <h3>Technical product sense →</h3>
-      <p>Read systems like an engineer — architecture, APIs, data, latency, reliability,
-      and tech debt — with a diagram in every lesson. For APMs & PMs moving into AI PM.</p>
+      <p>Read systems like an engineer — architecture, APIs, data, latency, reliability, tech debt,
+      security and privacy, infrastructure economics, and an AI capstone — with a diagram in every lesson. For APMs & PMs moving into AI PM.</p>
     </a>
     <a class="card" href="technical-product-management/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>

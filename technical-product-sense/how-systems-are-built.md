@@ -2,36 +2,19 @@
 
 *Part of [Technical product sense for the AI PM](./README.md)*
 
-## TL;DR
+<!-- voice: human -->
 
-Almost every product is a **client** talking to a **server**. The server is rarely one
-thing — it's a chain: a CDN and load balancer at the edge, an API layer, one or more
-**services** holding business logic, and behind them **datastores**, **caches**, and
-**queues** for work that shouldn't block the user. Understanding this path, and where your
-feature's work actually happens, is the foundation of every other technical judgment: what's
-cheap, what's slow, what can fail, and what a change will really cost.
-
-> 🎯 **For the AI PM**
->
-> **Why it matters** — An AI feature adds new, heavy boxes to this diagram: a retrieval
-> store, a model endpoint (often a third party), maybe a vector database. Each is a new
-> latency source, cost center, and failure point. You can't reason about any of them without
-> the base picture.
->
-> **What it changes in your decisions** — You ask *where* the model call sits in the request
-> path, and whether it blocks the user. You also ask what happens to the rest of the system
-> when it's slow or down — before you commit to the feature.
->
-> **Ask yourself** — *"When a user triggers this feature, what boxes does the request pass
-> through, and which one is doing the expensive work?"*
->
-> **Risk if ignored** — You promise a feature, and its architecture turns out slow, costly,
-> or fragile. You find out only after engineering starts.
+Say a customer success lead stops you in the corridor and asks whether you can add "export to PDF"
+to the reports page. It sounds like a button, and you're tempted to say yes on the spot. Your
+engineering lead winces when you mention it, and you can't tell whether that's caution or
+something real. This lesson gives you the picture you need to tell the difference. Once you can
+see the path a request travels, you can hear "add a button" and see the work hiding behind it.
 
 ## The path of a request
 
-When a user does something, a request travels through several layers. Each layer has its own
-job, cost, and failure mode:
+Almost every product is a **client**, the browser or app, talking to a **server**. The server is
+rarely one thing, though. It's a chain of boxes, and each one has its own job, its own cost and its
+own way of failing.
 
 ```mermaid
 flowchart LR
@@ -47,84 +30,132 @@ flowchart LR
   W --> DB
 ```
 
-- **Client** — the browser or app. Work done here is free for your servers, but limited by the
-  user's device and network.
-- **CDN / edge** — serves static assets and cached responses close to the user. It's the
-  cheapest, fastest layer. Cache anything here that you can.
-- **Load balancer** — spreads traffic across many identical server instances. This is *how*
-  systems handle more users: run more copies behind the balancer.
-- **API layer** — the front door to your logic; authenticates, validates, routes.
-- **Services** — where business logic lives. Big systems split into multiple services
-  (sometimes called "microservices") so teams and scaling concerns stay independent.
-- **Database** — the source of truth, stored on disk. It's reliable but comparatively slow,
-  and it's the usual bottleneck.
-- **Cache** — a fast, in-memory copy of hot data (for example, Redis). It turns a slow
-  database read into a fast one, at the cost of possible **staleness**.
-- **Queue + worker** — for work that shouldn't make the user wait: sending email, generating a
-  report, calling a slow model. The request returns immediately, and a worker does the job
-  **asynchronously**.
+- The **client** is the browser or app. Work done there costs your servers nothing, but it's
+  limited by the user's device and network.
+- A **CDN or edge** layer, short for content delivery network, serves static files and cached
+  responses from machines close to the user. It's usually cheap and fast, so teams push whatever
+  they safely can out to it.
+- A **load balancer** spreads traffic across many identical copies of a server. It's how a system
+  handles more users: run more copies behind the balancer.
+- The **API layer** is the front door to your logic. It checks who's calling, validates the
+  request and routes it on.
+- **Services** are where business logic lives. Large systems split it into several services,
+  sometimes called microservices, so that teams and scaling concerns can move independently.
+- The **database** is the source of truth, stored on disk. It's reliable but slower than memory,
+  and because every copy of every service shares it, it's often where trouble starts under load.
+- A **cache** is a fast, in-memory copy of data that's read often (Redis is a common example). It
+  turns a slow database read into a quick one, at the cost of sometimes being **stale**, meaning
+  out of date.
+- A **queue and worker** handle work the user shouldn't wait on, such as sending an email,
+  building a report or calling a slow model. The request returns straight away, and a worker picks
+  up the job later.
 
-## Synchronous vs. asynchronous — the key product lever
+## Does the user wait?
 
-The single most useful distinction here: does the user **wait** for this work, or not?
+The most useful question you can ask about any piece of work is whether the user waits for it.
+**Synchronous** work sits in the request path, so the user watches a spinner until it's done, and
+every box you add makes that wait longer. **Asynchronous** work goes on a queue. The request comes
+back with "got it, working on it", and the result arrives later as a notification or a status that
+flips to "ready".
 
-- **Synchronous** (in the request path) — the user stares at a spinner until the work is done.
-  Keep this fast — every box you add increases their wait.
-- **Asynchronous** (via a queue) — the request returns "got it, working on it," and the result
-  arrives later: a notification, or a status that flips to "ready." This is how you make heavy
-  work feel instant, at the cost of designing for "it's not done yet."
+Async is how you make heavy work feel instant, but it isn't free. You now have to design for
+"it's not done yet". That means a pending state, a ready state, a failed state and some way to
+tell the user which one they're in. That's why choosing between the two is a product decision. It
+shapes the experience (spinner or "we'll email you"), how fast the product feels, and how well the
+system holds up when something downstream is slow.
 
-Choosing sync vs. async *is* a product decision. It shapes the UX (spinner vs. "we'll email
-you"), the perceived speed, and the system's resilience.
+## Monolith or services
 
-## Monolith vs. services
+Early products are often a **monolith**: one codebase, deployed as one unit. It's simple and quick
+to build on. As the team and the load grow, systems tend to split into services so that parts can
+scale and ship on their own. Neither shape is right in general. You're trading simplicity for
+independence, and the cost of independence is coordination, since a change that crosses services
+needs several teams to agree.
 
-Early products are often a **monolith** — one codebase, one deploy. This is simple and fast
-to build. As teams and load grow, systems split into **services** so parts can scale and ship
-independently. Neither approach is "right" — the trade-off is **simplicity vs. independence**.
-As a PM, you don't pick the architecture. But knowing which one you're in explains why some
-changes are a one-line tweak, and others touch five teams.
+You won't pick the architecture, but knowing which one you're in explains a lot. It's why one
+change is a one-line tweak and the next touches five teams, and that's worth knowing before you
+put a date on a roadmap.
 
-## A worked pass: "add PDF export"
+## From the show: understand the why, not the wiring
 
-Watch the request path turn a one-line feature request into an architecture decision.
-"Users can export their report as a PDF" sounds like a button. Walk through it: the click
-hits the API layer, and the service gathers the report's data (several database reads). It
-then renders a PDF — CPU-heavy work that takes 5–30 seconds for big reports — and returns it.
-Held synchronously, that's a spinner the user stares at. The request times out on the
-biggest accounts, which are exactly the customers who want export most. And the service
-stays tied up doing renders instead of serving traffic.
+Shravan Tickoo, talking about the technical fluency PMs need, draws the line at roughly this
+altitude.
 
-So the shape changes. The click *enqueues* an export job and returns "we'll email you / it'll
-appear here" immediately. A worker renders the PDF, drops it in object storage, and notifies
-the user. It's the same feature, but a different promise to the user — and different work.
-Now you need a jobs queue, a status surface ("preparing your export…"), retry behavior for
-failed renders, and an expiry policy for stored files. None of that appeared in the one-line
-request. All of it was implied by *where the work sits on the path*. That's the skill this
-lesson builds — hearing "add a button" and seeing the queue behind it.
+> "But at least from an architectural point of view, if you're able to understand why somebody is suggesting this kind of complexity or this kind of a product, that's an amazing thing to have."
+> — Shravan Tickoo, [*The Product Management Job Search in 2024: How to Win, with Shravan Tickoo, Former Byju's, Bhanzu PM Leader*](https://www.youtube.com/watch?v=dOrrxtVsbyQ), The Growth Podcast, around 42:03
 
-## Failure modes
+Sergio Pereira, who has worked as a fractional CPO and CTO for early-stage startups, argues for
+keeping that complexity small at the start, and his reason is about people as much as code.
 
-- **Assuming one box** — you treat "the backend" as a single thing, so you can't reason about
-  where slowness or failure comes from.
-- **Everything synchronous** — you force heavy work into the request path, so the UX becomes a
-  long spinner that times out.
-- **Cache-as-truth** — you forget the cache can be stale, and you promise data is "live" when
-  it isn't.
-- **Ignoring the async tax** — you choose async without designing the "pending / ready /
-  failed" states the UX now needs.
+> "I'm a very big proponent of simple architectures, at least early on, like avoid things like very fragmented microservices and so on, because that is a sort of a blueprint for teams to be built around these different modules [...]"
+> — Sergio Pereira, [*How to PM with AI at Early Stage Startups | Fractional CPO and CTO, Sergio Pereira*](https://www.youtube.com/watch?v=oJLcUx2Vd8U), The Growth Podcast, around 01:07:00
 
-## Practitioner checklist
+His point is that the boxes in the diagram tend to become the boxes on the org chart. Split too
+early and you can end up with silos that slow every cross-cutting feature. That's his view for
+early-stage teams, and a large company with many teams may weigh it differently.
 
-- [ ] Can I draw the boxes a request for my feature passes through?
-- [ ] Do I know which box does the expensive work?
-- [ ] Is the heavy work synchronous (user waits) or asynchronous (queued) — and is that the
-      right UX?
-- [ ] Where is data read from — the database (fresh, slower) or a cache (fast, maybe stale)?
-- [ ] Do I know whether I'm changing a monolith or a service others depend on?
+## Worked example: "add PDF export"
+
+This example is invented, so go back to the corridor request and walk it down the path. The click
+reaches the API layer, and the service gathers the report's data, which takes several database
+reads. Then it renders a PDF, which is heavy work for the server's processor, the central
+processing unit (CPU). For a large report that might take somewhere between 5 and 30 seconds
+(assumed figures for this example).
+
+Held synchronously, that's a spinner the user stares at for half a minute. On the biggest
+accounts the request may time out altogether, and those are often the customers who want export
+the most. Meanwhile the service is tied up rendering instead of answering other users.
+
+So the shape changes, and the click *enqueues* an export job and returns at once with "we'll let you
+know when it's ready". A worker renders the PDF, saves it to file storage and notifies the user.
+It's the same feature, but it makes a different promise, and it carries work nobody mentioned in
+the corridor. You now need a jobs queue and a status the user can see ("preparing your
+export"). You also need retry behaviour for renders that fail, and a rule for how long stored files
+are kept. All of that
+was implied by where the work sits on the path, and none of it was in the one-line request.
+
+That's the answer to your engineering lead's wince. It wasn't caution for its own sake. It was the
+queue, the status screen and the storage policy arriving in their head at once.
+
+## Where it goes wrong
+
+- **Treating "the backend" as one box** leaves you unable to say where the slowness or the failure
+  comes from, so every problem sounds equally hard.
+- **Making everything synchronous** forces heavy work into the request path, where it becomes a
+  long spinner that times out, usually for your largest customers first.
+- **Treating the cache as the truth** leads you to promise "live" data when the screen is reading
+  a copy that can be minutes old.
+- **Skipping the async states** means choosing a queue without designing the pending, ready and
+  failed states. Users then see a job vanish with no word about what happened.
+
+## What to do next
+
+- [ ] Pick one feature you own and draw the boxes a request for it passes through.
+- [ ] Mark which box does the expensive work, and ask an engineer whether you got it right.
+- [ ] For that feature's heaviest step, decide whether the user should wait for it or be told
+      later, and write down what the pending and failed states look like.
+- [ ] Find out whether your screens read from the database or from a cache, and how stale the
+      cache can be.
+- [ ] Tear down a product you use every day. Aman Khan suggests doing this with any experience
+      that feels magical.
+
+> "So when you see an experience that feels magical, try to go one level deeper and understand how the system works a bit [...]"
+> — Aman Khan, [*AI PM Crash Course 2026: Prototyping → Observability → Evals*](https://www.youtube.com/watch?v=Ej4pBDaHspk), The Growth Podcast, around 01:55:33
+
+Guess which steps are synchronous and which are queued, then look for clues in the interface,
+such as a progress bar, an email that arrives later or a "processing" badge.
 
 ## Related lessons
 
-- [APIs & contracts](./apis-and-contracts.md)
-- [Latency, scale & performance](./latency-scale-performance.md)
-- [Technical sense for AI systems](./technical-sense-for-ai.md)
+- [APIs & contracts](./apis-and-contracts.md): how the boxes talk to each other.
+- [Latency, scale & performance](./latency-scale-performance.md): where the time goes along the
+  path.
+- [Technical sense for AI systems](./technical-sense-for-ai.md): the same path with a model in it.
+- [System design: core building blocks](../system-design/core-building-blocks.md): each box in
+  engineering depth.
+- [Traffic, caching, APIs and storage choice](../system-design/traffic-caching-apis-and-storage-choice.md)
+  (system design): how engineers choose between caches, queues and stores.
+
+## Sources
+
+- Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.

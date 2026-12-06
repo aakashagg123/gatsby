@@ -19,7 +19,7 @@ CFG = {
     "lede": "Reading systems like an engineer — architecture, data, latency, and failure — "
             "so you can build with them, not just around them.",
     "insight": "See the system behind the feature: where data lives, where time and money go, and how it fails, so you can build with it.",
-    "meta": ["7 lessons", "+ recap", "for APMs & PMs", "diagrams included"],
+    "meta": ["9 lessons", "+ recap", "for APMs & PMs", "diagrams included"],
     "callout": "For the AI PM",
     "lessons": [
         "how-systems-are-built",
