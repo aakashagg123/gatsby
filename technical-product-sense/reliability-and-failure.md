@@ -2,6 +2,8 @@
 
 *Part of [Technical product sense for the AI PM](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: stable*
+
 <!-- voice: human -->
 
 It's a Tuesday afternoon and your payment provider has a bad twenty minutes (an invented scenario

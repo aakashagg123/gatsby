@@ -2,6 +2,8 @@
 
 *Part of [Technical product sense for the AI PM](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: stable*
+
 <!-- voice: human -->
 
 You ask for two extra fields on the sign-up form, and engineering says three weeks (an invented

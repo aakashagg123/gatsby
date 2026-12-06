@@ -2,6 +2,8 @@
 
 *Part of [Technical product sense for the AI PM](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: stable*
+
 <!-- voice: human -->
 
 Say you run the seller dashboard for a marketplace (an invented example we'll follow through the

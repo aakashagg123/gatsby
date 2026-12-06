@@ -2,6 +2,8 @@
 
 *Part of [Technical product sense for the AI PM](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: fast*
+
 <!-- voice: human -->
 
 The support team wants an AI feature that drafts replies to tickets, and the demo is lovely (an

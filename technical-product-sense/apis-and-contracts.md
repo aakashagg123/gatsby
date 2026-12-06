@@ -2,6 +2,8 @@
 
 *Part of [Technical product sense for the AI PM](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: fast*
+
 <!-- voice: human -->
 
 Picture a Monday morning support queue (an illustration, not a real incident). Forty customers

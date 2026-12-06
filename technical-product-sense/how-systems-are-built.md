@@ -2,6 +2,8 @@
 
 *Part of [Technical product sense for the AI PM](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: stable*
+
 <!-- voice: human -->
 
 Say a customer success lead stops you in the corridor and asks whether you can add "export to PDF"
