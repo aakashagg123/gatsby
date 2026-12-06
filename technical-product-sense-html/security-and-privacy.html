@@ -74,8 +74,8 @@ spec that shows data should say whose data it is and which roles may see it.
 <a href="data-and-the-data-model.html">Permissions are part of the data model</a>, not a filter added later.</p>
 <p><strong>All input is hostile until checked.</strong> Form fields, file names, imported spreadsheets, webhook
 payloads and prompts are all text an attacker can write. Injection, which means sneaking
-instructions or code into something the system treats as data, is decades old in the form of SQL
-injection and newly relevant as prompt injection. The defence has the same shape each time. You
+instructions or code into something the system treats as data, is a long-standing attack in the
+form of SQL injection and newly relevant as prompt injection. The defence has the same shape each time. You
 validate the input, constrain what it can do, and never let untrusted text carry authority.</p>
 <p><strong>Think in blast radius.</strong> Perfect prevention doesn't exist, so limit the damage. Give each part
 the narrowest credentials that work, so the reporting service can <em>read</em> orders but not delete
@@ -83,8 +83,8 @@ them. Keep secrets in a vault rather than in code, and enforce tenant boundaries
 Keep audit logs too, so you can answer "what happened?" A good review question for any component is "if this
 were compromised tonight, what would the attacker hold tomorrow?"</p>
 <h2 id="privacy-is-a-product-surface">Privacy is a product surface</h2>
-<p>Security keeps attackers out, while privacy is the promise you make to the people you let in. The
-PM owns more of it than any other role on the team.</p>
+<p>Security keeps attackers out, while privacy is the promise you make to the people you let in. In this
+lesson's view, a PM owns a large share of it, because so much of it is decided in the spec.</p>
 <ul>
 <li><strong>Minimise at the spec</strong>, because the cheapest data to protect is data you never collected. Every form
   field and analytics event is a liability that needs a purpose, so write the purpose down and cut
@@ -240,6 +240,9 @@ in the week before launch.</p>
   (the Payment Card Industry Data Security Standard) (as of 2026-12-06).</li>
 <li>European Union, <a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj"><em>Regulation (EU) 2016/679 (General Data Protection Regulation)</em></a>,
   Official Journal of the European Union (as of 2026-12-06).</li>
+<li>OWASP Cheat Sheet Series, <a href="https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html"><em>Insecure Direct Object Reference
+  Prevention</em></a>
+  (the term "insecure direct object reference") (as of 2026-12-06).</li>
 <li>OWASP, <a href="https://owasp.org/about/"><em>About the OWASP Foundation</em></a> (the full name) (as of 2026-12-06).</li>
 <li>Quotes from The Growth Podcast with Aakash Gupta (<a href="https://www.news.aakashg.com">news.aakashg.com</a>), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.</li>
 </ul></div>

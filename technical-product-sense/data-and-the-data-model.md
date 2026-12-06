@@ -49,9 +49,9 @@ moment a small feature turns into a migration.
 **Structured** data fits neat rows and columns, like a user's email or an order's total. It lives
 in a **relational database** that you query with SQL, and it's precise and easy to add up.
 **Unstructured** data is text, images, audio and documents, which don't fit a table. It's kept in
-file storage or in document and vector databases, and it's searched in different ways. Most AI
-features live on this side, because you're retrieving passages from documents rather than joining
-tables. Knowing which kind your feature needs tells you which storage it uses and which failures
+file storage or in document and vector databases, and it's searched in different ways. Many AI
+features, especially retrieval ones, work on this side, because they pull passages from documents
+rather than joining tables. Knowing which kind your feature needs tells you which storage it uses and which failures
 to expect.
 
 ## Two stores for two jobs

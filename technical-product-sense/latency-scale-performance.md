@@ -101,7 +101,8 @@ interface has to carry them.
 ## Worked example: the search box that "feels slow"
 
 This example is invented, and so are its numbers. The target is results within 500 ms of the
-user pausing their typing. The measured p95 is 1,900 ms. Instead of tuning the search service
+user's last keystroke, so the wait for typing to pause counts against it. The measured p95, timed
+the same way, is 1,900 ms. Instead of tuning the search service
 straight away, you ask for the hop-by-hop budget, and it looks like this.
 
 | Hop | Time at p95 |

@@ -36,8 +36,8 @@ spec that shows data should say whose data it is and which roles may see it.
 
 **All input is hostile until checked.** Form fields, file names, imported spreadsheets, webhook
 payloads and prompts are all text an attacker can write. Injection, which means sneaking
-instructions or code into something the system treats as data, is decades old in the form of SQL
-injection and newly relevant as prompt injection. The defence has the same shape each time. You
+instructions or code into something the system treats as data, is a long-standing attack in the
+form of SQL injection and newly relevant as prompt injection. The defence has the same shape each time. You
 validate the input, constrain what it can do, and never let untrusted text carry authority.
 
 **Think in blast radius.** Perfect prevention doesn't exist, so limit the damage. Give each part
@@ -48,8 +48,8 @@ were compromised tonight, what would the attacker hold tomorrow?"
 
 ## Privacy is a product surface
 
-Security keeps attackers out, while privacy is the promise you make to the people you let in. The
-PM owns more of it than any other role on the team.
+Security keeps attackers out, while privacy is the promise you make to the people you let in. In this
+lesson's view, a PM owns a large share of it, because so much of it is decided in the spec.
 
 - **Minimise at the spec**, because the cheapest data to protect is data you never collected. Every form
   field and analytics event is a liability that needs a purpose, so write the purpose down and cut
@@ -215,5 +215,8 @@ in the week before launch.
   (the Payment Card Industry Data Security Standard) (as of 2026-12-06).
 - European Union, [*Regulation (EU) 2016/679 (General Data Protection Regulation)*](https://eur-lex.europa.eu/eli/reg/2016/679/oj),
   Official Journal of the European Union (as of 2026-12-06).
+- OWASP Cheat Sheet Series, [*Insecure Direct Object Reference
+  Prevention*](https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html)
+  (the term "insecure direct object reference") (as of 2026-12-06).
 - OWASP, [*About the OWASP Foundation*](https://owasp.org/about/) (the full name) (as of 2026-12-06).
 - Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.
