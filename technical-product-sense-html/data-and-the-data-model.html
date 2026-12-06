@@ -99,13 +99,14 @@ correct reads and writes, like placing an order or editing a profile. The <stron
 called online analytical processing (OLAP), is usually a <strong>data warehouse</strong>. Data is copied there
 for big reads such as dashboards, metrics and model training, and it's built for scanning history
 rather than serving the present.</p>
-<p>Data flows from the live store to the warehouse on a delay that tends to run from minutes to hours.
+<p>Data flows from the live store to the warehouse on a delay. How long depends on the pipeline, and
+minutes to hours is a typical example rather than a rule.
 That lag is why the number on the dashboard and the number in the app can differ. It's also why a
 model trained from the warehouse is learning from a slightly old picture of the world.</p>
 <h2 id="consistency-is-a-setting-not-a-given">Consistency is a setting, not a given</h2>
 <p>That lag is one case of a wider pattern. In a distributed system a write doesn't appear everywhere
-at once. It can take milliseconds or minutes to show up in another place that reads it, such as a
-replica, a search index or another region. This is <strong>eventual consistency</strong>. The tradeoff
+at once. It can take a noticeable time, which varies by system, to show up in another place that reads
+it, such as a replica, a search index or another region. This is <strong>eventual consistency</strong>. The tradeoff
 behind it is often summarised as the CAP theorem. When the network between parts of a system
 fails, the system has to choose between answering with data that may be stale and refusing to
 answer until it's sure.</p>

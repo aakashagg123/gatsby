@@ -65,8 +65,8 @@ it's fair to hear "probably two, could be one, could be four". A few habits help
 - **Treat a wide range as information.** "Two to six weeks" says there's unknown risk. The usual
   fix is a **spike**, a short, time-boxed investigation that narrows the range, rather than a
   demand for a tighter guess.
-- **Watch the last stretch.** An old rule of thumb, with no clear author, says the last 10% of a
-  project takes as long as the first 90%. Treat it as folklore rather than data, but edge cases,
+- **Watch the last stretch.** An old rule of thumb says the last 10% of a project takes as long as the
+  first 90%. Treat it as a rule of thumb rather than data, but edge cases,
   error handling and polish do tend to arrive late, so "almost done" is a status to probe.
 - **Ask whether AI coding tools are in the number.** The evidence on how much they speed teams up
   is mixed. A 2025 trial by Model Evaluation and Threat Research (METR) found experienced
@@ -98,7 +98,7 @@ Hila Qu, a former vice president (VP) of growth at GitLab and Acorns, speaking a
 > "My rule of thumb is at least there should be one swim lane dedicated to either tech debt, as you mentioned, infrastructure work."
 > — Hila Qu, [*How to Crush Your Growth Role, with Former Gitlab and Acorns VP of Growth Hila Qu*](https://www.youtube.com/watch?v=AdSoYYPPfNc), The Growth Podcast, around 03:30
 
-Both are personal rules of thumb, and neither is backed by data in the episodes. A percentage is
+Both are personal rules of thumb, and neither guest gives data for the number in these clips. A percentage is
 easy to defend in planning but can turn into a tax nobody steers. A dedicated lane keeps the work
 visible, but it can starve when that lane's people get pulled onto a launch. Pick one with your
 engineering lead, and revisit it when the debt map changes.

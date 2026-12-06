@@ -17,7 +17,7 @@ problem.
 makes. Start with a target. Jakob Nielsen's three response-time limits still frame it well. About
 0.1 seconds feels instant, about 1 second keeps the user's flow of thought unbroken, and about 10
 seconds is the limit for holding their attention on the task. Once you have a target, every hop
-spends from it.
+spends from it. The hop times in the diagram below are illustrative figures, not measurements.
 
 ```mermaid
 flowchart LR
@@ -29,7 +29,7 @@ flowchart LR
   D --> G["External API<br/>+300 ms"]
 ```
 
-In a budget like this one, a single hop tends to dominate. Shaving the 5 ms cache while a 300 ms
+In a budget like this illustrative one, a single hop tends to dominate. Shaving the 5 ms cache while a 300 ms
 external call sits next to it is wasted effort, so find the biggest bar first. The usual suspects
 are database reads, calls to other services or outside APIs, and work done one step after another
 that could have run side by side.

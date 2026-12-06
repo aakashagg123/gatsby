@@ -64,16 +64,17 @@ PM owns more of it than any other role on the team.
 - **Know the regulated categories**, because health data, card payments, children, biometrics and location
   each come with rules that bite. Examples include the US Health Insurance Portability and
   Accountability Act (HIPAA) for health data and the Payment Card Industry (PCI) Data Security
-  Standard for card data. Personal data more broadly falls under laws such as the EU's General Data
-  Protection Regulation (GDPR) and India's Digital Personal Data Protection (DPDP) Act. You don't
+  Standard for card data. Personal data more broadly falls under privacy laws such as the EU's
+  General Data Protection Regulation (GDPR). You don't
   need to be a lawyer, but you need the reflex that says "this kind of data means we call one".
 
 AI now has rules of its own as well. Under the EU AI Act, the transparency duties, such as telling
 people when they're dealing with an AI system, have applied since 2 August 2026. The duties for
 high-risk systems were moved later by an amendment. The Commission's AI Act Service Desk now lists
 2 December 2027 for the high-risk uses in Annex III, and 2 August 2028 for AI built into products
-covered by Annex I. The Act can apply to firms outside the EU when their AI is used in the
-EU, so confirm with counsel whether and how it applies to you. It sits alongside privacy law rather
+covered by Annex I. Article 2 says the Act covers providers that place AI systems on the EU market wherever
+they're based, and providers and deployers outside the EU when the system's output is used in the
+EU. Confirm with counsel whether and how it applies to you. It sits alongside privacy law rather
 than replacing it, and the full breakdown is in [governance, audit and
 compliance](../ai-security-and-guardrails/governance-audit-and-compliance.md).
 
@@ -205,5 +206,14 @@ in the week before launch.
   Applications*](https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-LLM-Top10/main/README.md),
   2026 release, 4 August 2026 (LLM01 prompt injection, LLM02 sensitive information disclosure,
   LLM03 excessive agency, LLM06 unbounded consumption) (as of 2026-12-06).
+- European Commission, AI Act Service Desk, [*Article 2: Scope*](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-2)
+  (providers placing AI systems on the EU market wherever established; non-EU providers and
+  deployers when the output is used in the EU) (as of 2026-12-06).
+- US Congress, [*Health Insurance Portability and Accountability Act of 1996*](https://www.govinfo.gov/app/details/PLAW-104publ191),
+  Public Law 104-191, on govinfo.gov (the name of the law) (as of 2026-12-06).
+- PCI Security Standards Council, [*PCI Data Security Standard*](https://www.pcisecuritystandards.org/standards/pci-dss/)
+  (the Payment Card Industry Data Security Standard) (as of 2026-12-06).
+- European Union, [*Regulation (EU) 2016/679 (General Data Protection Regulation)*](https://eur-lex.europa.eu/eli/reg/2016/679/oj),
+  Official Journal of the European Union (as of 2026-12-06).
 - OWASP, [*About the OWASP Foundation*](https://owasp.org/about/) (the full name) (as of 2026-12-06).
 - Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.
