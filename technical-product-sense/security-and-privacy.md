@@ -211,8 +211,9 @@ in the week before launch.
   deployers when the output is used in the EU) (as of 2026-12-06).
 - US Congress, [*Health Insurance Portability and Accountability Act of 1996*](https://www.govinfo.gov/app/details/PLAW-104publ191),
   Public Law 104-191, on govinfo.gov (the name of the law) (as of 2026-12-06).
-- PCI Security Standards Council, [*PCI Data Security Standard*](https://www.pcisecuritystandards.org/standards/pci-dss/)
-  (the Payment Card Industry Data Security Standard) (as of 2026-12-06).
+- PCI Security Standards Council, [*Glossary, Abbreviations and
+  Acronyms*](https://www.pcisecuritystandards.org/glossary/) (the full name, "Payment Card Industry Data
+  Security Standard") (as of 2026-12-06).
 - European Union, [*Regulation (EU) 2016/679 (General Data Protection Regulation)*](https://eur-lex.europa.eu/eli/reg/2016/679/oj),
   Official Journal of the European Union (as of 2026-12-06).
 - OWASP Cheat Sheet Series, [*Insecure Direct Object Reference
