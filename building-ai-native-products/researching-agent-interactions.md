@@ -33,7 +33,7 @@ Logs of an agent's work are among the more sensitive data a product holds, becau
 
 **Wizard-of-Oz tests** let you try an agent before you build it. A person plays the agent behind the scenes while the user believes, or knows, that it's automatic. That lets you test the interaction design, the pacing and the trust questions before the model exists, or while it's still weak. The ethics need care: tell participants afterwards, and never test anything with real consequences.
 
-**Diary studies** show trust over weeks. Ask a small group to record each use for two to four weeks, noting the task, how they checked, what went wrong and how they felt. A diary shows how trust changes with time, which a single session can't.
+**Diary studies** show trust over weeks. Ask a small group to record each use over a few weeks, which is a common length as a rule of thumb, noting the task, how they checked, what went wrong and how they felt. A diary shows how trust changes with time, which a single session can't.
 
 **Structured interviews** probe mental models and past incidents. Ask about specific past episodes, not general opinions. "Tell me about the last time the agent got something wrong" teaches more than "Do you trust it?" Ask what they believed it could do, what they checked and why, and what would make them stop using it. Then probe the edges, such as money, customers and privacy.
 

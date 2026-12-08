@@ -94,7 +94,7 @@ Third, uncertainty and correction. Any sentence that states a policy is underlin
 
 ## The ambiguity audit
 
-Fill this in for one feature before anyone draws a screen. It takes about half an hour, and it surfaces the decisions that a blank box would hand to users.
+Fill this in for one feature before anyone draws a screen. As a rough estimate it takes about half an hour, and it surfaces the decisions that a blank box would hand to users.
 
 ```text
 Feature:

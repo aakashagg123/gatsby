@@ -14,7 +14,7 @@ Model intuition tells you which task is easy, which is risky and which is out of
 
 It isn't magic, and it isn't something you either have or don't. It comes from three habits that anyone can build. The first is probing many models on your own tasks. The second is reading the failures closely enough to name their cause, and the third is tracking the trade-offs between quality, speed and cost as you go.
 
-The reason you have to test is that capability is uneven. A model can do something hard and then fail at something that looks easy, and researchers call this the jagged frontier. [Product sense for AI](../product-sense/product-sense-for-ai.md) and [Capabilities and the jagged frontier](../llms/capabilities-and-the-jagged-frontier.md) cover the study behind the term. For your product, the only way to find where the edge runs is to walk along it with test cases.
+The reason you have to test is that capability is uneven. A model can do something hard and then fail at something that looks easy. Researchers working with Boston Consulting Group named this the jagged technological frontier, to describe the uneven capabilities of generative AI. [Product sense for AI](../product-sense/product-sense-for-ai.md) and [Capabilities and the jagged frontier](../llms/capabilities-and-the-jagged-frontier.md) cover the study behind the term. For your product, the only way to find where the edge runs is to walk along it with test cases.
 
 Picture the set of tasks as a landscape, with the model's ability as a ragged coastline rather than a smooth line. Some hard tasks sit inside it and some easy-looking tasks sit outside, so you find the coast one probe at a time. The analogy breaks in one way that matters: the coastline moves every time a new model ships, which is why the probing never really ends.
 
@@ -125,6 +125,7 @@ Re-test due:
 
 ## Sources
 
+- [Back to the Beginnings of AI at Work](https://aiinstitute.hbs.edu/?p=29980), aiinstitute.hbs.edu, posted 9 April 2026, as of 2026-12-08: describes the "jagged technological frontier" concept from a 2023 Harvard Business School working paper by Dell'Acqua and others, introduced to describe the uneven capabilities of generative AI. The working paper itself was not opened.
 - Anthropic, [Effort](https://platform.claude.com/docs/en/build-with-claude/effort), Claude Platform docs, as of 2026-12-08: what the effort setting controls, that the default level differs by model, and the advice to run an effort sweep on your own evals rather than carry settings over from an earlier model.
 - Anthropic, [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents), 19 December 2024, as of 2026-12-08: the advice to find the simplest solution and add complexity only when needed.
 - Mossdraft and its numbers are invented for teaching.

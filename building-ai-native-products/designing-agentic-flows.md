@@ -43,7 +43,7 @@ Tools also need careful design. Write each tool's description as carefully as a 
 
 ## How much freedom, and for which task
 
-Treat autonomy as a ladder the product climbs with evidence. At level 1 the agent suggests and the user does everything. At level 2 the agent prepares an action and the user approves each one. At level 3 the agent acts within limits and tells the user. At level 4 it acts and logs, which suits only low-risk actions that you've measured well.
+Treat autonomy as a ladder the product climbs with evidence. At level 1, suggest, the agent proposes and the user does everything. At level 2, act with approval, the agent prepares an action and the user approves each one. At level 3, act and notify, the agent acts within limits and tells the user. At level 4, act silently, it acts within limits and only logs what it did, which suits only low-risk actions that you've measured well.
 
 Where a given action should sit depends on two questions, and this lesson's judgement is to ask both every time. How good is the AI likely to be at this task? And how high are the stakes if it gets it wrong? A task the model does well with low stakes can climb high on the ladder. A task with high stakes should stay at approval until you have evidence, however good the model looks. A task the model does badly shouldn't be automated at all, whatever the stakes.
 

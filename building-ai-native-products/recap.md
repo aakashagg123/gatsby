@@ -55,7 +55,7 @@ The through-line is that an AI-native product is designed around uncertainty. Yo
 10. **Workflow or agent: how do you choose?**
     <details><summary>Answer</summary>Use a workflow when you can write the steps in advance. Use an agent when the number of steps is unknown and the path can't be fixed. Add complexity only when it helps. (<a href="./designing-agentic-flows.md">Lesson 7</a>)</details>
 11. **What are the four levels of autonomy, and how does a product move up?**
-    <details><summary>Answer</summary>Suggest, act with approval, act and notify, act silently. Place each action by how good the model is at it and how high the stakes are, and move up only on evidence written down in advance. (<a href="./designing-agentic-flows.md">Lesson 7</a>)</details>
+    <details><summary>Answer</summary>Suggest (the agent proposes, the user does everything), act with approval (the user approves each action), act and notify (the agent acts within limits and tells the user), and act silently (the agent acts within limits and only logs what it did). Place each action by how good the model is at it and how high the stakes are, and move up only on evidence written down in advance. (<a href="./designing-agentic-flows.md">Lesson 7</a>)</details>
 12. **What makes an approval prompt protect users?**
     <details><summary>Answer</summary>A plain preview of who, what and how much, with the reason and source, a safe default and no prompts on low-risk actions. Track approval and edit rates. (<a href="./agentic-flows-practice.md">Lesson 8</a>)</details>
 13. **Define over-reliance and under-reliance, and say what the goal is.**
