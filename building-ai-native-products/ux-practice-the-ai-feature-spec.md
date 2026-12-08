@@ -53,12 +53,12 @@ A tight spec is testable, while a loose one gives the model room and is hard to 
 
 ## From the show: does the eval set replace the PRD?
 
-Practitioners on the show pull in different directions here. Aman Khan, who has worked as an AI PM at Arize, Spotify and Cruise, suggested that the requirements document itself could turn into an eval.
+Practitioners on the show pull in different directions here. Aman Khan, whom the episode introduces as having been an AI PM at Arize, Spotify and Cruise, suggested that the requirements document itself could turn into an eval.
 
 > "What if that actually looked like an evals requirements doc?"
 > — Aman Khan, [*AI PM Crash Course 2026*](https://www.youtube.com/watch?v=Ej4pBDaHspk), The Growth Podcast, around 01:47:00
 
-In his version, the PM hands the team data and an eval score and asks them to improve it. Tom Occhino, the CPO of Vercel, was talking about demos and prototypes rather than evals, but he made the opposite case for keeping a written document.
+In his version, the PM hands the team data and an eval score and asks them to improve it. Tom Occhino, whom the episode introduces as the CPO of Vercel, was talking about demos and prototypes rather than evals, but he made the opposite case for keeping a written document.
 
 > "PRD still play a role. I actually think that you can't capture all of the nuance and all of the edge case and the strategy in the demo."
 > — Tom Occhino, [*Behind v0*](https://www.youtube.com/watch?v=-n8T6S_sD7Y), The Growth Podcast, around 50:47

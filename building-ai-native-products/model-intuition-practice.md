@@ -59,12 +59,12 @@ Sample size trades against effort. This lesson's rule of thumb is that about 50 
 
 ## From the show: stay able to switch
 
-Tyler Fisk, who teaches teams to build multi-agent systems, argued for keeping production systems able to swap models.
+Tyler Fisk argued for keeping production systems able to swap models.
 
 > "And that's even what we teach is that you want to be somewhat model agnostic"
 > — Tyler Fisk, [*How to Build Multi-Agent AI Systems That Actually Work in Production*](https://www.youtube.com/watch?v=WVU7MCfFet4), The Growth Podcast, around 51:55
 
-His reason in the episode is redundancy: if one provider's API is having a bad day, you want to move the agent to another model without losing anything. That's the fallback line in the decision record below. Shreya Shankar, who researches how people evaluate model outputs, described the rubric problem from her own study.
+His reason in the episode is redundancy: if one provider's API is having a bad day, you want to move the agent to another model without losing anything. That's the fallback line in the decision record below. Shreya Shankar described the rubric problem from a study she worked on.
 
 > "And then we found that people will keep changing the rubric as they encounter new failure modes when looking at the data."
 > — Shreya Shankar, [*The PM's Role in AI Evals: Step-by-Step*](https://www.youtube.com/watch?v=g_3LJ2QBOQE), The Growth Podcast, around 01:09:34

@@ -67,17 +67,17 @@ A workflow buys predictability and gives up flexibility. More autonomy buys spee
 
 ## From the show: start supervised, then earn autonomy
 
-Flo Crivello, CEO of the agent company Lindy, made the point about tools in plain terms.
+Flo Crivello, whom the episode introduces as the founder and CEO of Lindy AI, made the point about tools in plain terms.
 
 > "Agents can also only do the things you gave them access to do. [...] unless you gave the agent the ability to issue a refund on Stripe, for example, it's not going to be able to do that, right?"
 > — Flo Crivello, [*He built the top AI agent startup*](https://www.youtube.com/watch?v=fbeNnNh1LGY), The Growth Podcast, around 09:58
 
-Jacob Bank, who runs an agent-automation company, described the two questions behind the autonomy ladder. His example in the episode was a competitor pricing tracker, which he'd run fully on its own because the AI is good at it and the stakes are low.
+Jacob Bank described the two questions behind the autonomy ladder. His example in the episode was a competitor pricing tracker, which he'd run fully on its own because the AI is good at it and the stakes are low.
 
 > "think about two axes one is how good is the ai likely to be at that task and the second is how high stakes is the task"
 > — Jacob Bank, [*How to Build AI Agents to 10x your PM Productivity*](https://www.youtube.com/watch?v=SGUXMugyo6g), The Growth Podcast, around 05:25
 
-Tyler Fisk, who builds multi-agent systems for clients, described the climb itself. He starts with a human checkpoint and widens autonomy case by case once the system is in production.
+Tyler Fisk described the climb itself. He starts with a human checkpoint and widens autonomy case by case once the system is in production.
 
 > "And you can begin to, once you have it in production, add more autonomy into the system where you then like know for these certain use cases, we can kind of auto send it."
 > — Tyler Fisk, [*How to Build Multi-Agent AI Systems That Actually Work in Production*](https://www.youtube.com/watch?v=WVU7MCfFet4), The Growth Podcast, around 01:24:32

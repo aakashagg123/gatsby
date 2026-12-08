@@ -57,7 +57,7 @@ Shipping early gets you real data, and skipping the gate gets you incidents. So 
 
 ## From the show: launch early, or get accuracy first?
 
-Practitioners on the show disagree about how much quality you need before a launch. Marily Nika, an AI PM at Google, argued against waiting for perfection, describing a minimum viable quality and a gated early release.
+Practitioners on the show disagree about how much quality you need before a launch. Marily Nika, whom the episode introduces as an AI PM at Google, argued against waiting for perfection, describing a minimum viable quality and a gated early release.
 
 > "But the pitfall is thinking that you need to be perfect in order to launch."
 > — Marily Nika, [*How to Become and Succeed as an AI Product Manager in 2026*](https://www.youtube.com/watch?v=GQd54gFtQJE), The Growth Podcast, around 01:04:07
@@ -65,7 +65,7 @@ Practitioners on the show disagree about how much quality you need before a laun
 > "Just gate something, tell people, hey, this is only for a few trusted folks, and we need your feedback, there's going to be hallucinations."
 > — Marily Nika, [*How to Become and Succeed as an AI Product Manager in 2026*](https://www.youtube.com/watch?v=GQd54gFtQJE), The Growth Podcast, around 01:04:07
 
-Matt Arbesfeld, CEO of LogRocket, put the weight on the other side. In the same answer, he described how users stop trusting a product after it gets things wrong.
+Matt Arbesfeld, whom the episode introduces as the founder and CEO of LogRocket, put the weight on the other side. In the same answer, he described how users stop trusting a product after it gets things wrong.
 
 > "So building very accurate AI products and ensuring that accuracy before you launch it too widely, I'd say is the biggest challenge we've run into with AI."
 > — Matt Arbesfeld, [*15 Steps to Build a $100M+ AI Company*](https://www.youtube.com/watch?v=LofdaeSJiLs), The Growth Podcast, around 45:02

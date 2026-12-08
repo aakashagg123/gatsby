@@ -60,12 +60,12 @@ A detailed spec takes time, and a short one is quick but leaves risks hidden. Ap
 
 ## From the show: layers, and a checkpoint on purpose
 
-Jake Brill, OpenAI's head of product for integrity when the episode was recorded, described agent safety as layers rather than a single gate, which is the permission, limits and review picture above.
+Jake Brill, whom the episode introduces as OpenAI's head of product for integrity when it was recorded, described agent safety as layers rather than a single gate, which is the permission, limits and review picture above.
 
 > "The answer is you need to have multiple layers of defense against agents acting in deceptive fashions, agents cheating, or people using agents for nefarious purposes."
 > — Jake Brill, [*OpenAI Head of Product (Integrity) on the Future of AI Agents*](https://www.youtube.com/watch?v=j4gdMHYfHaE), The Growth Podcast, around 30:31
 
-Tyler Fisk, who builds agent systems for clients, put the weight on where the human sits. His reason in the episode was that in live production you can't predict every input the system will get.
+Tyler Fisk put the weight on where the human sits. His reason in the episode was that in live production you can't predict every input the system will get.
 
 > "And so it's very important to have an intentional human in the loop checkpoint put in place somewhere."
 > — Tyler Fisk, [*How to Build Multi-Agent AI Systems That Actually Work in Production*](https://www.youtube.com/watch?v=WVU7MCfFet4), The Growth Podcast, around 01:24:32

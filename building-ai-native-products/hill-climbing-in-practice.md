@@ -60,17 +60,17 @@ A bigger set gives smoother scores, while reading failures gives you causes, and
 
 ## From the show: read the data, and don't leak the answers
 
-Shreya Shankar and Hamel Husain teach evals together, and much of their episode is about this loop. Shankar described when to stop reading, which she calls theoretical saturation, a term from qualitative research.
+Shreya Shankar and Hamel Husain spent much of their episode on this loop. Shankar described when to stop reading, which she calls theoretical saturation, a term from qualitative research.
 
 > "I keep looking at data and I just keep adding to my existing failure modes. At that point, you can kind of stop."
 > — Shreya Shankar, [*The PM's Role in AI Evals: Step-by-Step*](https://www.youtube.com/watch?v=g_3LJ2QBOQE), The Growth Podcast, around 01:00:42
 
-Husain told a story from a real client of his, a team that used its test cases as the few-shot examples in its own prompt.
+Husain told a story he said came from a real client, a team that used its test cases as the few-shot examples in its own prompt.
 
 > "So that is a hilariously kind of straightforward way of overfitting because you have given the LLM the answer directly in the prompt."
 > — Hamel Husain, [*The PM's Role in AI Evals: Step-by-Step*](https://www.youtube.com/watch?v=g_3LJ2QBOQE), The Growth Podcast, around 33:42
 
-He added that subtler versions exist, such as a prompt written around the details of specific test cases. That's exactly the trap in step 5 of the worked example below. Teresa Torres, who coaches product teams on discovery, described the same reading habit on her own AI product, working through traces in batches.
+He added that subtler versions exist, such as a prompt written around the details of specific test cases. That's exactly the trap in step 5 of the worked example below. Teresa Torres described the same reading habit on an AI product of her own, as she tells it, working through traces in batches.
 
 > "And then once I've done a batch of 50, I'm looking across my annotations and I'm looking for what are my common errors."
 > — Teresa Torres, [*Teresa Torres' Step-by-Step Guide to AI Product Discovery*](https://www.youtube.com/watch?v=wGuRuuPuYNQ), The Growth Podcast, around 46:50

@@ -62,7 +62,7 @@ Latency belongs in the same conversation. A model can take seconds to answer, an
 
 ## From the show: chat as a tool, not the interface
 
-Elizabeth Laraki, a product designer, made the case on the show that chat should be one tool inside a product rather than the whole product.
+Elizabeth Laraki, in an episode on AI product design, made the case that chat should be one tool inside a product rather than the whole product.
 
 > "I think the more we can sort of position chat as a tool versus chat as the interface."
 > — Elizabeth Laraki, [*Crash Course in AI Product Design*](https://www.youtube.com/watch?v=83ajrVQDowc), The Growth Podcast, around 40:34
@@ -72,7 +72,7 @@ Her reason is the one behind the canvas row in the table above.
 > "I think one of the biggest constraints with chat is that it gives you a linear output."
 > — Elizabeth Laraki, [*Crash Course in AI Product Design*](https://www.youtube.com/watch?v=83ajrVQDowc), The Growth Podcast, around 38:36
 
-Frank Lee, a principal AI PM at Amplitude, told a story about the blank-box problem in his own product. Users building an agent didn't know what to ask it for, and he described the fix as starter prompts.
+Frank Lee, whom the episode introduces as a principal AI PM at Amplitude, told a story about the blank-box problem in his own product. Users building an agent didn't know what to ask it for, and he described the fix as starter prompts.
 
 > "They're not sure like what knobs they can turn when they're creating an agent."
 > — Frank Lee, [*Claude Code + Analytics = Vibe PMing*](https://www.youtube.com/watch?v=WK0bZrS8pVs), The Growth Podcast, around 28:22

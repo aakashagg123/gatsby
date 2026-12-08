@@ -47,12 +47,12 @@ Interviews give you why, and logs give you how much, so depth trades against sca
 
 ## From the show: what people say versus what they do
 
-Frederic de Todaro, who works on experimentation, put the core distinction in two sentences.
+Frederic de Todaro, in an episode on AI experimentation, put the core distinction in two sentences.
 
 > "So product discovery will tell you what users say they want. Experimentation tell you what they actually do."
 > — Frederic de Todaro, [*Complete Course: AI Experimentation*](https://www.youtube.com/watch?v=MC1FfWdAyX4), The Growth Podcast, around 01:00:31
 
-Matt Arbesfeld, CEO of LogRocket, named session replays as a good way to see engagement with AI features, while ranking a harder signal above them.
+Matt Arbesfeld, whom the episode introduces as the founder and CEO of LogRocket, named session replays as a good way to see engagement with AI features, while ranking a harder signal above them.
 
 > "Looking at session replays of people using the AI features, kind of seeing what engagement looks like with your AI is really good, but there's nothing better than people spending money and just telling you how much they love it."
 > — Matt Arbesfeld, [*15 Steps to Build a $100M+ AI Company*](https://www.youtube.com/watch?v=LofdaeSJiLs), The Growth Podcast, around 44:18

@@ -52,17 +52,17 @@ Showing more of the work builds trust and adds noise, so pick what to show by wh
 
 ## From the show: trust is earned and easily lost
 
-Matt Arbesfeld, CEO of LogRocket, described what happens to trust after a few wrong answers.
+Matt Arbesfeld, whom the episode introduces as the founder and CEO of LogRocket, described what happens to trust after a few wrong answers.
 
 > "And you start to lose trust in the data. [...] You don't really believe it unless it cites something for you."
 > — Matt Arbesfeld, [*15 Steps to Build a $100M+ AI Company*](https://www.youtube.com/watch?v=LofdaeSJiLs), The Growth Podcast, around 45:02
 
-Anthony Maggio, head of product at Airtable when the episode was recorded, described the answer his team chose: show the plan, the tables it reads and the sources.
+Anthony Maggio, whom the episode introduces as Airtable's head of product when it was recorded, described the answer his team chose: show the plan, the tables it reads and the sources.
 
 > "We really want our users to be able to trust the output. So we try to show a lot of the work."
 > — Anthony Maggio, [*We Built an AI Agent to Automate PM in 73 mins*](https://www.youtube.com/watch?v=vh-urCCJhTs), The Growth Podcast, around 15:37
 
-Meng To, a designer, described where trust starts for a new user, which is the reason the first sessions matter so much.
+Meng To described where trust starts for a new user, which is the reason the first sessions matter so much.
 
 > "This is when you're a new user you don't trust the ai yet you know your level of trust is like zero to 100 at the beginning is more like zero and then eventually you learn to trust"
 > — Meng To, [*The PM's Guide to AI Design that isn't Slop*](https://www.youtube.com/watch?v=tTTG1Nn-kkw), The Growth Podcast, around 28:15
