@@ -4,25 +4,17 @@
 
 *Last reviewed: 2026-10 · Volatility: fast*
 
-## TL;DR
+<!-- voice: human -->
 
-In classic software, the designer decides every step. The user picks from a menu, and the system does what the menu says. In an AI-native product, the user says what they want in free text, and the model decides how to respond. The input is ambiguous. The output is uncertain. The design job changes from drawing fixed flows to shaping a space of possible conversations.
+Your team ships an AI assistant with a friendly empty box that says "Ask me anything." The demo went well, because the person giving it knew exactly what to type. Then real users arrive. They type "help", get three paragraphs of general advice, and close the panel, and the usage chart flattens after the first week. Nothing in the model changed between the demo and the launch. What changed is who had to do the design work, and with an empty box, it was the user.
 
-Good design here has four moves. **Start from the user's job**, not from the model's power. **Be opinionated**: choose defaults, scope and a point of view, instead of offering a blank box that says "ask me anything". **Design for being wrong**: show uncertainty, make correction cheap and keep the user in control. And **match the interface to the task**: chat suits open exploration, and a button, a form or a suggestion suits a task with a known shape.
+## What changes when the input is free text
 
-> 🎯 **For the AI product leader**
->
-> **Why it matters** — A blank chat box hands the design work to the user. Most users do not know what to ask, what the system can do or how to fix a bad answer. The products that win make those decisions for them.
->
-> **What it changes in your decisions** — You decide what the feature will not do. You choose defaults and starting points. You treat latency, uncertainty and undo as part of the design, not as engineering details.
->
-> **Ask your team** — *"What does a new user see in the first ten seconds, what does the system do when it is unsure, and how does a user undo a wrong result?"*
->
-> **Risk if ignored** — A demo that delights and a product that confuses. Users who try it twice, get one bad answer and stop trusting it.
+In classic software, the designer decides every step. The user picks from a menu, and the system does what the menu says. In an AI-native product, the user says what they want in their own words and the model decides how to respond. The input is ambiguous, and the output is uncertain. The design job moves from drawing fixed flows to shaping a space of possible conversations, and that space needs edges.
 
-## The mental model: a funnel of intent
+This lesson argues for four moves. Start from the user's job rather than from the model's power. Be opinionated, choosing defaults, scope and a point of view instead of offering a blank box. Design for being wrong, which means showing uncertainty, making correction cheap and keeping the user in control. And match the interface to the task, because chat suits open exploration while a button, a form or a suggestion suits a task with a known shape.
 
-Think of every request as a cloud of possible meanings. The interface narrows the cloud in stages: by what it offers, by what it asks and by what it shows back. A good design narrows quickly and cheaply, and leaves the user in charge of the last step.
+A useful picture is a funnel of intent. Every request starts as a cloud of possible meanings. The interface narrows that cloud in stages, by what it offers, by what it asks and by what it shows back. A good design narrows quickly and cheaply, and it leaves the user in charge of the last step. The picture breaks down for truly open exploration, where the user doesn't want to be narrowed yet, and that is exactly the case where chat earns its place.
 
 ```mermaid
 flowchart LR
@@ -33,63 +25,76 @@ flowchart LR
   E -. "feedback" .-> B
 ```
 
-## Mechanics
+## Start from the job, then fit the model
 
-### Start from the job, then fit the model
+List the jobs users hire your product for. Then ask, for each one, whether a language model is the right tool. A model is good at open-ended text, summaries, drafts and fuzzy matching. It's a poor fit for exact arithmetic, strict rules and anything where one wrong answer is costly and can't be checked. [Capabilities and the jagged frontier](../llms/capabilities-and-the-jagged-frontier.md) shows where those edges tend to sit.
 
-List the jobs users hire your product for. Then ask, for each one, whether a language model is the right tool. A model is good at open-ended text, summaries, drafts and fuzzy matching. It is a poor fit for exact arithmetic, strict rules and anything where one wrong answer is costly and cannot be checked. [Capabilities and the jagged frontier](../llms/capabilities-and-the-jagged-frontier.md) shows where the edges are.
+The output of this step is a sentence you can defend in a review. "Agents need a first reply drafted in seconds" is a job. "Use AI in support" isn't, because it names the tool and leaves the job blank.
 
-### Be opinionated
+## Be opinionated
 
-An opinionated product makes choices the user would otherwise have to make.
+An opinionated product makes choices the user would otherwise have to make. It states its scope, saying what the feature is for and what it is not for. It picks defaults for tone, length and format that fit the job. It offers starting points, such as examples and suggested actions, so nobody faces a blank box. And it has a point of view, preferring one way of doing the job and making that way easy.
 
-- **Scope.** Say what the feature is for and what it is not for.
-- **Defaults.** Pick the tone, length and format that fit the job.
-- **Starting points.** Offer examples and suggested actions, so the user is not facing a blank box.
-- **A point of view.** The product prefers one way of doing the job and makes it easy.
+Each of these choices costs something. Scope turns away some users with a valid request, defaults will be wrong for someone, and a point of view can feel bossy to an expert. Those costs are usually smaller than the cost of an empty box, though they're real, so write down who you are disappointing on purpose.
 
-### Choose the interface for the task
+## Choose the interface for the task
+
+Chat is one interface among several, and it's often not the right one. The table below is this lesson's rough guide, not a law.
 
 | Task shape | Better interface |
 | --- | --- |
 | Open exploration, unclear goal | Conversation |
 | Repeated task with a known shape | A button, a form or a template that calls the model behind the scenes |
 | Editing something that exists | In-place suggestions the user accepts or rejects |
+| Co-creating an artifact, such as a document, a plan or a design | A canvas that holds the artifact, with chat beside it as a tool |
 | A decision with consequences | A preview and a confirmation step |
 | Background work | A status view and a summary at the end |
 
-### Design uncertainty on purpose
+The co-creation row matters more than it looks. A long thread is a poor place to build something, because each answer pushes the last one off the screen. The user also can't point at the paragraph they want changed. Putting the artifact at the centre and treating chat as one way to edit it gives the user something stable to work on.
 
-The model will sometimes be wrong, and it will sound sure. Plan for it. Microsoft's guidelines for human-AI interaction name several practices that apply directly: make clear what the system can do, make clear how well it can do it, support efficient correction, scope services when in doubt, and make clear why the system did what it did.
+## Design uncertainty on purpose
 
-- **Show what it knows.** Cite sources, show the input it used, say when it is guessing.
-- **Make correction cheap.** One click to edit, regenerate or undo.
-- **Degrade gracefully.** When the system is unsure, ask a short question or narrow the task, instead of guessing.
+The model will sometimes be wrong, and it will sound sure when it is. Microsoft's research on human-AI interaction proposed 18 guidelines, and several apply directly here. Make clear what the system can do and how well it can do it. Support efficient correction, scope services when in doubt, and make clear why the system did what it did.
 
-### Treat latency as design
+In practice that turns into three habits. Show what the system knows by citing sources, showing the input it used and saying when it's guessing. Make correction cheap, with one click to edit, regenerate or undo. And degrade gracefully, so that when the system is unsure it asks a short question or narrows the task instead of guessing.
 
-A model can take seconds to answer. Stream the answer so the user sees progress. Show what the system is doing. Offer a fast first result and a better one later. A wait with no feedback feels like failure.
+Latency belongs in the same conversation. A model can take seconds to answer, and a wait with no feedback feels like failure. So stream the answer, show what the system is doing, or offer a fast first result and a better one later. Each of those costs engineering time and some complexity in the interface, which is why it has to be in the spec rather than left for later.
 
-## Tradeoffs and decisions
+## From the show: chat as a tool, not the interface
 
-- **Open vs. guided.** A blank box has the widest reach and the highest failure rate. Guided starts are narrower and succeed more often.
-- **Chat vs. direct manipulation.** Chat is flexible and slow. Buttons are fast and fixed.
-- **Confidence vs. honesty.** Hiding uncertainty feels smooth until the first error.
-- **Personality vs. predictability.** A strong voice can delight and can mislead.
-- **Speed vs. quality.** A smaller model answers faster. A larger one answers better.
+Elizabeth Laraki, a product designer, made the case on the show that chat should be one tool inside a product rather than the whole product.
 
-## Failure modes
+> "I think the more we can sort of position chat as a tool versus chat as the interface."
+> — Elizabeth Laraki, [*Crash Course in AI Product Design*](https://www.youtube.com/watch?v=83ajrVQDowc), The Growth Podcast, around 40:34
 
-- **The blank box.** Users do not know what to ask.
-- **Capability theatre.** A demo that shows the best case and hides the limits.
-- **Chat for everything.** A task with a clear shape forced through conversation.
-- **Silent errors.** A wrong answer that looks right, with no cue to check.
-- **No undo.** The model acts and the user cannot reverse it.
-- **Wait with no feedback.** The user leaves before the answer arrives.
+Her reason is the one behind the canvas row in the table above.
 
-## Under the hood
+> "I think one of the biggest constraints with chat is that it gives you a linear output."
+> — Elizabeth Laraki, [*Crash Course in AI Product Design*](https://www.youtube.com/watch?v=83ajrVQDowc), The Growth Podcast, around 38:36
 
-This lesson's template is the **ambiguity audit**. Fill it in for one feature.
+Frank Lee, a principal AI PM at Amplitude, told a story about the blank-box problem in his own product. Users building an agent didn't know what to ask it for, and he described the fix as starter prompts.
+
+> "They're not sure like what knobs they can turn when they're creating an agent."
+> — Frank Lee, [*Claude Code + Analytics = Vibe PMing*](https://www.youtube.com/watch?v=WK0bZrS8pVs), The Growth Podcast, around 28:22
+
+By his account, agent creation conversion improved a lot once the starter prompts went in. That's one team's report rather than a study, though it matches the funnel idea: a good starting point does part of the narrowing for the user. Claire Vo adds the latency side, asking how long somebody will have to wait and what feedback tells them the AI is working.
+
+> "So you really have to work with how long is somebody going to have to wait, set expectations? How do you create feedback that the AI is thinking or working for?"
+> — Claire Vo, [*PM is Dead. So Now What?*](https://www.youtube.com/watch?v=EZQUrQzd280), The Growth Podcast, around 01:01:38
+
+## Worked example: Mossdraft, an invented support copilot
+
+*Mossdraft is an invented product used throughout this track. It helps support agents at a mid-size online retailer. It's a teaching composite, not a real company, and every detail below is made up.*
+
+Mossdraft's first prototype was a chat box in the corner of the ticket screen that said "Ask Mossdraft anything." In testing, agents typed things like "help" and "what do I say", and the answers came back long and general. Few agents tried it twice, which is the empty-box pattern from the opening.
+
+The team ran an ambiguity audit. The job turned out to be narrow: draft a first reply to a customer ticket. The model was good at tone and structure and weak at policy details, so the team made three changes. First, scope: Mossdraft does one thing at first, drafting a reply, and it doesn't answer policy questions. Second, a starting point: when an agent opens a ticket, a draft is already there with a one-line reason, "Drafted from the customer's message and the order history."
+
+Third, uncertainty and correction. Any sentence that states a policy is underlined, with a link to the source paragraph, and a policy sentence with no source is marked "check this". One click regenerates the draft and one keystroke undoes an edit. The chat box stayed as a secondary tool for open questions, while the primary path became a pre-made draft the agent could accept, edit or discard. What did the team give up? Agents who wanted to ask free-form policy questions lost the feature they had asked for. The team accepted that trade for a reply path that worked on day one.
+
+## The ambiguity audit
+
+Fill this in for one feature before anyone draws a screen. It takes about half an hour, and it surfaces the decisions that a blank box would hand to users.
 
 ```text
 Feature:
@@ -108,41 +113,36 @@ How the user undoes an action:
 Wait time (p50, p95) and what the user sees meanwhile:
 ```
 
-## Worked example: Relay, an invented support copilot
+## Where it goes wrong
 
-*Relay is an invented product used throughout this track. It helps support agents at a mid-size online retailer. It is a teaching composite, not a real company.*
+- **The blank box.** Users don't know what to ask, so they ask vague questions, get vague answers and leave. You see it as a steep drop between first and second use.
+- **Capability theatre.** The demo shows the best case and hides the limits, so the first real failure feels like a betrayal.
+- **Chat for everything.** A task with a clear shape is forced through conversation, and users retype the same request every day.
+- **Silent errors.** A wrong answer looks right and carries no cue to check it, so the error reaches a customer before anyone notices.
+- **No undo.** The model acts and the user can't reverse it, which teaches users to stop using the feature for anything that matters.
+- **A wait with no feedback.** The user leaves before the answer arrives, and the logs show abandoned requests that look like successes.
 
-Relay's first prototype was a chat box in the corner of the ticket screen: "Ask Relay anything." In testing, agents typed things like "help" and "what do I say". The answers were long and general. Few agents tried it twice.
+## What to do next
 
-The team ran an ambiguity audit. The job was narrow: **draft a first reply to a customer ticket**. The model was good at tone and structure and weak at policy details. So the team made three changes.
-
-- **Scope.** Relay does one thing at first: draft a reply. It does not answer policy questions.
-- **Starting point.** When an agent opens a ticket, a draft is already there, with a one-line reason: "Drafted from the customer's message and the order history."
-- **Uncertainty and correction.** Any sentence that states a policy is underlined, with a link to the source paragraph. If no source is found, the sentence is marked "check this". One click regenerates the draft, and one keystroke undoes an edit.
-
-The chat box stayed, as a secondary tool for open questions. The primary path was a pre-made draft the agent could accept, edit or discard.
-
-## Practitioner checklist
-
-- [ ] Is the user's job written in one sentence?
-- [ ] Do we know where the model is weak for that job?
-- [ ] Is there a stated scope, including what we will not do?
-- [ ] Does the user see a starting point, not a blank box?
-- [ ] Is each ambiguity handled by asking, assuming or narrowing, on purpose?
-- [ ] Is uncertainty shown, and is correction one step?
-- [ ] Is every action reversible, or confirmed first?
-- [ ] Is the wait designed, with streaming or progress?
+- [ ] Write the user's job in one sentence, and say where the model is weak for that job.
+- [ ] State the scope, including what the feature will not do and who that disappoints.
+- [ ] Give the user a starting point, a draft or a set of examples, instead of a blank box.
+- [ ] Decide for each likely ambiguity whether to ask, assume or narrow, and write the choice down.
+- [ ] Show uncertainty, and make correction a single step.
+- [ ] Make every action reversible, or confirm it first.
+- [ ] Design the wait, with streaming or visible progress, and put the p95 wait in the spec.
 
 ## Related lessons
 
-- [Practice: the AI feature spec](./ux-practice-the-ai-feature-spec.md) — turn this audit into a spec.
-- [Model intuition](./model-intuition.md) — know where the model is weak.
-- [Probabilistic software](../generative-ai/probabilistic-software.md) — why the output varies.
-- [Product sense for AI](../product-sense/product-sense-for-ai.md) — judgement about what to build.
-- [Context engineering](../context-engineering/README.md) — giving the model what it needs to be right.
+- [Practice: the AI feature spec](./ux-practice-the-ai-feature-spec.md) turns this audit into a spec.
+- [Model intuition](./model-intuition.md) helps you know where the model is weak.
+- [Probabilistic software](../generative-ai/probabilistic-software.md) explains why the output varies.
+- [Product sense for AI](../product-sense/product-sense-for-ai.md) covers judgement about what to build.
+- [Context engineering](../context-engineering/README.md) is about giving the model what it needs to be right.
 
 ## Sources
 
-- Saleema Amershi et al., *Guidelines for Human-AI Interaction*, CHI 2019, and Microsoft's HAX Toolkit design library (microsoft.com/en-us/haxtoolkit/library), re-read 2026-11-17 (all 18 titles match): the 18 guidelines, including "Make clear what the system can do", "Make clear how well the system can do what it can do", "Support efficient correction", "Scope services when in doubt" and "Make clear why the system did what it did".
-- Google, *People + AI Guidebook* (pair.withgoogle.com/guidebook): not re-opened, because the page could not be read as text.
-- Relay, the retailer and every detail in the worked example are invented for teaching. This track's fact-check is pending.
+- Saleema Amershi and others, [*Guidelines for Human-AI Interaction*](https://www.microsoft.com/en-us/research/publication/guidelines-for-human-ai-interaction/), presented at the 2019 Conference on Human Factors in Computing Systems (CHI); Microsoft Research publication page, as of 2026-12-08: proposes 18 guidelines for human-AI interaction.
+- Microsoft, [HAX Toolkit guidelines library](https://www.microsoft.com/en-us/haxtoolkit/library/), as of 2026-12-08: the guideline titles quoted above, including G1 "Make clear what the system can do", G2 "Make clear how well the system can do what it can do", G9 "Support efficient correction", G10 "Scope services when in doubt" and G11 "Make clear why the system did what it did".
+- Mossdraft, the retailer and every detail in the worked example are invented for teaching.
+- Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.
