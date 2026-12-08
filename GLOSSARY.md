@@ -1449,6 +1449,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [One eval regression, traced to its cause](./explainers/one-eval-regression-traced.md).
 
+**Error budget** — The amount of failure a reliability target allows (100% minus the SLO), used as a rule for when to ship features and when to fix reliability.
+
+*In plain terms.* If you aim for 99.9% of requests to succeed, you've also said 0.1% may fail. That allowance is the error budget. While some is left, the team keeps shipping. When it's spent, an agreed policy kicks in, such as putting reliability work first or freezing some changes, so the argument is settled before the bad week rather than during it.
+
+*For example.* A service handles 10 million requests a month with a 99.9% target, so 10,000 may fail. A bad deploy burns 6,000 in an afternoon, and the policy decides what happens next.
+
+*Where it shows up:* Agreeing when reliability work pre-empts features; Turning an SLO into a decision rule; Counting wrong AI answers as bad events.
+
+*See:* [Reliability & failure](./technical-product-sense/reliability-and-failure.md).
+
 **EU AI Act** — The first horizontal law regulating AI models by risk tier (unacceptable / high / limited / minimal), in force since August 2024, with high-risk dates moved by the July 2026 Digital Omnibus to December 2027 and August 2028, applying to any provider whose AI output reaches EU users regardless of where the company is based.
 
 *In plain terms.* Most privacy law regulates data. The EU AI Act regulates the model and its use case directly, sorting every AI system into a risk tier with its own obligations — a hiring or credit-decision tool lands in 'high-risk' and owes a conformity assessment, logging, and human oversight, while a chatbot only owes a transparency disclosure. The reach is the part product teams miss: it applies based on where the output is used, not where the company is incorporated.
@@ -2068,6 +2078,16 @@ Which words get an entry — and why — is defined by the rubric in
 *Where it shows up:* Designing retention and engagement loops; Auditing dark-pattern risk; Explaining why some products are 'sticky'.
 
 *See:* [Motivation & behaviour](./product-sense/motivation-and-behaviour.md).
+
+**Horizontal vs. vertical scaling** — Adding capacity by running more machines behind a load balancer (horizontal) or by moving to a bigger machine (vertical).
+
+*In plain terms.* There are two ways to handle more load. A bigger machine is simple but hits a ceiling and gets expensive. More machines can keep growing, but only if any copy can serve any request, which depends on how the service was built. Either way, a shared piece such as the database can still become the bottleneck.
+
+*For example.* An API scales from four to forty copies during a launch, while the single database behind them becomes the thing that falls over.
+
+*Where it shows up:* Reading a capacity plan; Understanding why 'it doesn't scale' often means a shared bottleneck; Asking whether a service is stateless.
+
+*See:* [Latency, scale & performance](./technical-product-sense/latency-scale-performance.md).
 
 **Human in the loop** — Requiring human approval for risky or irreversible agent actions before they execute.
 
@@ -3109,6 +3129,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Prioritization & roadmaps](./technical-product-management/prioritization-and-roadmaps.md).
 
+**OLTP vs. OLAP** — Online transaction processing (the live database that serves the product) versus online analytical processing (the warehouse built for big reads and reporting).
+
+*In plain terms.* The same data usually lives in two places for two jobs. The live store handles many small, fast, correct reads and writes, like placing an order. The analytical store holds a copy built for scanning history, like dashboards and model training. Copying between them takes time, which is why the dashboard and the app can disagree.
+
+*For example.* A leaderboard query pointed at the live order database slows checkout every hour; moved to the warehouse, it runs a few minutes stale and nobody minds.
+
+*Where it shows up:* Explaining why dashboard numbers lag the app; Deciding where a reporting feature should read from; Knowing how fresh training data is.
+
+*See:* [Data & the data model](./technical-product-sense/data-and-the-data-model.md).
+
 **Ontology** — A knowledge graph's data model: the agreed entity types, allowed relationships, and rules — a product contract for what the graph can ever answer.
 
 *In plain terms.* Before you connect data, you must agree what things ARE: what counts as a 'customer', what relationships are allowed, what the rules are. That agreement is the ontology. It's less a technical spec than a negotiated contract — it fixes the questions your graph can ever answer and forces teams to agree on vocabulary.
@@ -4019,6 +4049,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [From edges to objects](./cnns/from-edges-to-objects.md).
 
+**REST** — Representational state transfer: the common style of web API where each resource has a URL and each call is one request and one response.
+
+*In plain terms.* Most web APIs follow REST. Each thing the API manages (an order, a user) has its own address, and you act on it with a small set of verbs: read it, create it, update it, delete it. Because it's so common, most third-party integrations speak it, and the contract questions (what's sent, what comes back, what happens on failure) are easiest to ask in its terms.
+
+*For example.* GET /orders/123 reads an order; POST /orders creates one. Each is one round trip with a status code.
+
+*Where it shows up:* Reading an integration's documentation; Comparing REST with GraphQL or gRPC in a design review; Asking contract and versioning questions.
+
+*See:* [APIs & contracts](./technical-product-sense/apis-and-contracts.md).
+
 **Reverse mode** — The way of applying the chain rule that starts at the output and works back.
 
 *In plain terms.* One backward pass gives the slope of a single output, such as a loss, with respect to every input. A model has one loss and millions of parameters, so reverse mode is the choice for training. Backpropagation is its special case for neural networks.
@@ -4409,6 +4449,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Speculative decoding vs. quantization vs. distillation](./content/01-inference-internals/speculative-quantization-distillation.md).
 
+**Spike (timeboxed investigation)** — A short, time-boxed piece of investigation that answers a technical question so an estimate can be narrowed.
+
+*In plain terms.* When engineers can't size work because something is unknown, guessing harder doesn't help. A spike sets aside a fixed, small amount of time to find out, for example by trying the risky part, and the estimate gets tighter afterwards. It trades a few days now for a much better plan.
+
+*For example.* An estimate of 'two to six weeks' for a new integration becomes 'three weeks' after a two-day spike shows the partner's API supports batching.
+
+*Where it shows up:* Responding to a wide estimate; Reducing risk before committing to a date; Planning discovery work for a feasibility question.
+
+*See:* [Tech debt & estimation](./technical-product-sense/tech-debt-and-estimation.md).
+
 **Stop hook** — A hook that runs when the agent tries to finish and can block the stop until a check passes.
 
 *In plain terms.* It turns "done" from a sentence into an exit code. It exits 2 with a message to send the agent back to work, and it must guard against endless loops.
@@ -4548,6 +4598,16 @@ Which words get an entry — and why — is defined by the rubric in
 *Where it shows up:* Strategy offsites; Turning facts into options.
 
 *See:* [Markets and customers: segments, sizing and positioning](./business-acumen/markets-and-strategy.md).
+
+**Synchronous vs. asynchronous work** — Whether the user waits for work to finish (synchronous) or the work is queued and the result arrives later (asynchronous).
+
+*In plain terms.* Synchronous work sits in the request path, so the user watches a spinner until it's done. Asynchronous work goes on a queue: the request returns at once and a background worker finishes the job later. Async makes heavy work feel instant, but you then have to design the pending, ready and failed states the user will see.
+
+*For example.* Exporting a big report as a PDF is queued, and the user gets 'we'll let you know when it's ready' instead of a 30-second spinner.
+
+*Where it shows up:* Deciding whether a heavy feature should make the user wait; Designing status and notification states; Spotting hidden work behind a 'simple' request.
+
+*See:* [How systems are built](./technical-product-sense/how-systems-are-built.md).
 
 **System-mirrors-the-org principle** — The tendency of organizations to build systems that copy their own communication structure.
 
