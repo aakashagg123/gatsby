@@ -53,7 +53,7 @@ Models also change. New versions arrive often and behaviour shifts with them, so
 
 ## From the show: keep the evals that fail
 
-Ankur Goyal, who runs the evals company Braintrust, makes a point that sounds backwards at first.
+Ankur Goyal, whom the show introduces as the founder and CEO of the eval-tooling company Braintrust, makes a point that sounds backwards at first.
 
 > "If you only have evals that succeed, then you don't know what problems there are."
 > — Ankur Goyal, [*Evals are the new PRD*](https://www.youtube.com/watch?v=71qvIkO9d_A), The Growth Podcast, around 00:48
@@ -63,7 +63,7 @@ A probe set where everything passes has stopped teaching you anything. The cases
 > "Those prompting guides, a lot of them, they do end up getting out of date when there's a new model"
 > — Aman Khan, [*AI PM Crash Course 2026*](https://www.youtube.com/watch?v=Ej4pBDaHspk), The Growth Podcast, around 01:02:41
 
-Shuhao Zhang, a CPO at an AI company, put the underlying uncertainty plainly. He says he doesn't know what models will be able to do in six months, which is the honest position for you too.
+Shuhao Zhang, whom the episode describes as a CPO at an AI company, put the underlying uncertainty plainly. He says he doesn't know what models will be able to do in six months, which is the honest position for you too.
 
 > "But we are also in this amazing world when we don't really know what the models can do in six months."
 > — Shuhao Zhang, [*How to Ship to Production with AI Agents*](https://www.youtube.com/watch?v=-xQPRlk7VRE), The Growth Podcast, around 55:19
