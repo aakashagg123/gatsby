@@ -2,27 +2,19 @@
 
 *Part of [Building AI-native products](./README.md)*
 
-*Last reviewed: 2026-10 · Volatility: fast*
+*Last reviewed: 2026-12 · Volatility: fast*
 
-## TL;DR
+<!-- voice: human -->
 
-An agentic flow is a system where a model does more than answer. It chooses a step, uses a tool, reads the result and decides what to do next, until the job is done or it stops. Anthropic draws a useful line: **workflows** run models and tools along code paths you define in advance, and **agents** let the model direct its own process and tool use. Most products need a workflow. A few need an agent. Pick the simplest one that works.
+A support lead asks for something that sounds small: "Can the assistant just issue the refund instead of drafting a message about it?" Saying yes turns a feature that writes text into one that moves money. The model is the same, the prompt is mostly the same, and yet the worst thing the product can do has changed completely. This lesson is about designing for that shift, from a model that answers to a system that acts.
 
-From the product seat, four questions shape the design. **What can it do?** The tools you give it define its power and its risk. **What does it know?** The context it keeps decides how well it plans. **How much freedom does it get?** Autonomy should grow as trust is earned. **What happens when it fails?** Agents compound errors, so plan for stops, checkpoints and human review.
+## Workflow or agent
 
-> 🎯 **For the AI product leader**
->
-> **Why it matters** — An agent that acts can help users a great deal, and it can also do harm at machine speed. The design decides which one you get.
->
-> **What it changes in your decisions** — You choose workflow over agent unless the task is open-ended. You decide which actions are read-only, which need approval and which are never allowed. You add limits on steps and spend.
->
-> **Ask your team** — *"What is the worst thing this agent can do with the tools it has, and what stops it?"*
->
-> **Risk if ignored** — An agent that repeats a payment, deletes the wrong thing or runs up cost overnight.
+An agentic flow is a system where a model does more than answer. It chooses a step, uses a tool, reads the result and decides what to do next, until the job is done or something stops it. Anthropic's engineering team draws a useful line here. **Workflows** run models and tools along code paths you define in advance, while **agents** let the model direct its own process and tool use.
 
-## The mental model: a loop with a leash
+Anthropic's advice is to find the simplest solution and add complexity only when you need it. This lesson's view follows from that. Most product features are better served by a workflow, and an agent is for tasks where the number of steps can't be known in advance. Workflows are more predictable, cheaper and easier to test. Agents are more flexible, and they pay for it in cost, latency and harder testing. For many tasks, one well-built model call with good context is enough, and it's worth trying that first.
 
-An agent loops: look, decide, act, observe. The leash is the set of controls around that loop: which tools it can reach, how far it can go without asking, and when it must stop.
+The mental model is a loop on a leash. The agent loops through look, decide, act and observe. The leash is the set of controls around that loop: which tools it can reach, how far it can go without asking, and when it has to stop. Where the analogy breaks is that a leash pulls back on its own, while an agent's limits only work if someone wrote them down before the run started.
 
 ```mermaid
 flowchart LR
@@ -35,15 +27,9 @@ flowchart LR
   E -- "done" --> G["Report and log"]
 ```
 
-## Mechanics
+## Tools define power
 
-### Workflow or agent
-
-Use a **workflow** when you can write the steps in advance: they are predictable, cheaper and easier to test. Use an **agent** when the number of steps is unknown and the path cannot be fixed. Anthropic's advice is to find the simplest solution and increase complexity only when it demonstrably improves outcomes. For many tasks, one well-built model call with good context is enough.
-
-### Tools define power
-
-Each tool is a capability you grant. Sort tools by what they can do to the world.
+Each tool is a capability you grant, and the set of tools is the outer limit of what the agent can do. Sort tools by what they can do to the world, then give each class a default.
 
 | Class | Example | Default |
 | --- | --- | --- |
@@ -53,95 +39,107 @@ Each tool is a capability you grant. Sort tools by what they can do to the world
 | **Act, costly or irreversible** | Issue a refund, send an email | Approval, or tight limits |
 | **Never** | Delete accounts | Do not grant |
 
-Tools also need good design. Write each tool's description as carefully as a prompt, with examples and clear limits, and make mistakes hard by design, for example by requiring exact identifiers.
+Tools also need careful design. Write each tool's description as carefully as a prompt, with examples and clear limits, and shape the tool's arguments so mistakes are harder to make. Anthropic's example comes from its coding agent work, where the team changed a tool to always require absolute file paths. The post reports that the model then used that tool flawlessly.
 
-### Context and memory
+## How much freedom, and for which task
 
-An agent plans from what it can see. Give it the task, the relevant records and the results of earlier steps, and keep irrelevant material out. Long sessions fill the context window and weaken planning. Save progress outside the context so a run can resume. See [context engineering](../context-engineering/README.md).
+Treat autonomy as a ladder the product climbs with evidence. At level 1, suggest, the agent proposes and the user does everything. At level 2, act with approval, the agent prepares an action and the user approves each one. At level 3, act and notify, the agent acts within limits and tells the user. At level 4, act silently, it acts within limits and only logs what it did, which suits only low-risk actions that you've measured well.
 
-### Levels of autonomy
+Where a given action should sit depends on two questions, and this lesson's judgement is to ask both every time. How good is the AI likely to be at this task? And how high are the stakes if it gets it wrong? A task the model does well with low stakes can climb high on the ladder. A task with high stakes should stay at approval until you have evidence, however good the model looks. A task the model does badly shouldn't be automated at all, whatever the stakes.
 
-Treat autonomy as a ladder the product climbs with evidence.
+## Context, memory and long-running work
 
-1. **Suggest.** The agent proposes. The user does everything.
-2. **Act with approval.** The agent prepares the action. The user approves each one.
-3. **Act and notify.** The agent acts within limits and tells the user.
-4. **Act silently.** The agent acts and logs. Use only for low-risk, well-measured actions.
+An agent plans from what it can see. Give it the task, the relevant records and the results of earlier steps, and keep irrelevant material out, because long sessions fill the context window and weaken planning. Save progress outside the context so that a run can resume after a crash without repeating what it already did. [Context engineering](../context-engineering/README.md) goes deeper.
 
-### Guardrails and stops
+Some agent work runs for minutes or hours in the background, and that changes the interface as much as the engineering. Users need to see progress, such as which step the agent is on and what it has done so far, because a silent agent looks the same as a stuck one. They need a way to steer mid-run, to correct a wrong assumption without starting over. And they need a handoff at the end: a short summary of what was done, what was skipped and what needs a human decision. Each of these costs design and engineering time, and skipping them tends to show up as users who start a long task and then don't trust the result.
 
-Set hard limits: a maximum number of steps, a spend cap per run, a time limit and an allow-list of tools. Let the agent pause for human feedback at checkpoints or when it is blocked. Add a kill switch. Test in a sandbox before real data. Record every step.
+## Guardrails and stops
 
-Apply a **rule of two** to any agent that reads outside content. Meta's "Agents Rule of Two" says that, until prompt injection can be reliably blocked, an agent session should have no more than two of these three: it processes untrustworthy input, it reaches sensitive systems or private data, and it can change state or send data out. Simon Willison's "lethal trifecta" names a similar set: private data, untrusted content and external communication. If the task needs all three, do not run it unattended. Require human approval at the step that acts.
+Set hard limits, including a maximum number of steps, a spend cap per run, a time limit and an allow-list of tools. Let the agent pause for human feedback at checkpoints or when it's blocked. Add a kill switch with a named owner, test in a sandbox before real data, and record every step.
 
-### Failure modes of agents
+Agents that read outside content, such as web pages, emails or uploaded files, carry an extra risk. Text in that content can carry instructions that steer the agent, which is called prompt injection. The danger grows when the same agent can also reach private data and act on the outside world. [Safety, security and governance](../agentic-ai/safety-security-and-governance.md) covers the named frameworks for this risk and the controls in depth.
 
-Errors compound: a small mistake in step 2 shapes steps 3 to 8. Agents can loop, repeat a paid action, misread a tool result or follow instructions hidden in the data they read. [AI security and guardrails](../ai-security-and-guardrails/README.md) covers the threats.
+Errors also compound in agents. A small mistake in step 2 shapes steps 3 to 8, and agents can loop, repeat a paid action or misread a tool result. [AI security and guardrails](../ai-security-and-guardrails/README.md) covers the wider set of threats.
 
-## Tradeoffs and decisions
+## The tradeoffs
 
-- **Workflow vs. agent.** Predictability against flexibility.
-- **Autonomy vs. oversight.** Speed against safety.
-- **More tools vs. fewer.** Power against risk and confusion.
-- **Long runs vs. short ones.** Capability against compounding error and cost.
-- **Approval prompts vs. flow.** Safety against fatigue.
+A workflow buys predictability and gives up flexibility. More autonomy buys speed, and you pay for it in oversight. More tools give the agent more power and also more ways to go wrong, including confusion about which tool to use. Long runs can do more, while errors and cost compound across the steps. And approval prompts buy safety at the cost of flow, which is why the next lesson spends time on approval fatigue.
 
-## Failure modes
+## From the show: start supervised, then earn autonomy
 
-- **An agent where a workflow would do.** Cost and risk with no benefit.
-- **Over-powered tools.** One tool can do too much.
-- **No stop.** The agent loops until the budget is gone.
-- **Repeated side effects.** A crash replays a paid action.
-- **Silent autonomy too soon.** Actions run unwatched before there is evidence they are safe.
-- **Hidden instructions.** Text in a page or file steers the agent.
-- **Approval fatigue.** Users click yes without reading.
+Flo Crivello, whom the episode introduces as the founder and CEO of Lindy AI, made the point about tools in plain terms.
 
-## Under the hood
+> "Agents can also only do the things you gave them access to do. [...] unless you gave the agent the ability to issue a refund on Stripe, for example, it's not going to be able to do that, right?"
+> — Flo Crivello, [*He built the top AI agent startup*](https://www.youtube.com/watch?v=fbeNnNh1LGY), The Growth Podcast, around 09:58
 
-The template is the **tool and autonomy table**. Fill it in for each tool.
+Jacob Bank described the two questions behind the autonomy ladder. His example in the episode was a competitor pricing tracker, which he'd run fully on its own because the AI is good at it and the stakes are low.
+
+> "think about two axes one is how good is the ai likely to be at that task and the second is how high stakes is the task"
+> — Jacob Bank, [*How to Build AI Agents to 10x your PM Productivity*](https://www.youtube.com/watch?v=SGUXMugyo6g), The Growth Podcast, around 05:25
+
+Tyler Fisk described the climb itself. He starts with a human checkpoint and widens autonomy case by case once the system is in production.
+
+> "And you can begin to, once you have it in production, add more autonomy into the system where you then like know for these certain use cases, we can kind of auto send it."
+> — Tyler Fisk, [*How to Build Multi-Agent AI Systems That Actually Work in Production*](https://www.youtube.com/watch?v=WVU7MCfFet4), The Growth Podcast, around 01:24:32
+
+## Worked example: Mossdraft gets a refund tool
+
+*Mossdraft is the invented support copilot used throughout this track. All details are made up for teaching.*
+
+Support agents asked Mossdraft to go beyond drafting and "just issue the refund". The team listed the tools. `lookup_order` is read-only, `draft_reply` writes a draft, `tag_ticket` is reversible, `issue_refund` moves money, and `send_message` reaches the customer.
+
+They chose a workflow with one agentic step. The fixed path was to look up the order, check the refund policy, draft a reply and propose a refund. The model chose the content and the code chose the order of steps. On the two questions, refunds were a task the model did reasonably well, with stakes that were real but capped by amount. So `issue_refund` started at autonomy level 2: Mossdraft prepares the refund and the support agent approves it with one click.
+
+The limits were at most 8 steps and $0.50 of model spend per ticket, a $30 cap on refunds for any future level 3, and no deletes of any kind. A run that can't find the order stops and asks the agent. The team agreed in advance that, after four weeks of data, if approvals of small refunds were 98% unedited, it would consider level 3 for refunds under $30 only. Writing that condition down before launch kept the later decision from turning into a matter of mood.
+
+## The tool and autonomy table
+
+Fill one row in for each tool, then the run limits.
 
 ```text
-Tool | What it does | Class (read / draft / act-reversible / act-irreversible) | Autonomy level (1–4) | Limit | Needs approval? | Undo?
+Tool | What it does | Class (read / draft / act-reversible / act-irreversible) | Model good at it? | Stakes if wrong | Autonomy level (1–4) | Limit | Needs approval? | Undo?
 ```
 
 ```text
 RUN LIMITS
 Max steps: ___   Max spend per run: $___   Max time: ___   Allowed tools: ___
 Stop and ask a human when: ___
+Progress shown to user: ___   Steering mid-run: ___   Handoff summary: ___
 Kill switch owner: ___   Log kept for: ___
 ```
 
-## Worked example: Relay gets a refund tool
+## Where it goes wrong
 
-*Relay is invented. All details are made up for teaching.*
+- **An agent where a workflow would do.** The team pays in cost and risk and gets no benefit.
+- **Over-powered tools.** One tool can do too much, so one bad decision does a lot of damage.
+- **No stop.** The agent loops until the budget is gone, and the first sign is the invoice.
+- **Repeated side effects.** A crash replays a paid action, and a customer gets refunded twice.
+- **Silent autonomy too soon.** Actions run unwatched before there's evidence they're safe.
+- **Hidden instructions.** Text in a page or file steers the agent.
+- **A silent long run.** The user can't tell a working agent from a stuck one, and cancels both.
+- **Approval fatigue.** Users click yes without reading.
 
-Agents asked Relay to go beyond drafting: "just issue the refund". The team listed tools. `lookup_order` is read-only. `draft_reply` writes a draft. `tag_ticket` is reversible. `issue_refund` moves money. `send_message` reaches the customer.
+## What to do next
 
-They chose a **workflow with one agentic step**. The fixed path was: look up the order, check the refund policy, draft a reply and propose a refund. The model chose the content, and the code chose the order of steps. `issue_refund` started at autonomy level 2: Relay prepares the refund and the support agent approves it with one click. Limits: at most 8 steps and $0.50 of model spend per ticket; refunds capped at $30 for any future level 3; no deletes of any kind. A run that cannot find the order stops and asks the agent. After four weeks of data, if approvals of small refunds were 98% unedited, the team would consider level 3 for refunds under $30 only.
-
-## Practitioner checklist
-
-- [ ] Could a fixed workflow do this job?
-- [ ] Is every tool classified, with an autonomy level and a limit?
-- [ ] Are irreversible actions behind approval or tight caps?
-- [ ] Are step, spend and time limits set, and a kill switch named?
-- [ ] Does progress survive a crash without repeating paid actions?
-- [ ] Does any agent have untrusted input, sensitive data and an outbound or state-changing tool all at once? If so, is a human approving the acting step?
-- [ ] Is every run logged, step by step?
-- [ ] Was the flow tested in a sandbox first?
-- [ ] Is there a plan to raise autonomy only with evidence?
+- [ ] Ask whether a fixed workflow could do this job before you design an agent.
+- [ ] Classify every tool, and give it an autonomy level from the two questions: how good, and how high the stakes.
+- [ ] Put irreversible actions behind approval or tight caps.
+- [ ] Set step, spend and time limits, and name a kill-switch owner.
+- [ ] Make sure progress survives a crash without repeating paid actions.
+- [ ] For long runs, design the progress view, the steering control and the handoff summary.
+- [ ] If an agent reads outside content and can also act, read the safety lesson and put a human on the acting step.
+- [ ] Log every run step by step, test in a sandbox first, and raise autonomy only with evidence.
 
 ## Related lessons
 
-- [Practice: the agent spec and risk register](./agentic-flows-practice.md) — write the spec.
-- [What an agent is and how much autonomy it needs](../ai-agents/what-an-agent-is-and-how-much-autonomy-it-needs.md) — the concepts.
-- [When not to build an agent](../ai-agents/when-not-to-build-an-agent.md) — the case for workflows.
-- [Safety, security and governance](../agentic-ai/safety-security-and-governance.md) — controls in depth.
-- [GenAI and agent platforms](../system-design/genai-and-agent-platforms.md) — how the platform side works.
+- [Practice: the agent spec and risk register](./agentic-flows-practice.md) turns this into a spec.
+- [What an agent is and how much autonomy it needs](../ai-agents/what-an-agent-is-and-how-much-autonomy-it-needs.md) covers the concepts.
+- [When not to build an agent](../ai-agents/when-not-to-build-an-agent.md) makes the case for workflows.
+- [Safety, security and governance](../agentic-ai/safety-security-and-governance.md) covers prompt injection and controls in depth.
+- [GenAI and agent platforms](../system-design/genai-and-agent-platforms.md) shows how the platform side works.
 
 ## Sources
 
-- Anthropic, "Building effective agents", anthropic.com/engineering/building-effective-agents, 2024-12-19, read 2026-10: workflows vs. agents, the advice to find the simplest solution, human checkpoints, stopping conditions such as a maximum number of iterations, sandboxed testing, and careful tool design (the agent-computer interface). The page notes that much of its tooling description has changed since December 2024, and it points readers to Anthropic's newer Claude Managed Agents documentation. The workflow-versus-agent definitions were still on the page when re-read 2026-11-17.
-- Meta AI, "Agents Rule of Two", ai.meta.com/blog/practical-ai-agent-security/, 2025-10-31, read 2026-11-17.
-- Simon Willison, "The lethal trifecta for AI agents", simonwillison.net/2025/Jun/16/the-lethal-trifecta/, 2025-06-16, read 2026-11-17.
-- Relay and its tools and limits are invented for teaching. This track's fact-check is pending.
+- Anthropic, [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents), 19 December 2024, as of 2026-12-08: workflows versus agents, the advice to find the simplest solution, human checkpoints, stopping conditions such as a maximum number of iterations, sandboxed testing, and the tool-design example of requiring absolute file paths. The page notes that much of the tooling it describes has changed since December 2024, and it points readers to Anthropic's newer Managed Agents material.
+- Mossdraft, its tools and its limits are invented for teaching. The two-question framing for autonomy is this lesson's judgement, informed by the guests quoted above.
+- Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.

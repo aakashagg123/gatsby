@@ -2,27 +2,17 @@
 
 *Part of [Building AI-native products](./README.md)*
 
-*Last reviewed: 2026-10 · Volatility: fast*
+*Last reviewed: 2026-12 · Volatility: medium*
 
-## TL;DR
+<!-- voice: human -->
 
-You cannot learn how people supervise an agent by asking what they like. Stated opinions and real behaviour differ most for tools that act for the user. The research has to watch what people do: what they hand off, what they check, what they undo, and when they stop trusting the output. It also has to look at the agent's own record, because the logs show behaviour at a scale no interview can.
+Picture this (an illustration, with made-up numbers). You run a survey before launch, and 80% of support agents say they would "always check the AI's draft before sending." Two months after launch, the logs show most drafts going out within seconds of appearing, which is too fast for anyone to have read them. The survey wasn't lying, exactly. People reported what they believed about themselves, and the logs recorded what they did on a busy afternoon. This practice lesson is about researching the second thing, because that's the one your product has to survive.
 
-This lesson gives you five methods that suit agents. **Log analysis** shows what happens at scale. **Shadowing and think-aloud sessions** show why. **Wizard-of-Oz tests** let you try an agent before you build it. **Diary studies** show trust over weeks. **Structured interviews** probe mental models and past incidents. You get an interview guide, a research plan and a findings template to reuse.
+## Say, do and record
 
-> 🎯 **For the AI product leader**
->
-> **Why it matters** — Agent products fail at the edges of behaviour: over-trust, abandoned delegation and quiet errors. Surveys miss those. Targeted research finds them before launch, and again after.
->
-> **What it changes in your decisions** — You plan research in rounds: before the build, in a sandbox, in early release and in steady use. You make the logs part of the research. You turn every finding into a change or a test case.
->
-> **Ask your team** — *"What did we see users do, not say, when the agent was wrong?"*
->
-> **Risk if ignored** — A launch based on what users said they would do, followed by behaviour no one planned for.
+You can't learn how people supervise an agent by asking what they like. Stated opinions and real behaviour often differ. The gap matters more for a tool that acts on the user's behalf, since the cost of an unchecked action lands on someone. The research has to watch what people do: what they hand off, what they check, what they undo, and when they stop trusting the output. It also has to look at the agent's own record, because logs show behaviour at a scale no interview can.
 
-## The mental model: say, do and record
-
-Three sources of evidence answer different questions. What users **say** shows beliefs and wishes. What users **do**, watched live, shows habits and surprises. What the system **records** shows scale and rare events. Use all three, and trust agreement between them.
+Three sources of evidence answer different questions. What users **say** shows beliefs and wishes. What users **do**, watched live, shows habits and surprises. What the system **records** shows scale and rare events. Use all three, and give the most weight to findings where they agree.
 
 ```mermaid
 flowchart LR
@@ -33,51 +23,57 @@ flowchart LR
   E -. "next round" .-> A
 ```
 
-## Mechanics
+## Five methods that suit agents
 
-### Log analysis
+**Log analysis** shows what happens at scale. Sample real sessions and read them. Look for tasks users hand off and tasks they redo, edits after the agent's output, undo and override actions, abandoned runs and repeated attempts at the same goal. Pair numbers with reading: count the pattern, then read ten cases of it.
 
-Sample real sessions and read them. Look for: tasks users hand off, tasks they redo, edits after the agent's output, undo and override actions, abandoned runs and repeated attempts at the same goal. Pair numbers with reading: count the pattern, then read ten cases. Respect privacy: de-identify, and limit who reads.
+Logs of an agent's work are among the more sensitive data a product holds, because they contain what users typed and what the agent saw about customers. So treat consent as part of the method, not a legal footnote. Tell users plainly that sessions may be reviewed to improve the product, honour any opt-out, de-identify before analysis, limit who can read raw traces, and delete them on a schedule. If you can't explain the review to a user without discomfort, narrow it until you can.
 
-### Shadowing and think-aloud
+**Shadowing and think-aloud sessions** show why. Watch users work with the agent on real tasks and ask them to say what they're thinking. Notice where they check, where they hesitate, what they ignore and what surprises them, and don't help. Note the moments when the agent was wrong and whether the user noticed.
 
-Watch users work with the agent on real tasks, and ask them to say what they are thinking. Notice where they check, where they hesitate, what they ignore and what surprises them. Do not help. Note the moments when the agent was wrong and whether the user noticed.
+**Wizard-of-Oz tests** let you try an agent before you build it. A person plays the agent behind the scenes while the user believes, or knows, that it's automatic. That lets you test the interaction design, the pacing and the trust questions before the model exists, or while it's still weak. The ethics need care: tell participants afterwards, and never test anything with real consequences.
 
-### Wizard of Oz
+**Diary studies** show trust over weeks. Ask a small group to record each use over a few weeks, which is a common length as a rule of thumb, noting the task, how they checked, what went wrong and how they felt. A diary shows how trust changes with time, which a single session can't.
 
-A person plays the agent behind the scenes while the user believes, or knows, it is automatic. Kelley used the method in the 1980s. It lets you test the interaction design, the pacing and the trust questions before the model exists, or while it is still weak. Be clear on the ethics: tell participants afterwards, and never test anything with real consequences.
+**Structured interviews** probe mental models and past incidents. Ask about specific past episodes, not general opinions. "Tell me about the last time the agent got something wrong" teaches more than "Do you trust it?" Ask what they believed it could do, what they checked and why, and what would make them stop using it. Then probe the edges, such as money, customers and privacy.
 
-### Diary studies
+## From finding to action
 
-Ask a small group to record each use for two to four weeks: the task, how they checked, what went wrong and how they felt. Diaries show how trust changes with time, which a single session cannot.
+A finding is only useful if it leads somewhere. For each one, write the behaviour, the evidence, the cause and the response. The response might be a design change, an eval case, a risk-register entry or a change to the copy. Failure episodes also belong in the eval set from [Practice: hill climbing](./hill-climbing-in-practice.md), where they become test cases that stop the same failure coming back.
 
-### Interviews that fit agents
+## The tradeoffs
 
-Ask about **specific past episodes**, not general opinions. "Tell me about the last time the agent got something wrong" teaches more than "Do you trust it?" Ask what they believed it could do, what they checked and why, and what would make them stop using it. Probe the edges: money, customers, privacy.
+Interviews give you why, and logs give you how much, so depth trades against scale. Live work is realistic and messy, while lab tasks are clean and artificial. Wizard-of-Oz tests are cheap and early, while logs need a live product. And the most useful data tends to be the most sensitive, so collect the least that answers the question and accept that you'll sometimes miss a pattern because of it.
 
-### From finding to action
+## From the show: what people say versus what they do
 
-A finding is only useful if it leads somewhere. For each one, write the behaviour, the evidence, the cause and the response: a design change, an eval case, a risk-register entry or a change to the copy. Add failure episodes to the eval set from [lesson 6](./hill-climbing-in-practice.md).
+Frederic de Todaro, in an episode on AI experimentation, put the core distinction in two sentences.
 
-## Tradeoffs and decisions
+> "So product discovery will tell you what users say they want. Experimentation tell you what they actually do."
+> — Frederic de Todaro, [*Complete Course: AI Experimentation*](https://www.youtube.com/watch?v=MC1FfWdAyX4), The Growth Podcast, around 01:00:31
 
-- **Depth vs. scale.** Interviews give why. Logs give how much.
-- **Realism vs. control.** Live work is realistic and messy. Lab tasks are clean and artificial.
-- **Early vs. late.** Wizard-of-Oz tests are cheap and early. Logs need a live product.
-- **Privacy vs. insight.** The best data is the most sensitive. Collect the least that answers the question.
+Matt Arbesfeld, whom the episode introduces as the founder and CEO of LogRocket, named session replays as a good way to see engagement with AI features, while ranking a harder signal above them.
 
-## Failure modes
+> "Looking at session replays of people using the AI features, kind of seeing what engagement looks like with your AI is really good, but there's nothing better than people spending money and just telling you how much they love it."
+> — Matt Arbesfeld, [*15 Steps to Build a $100M+ AI Company*](https://www.youtube.com/watch?v=LofdaeSJiLs), The Growth Podcast, around 44:18
 
-- **Asking opinions about behaviour.** "Would you trust it?" tells you little.
-- **Leading questions.** The agent is described as clever, then rated.
-- **Only happy users.** Early adopters are not the market.
-- **One-off research.** Trust changes, and a single study goes stale.
-- **No follow-through.** Findings sit in a deck.
-- **Over-collecting.** Logs kept without a purpose or a limit.
+His point is a useful check on research enthusiasm. Watching behaviour beats asking about it, and paying behaviour is a stronger signal still, though it arrives late and tells you little about why.
 
-## Under the hood
+## Worked example: Mossdraft's three rounds
 
-Three templates.
+*Mossdraft is the invented support copilot used throughout this track. All findings and numbers are made up for teaching.*
+
+The first round came before the build, as a Wizard-of-Oz test. Two team members drafted replies by hand and showed them in the reply box as "Mossdraft drafts", and five support agents worked normally for two days. The finding was that agents read the first line, then skimmed, and didn't check order numbers. The team responded with a risk entry for "wrong detail unnoticed" and a design change to underline facts. Participants were told afterwards who had written the drafts.
+
+The second round came in early release, using logs and shadowing. Of 1,200 drafts, 61% were sent unedited. The team read 40 of them, and six held a wrong detail. In shadowing, agents said they "trust the order bit because it's from the system". The response was the source line and the weekly sampling rule from the earlier lessons. The support team was also told that sampled drafts would be read for quality, not for individual performance reviews.
+
+The third round came in steady use, as a diary study. Eight agents kept a diary for three weeks, and two wrote that they had stopped reading drafts after the second week. One wrote, "It's been right so many times that I just hit send." The response was a design change that varies the check, so a random 1 in 20 drafts gets a "please confirm the order number" step. The interview guide also gained a question about complacency. That spot-check costs every agent a few seconds on one draft in twenty, which the team judged worth it.
+
+> **Capstone step 5.** Fill in a research plan for your feature. Write your interview guide using the template and plan one of each: a before-build test, an early-release log review and a diary.
+
+## The template
+
+There are three sheets: the interview guide, the research plan and the finding card.
 
 ```text
 INTERVIEW GUIDE (45 min)
@@ -95,7 +91,8 @@ RESEARCH PLAN
 Question to answer:             Decision it informs:
 Method(s): logs / shadow / Wizard of Oz / diary / interviews
 Who (n, roles, experience):     When (round: pre-build / sandbox / early release / steady state)
-Data and privacy limits:        Owner:         Date of readout:
+Consent and privacy: what users are told ___ opt-out ___ de-identified ___ who reads ___ deleted after ___
+Owner:                          Date of readout:
 ```
 
 ```text
@@ -104,39 +101,35 @@ Behaviour seen:            Evidence (n, where):       Cause (our guess):
 Response: design change / eval case / risk entry / copy        Owner / due:
 ```
 
-## Worked example: Relay's three rounds
+## Where it goes wrong
 
-*Relay is invented. All findings and numbers are made up for teaching.*
+- **Asking opinions about behaviour.** "Would you trust it?" tells you little about what people will do on a busy day.
+- **Leading questions.** The agent is described as clever, then rated.
+- **Only happy users.** Early adopters aren't the market, and they forgive more than everyone else.
+- **One-off research.** Trust changes, so a single study goes stale within weeks.
+- **No follow-through.** Findings sit in a deck and nothing in the product changes.
+- **Over-collecting.** Logs are kept without a purpose, a limit or the users' understanding, and the research becomes a liability.
 
-**Round 1, before the build: Wizard of Oz.** Two team members drafted replies by hand and showed them in the reply box as "Relay drafts". Five support agents worked normally for two days. Finding: agents read the first line, then skimmed. They did not check order numbers. Response: a risk entry for "wrong detail unnoticed" and a design change to underline facts.
+## What to do next
 
-**Round 2, early release: logs and shadowing.** Of 1,200 drafts, 61% were sent unedited. The team read 40 of them. Six held a wrong detail. In shadowing, agents said they "trust the order bit because it's from the system". Response: the source line and the weekly sampling rule from the earlier lessons.
-
-**Round 3, steady state: a diary study.** Eight agents kept a diary for three weeks. Two wrote that they stopped reading drafts after the second week. One wrote: "It's been right so many times that I just hit send." Response: a design change that varies the check. A random 1 in 20 drafts gets a "please confirm the order number" step, and the interview guide gained a question about complacency.
-
-> **Capstone step 5.** Fill in a research plan for your feature. Write your interview guide using the template and plan one of each: a before-build test, an early-release log review and a diary.
-
-## Practitioner checklist
-
-- [ ] Is there a written question and a decision it informs?
-- [ ] Does the plan mix say, do and record?
-- [ ] Do interviews ask about specific past episodes?
-- [ ] Is there a Wizard-of-Oz or sandbox test before launch?
-- [ ] Are logs sampled and read, with privacy limits?
-- [ ] Is there a diary or a repeat round to see trust change?
-- [ ] Does every finding have a response and an owner?
-- [ ] Do failure episodes go into the eval set?
+- [ ] Write the research question and the decision it informs before choosing a method.
+- [ ] Mix say, do and record in the plan.
+- [ ] Ask about specific past episodes in interviews.
+- [ ] Run a Wizard-of-Oz or sandbox test before launch.
+- [ ] Sample and read logs, with consent, de-identification and a deletion date.
+- [ ] Repeat a round or run a diary to see trust change.
+- [ ] Give every finding a response and an owner, and put failure episodes into the eval set.
 
 ## Related lessons
 
-- [How users behave with agents](./how-users-behave-with-agents.md) — what to look for.
-- [Practice: hill climbing](./hill-climbing-in-practice.md) — turning findings into eval cases.
-- [User research](../product-sense/user-research.md) — the general method.
-- [Communication](../product-sense/communication.md) — sharing findings.
-- [Running an agent in production](../ai-agents/running-an-agent-in-production.md) — logs and monitoring.
+- [How users behave with agents](./how-users-behave-with-agents.md) covers what to look for.
+- [Practice: hill climbing](./hill-climbing-in-practice.md) turns findings into eval cases.
+- [User research](../product-sense/user-research.md) is the general method.
+- [Communication](../product-sense/communication.md) is about sharing findings.
+- [Running an agent in production](../ai-agents/running-an-agent-in-production.md) covers logs and monitoring.
 
 ## Sources
 
-- John F. Kelley, *An iterative design methodology for user-friendly natural language office information applications*, ACM Transactions on Office Information Systems, 1984: the Wizard-of-Oz method. Not re-opened.
-- Saleema Amershi et al., *Guidelines for Human-AI Interaction*, CHI 2019, and the HAX Toolkit library, read 2026-10: the guidelines that user research should check against.
-- Relay, its studies, findings and numbers are invented for teaching. This track's fact-check is pending.
+- Saleema Amershi and others, [*Guidelines for Human-AI Interaction*](https://www.microsoft.com/en-us/research/publication/guidelines-for-human-ai-interaction/), Microsoft Research, 2019, and the [HAX Toolkit guidelines library](https://www.microsoft.com/en-us/haxtoolkit/library/), both as of 2026-12-08: the guidelines that user research should check against.
+- Mossdraft, its studies, findings and numbers are invented for teaching. "Wizard of Oz" is used here as the common name of the method.
+- Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.

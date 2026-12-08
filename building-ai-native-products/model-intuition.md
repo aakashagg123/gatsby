@@ -2,27 +2,21 @@
 
 *Part of [Building AI-native products](./README.md)*
 
-*Last reviewed: 2026-10 · Volatility: fast*
+*Last reviewed: 2026-12 · Volatility: fast*
 
-## TL;DR
+<!-- voice: human -->
 
-Model intuition is a feel for what a model will do before you run it. It tells you which task is easy, which is risky and which is out of reach. It tells you which model to try first, how a change in wording will shift the output, and when the problem needs a different tool. It is the knowledge that separates a competent AI PM from one who is still guessing.
+An engineer shows you a prototype that summarizes customer calls, and it looks great on the five calls in the demo. Then someone asks whether it can also pull out the refund amount the customer mentioned, and the room goes quiet, because nobody knows. That small silence is where model intuition lives. It's a feel for what a model will do before you run it, and the useful version is built from your own tests rather than from a leaderboard or a launch post.
 
-It is not magic. It comes from three habits: **probing** many models on your own tasks, **reading the failures** closely, and **tracking the trade-offs** between quality, speed and cost. Capabilities are uneven, so a model can do something hard and fail at something that looks easy. That is the *jagged frontier*. You learn where it runs for your product by testing, not by reading a leaderboard.
+## What model intuition is, and where it comes from
 
-> 🎯 **For the AI product leader**
->
-> **Why it matters** — Every feature rests on a bet about what the model can do. A wrong bet costs months. A right bet gives a product competitors cannot copy by adding a button.
->
-> **What it changes in your decisions** — You test a task on real inputs before you promise it. You choose models by task, not by brand. You keep a short list of "what this model cannot do" and update it.
->
-> **Ask your team** — *"On our real inputs, where does each model fail, and how did you find out?"*
->
-> **Risk if ignored** — A roadmap built on a capability that works in a demo and fails on live data.
+Model intuition tells you which task is easy, which is risky and which is out of reach. It tells you which model to try first, how a change in wording will shift the output, and when the problem needs a different tool altogether. For a product leader, it's the difference between promising a feature with some confidence and promising it on hope.
 
-## The mental model: a jagged edge, mapped by probing
+It isn't magic, and it isn't something you either have or don't. It comes from three habits that anyone can build. The first is probing many models on your own tasks. The second is reading the failures closely enough to name their cause, and the third is tracking the trade-offs between quality, speed and cost as you go.
 
-Picture the set of tasks as a landscape. The model's ability is a ragged coastline, not a smooth line. Some hard tasks sit inside it. Some easy-looking tasks sit outside. You find the coast by walking along it with test cases.
+The reason you have to test is that capability is uneven. A model can do something hard and then fail at something that looks easy. [Product sense for AI](../product-sense/product-sense-for-ai.md) and [Capabilities and the jagged frontier](../llms/capabilities-and-the-jagged-frontier.md) cover the research on that unevenness. For your product, the only way to find where the edge runs is to walk along it with test cases.
+
+Picture the set of tasks as a landscape, with the model's ability as a ragged coastline rather than a smooth line. Some hard tasks sit inside it and some easy-looking tasks sit outside, so you find the coast one probe at a time. The analogy breaks in one way that matters: the coastline moves every time a new model ships, which is why the probing never really ends.
 
 ```mermaid
 flowchart LR
@@ -35,95 +29,103 @@ flowchart LR
   F --> B
 ```
 
-## Mechanics
+## What models do well and badly
 
-### What models do well and badly
+Models tend to be strong at language tasks with fuzzy boundaries, such as drafting, summarizing, rewriting, classifying, extracting, translating and explaining. They tend to be weaker at exact arithmetic without a tool, long chains of strict logic, facts they weren't trained on, and tasks where one tiny error ruins the result. They can also sound sure when they're wrong. Treat this as a starting map, because your own inputs will move some tasks from one side to the other.
 
-Models are strong at language tasks with fuzzy boundaries: drafting, summarizing, rewriting, classifying, extracting, translating and explaining. They are weaker at exact arithmetic without a tool, long chains of strict logic, facts they were not trained on, and tasks where one tiny error ruins the result. They can sound sure when wrong. [Capabilities and the jagged frontier](../llms/capabilities-and-the-jagged-frontier.md) goes deeper.
+## The dials: quality, speed, cost and effort
 
-### The three dials: quality, speed, cost
+A larger model usually answers better, slower and at a higher price. A smaller one is faster and cheaper, and it fails sooner on hard cases. Many current models add another control on the same model, called **reasoning effort**. A lower setting spends fewer tokens and answers faster, while a higher setting thinks longer and costs more.
 
-A larger model usually answers better, slower and at a higher price. A smaller one is faster and cheaper and fails sooner on hard cases. Most current models add a fourth control on the same model: **reasoning effort**. A lower setting spends fewer thinking tokens and answers faster. A higher setting thinks longer and costs more. Anthropic's docs tell teams to run an effort sweep on their own evals, and not to carry a setting over from an older model. The default level also differs by model. So "which model" and "which effort" are one decision. A model choice is a position on those dials, set by the product. A reply drafted while an agent waits must be fast. An overnight report can be slow. See [Choosing a model](../llms/choosing-a-model.md).
+Anthropic's documentation tells teams to run an effort sweep on their own evals rather than carrying a setting over from an earlier model, and it notes that the default level differs between models. So "which model" and "which effort" are really one decision. A model choice is a position on those dials, and the product sets it. A reply drafted while a support agent waits has to be fast, while an overnight report can afford to be slow. [Choosing a model](../llms/choosing-a-model.md) goes further.
 
-### Prompt, retrieve or tune
+## Three levers when the model falls short
 
-When a model falls short, there are three levers, in this order of cost:
+When a model falls short, there are three levers, roughly in order of cost. Prompts and examples are cheap and fast, and they fix format, tone and many mistakes. Retrieval and context give the model the facts it lacks, which fixes missing knowledge. Tuning changes the model itself, which can give consistent behaviour but costs the most and is the slowest to redo. Anthropic's agent guidance makes a similar point in general form: find the simplest solution and add complexity only when you need it. [Prompting vs. RAG vs. fine-tuning](../llms/prompting-vs-rag-vs-finetuning.md) covers the decision in depth.
 
-1. **Prompt and examples.** Cheap and fast. Fixes format, tone and many mistakes.
-2. **Retrieval and context.** Give the model the facts it lacks. Fixes missing knowledge.
-3. **Tuning.** Change the model itself. Fixes consistent behaviour, and costs the most.
+The trap is reaching for the expensive lever first. A team that tunes a model to fix what was really a retrieval bug spends weeks and gets a model that's still missing the facts.
 
-[Prompting vs. RAG vs. fine-tuning](../llms/prompting-vs-rag-vs-finetuning.md) covers the decision in depth.
+## Reading failures
 
-### Reading failures
+A failure has a cause, and naming it tells you the fix. Common causes are a missing fact, a misread instruction, context that was too long or messy, a task that needed a tool, and a question with no clear answer. "The model is bad" tells you nothing you can act on. "It lacked the refund policy in 7 of 18 failures" tells you to fix retrieval before you shop for a bigger model.
 
-A failure has a cause. Common ones: the model lacked a fact, it misread the instruction, the context was too long or messy, the task needed a tool, or the question had no clear answer. Naming the cause tells you the fix. "The model is bad" tells you nothing.
+Models also change. New versions arrive often and behaviour shifts with them, so a prompt that worked on one model may fail on the next. Keep your probe set, and re-run it on every new model you consider.
 
-### Models change
+## From the show: keep the evals that fail
 
-New versions arrive often, and behaviour shifts. A prompt that worked on one model may fail on the next. Keep your probe set, and rerun it on every new model.
+Ankur Goyal, whom the show introduces as the founder and CEO of the eval-tooling company Braintrust, makes a point that sounds backwards at first.
 
-## Tradeoffs and decisions
+> "If you only have evals that succeed, then you don't know what problems there are."
+> — Ankur Goyal, [*Evals are the new PRD*](https://www.youtube.com/watch?v=71qvIkO9d_A), The Growth Podcast, around 00:48
 
-- **Best model vs. right model.** The strongest model may be too slow or costly for the job.
-- **One model vs. several.** Routing easy cases to a cheap model saves money and adds complexity.
-- **Prompting vs. tuning.** Prompts are quick to change. Tuning gives stable behaviour and is slower to redo.
-- **Leaderboard vs. your data.** A public score says little about your inputs.
+A probe set where everything passes has stopped teaching you anything. The cases a model fails today are your map of the edge, and they're the first thing to re-run when a new model ships. Aman Khan adds a warning about the advice that piles up around each model.
 
-## Failure modes
+> "Those prompting guides, a lot of them, they do end up getting out of date when there's a new model"
+> — Aman Khan, [*AI PM Crash Course 2026*](https://www.youtube.com/watch?v=Ej4pBDaHspk), The Growth Podcast, around 01:02:41
 
-- **Demo bias.** Choosing from five hand-picked prompts.
-- **Brand loyalty.** Using one vendor for every task.
-- **Treating fluency as correctness.** A smooth answer is not a true one.
-- **Ignoring cost until the bill.** Quality tested at one price and shipped at another.
-- **No re-test.** A model update changes behaviour and nobody notices.
-- **Fixing the wrong layer.** Tuning a model to fix a retrieval bug.
+Shuhao Zhang, whom the episode describes as a CPO at an AI company, put the underlying uncertainty plainly. He says he doesn't know what models will be able to do in six months, which is the honest position for you too.
 
-## Under the hood
+> "But we are also in this amazing world when we don't really know what the models can do in six months."
+> — Shuhao Zhang, [*How to Ship to Production with AI Agents*](https://www.youtube.com/watch?v=-xQPRlk7VRE), The Growth Podcast, around 55:19
 
-The template for this lesson is the **model boundary log**. Keep one per feature.
+## Worked example: Mossdraft finds its edge
+
+*Mossdraft is the invented support copilot used throughout this track. All numbers are made up for teaching.*
+
+The Mossdraft team probed a mid-size model on 60 real tickets: 20 easy, 25 typical and 15 awkward. Pass rates were 95%, 72% and 33%. In counts, that's 19 of 20 easy tickets, 18 of 25 typical and 5 of 15 awkward, so 1 + 7 + 10 = 18 tickets failed. The team sorted those 18 failures into four causes: 7 missing policy facts, 5 misread instructions, 3 wrong order details, and 3 where the right answer was "ask the customer".
+
+That told the team three things. The model was fine for easy and typical tickets, so the feature was viable. Policy facts were the biggest gap, so retrieval would help more than a bigger model. And for awkward tickets, the right design was to ask a question rather than guess. The team added policy retrieval and an "ask first" rule, and a re-run lifted typical tickets to 21 of 25 (84%) and awkward ones to 8 of 15 (53%).
+
+They also did two things that are easy to skip. They wrote a one-line limit into the spec, *Mossdraft does not handle multi-order disputes*, and they kept the seven awkward tickets that still failed in the probe set. Those failing cases are the first thing they'll run when the next model comes out.
+
+## The model boundary log
+
+Keep one of these per feature. It's short on purpose, so it actually gets updated.
 
 ```text
-Task:                                   Date:       Model + version:
+Task:                                   Date:       Model + version:   Effort:
 Probe inputs (n = ___): easy ___  typical ___  awkward ___
 Pass rate by group:   easy ___%  typical ___%  awkward ___%
-Failure causes (count):
+Failure causes (count, should add up to total failures):
   missing fact ___   misread instruction ___   too much context ___
   needs a tool ___   no clear answer ___      other ___
 Fix tried:             Prompt / context / model / tool / change the task
 Result after fix:
+Still failing (keep these, re-run on every new model):
 "This model cannot do ..." (update the running list):
 Re-test due:
 ```
 
-## Worked example: Relay finds its edge
+## Where it goes wrong
 
-*Relay is invented. All numbers are made up for teaching.*
+- **Demo bias.** The team picks a model from five hand-picked prompts, and the first week of real traffic finds the gaps.
+- **Brand loyalty.** One vendor gets every task, including ones another model handles better or cheaper.
+- **Treating fluency as correctness.** A smooth answer isn't a true one, and reviewers skim smooth answers.
+- **Ignoring cost until the bill.** Quality is tested at one model and effort setting, then shipped at another.
+- **No re-test.** A model update changes behaviour and nobody notices until a customer does.
+- **Fixing the wrong layer.** The team tunes a model to fix a retrieval bug.
 
-The Relay team probed a mid-size model on 60 real tickets: 20 easy, 25 typical and 15 awkward. Pass rates were 95%, 72% and 33%. The failures sorted into four causes: 9 missing policy facts, 6 misread instructions, 4 wrong order details and 3 where the right answer was "ask the customer".
+## What to do next
 
-This told the team three things. The model was fine for easy and typical tickets, so the feature was viable. Policy facts were the biggest gap, so retrieval would help more than a bigger model. And for awkward tickets, the right design was to ask a question, not to guess. They added policy retrieval and an "ask first" rule. A re-run lifted typical tickets to 84% and awkward ones to 53%. They wrote a one-line limit into the spec: *Relay does not handle multi-order disputes.*
-
-## Practitioner checklist
-
-- [ ] Have we probed on real inputs, not demo prompts?
-- [ ] Are failures sorted by cause?
-- [ ] Do we know the quality, speed and cost position of each candidate?
-- [ ] Did we try prompt and context fixes before tuning?
-- [ ] Is there a written list of what the model cannot do?
-- [ ] Is the probe set re-run on every model change?
+- [ ] Probe on real inputs, split into easy, typical and awkward, not on demo prompts.
+- [ ] Sort failures by cause, and check the counts add up.
+- [ ] Place each candidate on the quality, speed, cost and effort dials.
+- [ ] Try prompt and context fixes before tuning.
+- [ ] Keep a written list of what the model can't do, and put it in the spec.
+- [ ] Keep the failing cases, and re-run them on every new model.
 
 ## Related lessons
 
-- [Practice: probing and choosing models](./model-intuition-practice.md) — run the probe and the bake-off.
-- [Capabilities and the jagged frontier](../llms/capabilities-and-the-jagged-frontier.md) — the idea in depth.
-- [Choosing a model](../llms/choosing-a-model.md) — comparing candidates.
-- [Prompt engineering](../prompt-engineering/README.md) — the working skill.
-- [Variants and reading a model card](../transformers/variants-and-reading-a-model-card.md) — what a spec sheet tells you.
+- [Practice: probing and choosing models](./model-intuition-practice.md) runs the probe and the bake-off.
+- [Capabilities and the jagged frontier](../llms/capabilities-and-the-jagged-frontier.md) covers the idea in depth.
+- [Product sense for AI](../product-sense/product-sense-for-ai.md) covers the research on uneven model capability.
+- [Choosing a model](../llms/choosing-a-model.md) compares candidates.
+- [Prompt engineering](../prompt-engineering/README.md) is the working skill.
+- [Variants and reading a model card](../transformers/variants-and-reading-a-model-card.md) explains what a spec sheet tells you.
 
 ## Sources
 
-- Fabrizio Dell'Acqua et al., *Navigating the Jagged Technological Frontier*, Harvard Business School working paper, 2023: the term and the evidence that capability is uneven. A search result reports a later peer-reviewed version in *Organization Science*. Neither version was opened.
-- Anthropic, "Effort", platform.claude.com/docs/en/build-with-claude/effort, read 2026-11-17: effort levels, per-model defaults, and the advice to sweep effort on your own evals.
-- Anthropic, "Building effective agents", anthropic.com/engineering/building-effective-agents, 2024-12-19, read 2026-10: the advice to start with the simplest solution and to optimize single calls with retrieval and examples before adding complexity.
-- Relay and its numbers are invented for teaching. This track's fact-check is pending.
+- Anthropic, [Effort](https://platform.claude.com/docs/en/build-with-claude/effort), Claude Platform docs, as of 2026-12-08: what the effort setting controls, that the default level differs by model, and the advice to run an effort sweep on your own evals rather than carry settings over from an earlier model.
+- Anthropic, [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents), 19 December 2024, as of 2026-12-08: the advice to find the simplest solution and add complexity only when needed.
+- Mossdraft and its numbers are invented for teaching.
+- Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.

@@ -169,6 +169,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [APIs & contracts](./technical-product-sense/apis-and-contracts.md).
 
+**Approval fatigue** — When people asked to approve many agent actions stop reading what they approve.
+
+*In plain terms.* A prompt on every action teaches users to click yes by reflex, so the prompt stops protecting anyone. Keep approval for the few actions with real risk, and show progress with an easy way to interrupt for the rest.
+
+*For example.* A support agent who approves every refund card within a second of it appearing.
+
+*Where it shows up:* Designing approval prompts; Deciding which agent actions need a human.
+
+*See:* [Practice: the agent spec and risk register](./building-ai-native-products/agentic-flows-practice.md).
+
 **Approximate nearest neighbour (ANN)** — The core vector-database trick: find almost-closest vectors much faster than checking every one, trading a sliver of accuracy for huge speed.
 
 *In plain terms.* Finding the truly closest vectors means comparing against all of them — too slow at millions of items. An ANN index organizes vectors so search can skip almost all of them and still usually find the nearest, returning in milliseconds. The price is a small chance of missing a true match — a dial you tune.
@@ -3139,6 +3149,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Data & the data model](./technical-product-sense/data-and-the-data-model.md).
 
+**Online vs. offline eval** — Offline evals score a fixed set of cases before release. Online evals score live production traffic.
+
+*In plain terms.* Offline evals are fast and repeatable, so they pick which change to try. Online scorers run on real logs and catch the cases nobody wrote down. Feeding the online failures into the offline set keeps the offline score honest.
+
+*For example.* A scorer flags live drafts that quote an order number not in the record, and those cases join the offline set each week.
+
+*Where it shows up:* Designing the eval loop; Deciding what to measure after launch.
+
+*See:* [From pixels to evals](./building-ai-native-products/from-pixels-to-evals.md).
+
 **Ontology** — A knowledge graph's data model: the agreed entity types, allowed relationships, and rules — a product contract for what the graph can ever answer.
 
 *In plain terms.* Before you connect data, you must agree what things ARE: what counts as a 'customer', what relationships are allowed, what the rules are. That agreement is the ontology. It's less a technical spec than a negotiated contract — it fixes the questions your graph can ever answer and forces teams to agree on vocabulary.
@@ -3288,6 +3308,16 @@ Which words get an entry — and why — is defined by the rubric in
 *Where it shows up:* Judging model size and cost; Explaining what 'training' changes.
 
 *See:* [What machine learning is, and when to use it](./machine-learning/what-machine-learning-is.md).
+
+**pass@k and pass^k** — Two ways to score a task that is run k times: at least one run succeeds, or every run succeeds.
+
+*In plain terms.* An agent can pass a case on one run and fail it on the next. pass@k asks whether any of k tries worked, which suits tasks where a user can retry. pass^k asks whether all k worked, which is the honest number for a feature people rely on every day.
+
+*For example.* With a 75% success rate per run, the chance of passing three runs in a row is 0.75 cubed, about 42%.
+
+*Where it shows up:* Scoring agent evals; Setting a launch bar for reliability.
+
+*See:* [From pixels to evals](./building-ai-native-products/from-pixels-to-evals.md).
 
 **Patch embedding** — The step that turns each image patch into one token vector, in practice a convolution with kernel and stride equal to the patch size.
 
@@ -3848,6 +3878,16 @@ Which words get an entry — and why — is defined by the rubric in
 *Where it shows up:* Structuring large bets; Writing gates and stop criteria.
 
 *See:* [Portfolio strategy and capital allocation](./business-acumen/portfolio-strategy-and-allocation.md).
+
+**Reasoning effort** — A setting on some models that trades how much the model thinks against speed and cost.
+
+*In plain terms.* A lower setting spends fewer tokens and answers faster. A higher setting thinks longer and costs more. The default differs between models, so test the setting on your own evals instead of carrying it over from an older model.
+
+*For example.* A team runs its probe set at two effort levels and keeps the lower one because quality holds.
+
+*Where it shows up:* Choosing a model and its settings; Budgeting cost and latency.
+
+*See:* [Model intuition](./building-ai-native-products/model-intuition.md).
 
 **ReBAC** — Relationship-based access control: access follows relationships between users and objects.
 
@@ -5123,7 +5163,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 *In plain terms.* It tests interaction design, pacing and trust early. Tell participants afterwards, and never test anything with real consequences.
 
-*For example.* Two team members draft replies by hand and show them as 'Relay drafts'.
+*For example.* Two team members draft replies by hand and show them as 'Mossdraft drafts'.
 
 *Where it shows up:* Early research.
 
