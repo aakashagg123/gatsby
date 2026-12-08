@@ -38,7 +38,7 @@ The through-line is that an AI-native product is designed around uncertainty. Yo
    <details><summary>Answer</summary>Users don't know what to ask or what the system can do. Make it opinionated: set the scope, offer a starting point such as a ready draft, and design how uncertainty and correction appear. (<a href="./designing-for-ambiguity.md">Lesson 1</a>)</details>
 2. **Name the parts of a one-page AI feature spec that a classic spec leaves out.**
    <details><summary>Answer</summary>Examples of accepted and rejected outputs, what happens when the model is unsure or wrong, a quality bar with a definition of pass, and a launch gate. (<a href="./ux-practice-the-ai-feature-spec.md">Lesson 2</a>)</details>
-3. **What is the jagged frontier, and how do you find it for your product?**
+3. **Model capability is uneven. What does that mean, and how do you find the edge for your product?**
    <details><summary>Answer</summary>Capability is uneven, so a model can do a hard task and fail at an easy-looking one. You find the edge by probing on real inputs, reading the failures and keeping the cases that still fail. (<a href="./model-intuition.md">Lesson 3</a>)</details>
 4. **A model fails because it lacks a policy fact. What is the first lever to try?**
    <details><summary>Answer</summary>Retrieval and context, not tuning and not a bigger model. Name the failure cause before you choose the fix. (<a href="./model-intuition.md">Lesson 3</a>)</details>

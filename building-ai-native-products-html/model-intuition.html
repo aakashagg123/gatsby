@@ -20,7 +20,7 @@
 <h2 id="what-model-intuition-is-and-where-it-comes-from">What model intuition is, and where it comes from</h2>
 <p>Model intuition tells you which task is easy, which is risky and which is out of reach. It tells you which model to try first, how a change in wording will shift the output, and when the problem needs a different tool altogether. For a product leader, it's the difference between promising a feature with some confidence and promising it on hope.</p>
 <p>It isn't magic, and it isn't something you either have or don't. It comes from three habits that anyone can build. The first is probing many models on your own tasks. The second is reading the failures closely enough to name their cause, and the third is tracking the trade-offs between quality, speed and cost as you go.</p>
-<p>The reason you have to test is that capability is uneven. A model can do something hard and then fail at something that looks easy. Researchers working with Boston Consulting Group named this the jagged technological frontier, to describe the uneven capabilities of generative AI. <a href="../product-sense/product-sense-for-ai.html">Product sense for AI</a> and <a href="../llms/capabilities-and-the-jagged-frontier.html">Capabilities and the jagged frontier</a> cover the study behind the term. For your product, the only way to find where the edge runs is to walk along it with test cases.</p>
+<p>The reason you have to test is that capability is uneven. A model can do something hard and then fail at something that looks easy. <a href="../product-sense/product-sense-for-ai.html">Product sense for AI</a> and <a href="../llms/capabilities-and-the-jagged-frontier.html">Capabilities and the jagged frontier</a> cover the research on that unevenness. For your product, the only way to find where the edge runs is to walk along it with test cases.</p>
 <p>Picture the set of tasks as a landscape, with the model's ability as a ragged coastline rather than a smooth line. Some hard tasks sit inside it and some easy-looking tasks sit outside, so you find the coast one probe at a time. The analogy breaks in one way that matters: the coastline moves every time a new model ships, which is why the probing never really ends.</p>
 <style>
 .dgm-mi{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-discovery-outline);
@@ -130,14 +130,13 @@ Re-test due:
 <ul>
 <li><a href="model-intuition-practice.html">Practice: probing and choosing models</a> runs the probe and the bake-off.</li>
 <li><a href="../llms/capabilities-and-the-jagged-frontier.html">Capabilities and the jagged frontier</a> covers the idea in depth.</li>
-<li><a href="../product-sense/product-sense-for-ai.html">Product sense for AI</a> covers the study behind the jagged frontier.</li>
+<li><a href="../product-sense/product-sense-for-ai.html">Product sense for AI</a> covers the research on uneven model capability.</li>
 <li><a href="../llms/choosing-a-model.html">Choosing a model</a> compares candidates.</li>
 <li><a href="../prompt-engineering/index.html">Prompt engineering</a> is the working skill.</li>
 <li><a href="../transformers/variants-and-reading-a-model-card.html">Variants and reading a model card</a> explains what a spec sheet tells you.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li><a href="https://aiinstitute.hbs.edu/?p=29980">Back to the Beginnings of AI at Work</a>, aiinstitute.hbs.edu, posted 9 April 2026, as of 2026-12-08: describes the "jagged technological frontier" concept from a 2023 Harvard Business School working paper by Dell'Acqua and others, introduced to describe the uneven capabilities of generative AI. The working paper itself was not opened.</li>
 <li>Anthropic, <a href="https://platform.claude.com/docs/en/build-with-claude/effort">Effort</a>, Claude Platform docs, as of 2026-12-08: what the effort setting controls, that the default level differs by model, and the advice to run an effort sweep on your own evals rather than carry settings over from an earlier model.</li>
 <li>Anthropic, <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a>, 19 December 2024, as of 2026-12-08: the advice to find the simplest solution and add complexity only when needed.</li>
 <li>Mossdraft and its numbers are invented for teaching.</li>

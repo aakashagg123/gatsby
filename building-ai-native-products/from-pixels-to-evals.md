@@ -64,7 +64,7 @@ A pass rate on a small set has an error band. With 200 cases and a true pass rat
 
 Agents add a second kind of noise, because one case can pass on one run and fail on the next. Anthropic's engineering team separates **pass@k**, the chance that at least one of k tries succeeds, from **pass^k**, the chance that all k succeed. With a 75% success rate per run, the chance of passing three runs in a row is 0.75³, about 42%. For a feature users rely on every day, pass^k is usually the more honest number.
 
-It also helps to split evals by job. **Capability evals** start at a low pass rate and show room to climb. **Regression evals** sit near 100% and catch backsliding. When a capability eval saturates, so that the system passes nearly everything it can, move it into the regression suite and write harder cases.
+It also helps to split evals by job. **Capability evals** start at a low pass rate and show room to climb. **Regression evals** sit near 100% and catch backsliding. When a capability eval saturates, so that the system passes nearly everything it can, move it into the regression suite and make sure the new problems are hard enough to show progress.
 
 ## Pixels in the loop
 
