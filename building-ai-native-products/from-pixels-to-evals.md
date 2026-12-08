@@ -54,7 +54,7 @@ The gap between the two never fully closes. A change can lift the offline score 
 
 ## Why classic A/B tests fall short alone
 
-An A/B test compares behaviour between two groups of users. It measures what real people do, which an offline eval can't, so it stays the way to confirm what ships. For AI features it has limits, though. The same input can give different outputs, so every result carries noise. Prompt tweaks move quality by a few points, and a test needs many users to see an effect that small. A test also takes days or weeks while you want to try several changes a day, and averages can hide a rare but severe error.
+An A/B test compares behaviour between two groups of users. It measures what real people do, which an offline eval can't, so it stays the way to confirm what ships. For AI features it has limits, though. The same input can give different outputs, so every result carries noise. A prompt tweak often has a small effect, and a small effect needs a large sample of users to see. A test also takes days or weeks while you want to try several changes a day, and averages can hide a rare but severe error.
 
 The working split is to use the offline eval to choose what to test, and the A/B test to confirm what ships. The cost is running two systems of measurement and keeping them in step.
 
