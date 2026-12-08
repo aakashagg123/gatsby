@@ -2,7 +2,7 @@
 
 *Part of [Building AI-native products](./README.md)*
 
-*Last reviewed: 2026-10 · Volatility: fast*
+*Last reviewed: 2026-12 · Volatility: fast*
 
 <!-- voice: human -->
 

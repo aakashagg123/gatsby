@@ -13,7 +13,7 @@
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 02</span>
     <h1>Practice: the AI feature spec</h1>
   </div>
-  <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: fast</em></p>
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: medium</em></p>
 <!-- voice: human -->
 
 <p>It's the week before build starts, and the spec for your AI feature says the assistant should be "helpful, accurate and on-brand." Design reads that one way, engineering reads it another way, and support reads it a third way. Nobody is wrong, because the sentence can't be tested, so each person fills the gap with a guess. Three weeks later the feature "feels off" and nobody can say why. This practice lesson gives you a spec that closes those gaps before the build, built around examples rather than adjectives.</p>
@@ -159,7 +159,7 @@
 </table>
 <p>They also wrote three rejected outputs. One promises a refund the policy doesn't allow, which is confident and wrong. One quotes the wrong order number, which has the right tone and a wrong fact. The third is a 300-word reply to a two-line message, which is simply too long.</p>
 <p>The pattern is a draft. It appears in the reply box, the agent edits and sends, and any policy statement is underlined with a source, while a statement with no source is marked "check this". The quality bar is at least 85% of the 60-case test set passing the rubric, with none of the "must not promise" cases failing. After launch the team will watch the share of drafts sent with light edits, time to first reply, and customer satisfaction on assisted tickets.</p>
-<p>The launch gate has three parts. Ship to 10 agents if the quality bar is met. Widen to all agents if, after two weeks, the light-edit rate is above 50% and complaints are flat. Roll back if a "must not promise" failure reaches a customer. All of these thresholds are invented for the example, and a real team would set them from its own costs.</p>
+<p>The launch gate has three parts. Ship to 10 agents if the quality bar is met. Widen to all agents if, after two weeks, the light-edit rate is between 50% and 80% and complaints are flat. A very high rate may mean agents are skimming rather than reading. Roll back if a "must not promise" failure reaches a customer. All of these thresholds are invented for the example, and a real team would set them from its own costs.</p>
 <blockquote>
 <p><strong>Capstone step 1.</strong> Write your own feature's spec using the template. Keep it. You will add an eval set, a model choice, an agent design and a research plan to it in the next lessons.</p>
 </blockquote>

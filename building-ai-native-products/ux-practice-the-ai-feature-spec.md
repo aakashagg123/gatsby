@@ -2,7 +2,7 @@
 
 *Part of [Building AI-native products](./README.md)*
 
-*Last reviewed: 2026-10 · Volatility: fast*
+*Last reviewed: 2026-12 · Volatility: medium*
 
 <!-- voice: human -->
 
@@ -83,7 +83,7 @@ They also wrote three rejected outputs. One promises a refund the policy doesn't
 
 The pattern is a draft. It appears in the reply box, the agent edits and sends, and any policy statement is underlined with a source, while a statement with no source is marked "check this". The quality bar is at least 85% of the 60-case test set passing the rubric, with none of the "must not promise" cases failing. After launch the team will watch the share of drafts sent with light edits, time to first reply, and customer satisfaction on assisted tickets.
 
-The launch gate has three parts. Ship to 10 agents if the quality bar is met. Widen to all agents if, after two weeks, the light-edit rate is above 50% and complaints are flat. Roll back if a "must not promise" failure reaches a customer. All of these thresholds are invented for the example, and a real team would set them from its own costs.
+The launch gate has three parts. Ship to 10 agents if the quality bar is met. Widen to all agents if, after two weeks, the light-edit rate is between 50% and 80% and complaints are flat. A very high rate may mean agents are skimming rather than reading. Roll back if a "must not promise" failure reaches a customer. All of these thresholds are invented for the example, and a real team would set them from its own costs.
 
 > **Capstone step 1.** Write your own feature's spec using the template. Keep it. You will add an eval set, a model choice, an agent design and a research plan to it in the next lessons.
 
