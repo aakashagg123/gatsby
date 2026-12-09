@@ -1226,7 +1226,7 @@ GLOSSARY = [
 {
  "k":"few-shot","t":"Few-shot prompting","cat":"Prompt engineering",
  "short":"Including 1-5 worked input-output examples in the prompt so the model interpolates between them — showing, not telling, what 'good' looks like.",
- "fp":"Instructions describe. Examples demonstrate. On tasks with a house style, a rare format, or an implicit rule words can't fully capture, examples are the strongest lever. Three well-chosen ones — one happy path, one edge case, one hard case — usually beat ten random ones and often beat a bigger model.",
+ "fp":"Instructions describe. Examples demonstrate. On tasks with a house style, a rare format, or an implicit rule words can't fully capture, examples are the strongest lever. A few well-chosen ones — one happy path, one edge case, one hard case — can teach more than many random ones, and can sometimes let a smaller model do the job.",
  "example":"An action-item extractor: two labeled examples of meeting notes → JSON action items, then the real transcript. The model matches the shape of the examples on the first try instead of inventing a variant.",
  "uses":["Lifting quality without paying for a bigger model","Locking output format when JSON mode isn't available","Encoding a house voice that can't be described in words"],
  "see":("Few-shot, chain-of-thought, and self-consistency","prompt-engineering/few-shot-cot-self-consistency.md"),

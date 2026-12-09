@@ -14,9 +14,11 @@ problem needs fine-tuning. See
 [fine-tune vs. ICL vs. RAG vs. distillation](./finetune-vs-icl-vs-rag.md).
 
 **Cheap-first routing / cascades (e.g., FrugalGPT research).** Sending
-most traffic to a small model and escalating only the hard cases has been
-shown to cut cost dramatically while holding quality, because most
-requests are easy. 🎯 *PM takeaway:* don't pay worst-case cost for the
+most traffic to a small model and escalating only the hard cases can cut
+cost a lot while holding quality. The FrugalGPT paper reports up to 98% cost
+reduction while matching the best single model on its benchmarks
+([Chen, Zaharia and Zou, 2023](https://arxiv.org/abs/2305.05176), read
+2026-12-09). Your saving depends on how much of your traffic is easy. 🎯 *PM takeaway:* don't pay worst-case cost for the
 average request.
 [Route by difficulty](../02-reliable-outputs/model-routing.md).
 

@@ -138,9 +138,9 @@ crossover point.
 **Utilization is the hidden variable.** A GPU bills by the hour, busy or idle. The effective
 cost per million output tokens is `GPU price per hour × 1,000,000 ÷ (output tokens per second ×
 3,600)`, and the tokens per second you use is your real traffic, not the peak the hardware can
-reach. A product with office-hours traffic leaves the GPU idle most of the day. Published
-2026 breakeven analyses disagree widely for this reason, and most come from GPU vendors, so run
-the numbers with your own traffic shape. Add the staff who run it: on-call, upgrades, security
+reach. A product with office-hours traffic leaves the GPU idle most of the day. A breakeven
+figure computed for someone else's traffic will not fit yours, so run the numbers with your own
+traffic shape. Add the staff who run it: on-call, upgrades, security
 patching and capacity planning. Also price two middle paths. One is a smaller model from the
 same vendor, such as a Haiku-class model at $0.10 per million input tokens for short prompts.
 The other is open-weight models hosted by a third party. Against a cheap small model,

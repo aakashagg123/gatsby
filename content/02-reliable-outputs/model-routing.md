@@ -45,8 +45,9 @@ request ──▶ classify (difficulty / cost ceiling / latency SLO / privacy)
 
 - **Difficulty-based (cascade).** Try a cheap, fast model first, and
   escalate to a stronger one only when needed — low confidence, validation
-  failure, an explicit "I'm not sure." Most traffic is easy, so cascades cut
-  cost dramatically, but they add latency on escalated requests. This pairs
+  failure, an explicit "I'm not sure." When much of your traffic is easy,
+  cascades often cut cost a lot. The saving depends on your traffic mix, and
+  escalated requests pay extra latency. This pairs
   naturally with [structured-output fallback](./structured-output.md).
 - **Classifier / router model.** A small upfront classifier predicts which
   model can handle the request, routing in one hop with no escalation
@@ -68,12 +69,18 @@ reasoning model answers (read 2026-12-09). Our view: if a frontier lab builds
 routing into a launch, treat routing as a design choice for your stack too, not
 only a later optimization.
 
-The story has a second half, and it is a product lesson. Users complained about
-the router within days, and OpenAI restored the manual model picker within about
-a week and kept the router as an "Auto" mode. In December 2025, press reports
-say OpenAI removed automatic routing for free and Go users and made the fast
-model the default. Paid users kept it. A router changes *which* answer a user
-gets, so users notice when it picks wrong. Give users a visible override, and
+The story has a second half, and it is a product lesson. OpenAI's
+[ChatGPT release notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes)
+show the router changing after launch (read 2026-12-09). On 12 August 2025,
+users could choose "Auto", "Fast" or "Thinking" for GPT-5, and GPT-4o was back
+in the model picker for paid users. On 11 December 2025, with GPT-5.2, ChatGPT
+stopped routing some questions to the Thinking model automatically for Free and
+Go users. They default to the Instant model and can pick Thinking themselves.
+On 14 September 2026, OpenAI retired automatic switching from Instant to
+Thinking for Plus and Pro users. ChatGPT can still switch automatically for
+safety purposes.
+
+A router changes *which* answer a user gets, so users notice when it picks wrong. Give users a visible override, and
 measure per-route satisfaction, not just cost. Check OpenAI's release notes for
 the current state.
 

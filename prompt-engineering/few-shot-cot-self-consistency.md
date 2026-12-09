@@ -72,11 +72,11 @@ input, each labeled clearly:
 <input>{{USER_INPUT}}</input>
 ```
 
-Three lessons from a decade of use:
+Four lessons from practice:
 
 - **Cover the edges.** One example of the happy path, one of a common edge case
   (empty result, malformed input), one of a case you'd otherwise expect the model to
-  get wrong. Three well-chosen examples usually beat ten random ones.
+  get wrong. In our judgment, a few well-chosen examples teach more than many random ones.
 - **Match the format exactly.** If the output should be JSON, the example outputs
   are JSON. If it should be a paragraph, they're paragraphs. Format drift in
   examples produces format drift in outputs.
@@ -155,8 +155,8 @@ reasoning trace visible in the output.
 ## Self-consistency: sample and vote
 
 Wang et al. (2022) showed that on reasoning tasks, running the same prompt N times
-with a nonzero temperature, then taking the majority answer, beats a single call —
-even a single call at the same total token cost. The intuition: the model's
+with a nonzero temperature, then taking the majority answer, beats a single
+greedy chain-of-thought answer. The intuition: the model's
 "single answer" is one sample from a distribution. Sampling several and voting
 approximates the mode of the distribution, which is often closer to correct than
 any one sample.
@@ -172,9 +172,8 @@ majority to vote on.
 
 ## Tradeoffs
 
-- **Few-shot vs. bigger model.** Three good examples often lift a smaller model
-  above a bigger one, at a fraction of the cost. Always try few-shot before you
-  upgrade tiers.
+- **Few-shot vs. bigger model.** A few good examples can sometimes let a smaller,
+  cheaper model do the job. Try them before you upgrade tiers.
 - **CoT vs. latency.** Chain-of-thought lengthens outputs. If your product has a
   strict latency budget and the reasoning trace isn't needed, use a reasoning-tuned
   model that thinks internally instead of prompting for visible steps.

@@ -1681,7 +1681,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Few-shot prompting** — Including 1-5 worked input-output examples in the prompt so the model interpolates between them — showing, not telling, what 'good' looks like.
 
-*In plain terms.* Instructions describe. Examples demonstrate. On tasks with a house style, a rare format, or an implicit rule words can't fully capture, examples are the strongest lever. Three well-chosen ones — one happy path, one edge case, one hard case — usually beat ten random ones and often beat a bigger model.
+*In plain terms.* Instructions describe. Examples demonstrate. On tasks with a house style, a rare format, or an implicit rule words can't fully capture, examples are the strongest lever. A few well-chosen ones — one happy path, one edge case, one hard case — can teach more than many random ones, and can sometimes let a smaller model do the job.
 
 *For example.* An action-item extractor: two labeled examples of meeting notes → JSON action items, then the real transcript. The model matches the shape of the examples on the first try instead of inventing a variant.
 
