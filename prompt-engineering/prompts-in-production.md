@@ -121,7 +121,10 @@ prompt can feel. Recent Claude guidance describes several shifts:
   new latency and quality test, not only a model-name change.
 - Verbosity moves in both directions. Anthropic says Opus 5 writes longer replies by
   default and that effort does not reliably shorten them, so ask for brevity in the
-  prompt. Fable 5.1 writes fewer progress updates in agent work, so ask for them.
+  prompt. Fable 5.1 and Fable 5.2 can write few progress updates during long runs of tool
+  calls, so ask for them (Anthropic's
+  [prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices),
+  as of 2026-12-09).
 
 Use this upgrade checklist:
 

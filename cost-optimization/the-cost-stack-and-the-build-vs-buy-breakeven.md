@@ -93,7 +93,7 @@ number, because these change often.
 
 | Modifier | What it does | Catch |
 | --- | --- | --- |
-| Prompt cache hit | Reads cost 0.1x base input (0.05x on Opus 5.5 and Sonnet 5.5, 0.025x on Fable 5.1) | A write costs 1.25x (5-minute) or 2x (1-hour), and the default cache lifetime is 5 minutes |
+| Prompt cache hit | Reads cost 0.1x base input (0.05x on Opus 5.5 and Sonnet 5.5, 0.025x on Fable 5.2 and Fable 5.1) | A write costs 1.25x (5-minute) or 2x (1-hour), and the default cache lifetime is 5 minutes |
 | Batch API | 50 percent off input and output | Asynchronous: results arrive within 24 hours, most within 1 hour |
 | Fast mode | Up to 2.5x output speed on supported Opus models | Premium price (Opus 5.5: $8 and $40 per million tokens, double standard) and no batch discount |
 | US-only inference | 1.1x on all token prices | Applies to input, output and cache |
@@ -125,7 +125,7 @@ of serving it yourself.
 no fixed cost, and it falls automatically whenever the provider cuts prices. Prices for a
 given capability tier have fallen steeply. Anthropic's Opus tier went from $15 and $75 per
 million input and output tokens (Opus 4.1) to $4 and $20 (Opus 5.5). But vendors also add
-higher tiers: Fable 5.1 lists at $10 and $50. Compare price by capability tier, not by
+higher tiers: Fable 5.2 lists at $8 and $40. Compare price by capability tier, not by
 vendor, and count tokens per task, not price per token.
 
 **The self-hosted side** has a large fixed cost (GPU capacity, whether reserved or
@@ -230,5 +230,7 @@ Checked 2026-10-29. Prices and multipliers: [Anthropic pricing](https://platform
 [batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing),
 [effort](https://platform.claude.com/docs/en/build-with-claude/effort) and
 [choosing a model](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model).
+The Fable 5.2 list price ($8 and $40) and its 0.025x cache-read rate were re-checked on the
+[Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing) page as of 2026-12-09.
 Reasoning tokens and Flex: [OpenAI reasoning guide](https://developers.openai.com/api/docs/guides/reasoning)
 and [Flex processing](https://developers.openai.com/api/docs/guides/flex-processing).

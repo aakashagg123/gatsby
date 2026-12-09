@@ -47,11 +47,16 @@ picks the lowest tier number among due modules.
 | ai-security-and-guardrails | ai-security-and-guardrails/ | scripts/build_ai_security_and_guardrails.py | 2 | 30 | 2026-11-22 |
 | cost-optimization | cost-optimization/ | scripts/build_cost_optimization.py | 2 | 30 | 2026-10-29 |
 | prompt-engineering | prompt-engineering/ | scripts/build_prompt_engineering.py | 2 | 30 | 2026-11-09 |
+| context-engineering | context-engineering/ | scripts/build_context_engineering.py | 2 | 30 | never |
 | harness-engineering | harness-engineering/ | scripts/build_site.py | 3 | 90 | 2026-09-20 |
 | flowable | flowable/ | scripts/build_site.py | 3 | 90 | 2026-09-20 |
 | cnns | cnns/ | scripts/build_cnns.py | 3 | 90 | 2026-10-11 |
 | system-design | system-design/ | scripts/build_system_design.py | 3 | 90 | 2026-10-19 |
 | first-principles | first-principles/ | scripts/build_first_principles.py | 3 | 90 | 2026-09-21 |
+| machine-learning | machine-learning/ | scripts/build_machine_learning.py | 3 | 90 | 2026-10 |
+| tensors | tensors/ | scripts/build_tensors.py | 3 | 90 | 2026-10 |
+| access-control | access-control/ | scripts/build_access_control.py | 3 | 90 | 2026-10-01 |
+| learning-paths | learning-paths/ | scripts/build_learning_paths.py | 3 | 90 | 2026-10 |
 
 ## Run history
 
@@ -1259,3 +1264,11 @@ and a link to the merged PR.)
   - Volatility: `CONTENT_FRAMEWORK.md` section 6 now records the exception for this track. Stamped 2026-12 · medium on designing-for-ambiguity, ux-practice-the-ai-feature-spec, researching-agent-interactions and capstone-ship-one-ai-native-feature; 2026-12 · fast on the other seven lessons and the recap.
   - Independent fact-check (`research-fact-checker`, blind): 5 passes. Pass 1 found 3 UNSUPPORTED (and an autonomy-level wording mismatch); pass 2 found 2; pass 3 found 2 (the jagged-frontier attribution, cut); pass 4 found 3 guest-role claims; pass 5 over all 13 files returned CLEAN: yes (66 OK, 0 unsupported) with web access ok.
   - check_module: PASS, avg sentence 15.8, 5% over 30 words, Flesch 69 (before this pass 11.7, 3, 71, PASS but clipped for the voice checks).
+
+- 2026-12-09 — AI technical tracks, Phase 0 (owner-approved fix pass from `AI_COURSE_GAP_REPORT.md` section 5, outside the rotation). Outcome: fixed stale and rule-breaking lines only. This was not a full review of any lesson, so no stamp was added or changed, and no `last_refreshed` date moved for the tracks touched.
+  - cost-optimization: cut the Gartner "5 to 30 times the tokens" sentence and its "not opened" note (finops lesson). Fable 5.1 at $10/$50 replaced by Fable 5.2 at $8/$40, and the cache-read row now names Fable 5.2 and 5.1 at 0.025x (Anthropic pricing page, opened 2026-12-09). README scope note no longer claims the topic is the most covered in the curriculum.
+  - evaluation-and-observability: README scope note rewritten the same way.
+  - prompt-engineering: "newest models, such as Opus 5.5 and Fable 5.1" now cites the models overview, which lists Fable 5.2 and Opus 5.5 as "Adaptive (always on)"; the Fable 5.1 progress-update line now covers Fable 5.1 and 5.2 per Anthropic's prompting best-practices page (both opened 2026-12-09).
+  - ai-engineering (`content/`): model-routing no longer calls GPT-5 "the biggest product in the industry" or its router the "default architecture"; it cites OpenAI's GPT-5 launch post (7 August 2025, opened 2026-12-09) and labels the takeaway as our view. Two headings renamed so the scorer finds the failure-modes section that was already there: `quantization-formats.md` ("Failure modes: when quantization *hurts*") and `production-failure-modes.md` ("Failure modes: the catalog").
+  - Refresh table: added context-engineering (tier 2, `never`: no stamps and no earlier run in this log), machine-learning, tensors, access-control and learning-paths (tier 3). The four tier-3 rows use the month of their lesson stamps (all `Last reviewed: 2026-10`). The stamps carry no day and the shallow git clone does not show when they were written, so no day is given; treat `2026-10` as 2026-10-01 for the cadence. access-control's date is the commit that added the track with its stamps (2026-10-01).
+  - Not done here (outside the approved Phase 0 list): the volatility exceptions in item 10 of the gap report, and the "not opened" Sources notes in item 7. The same "most exhaustively covered topic" phrase remains in `GENERATIVE_AI_ROADMAP.md` (a planning doc). Independent fact-check not yet run on the edited lines.

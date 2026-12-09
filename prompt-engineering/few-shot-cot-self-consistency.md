@@ -135,8 +135,9 @@ On current Claude models, you steer thinking with settings, not with prompt phra
 
 - **Adaptive thinking.** The model decides when and how much to think. This replaces
   the older manual thinking budget. On Claude 4.7 and later, setting `budget_tokens`
-  returns an error. On the newest models, such as Opus 5.5 and Fable 5.1, thinking is
-  always on, so you cannot turn it off.
+  returns an error. On some current models, thinking is always on, so you cannot turn
+  it off. Anthropic's [models overview](https://platform.claude.com/docs/en/about-claude/models/overview)
+  lists Fable 5.2 and Opus 5.5 this way (as of 2026-12-09).
 - **Do not ask for the reasoning in the reply.** Anthropic's guide says to remove
   prompt lines that make the model write out its reasoning as a stand-in for thinking.
   On Opus 5.5, such a request can be declined with a `reasoning_extraction` refusal.

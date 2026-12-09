@@ -60,12 +60,13 @@ request ──▶ classify (difficulty / cost ceiling / latency SLO / privacy)
   on-prem or approved model, a
   [safety boundary](../05-safety-multitenancy/safety-engineering.md).
 
-A market note on the "is routing worth it?" debate: in August 2025, the
-biggest product in the industry shipped it as the *default architecture*.
-GPT-5's headline design is a real-time router deciding per request whether a
-fast model or a deliberate reasoning model answers. When routing is how the
-frontier lab spends its own margin, treating it as an optional optimization in
-your stack leaves the same economics on the table.
+A market note on the "is routing worth it?" debate: OpenAI launched GPT-5 on
+7 August 2025 as a routed system. Its
+[launch post](https://openai.com/index/introducing-gpt-5/) describes a
+real-time router that decides per request whether a fast model or a deeper
+reasoning model answers (read 2026-12-09). Our view: if a frontier lab builds
+routing into a launch, treat routing as a design choice for your stack too, not
+only a later optimization.
 
 The story has a second half, and it is a product lesson. Users complained about
 the router within days, and OpenAI restored the manual model picker within about

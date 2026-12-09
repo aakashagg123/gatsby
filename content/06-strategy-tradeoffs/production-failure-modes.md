@@ -33,7 +33,7 @@ answer looks current. So the engineering response isn't just error
 handling; it's **validation, bounding, grounding, and measurement** that
 make silent failures *visible and contained*.
 
-## The catalog
+## Failure modes: the catalog
 
 ### 1. Hallucinated tool calls
 - **What:** the model invents a tool, a parameter, or a plausible-but-fake

@@ -9,8 +9,8 @@ you see the shape underneath: a handful of levers, a build-vs-buy decision most 
 never run the numbers on, and a governance practice that decides where spend goes next
 instead of just reporting where it went.
 
-**A note on scope.** This is the most exhaustively covered topic in the curriculum from
-a mechanics standpoint. [Prefill vs. decode](../content/01-inference-internals/prefill-vs-decode.md)
+**A note on scope.** Other modules already teach the mechanics of this topic.
+[Prefill vs. decode](../content/01-inference-internals/prefill-vs-decode.md)
 and [Continuous batching & paged attention](../content/01-inference-internals/batching-and-paged-attention.md)
 already develop token economics in full engineering depth.
 [Prompt vs. semantic caching](../content/01-inference-internals/prompt-vs-semantic-caching.md),

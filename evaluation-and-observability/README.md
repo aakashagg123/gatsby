@@ -11,8 +11,8 @@ working once real traffic hits it. Neither is optional infrastructure to add lat
 teams that skip them don't ship faster, they ship blind, and find out about regressions
 from users instead of dashboards.
 
-**A note on scope.** This is the most exhaustively covered topic in this entire
-curriculum. [Evals](../content/04-evals-observability/evals.md) and
+**A note on scope.** Other modules already teach much of this topic.
+[Evals](../content/04-evals-observability/evals.md) and
 [Observability](../content/04-evals-observability/observability.md) already develop
 golden sets, regression tests, adversarial tests, LLM-as-judge, error analysis, traces,
 spans, and drift detection in full engineering depth.
