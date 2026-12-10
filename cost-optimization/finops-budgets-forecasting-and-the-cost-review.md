@@ -106,9 +106,8 @@ assumption. The first two are usage. The last two are the ones teams forget.
   [falls further as batching and paged attention mature](../content/01-inference-internals/batching-and-paged-attention.md).
   This pushes cost down.
 - **Tokens per task rise** — reasoning models bill thinking tokens as output tokens, and agents
-  make many model calls per task, each one re-sending context. Gartner's March 2026 forecast
-  puts agentic tasks at 5 to 30 times the tokens of a chatbot exchange. (Source: search result
-  only, not opened.) A falling price per token can sit beside a rising bill.
+  make many model calls per task, each one re-sending context. A falling price per token can
+  sit beside a rising bill.
 - **The model mix shifts** — a team that moves to a newer or higher tier pays that tier's
   price. A tokenizer change can also raise the count for the same text, as Anthropic reports
   for Claude 4.7 and later.

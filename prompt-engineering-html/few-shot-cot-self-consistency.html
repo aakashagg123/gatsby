@@ -98,11 +98,11 @@ input, each labeled clearly:</p>
 
 &lt;input&gt;{{USER_INPUT}}&lt;/input&gt;
 </code></pre>
-<p>Three lessons from a decade of use:</p>
+<p>Four lessons from practice:</p>
 <ul>
 <li><strong>Cover the edges.</strong> One example of the happy path, one of a common edge case
   (empty result, malformed input), one of a case you'd otherwise expect the model to
-  get wrong. Three well-chosen examples usually beat ten random ones.</li>
+  get wrong. In our judgment, a few well-chosen examples teach more than many random ones.</li>
 <li><strong>Match the format exactly.</strong> If the output should be JSON, the example outputs
   are JSON. If it should be a paragraph, they're paragraphs. Format drift in
   examples produces format drift in outputs.</li>
@@ -142,9 +142,10 @@ constraint.</p>
 </blockquote>
 <p>The <code>&lt;answer&gt;</code> tag lets the calling code parse just the answer while the reasoning
 trace is available for debugging and evaluation.</p>
-<p><strong>A note on reasoning models.</strong> Modern reasoning-tuned models do chain-of-thought
-internally. That includes OpenAI's o-series, DeepSeek-R1-class open models, and
-Claude with thinking turned on. Explicit "think step by step" prompts are less
+<p><strong>A note on reasoning models.</strong> Reasoning-tuned models think before they answer.
+OpenAI's <a href="https://developers.openai.com/api/docs/guides/reasoning">reasoning guide</a>
+says its reasoning models use internal reasoning tokens before they respond (as of
+2026-12-09). Claude with thinking turned on works the same way. Explicit "think step by step" prompts are less
 necessary on these models, and sometimes counterproductive, since the model has
 already been trained to reason. OpenAI's guide for reasoning models says to avoid
 chain-of-thought prompts. A 2025 Wharton study (Meincke, Mollick and colleagues)
@@ -155,8 +156,9 @@ a snapshot of the models it tested.</p>
 <ul>
 <li><strong>Adaptive thinking.</strong> The model decides when and how much to think. This replaces
   the older manual thinking budget. On Claude 4.7 and later, setting <code>budget_tokens</code>
-  returns an error. On the newest models, such as Opus 5.5 and Fable 5.1, thinking is
-  always on, so you cannot turn it off.</li>
+  returns an error. On some current models, thinking is always on, so you cannot turn
+  it off. Anthropic's <a href="https://platform.claude.com/docs/en/about-claude/models/overview">models overview</a>
+  lists Fable 5.2 and Opus 5.5 this way (as of 2026-12-09).</li>
 <li><strong>Do not ask for the reasoning in the reply.</strong> Anthropic's guide says to remove
   prompt lines that make the model write out its reasoning as a stand-in for thinking.
   On Opus 5.5, such a request can be declined with a <code>reasoning_extraction</code> refusal.
@@ -172,8 +174,8 @@ a snapshot of the models it tested.</p>
 reasoning trace visible in the output.</p>
 <h2 id="self-consistency-sample-and-vote">Self-consistency: sample and vote</h2>
 <p>Wang et al. (2022) showed that on reasoning tasks, running the same prompt N times
-with a nonzero temperature, then taking the majority answer, beats a single call —
-even a single call at the same total token cost. The intuition: the model's
+with a nonzero temperature, then taking the majority answer, beats a single
+greedy chain-of-thought answer. The intuition: the model's
 "single answer" is one sample from a distribution. Sampling several and voting
 approximates the mode of the distribution, which is often closer to correct than
 any one sample.</p>
@@ -187,9 +189,8 @@ any one sample.</p>
 majority to vote on.</p>
 <h2 id="tradeoffs">Tradeoffs</h2>
 <ul>
-<li><strong>Few-shot vs. bigger model.</strong> Three good examples often lift a smaller model
-  above a bigger one, at a fraction of the cost. Always try few-shot before you
-  upgrade tiers.</li>
+<li><strong>Few-shot vs. bigger model.</strong> A few good examples can sometimes let a smaller,
+  cheaper model do the job. Try them before you upgrade tiers.</li>
 <li><strong>CoT vs. latency.</strong> Chain-of-thought lengthens outputs. If your product has a
   strict latency budget and the reasoning trace isn't needed, use a reasoning-tuned
   model that thinks internally instead of prompting for visible steps.</li>
@@ -237,9 +238,20 @@ majority to vote on.</p>
 <li><a href="prompt-chaining-and-workflows.html">Prompt chaining and multi-step workflows</a></li>
 <li><a href="../technical-product-management/tpm-for-ai-products.html">TPM for AI products</a> — the
   eval-driven discipline that decides whether a technique earned its cost.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<p>All opened 2026-12-09.</p>
+<ul>
+<li>Wei et al., <a href="https://arxiv.org/abs/2201.11903">Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</a>, 2022.</li>
+<li>Kojima et al., <a href="https://arxiv.org/abs/2205.11916">Large Language Models are Zero-Shot Reasoners</a>, 2022.</li>
+<li>Wang et al., <a href="https://arxiv.org/abs/2203.11171">Self-Consistency Improves Chain of Thought Reasoning in Language Models</a>, 2022.</li>
+<li>Meincke, Mollick, Mollick and Shapiro, <a href="https://arxiv.org/abs/2506.07142">Prompting Science Report 2: The Decreasing Value of Chain of Thought in Prompting</a>, Wharton, 2025.</li>
+<li>OpenAI, <a href="https://developers.openai.com/api/docs/guides/reasoning">Reasoning models</a> and <a href="https://developers.openai.com/api/docs/guides/reasoning-best-practices">Reasoning best practices</a>.</li>
+<li>Anthropic, <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a> and <a href="https://platform.claude.com/docs/en/about-claude/models/overview">Models overview</a>.</li>
+<li>Anthropic, <a href="https://www.anthropic.com/research/reasoning-models-dont-say-think">Reasoning models don't always say what they think</a>, 3 April 2025.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="structured-prompting.html"><span class="lbl">← Previous</span><span class="ttl">Structured prompting: XML, delimiters, scaffolds</span></a><a class="navcard next" href="prompt-chaining-and-workflows.html"><span class="lbl">→ Next</span><span class="ttl">Prompt chaining and multi-step workflows</span></a></div><footer class="foot"><strong>Core insight:</strong> Prompting is a craft with a small vocabulary, not a bag of tricks. Reach for the right piece, and diagnose failures instead of blaming the model.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-three-techniques">The three techniques</a><a class="h2" href="#few-shot-show-dont-tell">Few-shot: show, don&#x27;t tell</a><a class="h2" href="#chain-of-thought-reason-step-by-step">Chain-of-thought: reason step by step</a><a class="h2" href="#self-consistency-sample-and-vote">Self-consistency: sample and vote</a><a class="h2" href="#tradeoffs">Tradeoffs</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-three-techniques">The three techniques</a><a class="h2" href="#few-shot-show-dont-tell">Few-shot: show, don&#x27;t tell</a><a class="h2" href="#chain-of-thought-reason-step-by-step">Chain-of-thought: reason step by step</a><a class="h2" href="#self-consistency-sample-and-vote">Self-consistency: sample and vote</a><a class="h2" href="#tradeoffs">Tradeoffs</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

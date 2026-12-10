@@ -493,7 +493,7 @@ reads like a fact, a malformed plan parses far enough to act, a stale
 answer looks current. So the engineering response isn't just error
 handling; it's <strong>validation, bounding, grounding, and measurement</strong> that
 make silent failures <em>visible and contained</em>.</p>
-<h2 id="the-catalog">The catalog</h2>
+<h2 id="failure-modes-the-catalog">Failure modes: the catalog</h2>
 <h3 id="1-hallucinated-tool-calls">1. Hallucinated tool calls</h3>
 <ul>
 <li><strong>What:</strong> the model invents a tool, a parameter, or a plausible-but-fake
@@ -647,23 +647,25 @@ whole repository:</p>
 <li><a href="#inference-stack-tradeoffs">Inference-stack tradeoffs</a></li>
 </ul><a class="totop" href="#top">↑ back to top</a></section>
   <section class="recap MarkdownContent" id="recap"><div class="recap-head"><span class="recap-ic">📌</span><h2>Recap &amp; real-world examples</h2></div><h2 id="real-world-examples-war-stories">Real-world examples &amp; war stories</h2>
-<p><strong>The "fine-tune our docs into the model" anti-pattern.</strong> This is a
-recurring industry story: a team fine-tunes a model to "teach it our
-knowledge base," ships something that's <strong>stale the day the docs change</strong>,
-can't cite its sources, and is expensive to re-train, then quietly
-rebuilds it as <a href="03-rag.html#rag-architecture">RAG</a>. 🎯 <em>PM takeaway:</em>
+<p><strong>The "fine-tune our docs into the model" anti-pattern (an illustration).</strong>
+This is a composite example, not one company's history. Picture a team that
+fine-tunes a model to "teach it our knowledge base." It ships something that's
+<strong>stale the day the docs change</strong>, can't cite its sources, and is expensive to
+re-train, so the team rebuilds it as <a href="03-rag.html#rag-architecture">RAG</a>. 🎯 <em>PM takeaway:</em>
 classify the problem <em>first</em>. A knowledge problem needs RAG; a behavior
 problem needs fine-tuning. See
 <a href="#finetune-vs-icl-vs-rag">fine-tune vs. ICL vs. RAG vs. distillation</a>.</p>
 <p><strong>Cheap-first routing / cascades (e.g., FrugalGPT research).</strong> Sending
-most traffic to a small model and escalating only the hard cases has been
-shown to cut cost dramatically while holding quality, because most
-requests are easy. 🎯 <em>PM takeaway:</em> don't pay worst-case cost for the
+most traffic to a small model and escalating only the hard cases can cut
+cost a lot while holding quality. The FrugalGPT paper reports up to 98% cost
+reduction while matching the best single model on its benchmarks
+(<a href="https://arxiv.org/abs/2305.05176">Chen, Zaharia and Zou, 2023</a>, read
+2026-12-09). Your saving depends on how much of your traffic is easy. 🎯 <em>PM takeaway:</em> don't pay worst-case cost for the
 average request.
 <a href="02-reliable-outputs.html#model-routing">Route by difficulty</a>.</p>
 <p><strong>Distillation and small specialized models.</strong> Distilled rerankers,
-embedders, and on-device models deliver most of the quality of a big model
-for a narrow task at a fraction of the cost and latency. 🎯 <em>PM takeaway:</em>
+embedders, and on-device models can often do a narrow task well at lower cost
+and latency than a big model. Test on your own cases. 🎯 <em>PM takeaway:</em>
 once a task is <em>proven and high-volume</em>, a smaller specialized model can
 transform your unit economics. But distill <em>after</em> it works, not before.
 See

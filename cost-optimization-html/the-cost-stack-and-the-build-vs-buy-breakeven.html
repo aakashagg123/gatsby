@@ -207,7 +207,7 @@ number, because these change often.</p>
 <tbody>
 <tr>
 <td>Prompt cache hit</td>
-<td>Reads cost 0.1x base input (0.05x on Opus 5.5 and Sonnet 5.5, 0.025x on Fable 5.1)</td>
+<td>Reads cost 0.1x base input (0.05x on Opus 5.5 and Sonnet 5.5, 0.025x on Fable 5.2 and Fable 5.1)</td>
 <td>A write costs 1.25x (5-minute) or 2x (1-hour), and the default cache lifetime is 5 minutes</td>
 </tr>
 <tr>
@@ -256,7 +256,7 @@ of serving it yourself.</p>
 no fixed cost, and it falls automatically whenever the provider cuts prices. Prices for a
 given capability tier have fallen steeply. Anthropic's Opus tier went from $15 and $75 per
 million input and output tokens (Opus 4.1) to $4 and $20 (Opus 5.5). But vendors also add
-higher tiers: Fable 5.1 lists at $10 and $50. Compare price by capability tier, not by
+higher tiers: Fable 5.2 lists at $8 and $40. Compare price by capability tier, not by
 vendor, and count tokens per task, not price per token.</p>
 <p><strong>The self-hosted side</strong> has a large fixed cost (GPU capacity, whether reserved or
 committed) plus a much smaller marginal cost per token once that capacity is running.
@@ -267,9 +267,9 @@ crossover point.</p>
 <p><strong>Utilization is the hidden variable.</strong> A GPU bills by the hour, busy or idle. The effective
 cost per million output tokens is <code>GPU price per hour × 1,000,000 ÷ (output tokens per second ×
 3,600)</code>, and the tokens per second you use is your real traffic, not the peak the hardware can
-reach. A product with office-hours traffic leaves the GPU idle most of the day. Published
-2026 breakeven analyses disagree widely for this reason, and most come from GPU vendors, so run
-the numbers with your own traffic shape. Add the staff who run it: on-call, upgrades, security
+reach. A product with office-hours traffic leaves the GPU idle most of the day. A breakeven
+figure computed for someone else's traffic will not fit yours, so run the numbers with your own
+traffic shape. Add the staff who run it: on-call, upgrades, security
 patching and capacity planning. Also price two middle paths. One is a smaller model from the
 same vendor, such as a Haiku-class model at $0.10 per million input tokens for short prompts.
 The other is open-weight models hosted by a third party. Against a cheap small model,
@@ -353,6 +353,8 @@ checking it again after the first, correct call.</p>
 <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">batch processing</a>,
 <a href="https://platform.claude.com/docs/en/build-with-claude/effort">effort</a> and
 <a href="https://platform.claude.com/docs/en/about-claude/models/choosing-a-model">choosing a model</a>.
+The Fable 5.2 list price ($8 and $40) and its 0.025x cache-read rate were re-checked on the
+<a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic pricing</a> page as of 2026-12-09.
 Reasoning tokens and Flex: <a href="https://developers.openai.com/api/docs/guides/reasoning">OpenAI reasoning guide</a>
 and <a href="https://developers.openai.com/api/docs/guides/flex-processing">Flex processing</a>.</p></div>
   <div class="pagenav"><a class="navcard prev" href="index.html"><span class="lbl">← Previous</span><span class="ttl">Overview</span></a><a class="navcard next" href="finops-budgets-forecasting-and-the-cost-review.html"><span class="lbl">→ Next</span><span class="ttl">FinOps for AI: budgets, forecasting &amp; the cost review</span></a></div><footer class="foot"><strong>Core insight:</strong> Cost optimization is diagnosis plus governance: find the lever that is actually slack before you fix anything, and catch drift before the invoice does.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>

@@ -85,7 +85,7 @@ Naive round-to-nearest at 4-bit loses too much. Smarter post-training quantizati
 Rule of thumb: **the format sets the ceiling. The method determines how close to it
 you get.** "INT4" with AWQ/GPTQ ≫ "INT4" with naive rounding.
 
-## When quantization *hurts*
+## Failure modes: when quantization *hurts*
 
 Degradation is not uniform — it concentrates in specific places:
 

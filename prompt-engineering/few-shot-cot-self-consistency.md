@@ -72,11 +72,11 @@ input, each labeled clearly:
 <input>{{USER_INPUT}}</input>
 ```
 
-Three lessons from a decade of use:
+Four lessons from practice:
 
 - **Cover the edges.** One example of the happy path, one of a common edge case
   (empty result, malformed input), one of a case you'd otherwise expect the model to
-  get wrong. Three well-chosen examples usually beat ten random ones.
+  get wrong. In our judgment, a few well-chosen examples teach more than many random ones.
 - **Match the format exactly.** If the output should be JSON, the example outputs
   are JSON. If it should be a paragraph, they're paragraphs. Format drift in
   examples produces format drift in outputs.
@@ -121,9 +121,10 @@ A concrete shape:
 The `<answer>` tag lets the calling code parse just the answer while the reasoning
 trace is available for debugging and evaluation.
 
-**A note on reasoning models.** Modern reasoning-tuned models do chain-of-thought
-internally. That includes OpenAI's o-series, DeepSeek-R1-class open models, and
-Claude with thinking turned on. Explicit "think step by step" prompts are less
+**A note on reasoning models.** Reasoning-tuned models think before they answer.
+OpenAI's [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning)
+says its reasoning models use internal reasoning tokens before they respond (as of
+2026-12-09). Claude with thinking turned on works the same way. Explicit "think step by step" prompts are less
 necessary on these models, and sometimes counterproductive, since the model has
 already been trained to reason. OpenAI's guide for reasoning models says to avoid
 chain-of-thought prompts. A 2025 Wharton study (Meincke, Mollick and colleagues)
@@ -135,8 +136,9 @@ On current Claude models, you steer thinking with settings, not with prompt phra
 
 - **Adaptive thinking.** The model decides when and how much to think. This replaces
   the older manual thinking budget. On Claude 4.7 and later, setting `budget_tokens`
-  returns an error. On the newest models, such as Opus 5.5 and Fable 5.1, thinking is
-  always on, so you cannot turn it off.
+  returns an error. On some current models, thinking is always on, so you cannot turn
+  it off. Anthropic's [models overview](https://platform.claude.com/docs/en/about-claude/models/overview)
+  lists Fable 5.2 and Opus 5.5 this way (as of 2026-12-09).
 - **Do not ask for the reasoning in the reply.** Anthropic's guide says to remove
   prompt lines that make the model write out its reasoning as a stand-in for thinking.
   On Opus 5.5, such a request can be declined with a `reasoning_extraction` refusal.
@@ -154,8 +156,8 @@ reasoning trace visible in the output.
 ## Self-consistency: sample and vote
 
 Wang et al. (2022) showed that on reasoning tasks, running the same prompt N times
-with a nonzero temperature, then taking the majority answer, beats a single call —
-even a single call at the same total token cost. The intuition: the model's
+with a nonzero temperature, then taking the majority answer, beats a single
+greedy chain-of-thought answer. The intuition: the model's
 "single answer" is one sample from a distribution. Sampling several and voting
 approximates the mode of the distribution, which is often closer to correct than
 any one sample.
@@ -171,9 +173,8 @@ majority to vote on.
 
 ## Tradeoffs
 
-- **Few-shot vs. bigger model.** Three good examples often lift a smaller model
-  above a bigger one, at a fraction of the cost. Always try few-shot before you
-  upgrade tiers.
+- **Few-shot vs. bigger model.** A few good examples can sometimes let a smaller,
+  cheaper model do the job. Try them before you upgrade tiers.
 - **CoT vs. latency.** Chain-of-thought lengthens outputs. If your product has a
   strict latency budget and the reasoning trace isn't needed, use a reasoning-tuned
   model that thinks internally instead of prompting for visible steps.
@@ -221,3 +222,15 @@ majority to vote on.
 - [Prompt chaining and multi-step workflows](./prompt-chaining-and-workflows.md)
 - [TPM for AI products](../technical-product-management/tpm-for-ai-products.md) — the
   eval-driven discipline that decides whether a technique earned its cost.
+
+## Sources
+
+All opened 2026-12-09.
+
+- Wei et al., [Chain-of-Thought Prompting Elicits Reasoning in Large Language Models](https://arxiv.org/abs/2201.11903), 2022.
+- Kojima et al., [Large Language Models are Zero-Shot Reasoners](https://arxiv.org/abs/2205.11916), 2022.
+- Wang et al., [Self-Consistency Improves Chain of Thought Reasoning in Language Models](https://arxiv.org/abs/2203.11171), 2022.
+- Meincke, Mollick, Mollick and Shapiro, [Prompting Science Report 2: The Decreasing Value of Chain of Thought in Prompting](https://arxiv.org/abs/2506.07142), Wharton, 2025.
+- OpenAI, [Reasoning models](https://developers.openai.com/api/docs/guides/reasoning) and [Reasoning best practices](https://developers.openai.com/api/docs/guides/reasoning-best-practices).
+- Anthropic, [Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) and [Models overview](https://platform.claude.com/docs/en/about-claude/models/overview).
+- Anthropic, [Reasoning models don't always say what they think](https://www.anthropic.com/research/reasoning-models-dont-say-think), 3 April 2025.

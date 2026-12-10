@@ -526,8 +526,9 @@ they route and fall back. The same applies here:</p>
 <ul>
 <li><strong>Difficulty-based (cascade).</strong> Try a cheap, fast model first, and
   escalate to a stronger one only when needed — low confidence, validation
-  failure, an explicit "I'm not sure." Most traffic is easy, so cascades cut
-  cost dramatically, but they add latency on escalated requests. This pairs
+  failure, an explicit "I'm not sure." When much of your traffic is easy,
+  cascades often cut cost a lot. The saving depends on your traffic mix, and
+  escalated requests pay extra latency. This pairs
   naturally with <a href="#structured-output">structured-output fallback</a>.</li>
 <li><strong>Classifier / router model.</strong> A small upfront classifier predicts which
   model can handle the request, routing in one hop with no escalation
@@ -541,18 +542,24 @@ they route and fall back. The same applies here:</p>
   on-prem or approved model, a
   <a href="05-safety-multitenancy.html#safety-engineering">safety boundary</a>.</li>
 </ul>
-<p>A market note on the "is routing worth it?" debate: in August 2025, the
-biggest product in the industry shipped it as the <em>default architecture</em>.
-GPT-5's headline design is a real-time router deciding per request whether a
-fast model or a deliberate reasoning model answers. When routing is how the
-frontier lab spends its own margin, treating it as an optional optimization in
-your stack leaves the same economics on the table.</p>
-<p>The story has a second half, and it is a product lesson. Users complained about
-the router within days, and OpenAI restored the manual model picker within about
-a week and kept the router as an "Auto" mode. In December 2025, press reports
-say OpenAI removed automatic routing for free and Go users and made the fast
-model the default. Paid users kept it. A router changes <em>which</em> answer a user
-gets, so users notice when it picks wrong. Give users a visible override, and
+<p>A market note on the "is routing worth it?" debate: OpenAI launched GPT-5 on
+7 August 2025 as a routed system. Its
+<a href="https://openai.com/index/introducing-gpt-5/">launch post</a> describes a
+real-time router that decides per request whether a fast model or a deeper
+reasoning model answers (read 2026-12-09). Our view: if a frontier lab builds
+routing into a launch, treat routing as a design choice for your stack too, not
+only a later optimization.</p>
+<p>The story has a second half, and it is a product lesson. OpenAI's
+<a href="https://help.openai.com/en/articles/6825453-chatgpt-release-notes">ChatGPT release notes</a>
+show the router changing after launch (read 2026-12-09). On 12 August 2025,
+users could choose "Auto", "Fast" or "Thinking" for GPT-5, and GPT-4o was back
+in the model picker for paid users. On 11 December 2025, with GPT-5.2, ChatGPT
+stopped routing some questions to the Thinking model automatically for Free and
+Go users. They default to the Instant model and can pick Thinking themselves.
+On 14 September 2026, OpenAI retired automatic switching from Instant to
+Thinking for Plus and Pro users. ChatGPT can still switch automatically for
+safety purposes.</p>
+<p>A router changes <em>which</em> answer a user gets, so users notice when it picks wrong. Give users a visible override, and
 measure per-route satisfaction, not just cost. Check OpenAI's release notes for
 the current state.</p>
 <h2 id="graceful-fallback-logic">Graceful fallback logic</h2>

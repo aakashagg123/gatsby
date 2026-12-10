@@ -4,25 +4,27 @@
 
 ## Real-world examples & war stories
 
-**The "fine-tune our docs into the model" anti-pattern.** This is a
-recurring industry story: a team fine-tunes a model to "teach it our
-knowledge base," ships something that's **stale the day the docs change**,
-can't cite its sources, and is expensive to re-train, then quietly
-rebuilds it as [RAG](../03-rag/rag-architecture.md). 🎯 *PM takeaway:*
+**The "fine-tune our docs into the model" anti-pattern (an illustration).**
+This is a composite example, not one company's history. Picture a team that
+fine-tunes a model to "teach it our knowledge base." It ships something that's
+**stale the day the docs change**, can't cite its sources, and is expensive to
+re-train, so the team rebuilds it as [RAG](../03-rag/rag-architecture.md). 🎯 *PM takeaway:*
 classify the problem *first*. A knowledge problem needs RAG; a behavior
 problem needs fine-tuning. See
 [fine-tune vs. ICL vs. RAG vs. distillation](./finetune-vs-icl-vs-rag.md).
 
 **Cheap-first routing / cascades (e.g., FrugalGPT research).** Sending
-most traffic to a small model and escalating only the hard cases has been
-shown to cut cost dramatically while holding quality, because most
-requests are easy. 🎯 *PM takeaway:* don't pay worst-case cost for the
+most traffic to a small model and escalating only the hard cases can cut
+cost a lot while holding quality. The FrugalGPT paper reports up to 98% cost
+reduction while matching the best single model on its benchmarks
+([Chen, Zaharia and Zou, 2023](https://arxiv.org/abs/2305.05176), read
+2026-12-09). Your saving depends on how much of your traffic is easy. 🎯 *PM takeaway:* don't pay worst-case cost for the
 average request.
 [Route by difficulty](../02-reliable-outputs/model-routing.md).
 
 **Distillation and small specialized models.** Distilled rerankers,
-embedders, and on-device models deliver most of the quality of a big model
-for a narrow task at a fraction of the cost and latency. 🎯 *PM takeaway:*
+embedders, and on-device models can often do a narrow task well at lower cost
+and latency than a big model. Test on your own cases. 🎯 *PM takeaway:*
 once a task is *proven and high-volume*, a smaller specialized model can
 transform your unit economics. But distill *after* it works, not before.
 See

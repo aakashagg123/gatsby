@@ -963,7 +963,7 @@ confirm gains with evals, not intuition about the format's name.</p>
 </ul>
 <p>Rule of thumb: <strong>the format sets the ceiling. The method determines how close to it
 you get.</strong> "INT4" with AWQ/GPTQ ≫ "INT4" with naive rounding.</p>
-<h2 id="when-quantization-hurts">When quantization <em>hurts</em></h2>
+<h2 id="failure-modes-when-quantization-hurts">Failure modes: when quantization <em>hurts</em></h2>
 <p>Degradation is not uniform — it concentrates in specific places:</p>
 <ul>
 <li><strong>Lower bits, more risk</strong> — INT8 and FP8 are usually safe. INT4 needs a good
