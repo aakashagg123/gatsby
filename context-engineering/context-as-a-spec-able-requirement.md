@@ -18,7 +18,7 @@ flowchart TB
   BEHAVE --> EVAL
 ```
 
-Most AI specs draw a straight line from "what it should do" to "how we'll grade it". The layer in the middle is what makes the other two achievable, and without it engineering has to guess while building. Writing it down costs a page, while leaving it out tends to cost a rewrite after the first week of real use.
+Most AI specs draw a straight line from "what it should do" to "how we'll grade it". The layer in the middle is what makes the other two achievable, and without it engineering has to guess while building. In this lesson's judgment, writing it down costs a page, while leaving it out can cost a rewrite.
 
 Teresa Torres, whom the episode introduces as the author of *Continuous Discovery Habits*, makes the same point from the builder's side in [*Teresa Torres' Step-by-Step Guide to AI Product Discovery*](https://www.youtube.com/watch?v=wGuRuuPuYNQ), an episode of The Growth Podcast. Around 40:05 she warns against the instinct to give the model everything it could possibly need, because models lose track of instructions in a long context well before the limit. In her framing, one of the first jobs in building an AI product is working out how to give the model the right context at the right time. A context contract is where you write that answer down.
 

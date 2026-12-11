@@ -31,7 +31,7 @@ Look at the dotted lines in the diagram. Every patch loops back into the same pr
 
 ## From the show: a live prompt gets one shot
 
-Teresa Torres, whom the episode introduces as the author of *Continuous Discovery Habits*, puts the difference well in [*Teresa Torres' Step-by-Step Guide to AI Product Discovery*](https://www.youtube.com/watch?v=wGuRuuPuYNQ), an episode of The Growth Podcast. Around 36:17 she contrasts chatting with an assistant, where a weak first prompt is easy to refine in the next turn, with a product. Once a prompt is live in your product, she says, you can't refine it in the moment. It has to work for whoever types whatever they type.
+Teresa Torres, whom the episode introduces as the author of *Continuous Discovery Habits*, puts the difference well in [*Teresa Torres' Step-by-Step Guide to AI Product Discovery*](https://www.youtube.com/watch?v=wGuRuuPuYNQ), an episode of The Growth Podcast. Around 36:17 she contrasts chatting with an assistant, where a weak first prompt is easy to refine in the next turn, with a product. Once a prompt is live in your product, she says, you can't refine it in the moment. It is a one shot, so the prompt has to do the same thing reliably across thousands of instances.
 
 That is why prompt craft alone runs out. In a chat you are the missing context, because you notice the miss and add what was needed. In a product nobody is there to do that, so the context has to arrive through the system.
 
