@@ -51,7 +51,7 @@ These are one team's practices and the guests' views, not a standard. They do ma
 
 - **One owner per folder** is the registry of consumers turned around. Each area of shared context has a person who answers for it.
 - **A lean root file, with folder files that load on demand,** is the size budget. Claude Code's documentation describes this loading behaviour: CLAUDE.md files in the directories above where you start load at launch, and those in subdirectories load once Claude reads, writes or edits a file in that subdirectory. The project file is shared with the team through version control.
-- **Updates through review** is the staleness rule. A change to shared context goes through the same pull-request review as any other change, so there's a record of who changed what and when.
+- **Updates through review** is the staleness rule. In Hubner's description, a change from someone else arrives as a pull request like any other. This lesson recommends that every change to shared context go that way, so there's a record of who changed what and when.
 
 How to write the file itself, how long it should be and what it costs per session are covered in [Specs and the context file](../ai-assisted-development/specs-and-the-context-file.md). This section is about who owns it.
 
