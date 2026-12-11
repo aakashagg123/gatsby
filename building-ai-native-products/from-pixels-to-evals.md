@@ -77,7 +77,7 @@ Daniel McKinnon, whom the episode introduces as having written evals for Gemini,
 > "[...] performance on that offline eval set will reflect the satisfaction of the user in the online eval. This obviously doesn't always happen, but that's the idea."
 > — Daniel McKinnon, [*How to Build Frontier-Lab Quality Evals*](https://www.youtube.com/watch?v=ztN6bE_FuQQ), The Growth Podcast, around 04:26
 
-Ankur Goyal, whom the show introduces as the founder and CEO of Braintrust, a company that sells eval tooling, showed the online half on the show. He scored live logs, filtered to the low scorers, and added them to the dataset.
+Ankur Goyal, whom the show introduces as the founder and CEO of Braintrust, a company that sells eval tooling, described the online half on the show: run the scorers on live logs, filter to the low scorers, and add them to the dataset.
 
 > "It becomes a really good flywheel for you to find examples that are worth including in your offline eval."
 > — Ankur Goyal, [*Evals are the new PRD*](https://www.youtube.com/watch?v=71qvIkO9d_A), The Growth Podcast, around 46:20

@@ -40,7 +40,7 @@ The cost is real, though. Forty refund cases take someone's time to write and la
 
 An eval score is a measurement with noise. The model can answer the same input differently on each run, and the set is only a sample of real traffic. So a two-point gain on 50 cases may be luck. The noise band on a small set is worked through in [From pixels to evals](../building-ai-native-products/from-pixels-to-evals.md) under "Noise in a small eval". That lesson also covers the gap between passing once in k tries (pass@k) and passing every time (pass^k).
 
-One habit belongs here because no other lesson teaches it: **balance the set**. GPT-4 is a version of OpenAI's generative pre-trained transformer (GPT). A widely cited 2023 paper by Chen, Zaharia and Zou reported that its accuracy at spotting prime numbers fell from 84% in March to 51% in June. Arvind Narayanan and Sayash Kapoor replied that every number in the test was prime, so a model that leaned towards answering "prime" looked more accurate. Their reading was that the model's behaviour drifted while its capability stayed largely the same. A set with both prime and composite numbers would have measured the skill rather than the guess, and the same goes for your refund cases.
+One habit belongs here because no other lesson teaches it: **balance the set**. GPT-4 is a version of OpenAI's generative pre-trained transformer (GPT). A 2023 paper by Chen, Zaharia and Zou reported that its accuracy at spotting prime numbers fell from 84% in March to 51% in June. Arvind Narayanan and Sayash Kapoor replied that every number in the test was prime, so a model that leaned towards answering "prime" looked more accurate. Their reading was that the model's behaviour drifted while its capability stayed largely the same. A set with both prime and composite numbers would have measured the skill rather than the guess, and the same goes for your refund cases.
 
 ## Offline evals are one method among several
 
@@ -63,7 +63,7 @@ These views differ in stage rather than in substance. A vibe check is a fine fir
 
 The bar for starting is much lower than "build a metrics dashboard". Take a spreadsheet of real production traces, with a pass or fail label and a note on why for each. It already beats scoring software that nobody has checked against real behaviour. Anthropic's guide says that "20-50 simple tasks drawn from real failures is a great start," and that you don't need hundreds to begin.
 
-The habit that matters most is reading the traces before building anything to grade them. Teams tend to put their first weeks into scoring tooling, when the hours spent reading real transcripts are what tell you what's worth measuring. What to build first, and in what order to grow it, is the subject of [the next lesson](./building-the-eval-stack-in-the-right-order.md).
+The habit that matters most is reading the traces before building anything to grade them. In this lesson's view, the first weeks belong to reading real transcripts rather than to scoring tooling, because the reading is what tells you what's worth measuring. What to build first, and in what order to grow it, is the subject of [the next lesson](./building-the-eval-stack-in-the-right-order.md).
 
 ## Where it goes wrong
 
@@ -75,7 +75,7 @@ The habit that matters most is reading the traces before building anything to gr
 > "the first thing to know about evals where people go off the rails is do not reach for generic metrics."
 > — Hamel Husain, [*The PM's Role in AI Evals: Step-by-Step*](https://www.youtube.com/watch?v=g_3LJ2QBOQE), The Growth Podcast, around 17:07
 
-- **Evals tied to one vendor's tool.** On 3 June 2026, OpenAI gave notice that its Evals API and dashboard, Datasets, prompt optimizer, and graders for eval workflows would shut down. The shutdown date was 30 November 2026, and the deprecations page lists Promptfoo as the replacement. Cases, labels and rubrics kept in files you own turn a shutdown like that into a move of days. Evals that live only in a vendor's dashboard have to be rebuilt.
+- **Evals tied to one vendor's tool.** On 3 June 2026, OpenAI gave notice that its Evals API and dashboard, Datasets, prompt optimizer, and graders for eval workflows would shut down. The shutdown date was 30 November 2026, and the deprecations page lists Promptfoo and fine-tuning as replacements. Cases, labels and rubrics kept in files you own turn a shutdown like that into a move of days. Evals that live only in a vendor's dashboard have to be rebuilt.
 - **One run, no error bar.** A small score change on a small set is read as a real gain, when run-to-run noise could explain it.
 - **No regression gate.** Evals exist, but nothing stops a change from shipping when the score drops, so they work as a report rather than a safeguard.
 
@@ -105,7 +105,7 @@ The habit that matters most is reading the traces before building anything to gr
 - Anthropic, [*Demystifying evals for AI agents*](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents), 9 January 2026, as of 2026-12-11. Supports the six methods, their quoted cons, and the "20-50 simple tasks" advice.
 - Anthropic, [*A postmortem of three recent issues*](https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues), 17 September 2025, as of 2026-12-11. Supports the three bugs between August and early September, both quotes, and the planned changes.
 - OpenAI, [*Evaluation best practices*](https://developers.openai.com/api/docs/guides/evaluation-best-practices), as of 2026-12-11: the "Vibe-based evals" and generic-metrics anti-patterns.
-- OpenAI, [*Deprecations*](https://developers.openai.com/api/docs/deprecations), as of 2026-12-11: notice 3 June 2026, shutdown 30 November 2026, affected features, and Promptfoo as the listed replacement.
+- OpenAI, [*Deprecations*](https://developers.openai.com/api/docs/deprecations), as of 2026-12-11: notice 3 June 2026, shutdown 30 November 2026, affected features, and Promptfoo and fine-tuning as the listed replacements.
 - Kishore Papineni, Salim Roukos, Todd Ward and Wei-Jing Zhu, [*Bleu: a Method for Automatic Evaluation of Machine Translation*](https://aclanthology.org/P02-1040/), July 2002, as of 2026-12-11. It appeared at the 40th Annual Meeting of the Association for Computational Linguistics. The paper names the method the bilingual evaluation understudy.
 - The worked example and its numbers are invented. The catch rates assume independent cases, each with a 5% chance of failing: 1 − 0.95⁵ ≈ 22.6% and 1 − 0.95⁴⁰ ≈ 87.1%.
 - Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.
