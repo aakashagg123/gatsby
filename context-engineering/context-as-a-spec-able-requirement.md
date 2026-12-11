@@ -2,6 +2,8 @@
 
 *Part of [Context engineering for the product leader](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: fast*
+
 <!-- voice: human -->
 
 Open the last PRD you wrote for an AI feature. It probably says what the feature should do, and it may set an eval bar for how good the output has to be. Does it say anywhere what the model gets to see?

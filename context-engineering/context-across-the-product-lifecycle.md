@@ -2,6 +2,8 @@
 
 *Part of [Context engineering for the product leader](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: fast*
+
 <!-- voice: human -->
 
 "The engineers will handle the context." It sounds reasonable in a kickoff meeting, and it is how a feature ends up with the wrong context at the stage where fixing it costs the most. A context gap found in discovery costs a conversation. Found after launch, the same gap can cost a rebuild, a trust incident with users, or both.

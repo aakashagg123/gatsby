@@ -13,7 +13,8 @@
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 05</span>
     <h1>Context governance at scale</h1>
   </div>
-  <div class="MarkdownContent"><!-- voice: human -->
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: fast</em></p>
+<!-- voice: human -->
 
 <p>A customer asks your web assistant about refunds and gets one answer. They ask the in-app helper the same question and get a different one. Both features belong to your company, and both read the refund policy. One team updated its copy in January, and the other never heard about the change. Could you find out why within an hour?</p>
 <p>One AI feature's context is a design problem. Twenty features sharing policies, retrieval corpora and memory stores across teams is a governance problem, and it fails in ways a single-feature review never catches. The same refund rule ends up encoded three ways in three prompts. A corpus updated for one feature goes stale for another that shares it. After an incident, nobody can say what a specific model call saw six weeks ago. <strong>Context governance</strong> is the organisational layer that keeps shared context consistent and traceable across features.</p>

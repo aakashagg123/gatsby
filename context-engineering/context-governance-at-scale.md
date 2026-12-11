@@ -2,6 +2,8 @@
 
 *Part of [Context engineering for the product leader](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: fast*
+
 <!-- voice: human -->
 
 A customer asks your web assistant about refunds and gets one answer. They ask the in-app helper the same question and get a different one. Both features belong to your company, and both read the refund policy. One team updated its copy in January, and the other never heard about the change. Could you find out why within an hour?

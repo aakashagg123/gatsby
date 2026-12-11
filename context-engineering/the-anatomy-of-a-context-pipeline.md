@@ -2,6 +2,8 @@
 
 *Part of [Context engineering for the product leader](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: fast*
+
 <!-- voice: human -->
 
 An AI feature gives a wrong answer, and you ask the team what happened. Search says the index is healthy. The platform team says memory is fine. The integration is up. Every dashboard is green, and the answer is still wrong. Where do you look?

@@ -2,6 +2,8 @@
 
 *Part of [Context engineering for the product leader](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: fast*
+
 <!-- voice: human -->
 
 Picture an invented case. Your AI feature's eval score drops from 80% to 75% after a release. The team spends a week rewriting the prompt, and the score doesn't move. Then someone notices that the search index stopped updating on the day of the release. The prompt was never the problem, and no amount of rewording would have fixed it.

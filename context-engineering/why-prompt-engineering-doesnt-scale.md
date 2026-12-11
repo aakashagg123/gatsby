@@ -2,6 +2,8 @@
 
 *Part of [Context engineering for the product leader](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: fast*
+
 <!-- voice: human -->
 
 A clever prompt is the fastest way to a working demo. You write an instruction, try five examples, tweak a word, and it works. Then the feature meets real users, and the same prompt starts failing in ways that a tweak fixes for a day. Why does something that worked so well in the demo keep breaking in production?

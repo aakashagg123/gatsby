@@ -13,7 +13,8 @@
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 04</span>
     <h1>Context as a spec-able requirement</h1>
   </div>
-  <div class="MarkdownContent"><!-- voice: human -->
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: fast</em></p>
+<!-- voice: human -->
 
 <p>Open the last PRD you wrote for an AI feature. It probably says what the feature should do, and it may set an eval bar for how good the output has to be. Does it say anywhere what the model gets to see?</p>
 <p>Many AI specs skip that part, and an engineer fills the gap while writing the prompt. That is how "it doesn't work for this edge case" turns up late in a build, as an engineering surprise, when it could have been a scoping decision made at the start. This lesson's judgment is that this gap is a common reason AI feature timelines slip. The fix is a <strong>context contract</strong>: a short section of the spec that names what the system must know, remember and retrieve for the feature to be trustworthy, and where each piece comes from.</p>

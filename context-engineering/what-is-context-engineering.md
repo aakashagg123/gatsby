@@ -2,6 +2,8 @@
 
 *Part of [Context engineering for the product leader](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: fast*
+
 <!-- voice: human -->
 
 Say your support assistant (an invented case) tells a customer the refund window is 30 days, when the policy changed to 14 days back in March. The model wrote a clear, confident answer, and the team's first instinct is to ask for a better model. Before anyone does that, ask a plainer question. What was the model actually shown when it answered? If the current policy was never in front of it, no model would have got this right.
