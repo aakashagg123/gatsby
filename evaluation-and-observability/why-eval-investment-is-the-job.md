@@ -2,6 +2,8 @@
 
 *Part of [Evaluation & observability for the product leader](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: fast*
+
 <!-- voice: human -->
 
 Say you own a support assistant (an invented case). On Tuesday an engineer tightens the prompt so answers come out shorter, three people try it, and everyone agrees it reads better. Two weeks later a support lead forwards you a thread of customers who were told the wrong refund window. Nobody can say when it started, or whether the prompt change caused it, or how many people saw it. One investment would have answered all three questions on Tuesday. This lesson is about why it belongs at the start of an AI feature rather than after launch.
@@ -55,7 +57,7 @@ Every AI feature starts with someone trying it and deciding it feels right. That
 > "[...] we are helping you codify, operationalize and scale up your vibe checks."
 > — Shreya Shankar, [*The PM's Role in AI Evals: Step-by-Step*](https://www.youtube.com/watch?v=g_3LJ2QBOQE), The Growth Podcast, around 07:47
 
-Ankur Goyal, whom the episode introduces as founder and CEO of Braintrust, an eval-tooling company, goes a step further on a separate episode. He says a vibe check already is a form of eval, with your own judgement as the scoring function, and that it stops scaling once more people use the product. OpenAI's evaluation guide sits on the other side, at least on the surface. It lists "Vibe-based evals" as an anti-pattern, meaning "it seems like it's working" as a strategy, or "waiting until you ship" before adding any evals.
+Ankur Goyal, whom the episode introduces as founder and CEO of Braintrust, an eval-tooling company, goes a step further in [*Evals are the new PRD*](https://www.youtube.com/watch?v=71qvIkO9d_A), an episode of The Growth Podcast. Around 02:10 he says a vibe check already is a form of eval, with your own judgement as the scoring function, and that it stops scaling once more people use the product. OpenAI's evaluation guide sits on the other side, at least on the surface. It lists "Vibe-based evals" as an anti-pattern, meaning "it seems like it's working" as a strategy, or "waiting until you ship" before adding any evals.
 
 These views differ in stage rather than in substance. A vibe check is a fine first eval while you are still learning what good looks like. It turns into the anti-pattern when it is still the launch gate, because by then it can't cover the traffic and nobody else can repeat it. The practical move is to write down what your vibe check is noticing, so that it becomes the first rows of a real set.
 

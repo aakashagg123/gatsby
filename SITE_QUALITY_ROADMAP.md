@@ -94,7 +94,7 @@ a track without review stamps means it has not yet been onboarded to the full st
 | `business-acumen` | 15 | 10.5 | 0 | 69 | yes | WARN (readability PASS; "no source" warnings only, Sources removed by owner decision) |
 | `context-engineering` | 7 | 19.5 | 13 | 55 | no | WARN |
 | `cost-optimization` | 2 | 26.1 | 32 | 44 | no | FAIL |
-| `evaluation-and-observability` | 2 | 26.7 | 29 | 47 | no | FAIL |
+| `evaluation-and-observability` | 2 | 16.2 | 4 | 65 | yes | WARN (voice rewrite 2026-12-11; BLEU undefined-acronym warning accepted) |
 | `first-principles` | 6 | 14.2 | 5 | 55 | yes | WARN |
 | `generative-ai` | 6 | 20.1 | 17 | 58 | no | WARN |
 | `knowledge-graphs` | 8 | 15.7 | 7 | 50 | no | WARN |

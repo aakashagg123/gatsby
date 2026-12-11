@@ -2,6 +2,8 @@
 
 *Part of [Evaluation & observability for the product leader](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: fast*
+
 <!-- voice: human -->
 
 Picture a team three weeks into its eval work (an invented case). There's a dashboard with twelve scores on it, a model judge grading every reply, and traces flowing into a tool the company pays for. Then a sales lead asks a simple question: is the assistant better than it was last month? Nobody can answer, because nobody agrees on what "better" means, and nobody knows whether the judge agrees with any of them. Everything they built is real. It was built in an order that made none of it trustworthy, and this lesson is about the order that does.

@@ -2,6 +2,8 @@
 
 *Part of [Evaluation & observability for the product leader](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: fast*
+
 <!-- voice: human -->
 
 This page pulls the module together. It starts with stories, most of them documented and one labelled an illustration, then a table with one idea and one question per lesson. It ends with a self-test you can use to check what stuck.
@@ -51,7 +53,7 @@ Six questions, at least one per lesson. The answers fold out, and each links bac
 5. **The team wants to build an eval dashboard before anyone has read a trace. What do you ask for first?**
    <details><summary>Answer</summary>A named owner who annotates at least 30 real traces, then at least 100 overall, until new traces stop showing new failure types. The dashboard comes after there's a golden set and a regression gate to put on it. (<a href="./building-the-eval-stack-in-the-right-order.md">Building the eval stack in the right order</a>)</details>
 6. **Is a vibe check an eval or an anti-pattern?**
-   <details><summary>Answer</summary>It depends on the stage. Early on it's the first eval, and Ankur Goyal argues on the show that it is a form of eval. OpenAI's guide calls "vibe-based evals" an anti-pattern when they are the strategy or when evals wait until you ship. Write down what the vibe check notices so it becomes the first rows of a real set. (<a href="./why-eval-investment-is-the-job.md">Why eval investment is the job</a>)</details>
+   <details><summary>Answer</summary>It depends on the stage. Early on it's the first eval, and Ankur Goyal argues on [*Evals are the new PRD*](https://www.youtube.com/watch?v=71qvIkO9d_A) that it is a form of eval. OpenAI's guide calls "vibe-based evals" an anti-pattern when they are the strategy or when evals wait until you ship. Write down what the vibe check notices so it becomes the first rows of a real set. (<a href="./why-eval-investment-is-the-job.md">Why eval investment is the job</a>)</details>
 
 ## Sources
 
