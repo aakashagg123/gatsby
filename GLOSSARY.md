@@ -409,6 +409,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Motivation & behaviour](./product-sense/motivation-and-behaviour.md).
 
+**Benevolent dictator (eval owner)** — One named domain expert who makes the final pass or fail call on an AI feature's outputs.
+
+*In plain terms.* When several people label the same outputs, they disagree, and averaging their votes gives you a vote rather than a standard. Naming one expert who knows the users as the owner of the call makes the labels consistent. The owner turns each disagreement into a written rule with a passing and a failing example. The cost is one person's blind spots, so a second labeller should check a sample.
+
+*For example.* A support lead owns the call for a support assistant. One written rule about refund deadlines takes three labellers' agreement on 40 traces from 31 to 37.
+
+*Where it shows up:* Deciding who labels eval data; Settling disagreements about pass or fail; Writing a rubric engineers can test against.
+
+*See:* [Building the eval stack in the right order](./evaluation-and-observability/building-the-eval-stack-in-the-right-order.md).
+
 **bfloat16** — A 16-bit floating-point format that keeps float32's range and gives up precision.
 
 *In plain terms.* It has 8 exponent bits and 7 fraction bits. Because the exponent matches float32, it rarely overflows or underflows where float32 would not. Each number is stored less exactly than in float16.
@@ -2378,6 +2388,16 @@ Which words get an entry — and why — is defined by the rubric in
 *Where it shows up:* Getting structured data back for anything code will parse; Reducing (not eliminating) the need for a repair loop on malformed output; Deciding when free-form output is the better choice instead.
 
 *See:* [Structured output & JSON mode](./api-integrations/structured-output-and-json-mode.md).
+
+**Judge correction** — Adjusting a model judge's raw flag rate, using its measured true positive and true negative rates, to estimate the real failure rate.
+
+*In plain terms.* A model judge misses some failures and wrongly flags some good outputs, so its flag rate is not the failure rate. Measure how many real failures it catches (TPR) and how many good outputs it passes (TNR) on human labels it was never tuned on. Then the corrected rate is (observed + TNR - 1) / (TPR + TNR - 1). It only works when TPR + TNR is above 1.
+
+*For example.* A judge with TPR 0.80 and TNR 0.90 flags 15% of traces. The corrected failure rate is 0.05 / 0.70, about 7.1%.
+
+*Where it shows up:* Reporting a failure rate from a model judge; Checking a launch bar honestly; Deciding how much to trust a judge.
+
+*See:* [Building the eval stack in the right order](./evaluation-and-observability/building-the-eval-stack-in-the-right-order.md).
 
 **JWT** — JSON Web Token: a signed token that carries claims such as the user id, roles and expiry.
 

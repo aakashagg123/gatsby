@@ -141,7 +141,7 @@ Step | Change (one thing) | Dev before → after | Holdout | Fixed (n) / Broken 
 
 - [From pixels to evals](./from-pixels-to-evals.md) is the judgement behind this loop.
 - [Practice: probing and choosing models](./model-intuition-practice.md) picks the model to climb with.
-- [Building the eval stack in the right order](../evaluation-and-observability/building-the-eval-stack-in-the-right-order.md) gives the engineering view.
+- [Building the eval stack in the right order](../evaluation-and-observability/building-the-eval-stack-in-the-right-order.md) covers the build order, who owns pass or fail, and how far to trust a model judge.
 - [When prompts fail](../prompt-engineering/when-prompts-fail.md) is about reading failures.
 - [Evaluating context quality](../context-engineering/evaluating-context-quality.md) covers evals for retrieval.
 

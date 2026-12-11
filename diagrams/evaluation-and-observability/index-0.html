@@ -1,6 +1,6 @@
 <!-- Evaluation & observability — knowledge graph.
      Two questions in sequence: WHY it's the job, WHAT to build first.
-     Track accent = brown-ochre (#9e6b3f). -->
+     Track accent = the warning colour family (SDK tokens). -->
 <style>
 .dgm-eo{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),
@@ -52,7 +52,7 @@
   <span class="dgm-eo-chip">Evaluation &amp; observability</span>
 
   <h4>Lesson 1 · Why it's the job</h4>
-  <p class="dgm-eo-sub">Ordinary software gets a spec. AI software gets an eval set — that's what does the spec's job here.</p>
+  <p class="dgm-eo-sub">Ordinary software gets a spec. For AI software, the eval set does the spec's job.</p>
 
   <div class="dgm-eo-why">
     <svg class="dgm-eo-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/><circle cx="17" cy="17" r="3" fill="var(--color-background-success-surface)" stroke="var(--color-border-success-outline)"/><path d="M15.7 17l1 1 2-2" stroke="var(--color-border-success-outline)"/></svg>
@@ -63,7 +63,7 @@
   </div>
 
   <h4 class="dgm-eo-order-title">Lesson 2 · Build in this order · each step needs the one before it</h4>
-  <p class="dgm-eo-order-sub">Skipping ahead is the most common way teams end up with a dashboard tracking a system nobody can tell is regressing.</p>
+  <p class="dgm-eo-order-sub">Skipping ahead leaves a team with a dashboard for a system nobody can tell is regressing.</p>
 
   <div class="dgm-eo-steps">
     <div class="dgm-eo-step">
@@ -82,7 +82,7 @@
       <span class="dgm-eo-num">03</span>
       <svg class="dgm-eo-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 12l2 2 4-4"/></svg>
       <h5>Calibrated LLM judge</h5>
-      <p>Grade at scale after human calibration</p>
+      <p>Judge checked against the expert's labels</p>
     </div>
     <div class="dgm-eo-step">
       <span class="dgm-eo-num">04</span>
@@ -95,6 +95,6 @@
 
   <div class="dgm-eo-mature">
     <svg class="dgm-eo-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
-    <div><h5>The mature end state</h5><p>Nothing ships without a score. Every change becomes a diff, not a debate.</p></div>
+    <div><h5>The mature end state</h5><p>Nothing ships without a score, and each change is settled by comparing scores.</p></div>
   </div>
 </div>

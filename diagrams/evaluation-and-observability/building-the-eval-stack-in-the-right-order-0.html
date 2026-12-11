@@ -42,13 +42,13 @@
   <span class="dgm-bs-chip">Build order</span>
 
   <h4>The eval stack, in the order it actually pays off</h4>
-  <p class="dgm-bs-sub">Each stage only works once the one before it exists. Skipping ahead = dashboard for a system nobody can measure.</p>
+  <p class="dgm-bs-sub">Each stage only works once the one before it exists.</p>
 
   <div class="dgm-bs-list">
     <div class="dgm-bs-step foundation">
       <span class="dgm-bs-num">01</span>
       <svg class="dgm-bs-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
-      <div><h5>Read real traces</h5><p>Label failures in your own words — no forced taxonomy yet</p></div>
+      <div><h5>Read real traces</h5><p>One named expert labels pass or fail, in plain words, with no forced taxonomy yet</p></div>
       <span class="dgm-bs-tag">Foundation</span>
       <span class="dgm-bs-arr">↓</span>
     </div>
@@ -61,25 +61,25 @@
     <div class="dgm-bs-step">
       <span class="dgm-bs-num">03</span>
       <svg class="dgm-bs-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6 6 .8-4.5 4.2 1.2 6.5L12 16.5 6.3 19.5 7.5 13 3 8.8 9 8z"/></svg>
-      <div><h5>Build a golden set</h5><p>From the modes that recur — the eval that measures what matters</p></div>
+      <div><h5>Build a golden set</h5><p>Real inputs from the failure modes that recur</p></div>
       <span class="dgm-bs-arr">↓</span>
     </div>
     <div class="dgm-bs-step">
       <span class="dgm-bs-num">04</span>
       <svg class="dgm-bs-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
-      <div><h5>Gate changes on it</h5><p>Regression suite — no prompt or model change ships without a score</p></div>
+      <div><h5>Gate changes on it</h5><p>A regression suite that every prompt or model change must pass</p></div>
       <span class="dgm-bs-arr">↓</span>
     </div>
     <div class="dgm-bs-step">
       <span class="dgm-bs-num">05</span>
       <svg class="dgm-bs-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
-      <div><h5>Calibrated LLM-as-judge</h5><p>Grade at scale — after a human calibration pass, not before</p></div>
+      <div><h5>Calibrated LLM-as-judge</h5><p>Grades at scale, checked against human labels, rate corrected</p></div>
       <span class="dgm-bs-arr">↓</span>
     </div>
     <div class="dgm-bs-step">
       <span class="dgm-bs-num">06</span>
       <svg class="dgm-bs-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-9"/><path d="M14 6h7v7"/></svg>
-      <div><h5>Full production observability</h5><p>Traces, spans, drift — the whole system, not just the model</p></div>
+      <div><h5>Full production observability</h5><p>Traces, spans and drift across the whole system</p></div>
       <span class="dgm-bs-arr">↓</span>
     </div>
     <div class="dgm-bs-step optional">
@@ -91,7 +91,7 @@
   </div>
 
   <div class="dgm-bs-callout">
-    <strong>The discipline is the order.</strong> A golden set built without reading traces measures what someone guessed mattered.
-    A judge built without a golden set has nothing to calibrate against. A dashboard built before either is decoration.
+    <strong>Why the order matters.</strong> A golden set built without reading traces measures what someone guessed mattered.
+    A judge built before anyone labelled traces has nothing to be checked against. A dashboard built before either is decoration.
   </div>
 </div>

@@ -77,7 +77,7 @@ Daniel McKinnon, whom the episode introduces as having written evals for Gemini,
 > "[...] performance on that offline eval set will reflect the satisfaction of the user in the online eval. This obviously doesn't always happen, but that's the idea."
 > — Daniel McKinnon, [*How to Build Frontier-Lab Quality Evals*](https://www.youtube.com/watch?v=ztN6bE_FuQQ), The Growth Podcast, around 04:26
 
-Ankur Goyal, whom the show introduces as the founder and CEO of Braintrust, a company that sells eval tooling, showed the online half on the show. He scored live logs, filtered to the low scorers, and added them to the dataset.
+Ankur Goyal, whom the show introduces as the founder and CEO of Braintrust, a company that sells eval tooling, described the online half on the show: run the scorers on live logs, filter to the low scorers, and add them to the dataset.
 
 > "It becomes a really good flywheel for you to find examples that are worth including in your offline eval."
 > — Ankur Goyal, [*Evals are the new PRD*](https://www.youtube.com/watch?v=71qvIkO9d_A), The Growth Podcast, around 46:20
@@ -137,7 +137,7 @@ Chance this signal misleads (why):
 - [Practice: hill climbing](./hill-climbing-in-practice.md) is the working loop.
 - [Practice: the AI feature spec](./ux-practice-the-ai-feature-spec.md) is where the first examples come from.
 - [Why eval investment is the job](../evaluation-and-observability/why-eval-investment-is-the-job.md) makes the case for evals.
-- [Building the eval stack in the right order](../evaluation-and-observability/building-the-eval-stack-in-the-right-order.md) gives the engineering view.
+- [Building the eval stack in the right order](../evaluation-and-observability/building-the-eval-stack-in-the-right-order.md) covers the build order, who owns pass or fail, and how far to trust a model judge.
 - [Metrics and experimentation](../technical-product-management/metrics-and-experimentation.md) covers classic A/B testing.
 
 ## Sources
