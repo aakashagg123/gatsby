@@ -67,7 +67,7 @@ Once someone owns the call, make the call binary. A 1 to 5 score feels more prec
 > "If you have a average score of 3.2 versus average score of 3.7, what does that really mean?"
 > — Hamel Husain, [*The PM's Role in AI Evals: Step-by-Step*](https://www.youtube.com/watch?v=g_3LJ2QBOQE), The Growth Podcast, around 09:00
 
-Pass or fail labels are easier to agree on and easier to check a judge against. To track gradual progress, use several specific pass or fail checks rather than one vague score. OpenAI's evaluation guide makes a related point about model judges: it advises pairwise comparison or pass and fail for more reliability, because models are better at choosing between options. Gate a release on a pass-all rate, where a case passes only if it passes every check that blocks a release.
+Pass or fail labels are easier to agree on and easier to check a judge against. To track gradual progress, use several specific pass or fail checks rather than one vague score. OpenAI's evaluation guide makes a related point about model judges: it advises pairwise comparison or pass and fail for more reliability. Gate a release on a pass-all rate, where a case passes only if it passes every check that blocks a release.
 
 ## How good is your judge
 
