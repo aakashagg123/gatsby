@@ -2,35 +2,13 @@
 
 *Part of [Context engineering for the product leader](./README.md)*
 
-## TL;DR
+<!-- voice: human -->
 
-Context work isn't a step that happens once, during implementation. It has a different
-job at each stage of building an AI feature, and treating it as one undifferentiated
-task — "the engineers will handle context" — is how a feature ships with the wrong
-context assembled at exactly the stage where fixing it is most expensive.
-**Discovery** audits what context already exists and what's missing. **Delivery** builds
-the four context inputs alongside the model work, not after it. **Post-launch**, real
-usage becomes the raw material that makes context better — a distinct flywheel from the
-general eval-and-model flywheel covered in
-[TPM for AI products](../technical-product-management/tpm-for-ai-products.md), specific
-to the sources feeding the pipeline, not just the model's behavior.
+"The engineers will handle the context." It sounds reasonable in a kickoff meeting, and it is how a feature ends up with the wrong context at the stage where fixing it costs the most. A context gap found in discovery costs a conversation. Found after launch, the same gap can cost a rebuild, a trust incident with users, or both.
 
-> 🎯 **For the product leader**
->
-> **Why it matters** — A context gap found in discovery costs a conversation. The same
-> gap found after launch costs a rebuild, a user-trust incident, or both.
->
-> **What it changes in your decisions** — Context work gets a line in the project plan
-> at each phase — an audit task in discovery, a build task in delivery, an instrumentation
-> task at launch — instead of living entirely inside "prompt engineering," done once, late.
->
-> **Ask yourself** — *"Did we audit what context this feature needs before we started
-> building, or did we discover the gaps while debugging after launch?"*
->
-> **Risk if ignored** — A feature that's context-complete for its demo script and
-> context-incomplete for the first real, messy case a user actually brings.
+Context work is not one step done once during implementation. It has a different job at each stage. In discovery you audit what context exists and what's missing. In delivery you build the four context inputs alongside the model work. After launch, real usage shows you what context to add next. That last loop is separate from the eval-and-model flywheel in [Technical product management for AI](../technical-product-management/tpm-for-ai-products.md), because it improves what the model is shown, not how the model behaves.
 
-## The mental model: a different job at each stage
+## A different job at each stage
 
 ```mermaid
 flowchart LR
@@ -39,73 +17,64 @@ flowchart LR
   L -.->|"real usage becomes<br/>better retrieval,<br/>better memory"| D
 ```
 
-The loop closes back into discovery for the *next* feature, not the current one — real
-usage tells you what context the next context contract should assume exists.
+The loop closes into discovery for the next feature or iteration, not the current one. What you learn after launch tells you what the next context contract can assume exists.
 
 ## Discovery: the context audit
 
-Before scoping behavior, ask what context is genuinely available versus assumed to
-exist: does the retrieval corpus this feature needs actually exist, indexed and current?
-Is there an owner for the policy this feature needs to encode? Has anyone checked what a
-competitor's equivalent feature already has access to, that yours doesn't? A discovery
-spike that returns "the corpus exists but hasn't been updated in eight months" is a real
-finding — cheaper to learn now than after the feature ships confidently wrong.
+Before you scope behaviour, check what context is really available and what is only assumed. Does the corpus this feature needs exist, indexed and current? Is there an owner for the policy it must follow? What can a competitor's version of this feature see that yours can't? A spike that comes back with "the corpus exists but hasn't been updated in eight months" is a real finding, and it is far cheaper now than after launch.
 
 ## Delivery: build the contract, don't discover it in code review
 
-Once [the context contract](./context-as-a-spec-able-requirement.md) is written, delivery
-work splits cleanly: retrieval and memory infrastructure often has its own timeline,
-separate from prompt and model work, and frequently *longer* — a retrieval pipeline
-that needs new indexing takes weeks; a prompt iteration takes an afternoon. Sequencing
-the model work before the context infrastructure is ready is the single most common
-reason an AI feature demos well internally and then needs a second, quieter rebuild
-before it's trustworthy with real data.
+Once [the context contract](./context-as-a-spec-able-requirement.md) is written, the delivery work splits. Retrieval and memory infrastructure often runs on its own timeline, and it is often the longer one. As a rule of thumb, a retrieval pipeline that needs new indexing takes weeks, while a prompt change can take an afternoon. So start the long work first. This lesson's judgment is that sequencing the model work ahead of the context infrastructure is a common reason a feature demos well inside the company and then needs a second, quieter rebuild before it's ready for real data.
 
-## Launch: capture becomes the next feature's context
+## Launch: what to capture
 
-Two things worth instrumenting at launch that don't show up in a standard analytics
-plan: which retrieved documents actually got used in an accepted answer (this becomes
-labeled training signal for improving retrieval ranking, not just a usage log), and which
-questions the pipeline had *no* good context for at all — the clearest, cheapest signal
-for what to add to the corpus next. Both feed the context sources for the *next* feature
-or the *next* iteration, distinct from the eval-and-model flywheel in
-[TPM for AI products](../technical-product-management/tpm-for-ai-products.md): that
-flywheel improves the model's behavior over time; this one improves what the model gets
-shown.
+Two things are worth instrumenting at launch that a standard analytics plan tends to miss. First, log which retrieved documents were used in answers the user accepted. That is a signal for improving retrieval ranking, not just a usage count. Second, log which questions had no good context at all. That is the clearest and cheapest signal of what to add to the corpus next.
 
-## After launch: re-audit when the model or the sources change
+A team's own shared context has the same need. When the host asks how Together AI's product team keeps its shared context current, Necoline Hubner, who says on the episode that she's a product manager at Together, describes fixing gaps as they surface.
 
-Context assumptions expire. A retrieval corpus ages. A policy changes. A model upgrade
-changes how the model uses long context, and a new context window may tempt the team
-to send more than the feature needs. Put a re-audit on the calendar for each of these
-events: a model change, a major source change, and a new feature that shares a source.
-Rerun the context checks from
-[Evaluating context quality](./evaluating-context-quality.md) each time. A larger
-window is a reason to check your budget again, not a reason to fill it.
+> "But as soon as you want to pull from it and you realize it's missing, then you go ahead and make that change."
+> — Necoline Hubner, [*Inside the AI Stack of an $8.3B AI Company's Product Team | Together AI*](https://www.youtube.com/watch?v=8TgxUPSuvNQ), The Growth Podcast, around 10:15
 
-## Failure modes
+That works for a team's own repository, where the person who hits the gap can fix it. In a customer-facing product the person who hits the gap is a user, and they can't fix it. So you have to log the miss for them.
 
-- **Context as an afterthought** — scoping behavior and the eval bar, then discovering
-  during implementation that the retrieval corpus doesn't exist yet.
-- **Sequencing risk backward** — building the prompt first and the context
-  infrastructure last, so the riskiest, longest-lead-time work starts latest.
-- **Capturing usage but not context gaps** — instrumenting whether users liked the
-  answer, without ever logging which questions had no good context to draw on.
+## Worked example: an onboarding assistant, start to finish
 
-## Practitioner checklist
+*An invented case. The durations and counts are assumed.*
 
-- [ ] Did discovery include an explicit audit of what context sources exist, are
-      current, and have an owner — before behavior was scoped?
-- [ ] Is context infrastructure (retrieval, memory) on the delivery timeline as its own
-      workstream, sequenced by its own lead time — not folded silently into "the AI
-      work"?
-- [ ] Are we capturing which questions had no good context available, as a distinct
-      signal from "did the user like the answer"?
-- [ ] Is there a scheduled context re-audit for a model change, a source change, or a new
-      feature that shares a source?
+Say you're building an assistant that answers setup questions for new customers.
+
+**Discovery:** The audit finds that the help-centre corpus was last updated 8 months ago and covers none of the three features shipped since. That changes the plan before anyone writes a prompt.
+
+**Delivery:** Refreshing and re-indexing the corpus is an assumed 4 weeks of work, and the prompt and model work is an assumed 1 week. So the retrieval workstream starts in week 1 and the prompt work starts in week 3, leaving the prompt team a week of slack before the corpus is ready at the end of week 4. If the order were reversed, the team would spend week 1 tuning a prompt against a corpus it knows is stale.
+
+**Launch:** In the first week, 1,000 questions come in. For 120 of them, retrieval finds no document above the relevance threshold. That is 120 ÷ 1,000 = 12%. When you group those 120 by topic, three topics account for 70 of them: 70 ÷ 120 ≈ 58%. Those three topics are next sprint's corpus work, and you found them from the logs instead of from complaints.
+
+## After launch: re-audit when things change
+
+Context assumptions expire. A corpus ages, a policy changes, and a model upgrade changes how the model handles long context. A bigger context window can also tempt a team to send more than the feature needs. Put a re-audit on the calendar for each of these events: a model change, a major source change, and a new feature that shares a source. Rerun the checks from [Evaluating context quality](./evaluating-context-quality.md) each time. A bigger window is a reason to check your budget again, not to fill it.
+
+## Where it goes wrong
+
+- **Context as an afterthought:** Behaviour and the eval bar get scoped, and only during implementation does anyone discover that the corpus doesn't exist.
+- **Risk sequenced backwards:** The prompt is built first and the context infrastructure last, so the longest work starts latest.
+- **Capturing usage but not gaps:** The team logs whether users liked the answer and never logs which questions had no good context.
+
+## What to do next
+
+- [ ] Add a context audit to discovery: which sources exist, which are current, and who owns each.
+- [ ] Put context infrastructure on the delivery plan as its own workstream, sequenced by its own lead time.
+- [ ] Log questions with no good context as a separate signal from user ratings.
+- [ ] Schedule a context re-audit for a model change, a source change, or a new feature that shares a source.
 
 ## Related lessons
 
 - [Context as a spec-able requirement](./context-as-a-spec-able-requirement.md)
-- [TPM for AI products (the operating loop & data flywheel)](../technical-product-management/tpm-for-ai-products.md)
+- [Technical product management for AI](../technical-product-management/tpm-for-ai-products.md) covers the operating loop and the data flywheel.
 - [Discovery to delivery](../technical-product-management/discovery-to-delivery.md)
+- [Context governance at scale](./context-governance-at-scale.md) covers a team's shared context repository.
+
+## Sources
+
+- The worked example is invented. Its durations, question counts and topic counts are assumptions.
+- Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.

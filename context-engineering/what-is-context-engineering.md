@@ -2,50 +2,15 @@
 
 *Part of [Context engineering for the product leader](./README.md)*
 
-## TL;DR
+<!-- voice: human -->
 
-For a decade, the default product question was "what data do we have?" — collect it,
-clean it, put it on a dashboard, let a human decide. AI features break that pattern: the
-model already has access to more raw text than any team could read, and it still gets
-the decision wrong. What it lacked wasn't data. It was the right slice of it, assembled
-for the moment. **Context engineering** is the discipline of deciding what a model sees
-at the instant it has to act — instructions, retrieved facts, memory of what happened
-before, live state from tools — so the decision is grounded, not just fluent. The
-sharper question a product leader asks isn't "what data do we have," it's **"what does
-the model need to know, right now, to make this specific decision meaningful?"**
+Say your support assistant (an invented case) tells a customer the refund window is 30 days, when the policy changed to 14 days back in March. The model wrote a clear, confident answer, and the team's first instinct is to ask for a better model. Before anyone does that, ask a plainer question. What was the model actually shown when it answered? If the current policy was never in front of it, no model would have got this right.
 
-> 🎯 **For the product leader**
->
-> **Why it matters** — Every AI feature that "hallucinates," contradicts itself, or gives
-> a technically-fluent-but-wrong answer is usually a context failure wearing a model
-> failure's clothes. Fixing the model rarely helps; fixing what it was shown does.
->
-> **What it changes in your decisions** — You stop asking engineering to "make the model
-> smarter" and start asking what context a decision actually requires — the same rigor
-> you'd apply to a feature spec, not an afterthought you leave to whoever wrote the
-> prompt.
->
-> **Ask yourself** — *"For our riskiest AI feature, could I list — right now, off the top
-> of my head — everything the model is shown before it answers?"*
->
-> **Risk if ignored** — A team ships bigger prompts and newer models chasing a quality
-> problem that was never about either one, while the actual fix — better context — sits
-> unbuilt.
+That question is the whole subject of this module. **Context engineering** is deciding what a model sees at the moment it has to act: its instructions, the facts fetched for this request, what it remembers from before, and the live state of the world. You can't make the model read your mind, but you can decide what lands in front of it.
 
-## A note on scope
+## From "what data do we have?" to "what does this decision need?"
 
-This curriculum already covers context in real engineering depth in two places:
-[Context engineering](../content/00-foundations/context-engineering.md) (the context
-window as a scarce, ordered resource) and [Context & memory](../agentic-ai/context-and-memory.md)
-(an agent's working-memory hierarchy). [Memory & context](../memory-and-context/README.md)
-covers memory specifically as a product-trust decision. This module sits one level up
-from all three: it's the **strategic and operating argument** for context engineering as
-a product leader's discipline — not the mechanics of fitting things in a window, and not
-memory specifically, but the full question of what any AI decision needs to see, how you
-spec that requirement, and how you know when it's missing. Follow the spokes into those
-three lessons for the engineering depth behind every mechanic this module names.
-
-## The mental model: data-first vs. context-first
+For a decade the default product question was "what data do we have?" You collected it, cleaned it, put it on a dashboard and let a person decide. The filtering happened in a human head, at read time.
 
 ```mermaid
 flowchart LR
@@ -57,94 +22,83 @@ flowchart LR
   end
 ```
 
-Data-first optimizes for *volume, collected once*: gather as much as you can, store it,
-let a human filter at read time. Context-first optimizes for *relevance, assembled every
-time*: a model makes a fresh decision on every call, so the filtering has to happen
-*before* the call, on purpose, by something — usually your product, not the model. The
-volume of data your company holds stopped being the constraint. What's scarce now is the
-judgment about which slice of it belongs in front of the model for this one decision.
+An AI feature moves that filtering earlier. The model makes a fresh decision on every call, so something has to choose, before the call, which slice of your company's knowledge belongs in front of it. Usually that something is your product, not the model. So the sharper question for a product leader is this one: what does the model need to know, right now, to make this one decision well?
 
-## The four things "context" actually means
+## Four things people mean by "context"
 
-When a PM says "give the model more context," it's rarely obvious which of four
-different things they mean:
+When someone says "give the model more context", they could mean any of four different things, and each one is fixed in a different place.
 
-- **Instructions & policy** — what the model is told to do and the constraints it
-  operates under. Static per feature, but still a product decision: whose voice, which
-  guardrails, what's out of scope.
-- **Retrieved knowledge** — facts fetched at the moment of the request, usually via
-  [RAG](../content/03-rag/rag-architecture.md): documents, records, prior tickets. This
-  is where "the model doesn't know our data" actually gets fixed.
-- **Memory** — what's carried forward from earlier in this session, from this user's
-  history, or from the organization. Scoped in full in
-  [Memory & context](../memory-and-context/README.md).
-- **Live tool & environment state** — what's true *right now*: an account balance, a
-  calendar, a system status, another tool's output. Stale live state produces
-  confidently wrong answers about the present.
+- **Instructions and policy:** What the model is told to do, and the limits it works under: whose voice, which guardrails, what is out of scope. These change rarely, but each is still a product decision.
+- **Retrieved knowledge:** Facts fetched at the moment of the request, usually through [RAG](../content/03-rag/rag-architecture.md) (retrieval-augmented generation): documents, records, past tickets. This is where "the model doesn't know our data" gets fixed.
+- **Memory:** What carries forward from earlier in the session, from this user's history, or from the organisation. [Memory & context](../memory-and-context/README.md) covers it in full.
+- **Live tool and environment state:** What is true right now, such as an account balance, a calendar or a system status. When this goes stale, the model answers confidently about a present that no longer exists.
 
-Naming which of the four is missing turns a vague "the AI seems dumb" complaint into a
-specific, buildable fix. Most quality escalations are exactly one of these four things,
-mislabeled as a model problem.
+Naming which of the four is missing turns "the AI seems dumb" into a fix someone can build. This lesson's judgment is that many escalations filed as model problems turn out to be one of these four. Check that first, because it is cheaper to check than a model change.
 
 ## More context is not better context
 
-The four sources tempt a team to add more of each. Resist it. Anthropic's engineering
-guidance on context treats context as a **finite resource with diminishing returns**.
-As the amount of text in a request grows, model performance can degrade, an effect
-they call *context rot*. Every extra token also costs money and time on every call.
+The tempting move is to add more of each. Anthropic's engineering post on context engineering argues against it. It says context "must be treated as a finite resource with diminishing marginal returns", and it names the problem *context rot*: as the number of tokens in the window grows, the model's ability to recall what is in it falls. Anthropic's API docs put it plainly, saying that as token count grows, accuracy and recall degrade. Every extra token also costs money and time on every call.
 
-Their guiding principle is a good rule for a product leader: **find the smallest set of
-high-signal information that gives the model what it needs for this decision.**
+The post's guiding principle is a good one for a product leader: find "the smallest set of high-signal tokens" that gives the model what it needs. So context engineering has two jobs. You add what is missing, such as the fact, the rule, the history or the live state. And you remove what does not help: stale documents, sources that contradict each other, and the "just in case" pages that bury the one paragraph that matters.
 
-So context engineering has two jobs, not one:
+That makes it a product decision, because it trades quality against cost and speed. A pipeline that sends the whole handbook on every request isn't well grounded. It is expensive and slow, and it can be less accurate than one that sends three good paragraphs.
 
-- **Add** what is missing: the fact, the rule, the history, the live state.
-- **Remove** what does not help: stale documents, contradictory sources, and the "just
-  in case" pages that bury the one paragraph that matters.
+## Thinking room
 
-This is a product decision because it trades quality against cost and latency. A
-pipeline that passes the whole handbook to the model on every request is not
-"well-grounded." It is expensive, slow, and often less accurate than one that passes
-three good paragraphs. The mechanics of budgeting a window are in
-[Context engineering (engineering depth)](../content/00-foundations/context-engineering.md)
-and [Context & memory](../agentic-ai/context-and-memory.md). Your job is to ask the
-question: *what is the smallest context that still makes this decision right?*
+Hannah Stulberg, whom the episode title introduces as a PM at DoorDash, gives this a name in [*How to build a Team OS in Claude Code*](https://www.youtube.com/watch?v=0UArKLQ6bXA), an episode of The Growth Podcast. Around 07:34 she calls it "thinking room" in her own framing: the gap between how much is already in the conversation and how big the context window is. Her point is that the model reasons in that gap, so the more you load, the less room is left to think.
+
+It is her framing, not a vendor term, but the mechanics support the instinct. Anthropic's docs say the context window holds the output Claude generates too, and that with extended thinking every input and output token, thinking tokens included, counts toward the window limit. A full window leaves less space for the answer and for the reasoning behind it. Context rot adds a second cost, since recall weakens as the window fills.
+
+## Worked example: the handbook or three paragraphs
+
+*An invented case. Every number is assumed for illustration, and the price is not a vendor quote.*
+
+Say you run a support assistant that handles 50,000 requests a day. The team has two designs on the table.
+
+- **Design A** sends the whole policy handbook with every request: 120,000 tokens.
+- **Design B** retrieves the three paragraphs most relevant to the question: 1,500 tokens.
+
+Assume input costs $3 per million tokens.
+
+| | Design A | Design B |
+| --- | --- | --- |
+| Tokens per request | 120,000 | 1,500 |
+| Tokens per day (× 50,000) | 6,000,000,000 | 75,000,000 |
+| Cost per day (÷ 1,000,000 × $3) | $18,000 | $225 |
+| Thinking room in a 200,000-token window | 200,000 − 120,000 = 80,000 | 200,000 − 1,500 = 198,500 |
+
+Design A costs 80 times as much a day, and leaves the model 40% of the window to work in. The table doesn't show quality, and this lesson won't invent a number for it. What you can say is that Design A puts the one refund paragraph among hundreds of others, which is the condition context rot describes. Design B has its own risk: if retrieval picks the wrong three paragraphs, the model never sees the right one. So the decision is less about cost than about where you want to spend your effort. Design B asks you to invest in retrieval quality, and [Evaluating context quality](./evaluating-context-quality.md) shows how to check it.
 
 ## Why this needed a name at all
 
-Before this discipline had a name, teams reached for **prompt engineering**: write a
-clever instruction, ship it, move on. It's fast, and it's the right first move for a
-prototype — but it conflates all four inputs above into one string, decided once, and it
-breaks down at exactly the moment a product has to survive contact with real users and
-real scale. [The next lesson](./why-prompt-engineering-doesnt-scale.md) is the diagnostic
-for exactly how and where it breaks.
+Before the discipline had a name, teams reached for **prompt engineering**: write a clever instruction, ship it, move on. That is the right first move for a prototype. But it folds all four inputs into one string, decided once, and it gives way when the product meets real users at real volume. [The next lesson](./why-prompt-engineering-doesnt-scale.md) shows how and where it gives way.
 
-## Failure modes
+## Where it goes wrong
 
-- **The bigger-model reflex** — treating every quality miss as a reason to upgrade the
-  model, when the model was never shown what it needed to answer correctly.
-- **Data-first hangover** — building a beautiful analytics pipeline for humans, then
-  wiring the same warehouse straight into a prompt with no filtering, and calling that
-  "giving the model context."
-- **The unnamed input** — a team that can't say which of the four context types a
-  feature depends on, so nobody notices when one of them silently breaks.
-- **The kitchen-sink context** — sending everything that might be relevant, so the
-  useful fact is buried, cost and latency rise, and answers get worse, not better.
+- **The bigger-model reflex:** Every quality miss becomes a reason to upgrade the model, when the model was never shown what it needed.
+- **The data-first hangover:** A team wires the analytics warehouse straight into a prompt with no filtering and calls that "giving the model context".
+- **The unnamed input:** Nobody can say which of the four context types a feature depends on, so nobody notices when one of them breaks.
+- **The kitchen-sink context:** Everything that might be relevant goes in. The useful fact gets buried, cost and latency rise, and answers can get worse.
 
-## Practitioner checklist
+## What to do next
 
-- [ ] For my highest-stakes AI feature, can I name what instructions, retrieval, memory,
-      and live state it depends on — separately?
-- [ ] The last time this feature gave a wrong answer, did we check what it was shown
-      before assuming the model was at fault?
-- [ ] Have I asked "what does this decision need to see?" instead of "what data do we
-      have?" in the last planning conversation about this feature?
-- [ ] For each context source, can I say what we would remove if the window got tight —
-      and do we send only what the decision needs?
+- [ ] For your highest-stakes AI feature, list its instructions, retrieval, memory and live state, separately.
+- [ ] The next time it gives a wrong answer, check what it was shown before anyone blames the model.
+- [ ] In your next planning conversation, ask "what does this decision need to see?" instead of "what data do we have?"
+- [ ] For each context source, decide what you would remove if the window got tight.
 
 ## Related lessons
 
-- [Why prompt engineering doesn't scale](./why-prompt-engineering-doesnt-scale.md)
-- [Context engineering (engineering depth)](../content/00-foundations/context-engineering.md)
-- [Memory & context for the product leader](../memory-and-context/README.md)
-- [TPM for AI products](../technical-product-management/tpm-for-ai-products.md)
+- [Why prompt engineering doesn't scale](./why-prompt-engineering-doesnt-scale.md), the next lesson.
+- [Context engineering (engineering depth)](../content/00-foundations/context-engineering.md) covers the window as a scarce, ordered resource.
+- [Context & memory](../agentic-ai/context-and-memory.md) covers an agent's working memory and compaction.
+- [Memory & context for the product leader](../memory-and-context/README.md) covers memory as a trust decision.
+- [Technical product management for AI](../technical-product-management/tpm-for-ai-products.md) shows where context work sits in the operating loop.
+
+## Sources
+
+- Anthropic, [*Effective context engineering for AI agents*](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents), 29 September 2025, as of 2026-12-11: context as "a finite resource with diminishing marginal returns", context rot, and "the smallest set of high-signal tokens".
+- Anthropic, [*Context windows*](https://platform.claude.com/docs/en/build-with-claude/context-windows), Claude API docs, as of 2026-12-11: accuracy and recall degrade as token count grows; the window includes the generated output; with thinking, thinking tokens count toward the window limit.
+- Hannah Stulberg's "thinking room" framing, [*How to build a Team OS in Claude Code with Hannah Stulberg, PM @ DoorDash*](https://www.youtube.com/watch?v=0UArKLQ6bXA), The Growth Podcast, around 07:34. It is described here, not quoted, because the episode's speaker labels were inferred by machine.
+- The worked example is invented. Its request volume, token counts, window size and the $3 per million tokens price are assumptions for illustration.
+- Material from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and has not been checked against the audio.
