@@ -18,7 +18,7 @@
 <p>Say your support assistant (an invented case) tells a customer the refund window is 30 days, when the policy changed to 14 days back in March. The model wrote a clear, confident answer, and the team's first instinct is to ask for a better model. Before anyone does that, ask a plainer question. What was the model actually shown when it answered? If the current policy was never in front of it, no model would have got this right.</p>
 <p>That question is the whole subject of this module. <strong>Context engineering</strong> is deciding what a model sees at the moment it has to act: its instructions, the facts fetched for this request, what it remembers from before, and the live state of the world. You can't make the model read your mind, but you can decide what lands in front of it.</p>
 <h2 id="from-what-data-do-we-have-to-what-does-this-decision-need">From "what data do we have?" to "what does this decision need?"</h2>
-<p>For a decade the default product question was "what data do we have?" You collected it, cleaned it, put it on a dashboard and let a person decide. The filtering happened in a human head, at read time.</p>
+<p>In this lesson's framing, the classic product question was "what data do we have?" You collected it, cleaned it, put it on a dashboard and let a person decide. The filtering happened in a human head, at read time.</p>
 <style>
 .dgm-df{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-danger-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -56,7 +56,7 @@
 
   <div class="dgm-df-cols">
     <div class="dgm-df-col old">
-      <span class="dgm-df-tag">Data-first · pre-AI default</span>
+      <span class="dgm-df-tag">Data-first · the classic frame</span>
       <h6>Optimizes for volume, collected once</h6>
       <div class="dgm-df-steps">
         <div class="dgm-df-step"><span class="n">1</span>Collect everything</div>
@@ -95,7 +95,7 @@
 <p>That makes it a product decision, because it trades quality against cost and speed. A pipeline that sends the whole handbook on every request isn't well grounded. It is expensive and slow, and it can be less accurate than one that sends three good paragraphs.</p>
 <h2 id="thinking-room">Thinking room</h2>
 <p>Hannah Stulberg, whom the episode title introduces as a PM at DoorDash, gives this a name in <a href="https://www.youtube.com/watch?v=0UArKLQ6bXA"><em>How to build a Team OS in Claude Code</em></a>, an episode of The Growth Podcast. Around 07:34 she calls it "thinking room" in her own framing: the gap between how much is already in the conversation and how big the context window is. Her point is that the model reasons in that gap, so the more you load, the less room is left to think.</p>
-<p>It is her framing, not a vendor term, but the mechanics support the instinct. Anthropic's docs say the context window holds the output Claude generates too, and that with extended thinking every input and output token, thinking tokens included, counts toward the window limit. A full window leaves less space for the answer and for the reasoning behind it. Context rot adds a second cost, since recall weakens as the window fills.</p>
+<p>It is her phrase, and I found it in her episode, but the mechanics support the instinct. Anthropic's docs say the context window holds the output Claude generates too, and that with extended thinking every input and output token, thinking tokens included, counts toward the window limit. A full window leaves less space for the answer and for the reasoning behind it. Context rot adds a second cost, since recall weakens as the window fills.</p>
 <h2 id="worked-example-the-handbook-or-three-paragraphs">Worked example: the handbook or three paragraphs</h2>
 <p><em>An invented case. Every number is assumed for illustration, and the price is not a vendor quote.</em></p>
 <p>Say you run a support assistant that handles 50,000 requests a day. The team has two designs on the table.</p>

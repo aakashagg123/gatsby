@@ -4,7 +4,7 @@
 
 <!-- voice: human -->
 
-Your AI feature's eval score drops from 80% to 75% after a release. The team spends a week rewriting the prompt, and the score doesn't move. Then someone notices that the search index stopped updating on the day of the release. The prompt was never the problem, and no amount of rewording would have fixed it.
+Picture an invented case. Your AI feature's eval score drops from 80% to 75% after a release. The team spends a week rewriting the prompt, and the score doesn't move. Then someone notices that the search index stopped updating on the day of the release. The prompt was never the problem, and no amount of rewording would have fixed it.
 
 [Eval-driven development](../technical-product-management/tpm-for-ai-products.md) grades whether a feature's output is good. You need that, but on its own it can't tell you whether the model reasoned badly or was simply never shown what it needed. **Context evals** ask the narrower question first. Did the pipeline supply the right instructions, the right retrieved facts, the right memory and the right live state? Keeping "was the context right?" apart from "was the answer right?" turns a vague regression into a quick check.
 

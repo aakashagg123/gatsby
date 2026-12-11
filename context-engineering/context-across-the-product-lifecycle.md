@@ -25,7 +25,7 @@ Before you scope behaviour, check what context is really available and what is o
 
 ## Delivery: build the contract, don't discover it in code review
 
-Once [the context contract](./context-as-a-spec-able-requirement.md) is written, the delivery work splits. Retrieval and memory infrastructure often runs on its own timeline, and it is often the longer one. As a rule of thumb, a retrieval pipeline that needs new indexing takes weeks, while a prompt change can take an afternoon. So start the long work first. This lesson's judgment is that sequencing the model work ahead of the context infrastructure is a common reason a feature demos well inside the company and then needs a second, quieter rebuild before it's ready for real data.
+Once [the context contract](./context-as-a-spec-able-requirement.md) is written, the delivery work splits. Retrieval and memory infrastructure often runs on its own timeline, and it is often the longer one. As this lesson's rule of thumb, with no study behind it, a retrieval pipeline that needs new indexing usually runs longer than a prompt change. So start the long work first. This lesson's judgment is that sequencing the model work ahead of the context infrastructure is a common reason a feature demos well inside the company and then needs a second, quieter rebuild before it's ready for real data.
 
 ## Launch: what to capture
 
