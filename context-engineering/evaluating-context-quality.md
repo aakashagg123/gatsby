@@ -2,35 +2,15 @@
 
 *Part of [Context engineering for the product leader](./README.md)*
 
-## TL;DR
+*Last reviewed: 2026-12 · Volatility: fast*
 
-[Eval-driven development](../technical-product-management/tpm-for-ai-products.md) grades
-whether an AI feature's *output* is good. That's necessary and not sufficient: a failing
-output score doesn't tell you whether the model reasoned badly or was simply never shown
-what it needed. **Context evals** answer the narrower, faster question — did the pipeline
-supply the right instructions, the right retrieved facts, the right memory, the right
-live state — *before* you spend a debugging session blaming the model. Separating "was
-the context right?" from "was the answer right?" turns a vague quality regression into a
-five-minute check instead of a week of prompt archaeology.
+<!-- voice: human -->
 
-> 🎯 **For the product leader**
->
-> **Why it matters** — Most AI debugging time is spent re-reading model output looking
-> for a pattern, when the faster diagnostic is checking what the model was shown. A
-> context eval turns that check into a repeatable score instead of a guess.
->
-> **What it changes in your decisions** — You ask "did retrieval find the right
-> document?" as a separate, gradable question from "was the final answer good?" — and you
-> fund whichever one is actually failing, instead of tuning the prompt for a retrieval
-> problem.
->
-> **Ask yourself** — *"The last time this feature failed, did we check whether the
-> context was right before we started rewriting the prompt?"*
->
-> **Risk if ignored** — Weeks spent tuning a prompt against a retrieval bug, because
-> nobody separated the two questions before debugging started.
+Picture an invented case. Your AI feature's eval score drops from 80% to 75% after a release. The team spends a week rewriting the prompt, and the score doesn't move. Then someone notices that the search index stopped updating on the day of the release. The prompt was never the problem, and no amount of rewording would have fixed it.
 
-## The mental model: two separate scores, not one
+[Eval-driven development](../technical-product-management/tpm-for-ai-products.md) grades whether a feature's output is good. You need that, but on its own it can't tell you whether the model reasoned badly or was simply never shown what it needed. **Context evals** ask the narrower question first. Did the pipeline supply the right instructions, the right retrieved facts, the right memory and the right live state? Keeping "was the context right?" apart from "was the answer right?" turns a vague regression into a quick check.
+
+## Two scores, not one
 
 ```mermaid
 flowchart LR
@@ -40,81 +20,72 @@ flowchart LR
   OUT -.->|"fails here, context passed"| DIAG2["Fix the model, prompt,<br/>or reasoning"]
 ```
 
-A failing output score with a passing context score points at the model and the prompt.
-A failing output score with a *failing* context score points upstream, at retrieval,
-memory, or instructions — and no amount of prompt tuning fixes an upstream miss.
+A failing output score with a passing context score points at the model and the prompt. A failing output score with a failing context score points upstream, at retrieval, memory or instructions, and prompt tuning can't fix an upstream miss. This lesson's judgment is that teams spend much of their debugging time reading model output for patterns, when checking what the model was shown would be faster. A context eval turns that check into a score you can repeat.
 
 ## Building a context eval set
 
-Reuse the sourcing discipline from
-[eval-driven development](../technical-product-management/tpm-for-ai-products.md), aimed
-one layer earlier:
+Use the same discipline as an output eval set, aimed one layer earlier.
 
-- **Retrieval precision/recall** — for a graded set of real queries, did the retrieval
-  step return the document that actually answers it? Grade this independently of what
-  the model does with it. (Full retrieval-quality mechanics in
-  [RAG architecture](../content/03-rag/rag-architecture.md).)
-- **Memory correctness** — for a graded set of returning-user scenarios, did the right
-  prior fact get surfaced, and only to the right audience? See
-  [Memory & context](../memory-and-context/README.md) for what "right" means per memory
-  type.
-- **Instruction currency** — spot-check, on a schedule, whether the encoded policy
-  matches the *current* real policy — not whether it matches what was true when the
-  prompt was written.
-- **Live-state freshness** — for time-sensitive answers, check the age of the tool data
-  behind a sample of real responses, not just whether the tool call succeeded.
-- **Noise and size** — for the same graded queries, what share of the supplied context
-  was relevant, and how many tokens did the request carry? A context that contains the
-  right fact plus a great deal of irrelevant text can still fail, because the fact is
-  buried. It also costs more. Track relevant share and total size next to accuracy.
-- **Conflicts** — check whether two supplied sources disagree (an old policy page and a
-  new one). The model cannot know which one you meant.
+- **Retrieval recall:** For a graded set of real queries, did retrieval return the document that answers each one? Grade this apart from what the model does with it. [RAG architecture](../content/03-rag/rag-architecture.md) covers retrieval quality in depth.
+- **Memory correctness:** For returning-user scenarios, did the right earlier fact surface, and only to the right audience? [Memory & context](../memory-and-context/README.md) explains what "right" means for each type of memory.
+- **Instruction currency:** On a schedule, check that the encoded policy matches the current policy, rather than the one that held when the prompt was written.
+- **Live-state freshness:** For time-sensitive answers, check how old the tool data was behind a sample of real responses, as well as whether the tool call succeeded.
+- **Noise and size:** For the same queries, what share of the supplied context was relevant, and how many tokens did each request carry? A context with the right fact buried in a lot of irrelevant text can still fail, and it costs more. Track relevant share and size next to accuracy.
+- **Conflicts:** Check whether two supplied sources disagree, such as an old policy page and a new one. The model has no way to know which one you meant.
 
-A feature that passes every context check but still fails its output eval has a
-model or prompt problem, isolated and provable. A feature that fails any of them has
-found its actual bug, before a single line of the prompt gets touched.
+When you change the model, rerun both sets. A newer model may handle long or noisy context better or worse than the old one. [Prompts in production](../prompt-engineering/prompts-in-production.md) has the upgrade steps.
 
-When you change the model, rerun both sets. A newer model may handle long context
-better or worse than the old one, and it may treat a noisy context differently. The
-upgrade steps are in
-[Prompts in production](../prompt-engineering/prompts-in-production.md).
+## Worked example: 200 graded queries
 
-## The five-minute triage
+*An invented case, with illustrative counts.*
 
-When a specific answer is wrong, before touching the prompt:
+Say you have 200 real questions, each graded with the document that answers it and a correct answer, and you run both evals on them.
 
-1. Pull the exact context the model was given for that call (see
-   [the pipeline audit](./the-anatomy-of-a-context-pipeline.md)).
-2. Ask: was the needed fact actually in there? If no — it's a retrieval or memory miss,
-   not a model miss.
-3. Ask: was it in there, but the model ignored or misused it? Check whether it was
-   buried among a lot of irrelevant text or contradicted by another source. Only if
-   the context was clean is it a model or prompt problem worth iterating on.
+- **Context eval:** Retrieval returned the right document for 164 questions, which is 82%, and missed it for the other 36.
+- **Output eval:** The answer was right for 150 questions and wrong for 50.
 
-Skipping step 1 is the single most common reason prompt-tuning sessions run long without
-progress.
+Crossing the two results gives a small table.
 
-## Failure modes
+| | Answer right | Answer wrong | Total |
+| --- | --- | --- | --- |
+| Right document retrieved | 145 | 19 | 164 |
+| Right document missed | 5 | 31 | 36 |
+| **Total** | **150** | **50** | **200** |
 
-- **Output-only evals** — grading only the final answer, so a retrieval regression and a
-  model regression look identical and get debugged the same (slow) way.
-- **Debugging by rewriting the prompt first** — reaching for prompt changes before
-  checking whether the context was even right, burning cycles on the wrong layer.
-- **A context eval that's never rerun** — building the checks once at launch, then
-  letting them go stale exactly like the pipeline they were meant to catch drifting.
+Check the sums: 145 + 5 = 150 right answers, and 19 + 31 = 50 wrong ones. Of the 50 wrong answers, 31 (62%) had no chance, because the model never saw the right document. Only 19 are model or prompt problems. The 5 right answers without the right document came from somewhere else, perhaps the model's general knowledge, and they won't hold for questions about your own policies.
 
-## Practitioner checklist
+The decision follows from that split. Most of the failures here start upstream, and the next sprint goes to retrieval. Tuning the prompt could at best help with the 19, and it can't touch the other 31. Without the context eval, all 50 failures would look alike.
 
-- [ ] Do we grade context quality (retrieval, memory, instructions, live state)
-      separately from output quality, or only the final answer?
-- [ ] For our last major "the AI got worse" incident, did we check context quality
-      before assuming a model or prompt regression?
-- [ ] Are context evals rerun on a schedule, the same way output evals are?
-- [ ] Do we measure how much of the supplied context was relevant, not only whether the
-      right fact was present?
+## The quick triage
+
+When one specific answer is wrong, do this before touching the prompt.
+
+1. Pull the exact context the model was given for that call, as [the pipeline audit](./the-anatomy-of-a-context-pipeline.md) explains.
+2. Check whether the needed fact was in there at all. If it wasn't, you have a retrieval or memory miss, not a model miss.
+3. If it was there, was it buried in irrelevant text or contradicted by another source? Only when the context was clean is it a model or prompt problem worth iterating on.
+
+This lesson's judgment is that skipping step 1 is a frequent reason prompt-tuning sessions run long without progress.
+
+## Where it goes wrong
+
+- **Output-only evals:** Only the final answer is graded, so a retrieval regression and a model regression look the same and get debugged the same slow way.
+- **Prompt first:** The team reaches for prompt changes before checking whether the context was right, and spends its effort on the wrong layer.
+- **A context eval that's never rerun:** The checks get built at launch and then go stale, just like the pipeline they were meant to watch.
+
+## What to do next
+
+- [ ] Grade context quality (retrieval, memory, instructions, live state) separately from output quality.
+- [ ] For your last "the AI got worse" incident, check whether anyone looked at the context before blaming the model or prompt.
+- [ ] Rerun context evals on a schedule, as you do output evals.
+- [ ] Measure how much of the supplied context was relevant, as well as whether the right fact was present.
 
 ## Related lessons
 
 - [The anatomy of a context pipeline](./the-anatomy-of-a-context-pipeline.md)
-- [TPM for AI products (eval-driven development)](../technical-product-management/tpm-for-ai-products.md)
+- [Technical product management for AI](../technical-product-management/tpm-for-ai-products.md) covers eval-driven development.
+- [Building the eval stack in the right order](../evaluation-and-observability/building-the-eval-stack-in-the-right-order.md)
 - [Context as a spec-able requirement](./context-as-a-spec-able-requirement.md)
+
+## Sources
+
+- The worked example is invented, and its query counts are illustrative.

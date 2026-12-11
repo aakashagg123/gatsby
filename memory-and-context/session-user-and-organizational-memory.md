@@ -97,6 +97,10 @@ another's view. That is the failure covered in
 [multi-tenant isolation](../content/05-safety-multitenancy/multi-tenant-isolation.md) you
 would apply to any shared system.
 
+A team can also keep its own shared memory for AI assistants in a repository, with one owner
+per folder. [Context governance at scale](../context-engineering/context-governance-at-scale.md)
+covers how that works.
+
 ## What a shipped product does
 
 Anthropic's Claude help page shows how one vendor drew these lines (checked 2026-11).
