@@ -137,7 +137,7 @@ Chance this signal misleads (why):
 - [Practice: hill climbing](./hill-climbing-in-practice.md) is the working loop.
 - [Practice: the AI feature spec](./ux-practice-the-ai-feature-spec.md) is where the first examples come from.
 - [Why eval investment is the job](../evaluation-and-observability/why-eval-investment-is-the-job.md) makes the case for evals.
-- [Building the eval stack in the right order](../evaluation-and-observability/building-the-eval-stack-in-the-right-order.md) gives the engineering view.
+- [Building the eval stack in the right order](../evaluation-and-observability/building-the-eval-stack-in-the-right-order.md) covers the build order, who owns pass or fail, and how far to trust a model judge.
 - [Metrics and experimentation](../technical-product-management/metrics-and-experimentation.md) covers classic A/B testing.
 
 ## Sources

@@ -344,8 +344,8 @@ LANDING = """<!doctype html>
     <a class="card" href="evaluation-and-observability/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Generative AI</span>
       <h3>Evaluation &amp; observability →</h3>
-      <p>Why the eval set is the product spec for a non-deterministic system, and the
-      order to actually build the eval and observability stack in.</p>
+      <p>Why the eval set is the product spec for a non-deterministic system, the order
+      to build the stack in, who decides pass or fail, and how far to trust a model judge.</p>
     </a>
     <a class="card" href="ai-security-and-guardrails/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Generative AI</span>
