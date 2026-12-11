@@ -47,7 +47,7 @@ That makes it a product decision, because it trades quality against cost and spe
 
 Hannah Stulberg, whom the episode title introduces as a PM at DoorDash, gives this a name in [*How to build a Team OS in Claude Code*](https://www.youtube.com/watch?v=0UArKLQ6bXA), an episode of The Growth Podcast. Around 07:34 she calls it "thinking room" in her own framing: the gap between how much is already in the conversation and how big the context window is. Her point is that the model reasons in that gap, so the more you load, the less room is left to think.
 
-It is her phrase, and I found it in her episode, but the mechanics support the instinct. Anthropic's docs say the context window holds the output Claude generates too, and that with extended thinking every input and output token, thinking tokens included, counts toward the window limit. A full window leaves less space for the answer and for the reasoning behind it. Context rot adds a second cost, since recall weakens as the window fills.
+It is her phrase from that episode, but the mechanics support the instinct. Anthropic's docs say the context window holds the output Claude generates too, and that with extended thinking every input and output token, thinking tokens included, counts toward the window limit. A full window leaves less space for the answer and for the reasoning behind it. Context rot adds a second cost, since recall weakens as the window fills.
 
 ## Worked example: the handbook or three paragraphs
 
