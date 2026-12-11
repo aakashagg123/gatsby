@@ -128,7 +128,7 @@
 <h2 id="what-prompt-engineering-still-owns">What prompt engineering still owns</h2>
 <p>None of this argues against writing good prompts. The prompt is the part of the context you control most directly. Anthropic's context-engineering post says the instructions should sit at the "right altitude", which it calls "the Goldilocks zone between two common failure modes". One failure is brittle, hard-coded logic that breaks on the first new case. The other is vague advice that assumes the model shares context it doesn't have.</p>
 <p>The work splits cleanly between the two. The prompt owns wording, structure and examples, and the <a href="../prompt-engineering/index.html">prompt engineering module</a> teaches how to write it. The pipeline owns what fills the prompt: retrieved facts, memory and live state come from systems, not from a person typing.</p>
-<p>Anthropic also says its latest models are trained for precise instruction following. That makes a missing fact easier to spot. A model told to answer only from the supplied documents can say the answer isn't there, and that reply is a hint that retrieval failed rather than the wording.</p>
+<p>Anthropic also says its latest models are trained for precise instruction following. In this lesson's judgment, that makes a missing fact easier to spot. A model told to answer only from the supplied documents can say the answer isn't there, and that reply is a hint that retrieval failed rather than the wording.</p>
 <h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
 <li><strong>Prompt spaghetti:</strong> A growing, undocumented pile of one-off prompts, each tuned for one complaint, and nobody can say what happens when two of them interact.</li>

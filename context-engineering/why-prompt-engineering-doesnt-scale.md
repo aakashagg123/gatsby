@@ -67,7 +67,7 @@ None of this argues against writing good prompts. The prompt is the part of the 
 
 The work splits cleanly between the two. The prompt owns wording, structure and examples, and the [prompt engineering module](../prompt-engineering/README.md) teaches how to write it. The pipeline owns what fills the prompt: retrieved facts, memory and live state come from systems, not from a person typing.
 
-Anthropic also says its latest models are trained for precise instruction following. That makes a missing fact easier to spot. A model told to answer only from the supplied documents can say the answer isn't there, and that reply is a hint that retrieval failed rather than the wording.
+Anthropic also says its latest models are trained for precise instruction following. In this lesson's judgment, that makes a missing fact easier to spot. A model told to answer only from the supplied documents can say the answer isn't there, and that reply is a hint that retrieval failed rather than the wording.
 
 ## Where it goes wrong
 

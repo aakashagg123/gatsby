@@ -39,7 +39,7 @@ Naming which of the four is missing turns "the AI seems dumb" into a fix someone
 
 The tempting move is to add more of each. Anthropic's engineering post on context engineering argues against it. It says context "must be treated as a finite resource with diminishing marginal returns", and it names the problem *context rot*: as the number of tokens in the window grows, the model's ability to recall what is in it falls. Anthropic's API docs put it plainly, saying that as token count grows, accuracy and recall degrade. Every extra token also costs money and time on every call.
 
-The post's guiding principle is a good one for a product leader: find "the smallest set of high-signal tokens" that gives the model what it needs. So context engineering has two jobs. You add what is missing, such as the fact, the rule, the history or the live state. And you remove what does not help: stale documents, sources that contradict each other, and the "just in case" pages that bury the one paragraph that matters.
+The post's guiding principle is a good one for a product leader: find "the smallest possible set of high-signal tokens" that gives the model what it needs. So context engineering has two jobs. You add what is missing, such as the fact, the rule, the history or the live state. And you remove what does not help: stale documents, sources that contradict each other, and the "just in case" pages that bury the one paragraph that matters.
 
 That makes it a product decision, because it trades quality against cost and speed. A pipeline that sends the whole handbook on every request isn't well grounded. It is expensive and slow, and it can be less accurate than one that sends three good paragraphs.
 
@@ -97,7 +97,7 @@ Before the discipline had a name, teams reached for **prompt engineering**: writ
 
 ## Sources
 
-- Anthropic, [*Effective context engineering for AI agents*](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents), 29 September 2025, as of 2026-12-11: context as "a finite resource with diminishing marginal returns", context rot, and "the smallest set of high-signal tokens".
+- Anthropic, [*Effective context engineering for AI agents*](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents), 29 September 2025, as of 2026-12-11: context as "a finite resource with diminishing marginal returns", context rot, and "the smallest possible set of high-signal tokens".
 - Anthropic, [*Context windows*](https://platform.claude.com/docs/en/build-with-claude/context-windows), Claude API docs, as of 2026-12-11: accuracy and recall degrade as token count grows; the window includes the generated output; with thinking, thinking tokens count toward the window limit.
 - Hannah Stulberg's "thinking room" framing, [*How to build a Team OS in Claude Code with Hannah Stulberg, PM @ DoorDash*](https://www.youtube.com/watch?v=0UArKLQ6bXA), The Growth Podcast, around 07:34. It is described here, not quoted, because the episode's speaker labels were inferred by machine.
 - The worked example is invented. Its request volume, token counts, window size and the $3 per million tokens price are assumptions for illustration.
