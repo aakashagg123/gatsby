@@ -6,9 +6,9 @@
 
 Open the last PRD you wrote for an AI feature. It probably says what the feature should do, and it may set an eval bar for how good the output has to be. Does it say anywhere what the model gets to see?
 
-Most AI specs skip that part, and an engineer fills the gap while writing the prompt. That is how "it doesn't work for this edge case" turns up late in a build, as an engineering surprise, when it could have been a scoping decision made at the start. This lesson's judgment is that this gap is a common reason AI feature timelines slip. The fix is a **context contract**: a short section of the spec that names what the system must know, remember and retrieve for the feature to be trustworthy, and where each piece comes from.
+Many AI specs skip that part, and an engineer fills the gap while writing the prompt. That is how "it doesn't work for this edge case" turns up late in a build, as an engineering surprise, when it could have been a scoping decision made at the start. This lesson's judgment is that this gap is a common reason AI feature timelines slip. The fix is a **context contract**: a short section of the spec that names what the system must know, remember and retrieve for the feature to be trustworthy, and where each piece comes from.
 
-## The missing layer in most AI specs
+## The missing layer in many AI specs
 
 ```mermaid
 flowchart TB
@@ -18,7 +18,7 @@ flowchart TB
   BEHAVE --> EVAL
 ```
 
-Most AI specs draw a straight line from "what it should do" to "how we'll grade it". The layer in the middle is what makes the other two achievable, and without it engineering has to guess while building. In this lesson's judgment, writing it down costs a page, while leaving it out can cost a rewrite.
+In this lesson's experience of reading specs, many draw a straight line from "what it should do" to "how we'll grade it". The layer in the middle is what makes the other two achievable, and without it engineering has to guess while building. In this lesson's judgment, writing it down costs a page, while leaving it out can cost a rewrite.
 
 Teresa Torres, whom the episode introduces as the author of *Continuous Discovery Habits*, makes the same point from the builder's side in [*Teresa Torres' Step-by-Step Guide to AI Product Discovery*](https://www.youtube.com/watch?v=wGuRuuPuYNQ), an episode of The Growth Podcast. Around 40:05 she warns against the instinct to give the model everything it could possibly need, because models lose track of instructions in a long context well before the limit. In her framing, one of the first jobs in building an AI product is working out how to give the model the right context at the right time. A context contract is where you write that answer down.
 

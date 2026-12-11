@@ -55,7 +55,7 @@ flowchart TB
   LIFECYCLE -.->|"real usage becomes<br/>the next feature's context"| SOURCES
 ```
 
-Read it in three passes. First the shift: the question that predicts an AI feature's quality moved from "what data do we have?" to "what does this decision need?", and a prompt alone can't answer that at scale. Then the system: four separate context sources feed every decision, and each one can be specified, governed and tested on its own. Then the loop: real usage becomes the raw material for better context on the next feature, aimed at what the model sees rather than how it behaves.
+Read it in three passes. First the shift: the question to ask about an AI feature moved from "what data do we have?" to "what does this decision need?", and a prompt alone can't answer that at scale. Then the system: four separate context sources feed every decision, and each one can be specified, governed and tested on its own. Then the loop: real usage becomes the raw material for better context on the next feature, aimed at what the model sees rather than how it behaves.
 
 ## The lessons
 
