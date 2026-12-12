@@ -27,7 +27,7 @@ flowchart TB
 
 **Capability.** Larger models generally handle ambiguity, nuance and multi-step reasoning better. That's a rough rule, not a straight line, because the [jagged frontier](./capabilities-and-the-jagged-frontier.md) means a bigger model isn't better at everything. Still, harder and higher-stakes tasks lean toward more capable models.
 
-**Cost.** Models are priced per token, and the gap between the cheapest and the most capable is usually a large multiple, not a few percent. A feature running millions of requests a month feels that multiple directly.
+**Cost.** Models are priced per token, and the gap between the cheapest and the most capable can be a large multiple, not a few percent. Anthropic and OpenAI list an 80-times spread on input as of December 2026. A feature running millions of requests a month feels that multiple directly.
 
 **Latency.** A chat where someone is watching the screen needs a fast reply, and an overnight report doesn't. Larger models are usually slower, so the capability tradeoff shows up as a speed tradeoff too.
 

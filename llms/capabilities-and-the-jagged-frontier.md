@@ -24,12 +24,12 @@ flowchart TB
     HIGH3["Peak: pattern-matching<br/>a familiar task shape"]
     LOW3["Valley: a task that looks<br/>familiar but has a<br/>subtle, unusual twist"]
   end
-  TEST["Real test on your task"] -->|"the only reliable way<br/>to find your product's<br/>actual frontier"| FRONTIER
+  TEST["Real test on your task"] -->|"a reliable way<br/>to find your product's<br/>actual frontier"| FRONTIER
 ```
 
 ## Why the frontier is jagged
 
-The shape comes from training. A model's skill comes from patterns in enormous amounts of text, and those patterns aren't spread evenly across tasks. Fluent prose is everywhere in that text, so the model is strong at it. Careful step-by-step counting is rarer, and ordinary writing often gets it wrong, so the model inherits that weakness. How hard a task feels to a person has no fixed link to how well the model's training covered it. That's why "this seems easy" and "this seems hard" are poor guides to what a model will do well.
+The shape probably comes from training; this is the lesson's plain-language explanation, not a measured result. A model's skill comes from patterns in enormous amounts of text, and those patterns aren't spread evenly across tasks. Fluent prose is everywhere in that text, so the model is strong at it. Some careful, multi-step tasks may be rarer in that text, so the model may be weaker at them. How hard a task feels to a person has no fixed link to how well the model's training covered it. That's why "this seems easy" and "this seems hard" are poor guides to what a model will do well.
 
 How models are scored adds a second source of unevenness. OpenAI's 2025 analysis argues that accuracy-only benchmarks reward guessing. A model can look better on a leaderboard while being wrong more often (see [What an LLM actually is](./what-is-an-llm.md)). When you compare models, ask for the wrong-answer rate and the abstention rate on your own task, not accuracy alone.
 
@@ -41,7 +41,7 @@ The part those headline gains leave out matters more to you. Gains like these ho
 
 ## Why benchmarks don't settle it for you
 
-A vendor benchmark measures performance on a fixed, public set of tasks, and models can be tuned against exactly those tasks. A high score is real evidence about tasks like the benchmark's. It isn't evidence about yours, which almost certainly differs in its data, its edge cases and its stakes. Two products on the same model, doing tasks that sound alike from a distance, can land in very different places on the frontier.
+A vendor benchmark measures performance on a fixed, public set of tasks, and, as a general risk, models can be tuned against exactly those tasks. A high score is real evidence about tasks like the benchmark's. It isn't evidence about yours, which almost certainly differs in its data, its edge cases and its stakes. Two products on the same model, doing tasks that sound alike from a distance, can land in very different places on the frontier.
 
 Benchmarks also wear out. When the top models all score near the ceiling on a test, it stops telling them apart, and that's called **benchmark saturation**. Labs then move to new tests, which makes it hard to compare this year's claims with last year's.
 
