@@ -1,6 +1,7 @@
 # Tools & function calling
 
 *Part of [Agentic AI for the AI PM](./README.md)*
+*Last reviewed: 2026-12 · Volatility: fast*
 
 <!-- voice: human -->
 
@@ -73,7 +74,7 @@ A skill is one answer to her question, because the procedure runs where the work
 
 Some agents don't call a clean interface at all. They look at the screen, move the mouse and type, the way a person would. Anthropic calls this **computer use**. In the loop its docs describe, the agent asks for a screenshot or a click, and your code performs it in a sandbox and sends back the result.
 
-It is often the practical option when a system has no interface for software, but it has three costs. The first is money. The docs give about 1,000 to 1,800 input tokens per screenshot in their loop example, and say newer models accept larger images, up to 4,784 visual tokens each. Long loops pile them up. Pawel Huryn makes the same point from daily use.
+It is often the practical option when a system has no interface for software, but it has three costs. The first is money. The docs give about 1,000 to 1,800 input tokens per screenshot in their guidance on managing screenshot history, and say newer models accept larger images, up to 4,784 visual tokens each. Long loops pile them up. Pawel Huryn makes the same point from daily use.
 
 > "the problem with those extensions is that they rely heavily on taking screenshots and screenshots mean a lot of tokens"
 > — Pawel Huryn, [*PM's Guide to Claude - When to use Chat vs Cowork vs Code, with Pawel Huryn*](https://www.youtube.com/watch?v=bITUsUsrxjM), The Growth Podcast, around 01:05:30

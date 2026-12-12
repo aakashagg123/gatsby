@@ -13,7 +13,8 @@
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 02</span>
     <h1>Tools &amp; function calling</h1>
   </div>
-  <div class="MarkdownContent"><!-- voice: human -->
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: fast</em></p>
+<!-- voice: human -->
 
 <p>Your team wants to give the support agent one more tool, "refund_order". In the ticket it looks like a config line. In practice you've just given software the power to move money, on its own judgment, at machine speed. Would you sign off on a new hire getting that power on day one without a conversation?</p>
 <p>Tools are how a model stops writing text and starts doing things. The tool list is the real product surface of an agent: it sets what the agent can do, what can go wrong and much of what it costs. Two agents on the same model with different toolboxes are different products. This lesson is about reviewing that toolbox the way you'd review a permissions screen.</p>
@@ -102,7 +103,7 @@
 <p>A skill is one answer to her question, because the procedure runs where the work happens. It also brings a risk. Claude Code's docs warn that a skill in a repository can grant itself broad tool access through its <code>allowed-tools</code> field. They tell you to review that field before you run the agent there. Treat a shared skill like shared code: it needs an owner and a review. The team side of this is in <a href="../context-engineering/context-governance-at-scale.html">Context governance at scale</a>, and the mechanism is built step by step in <a href="../harness/phases/08-extending-mcp-skills-retrieval/03-skills-and-deferred-loading/docs/en.html">Skills and deferred loading</a>.</p>
 <h2 id="agents-that-drive-a-browser">Agents that drive a browser</h2>
 <p>Some agents don't call a clean interface at all. They look at the screen, move the mouse and type, the way a person would. Anthropic calls this <strong>computer use</strong>. In the loop its docs describe, the agent asks for a screenshot or a click, and your code performs it in a sandbox and sends back the result.</p>
-<p>It is often the practical option when a system has no interface for software, but it has three costs. The first is money. The docs give about 1,000 to 1,800 input tokens per screenshot in their loop example, and say newer models accept larger images, up to 4,784 visual tokens each. Long loops pile them up. Pawel Huryn makes the same point from daily use.</p>
+<p>It is often the practical option when a system has no interface for software, but it has three costs. The first is money. The docs give about 1,000 to 1,800 input tokens per screenshot in their guidance on managing screenshot history, and say newer models accept larger images, up to 4,784 visual tokens each. Long loops pile them up. Pawel Huryn makes the same point from daily use.</p>
 <blockquote>
 <p>"the problem with those extensions is that they rely heavily on taking screenshots and screenshots mean a lot of tokens"
 — Pawel Huryn, <a href="https://www.youtube.com/watch?v=bITUsUsrxjM"><em>PM's Guide to Claude - When to use Chat vs Cowork vs Code, with Pawel Huryn</em></a>, The Growth Podcast, around 01:05:30</p>

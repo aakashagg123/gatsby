@@ -1,6 +1,7 @@
 # Agentic AI: recap & real-world examples
 
 *Part of [Agentic AI for the AI PM](./README.md)*
+*Last reviewed: 2026-12 · Volatility: fast*
 
 <!-- voice: human -->
 

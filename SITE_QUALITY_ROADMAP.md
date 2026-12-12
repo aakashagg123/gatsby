@@ -86,7 +86,7 @@ a track without review stamps means it has not yet been onboarded to the full st
 
 | Track | Lessons | Avg sentence | >30w % | Flesch | Test yourself | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
-| `agentic-ai` | 8 | 15.1 | 5 | 52 | yes | WARN |
+| `agentic-ai` | 8 | 15.2 | 2 | 65 | yes | PASS (voice rewrite 2026-12-12) |
 | `agentic-workflows` | 2 | 28.5 | 35 | 41 | no | FAIL |
 | `ai-agents` | 3 | 26.6 | 40 | 48 | no | FAIL |
 | `ai-security-and-guardrails` | 2 | 24.4 | 28 | 42 | no | FAIL |
