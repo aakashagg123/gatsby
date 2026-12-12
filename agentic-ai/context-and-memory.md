@@ -46,7 +46,7 @@ The naive approach is to append everything, forever. It fails in a predictable w
 - **Sub-agent isolation:** hand a messy side task, such as a deep search or a huge log, to a [sub-agent](./multi-agent-and-protocols.md) with its own window, and take back only its conclusion.
 - **Anchoring instructions:** durable rules about tone, limits and safety belong in the system prompt, which survives compaction. Don't count on a remark the user made at turn 3 still being visible at turn 60.
 
-People disagree about how long all this will matter. Some practitioners expect bigger windows and smarter tools to handle much of it for you. Anthropic's own guidance argues that windows of every size will suffer from clutter for the foreseeable future. [The anatomy of a context pipeline](../context-engineering/the-anatomy-of-a-context-pipeline.md) sets out both sides with sources. This lesson's view is that, whoever is right about window size, someone still has to decide what a summary must keep, and that someone is the product team.
+People disagree about how long all this will matter. Some practitioners expect bigger windows and smarter tools to handle much of it for you. Anthropic's own guidance argues that windows of every size will suffer from clutter for the foreseeable future, at least where the strongest agent performance is wanted. [The anatomy of a context pipeline](../context-engineering/the-anatomy-of-a-context-pipeline.md) sets out both sides with sources. This lesson's view is that, whoever is right about window size, someone still has to decide what a summary must keep, and that someone is the product team.
 
 ## From the show: loading context on purpose
 

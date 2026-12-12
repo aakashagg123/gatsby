@@ -50,7 +50,7 @@ Newer models increasingly manage this themselves. On current Claude models, Anth
 
 - **Thinking can be tiered.** Send lookups through with little or no thinking, everyday tasks with a standard amount, and the hard few with deep thinking. One global setting overspends on the easy work and underserves the hard.
 - **Wait time is now a quality dial that users can see.** A long pause is fine for "audit this contract" and fatal for autocomplete. Set the budget per surface, not per model.
-- **More thinking doesn't always mean more value.** Anthropic's guidance for several of its models says that above `high` the gains are uneven and depend on the task. It adds that `max` often costs more for only a small gain. Find the point where extra thinking stops paying with [evals](./reliability-and-evals.md), not by feel.
+- **More thinking doesn't always mean more value.** Anthropic's guidance for some of its models says that above `high` the gains are uneven and depend on the task. For some models it adds that `max` can cost more for only a small gain. Find the point where extra thinking stops paying with [evals](./reliability-and-evals.md), not by feel.
 
 One boundary keeps you honest. Reasoning improves derivation: maths, code, juggling constraints, chains of logic. It doesn't add knowledge the model lacks, which is a [retrieval](./context-and-memory.md) problem, and a model can reason beautifully from a false premise. Work out which failure you have before you buy more thinking.
 

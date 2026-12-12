@@ -151,7 +151,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Agents Rule of Two** — Meta's rule that, within one session, an agent should have at most two of: untrusted input, access to sensitive data or systems, and the power to change state or communicate externally.
 
-*In plain terms.* It extends the lethal trifecta by counting changing things, such as deleting a record, as well as sending data out. If a task truly needs all three properties, the agent shouldn't run on its own: it needs human supervision, such as approval before it acts.
+*In plain terms.* It extends the lethal trifecta by counting changing things, such as deleting a record, as well as sending data out. If a task truly needs all three properties, the agent shouldn't run on its own: it needs supervision, through human approval or another reliable means of validation.
 
 *For example.* A coding agent that reads public issues (untrusted) and can push code (changes state) should not also hold production secrets, unless a person approves each push.
 

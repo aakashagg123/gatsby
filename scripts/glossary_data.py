@@ -754,7 +754,7 @@ GLOSSARY = [
 {
  "k":"agents-rule-of-two","t":"Agents Rule of Two","aliases":["Rule of Two"],"cat":"Agentic AI",
  "short":"Meta's rule that, within one session, an agent should have at most two of: untrusted input, access to sensitive data or systems, and the power to change state or communicate externally.",
- "fp":"It extends the lethal trifecta by counting changing things, such as deleting a record, as well as sending data out. If a task truly needs all three properties, the agent shouldn't run on its own: it needs human supervision, such as approval before it acts.",
+ "fp":"It extends the lethal trifecta by counting changing things, such as deleting a record, as well as sending data out. If a task truly needs all three properties, the agent shouldn't run on its own: it needs supervision, through human approval or another reliable means of validation.",
  "example":"A coding agent that reads public issues (untrusted) and can push code (changes state) should not also hold production secrets, unless a person approves each push.",
  "uses":["Security review of a new agent feature","Deciding which property to remove or gate","Arguing for a human approval step"],
  "see":("Safety, security & governance","agentic-ai/safety-security-and-governance.md"),
