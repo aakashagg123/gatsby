@@ -2,37 +2,11 @@
 
 *Part of [Agentic AI for the AI PM](./README.md)*
 
-## TL;DR
+<!-- voice: human -->
 
-After seven lessons, you can mostly build an agent. The real question is
-"**where does an agent pay?**" The economics are unusual. Marginal cost per task is
-real and it varies — it depends on tokens, steps, and thinking time. Reliability sets
-how much human supervision each task still needs. The number to beat is the
-*supervised* cost: the agent's cost plus the cost of the human checking it, measured
-against the old way of doing the work. The sweet spot is high-volume, medium-stakes,
-verifiable work. The trap is low-volume, high-stakes, unverifiable work, where checking
-costs more than doing the work yourself. Around this economics sits **agent UX** —
-trust comes from legible plans, visible progress, reviewable diffs, and graceful
-escalation. Pricing is shifting too, from seats toward usage and outcomes, because an
-agent that does the work replaces *work*, not software licenses.
+The pilot report says your claims-processing agent costs 40 cents a task, against $15 for a person doing the same work. The slide calls it a 97% saving. Then someone asks how long the team spends checking the agent's work, and how much the mistakes it lets through cost to fix. The room goes quiet, because nobody measured either.
 
-> 🎯 **For the AI PM**
->
-> **Why it matters** — This lesson is where the module pays off. Every concept so
-> far — autonomy, tools, context, reliability, security — converges into three product
-> numbers: cost per task, completion rate, and intervention rate. These three numbers
-> decide whether your agent is a real business or a subsidized demo.
->
-> **What it changes in your decisions** — Pick the agent's *lane* using stakes,
-> volume, and verifiability, not demo appeal. Design the supervision experience as
-> carefully as the automation. Model unit economics before you write the roadmap, not
-> after the invoice arrives.
->
-> **Ask yourself** — *"For this task: what does the agent cost, what does the human
-> checking it cost, and what did the old way cost — all-in?"*
->
-> **Risk if ignored** — An impressive agent with negative unit economics at scale. Or
-> one parked on a task where a single failure erases a year of savings.
+After seven lessons you could roughly build an agent. The harder question is where an agent pays. The economics are unusual: the cost of each task is real and it varies with tokens, steps and thinking. Reliability decides how much human checking each task still needs. The number to beat is therefore the **supervised cost**. It's the agent's cost plus the cost of the people checking it and fixing its misses, set against the old way of doing the work. This lesson is about choosing the agent's lane, running that arithmetic honestly, and designing a product people trust enough to use.
 
 ## Where agents pay
 
@@ -54,140 +28,97 @@ quadrantChart
     "Research summarization": [0.45, 0.3]
 ```
 
-Three forces pick the lane.
+Three forces pick the lane, and the placements above are this lesson's judgment rather than measured positions.
 
-**Verifiability** decides how far autonomy can go. Work whose correctness you can
-check cheaply — tests pass, a record matches its source, a format validates — is
-where autonomy compounds. Work you can't verify cheaply caps out at "assistant."
+**Verifiability** decides how far autonomy can go. Work you can check cheaply, where tests pass, a record matches its source or a format validates, is where autonomy builds on itself. Work you can't check cheaply tends to stay at "assistant".
 
-**Stakes** decide whether autonomy is safe. Reversible, low-blast-radius work invites
-autonomy. Irreversible or reputation-bearing work demands a human gate, no matter how
-good the quality looks ([lesson 7](./safety-security-and-governance.md)).
+**Stakes** decide whether autonomy is safe. Reversible, low-impact work invites autonomy. Work that can't be undone, or that carries your reputation, needs a person's sign-off however good the quality looks ([Safety, security & governance](./safety-security-and-governance.md)).
 
-**Volume** decides whether autonomy pays for itself. Doing agents properly costs money
-up front — evals, tooling, security review, supervision design. Those fixed costs
-amortize over repetition. A task done twice a month rarely repays them.
+**Volume** decides whether autonomy pays for itself. Doing agents properly costs money up front, for evals, tools, security review and the design of the checking step. Those costs spread over repetition, so a task done twice a month rarely pays them back.
 
-The classic entry strategy follows from this. Start in "agent drafts, human approves."
-Build up [eval evidence](./reliability-and-evals.md) and trust. Then *earn* autonomy
-tier by tier. Do it in the reverse order — launch autonomous, add oversight after the
-incident — and you pay for it in trust you don't get back.
+The usual entry path follows from this. Start with "the agent drafts, a person approves". Build up [eval evidence](./reliability-and-evals.md) and trust, then earn autonomy one tier at a time. Do it the other way round, launching autonomous and adding oversight after the incident, and you pay in trust that's hard to win back.
 
-## Unit economics
+## From the show: naming the lane honestly
 
-The napkin model every agent feature deserves before it enters the
-[roadmap](../technical-product-management/prioritization-and-roadmaps.md):
+Practitioners who build these systems tend to be careful about how they describe them. James McAulay, describing the growth system he shares on the show, takes care to lower expectations.
 
-**Cost per task** = steps × (context size × token price) + thinking budget + tool/infra
-costs. There's a compounding interaction here, covered in
-[lesson 3](./context-and-memory.md): context grows as tasks lengthen, so cost per task
-grows *faster than linearly* with task length. Long-horizon autonomy is expensive by
-construction.
+> "I guess I want to manage expectations here that these are not fully autonomous growth agents."
+> — James McAulay, [*Claude Code for Growth: Complete Masterclass with James McAulay*](https://www.youtube.com/watch?v=FTbkpiKWLKw), The Growth Podcast, around 30:39
 
-**Supervised cost per task** = cost per task + (intervention rate × human minutes ×
-loaded rate) + (failure rate × cost of a miss). This is the honest number. An agent
-that's cheap per run but wrong often enough to need full review can still cost *more*
-than the human baseline did. It just moved the work from "doing" to "checking"
-without reducing it.
+That framing is a product decision, not modesty. "Drafts your replies for approval" can delight users at 90% quality. "Handles your inbox" can disappoint them at 98%, because the promise sets the bar. This lesson's judgment is that many failed agent launches were oversold more than they were badly built.
 
-**The trend lines matter more than the snapshot.** Model prices per token have fallen
-steeply and repeatedly, and capability per dollar keeps improving. An agent that's
-marginally uneconomic today may clear easily in a year. Build the eval and supervision
-infrastructure now, and re-run the napkin math when the denominators move. The reverse
-also holds: don't hard-code today's model constraints into the product's bones.
+## The unit economics
 
-**Pricing should follow the value shape.** Per-seat pricing fits assistants, because
-value scales with users. Usage-based pricing fits variable work, because value scales
-with tasks. Outcome-based pricing — per resolved ticket, per completed job — is the
-direction agent pricing is drifting, because it prices what the customer actually
-buys. It also shifts reliability risk onto *you*: price outcomes only when your
-completion rate is boringly stable.
+Before an agent feature reaches the [roadmap](../technical-product-management/prioritization-and-roadmaps.md), it deserves a napkin model with three lines.
 
-## Service-as-a-Software: selling the work itself
+**Cost per task** is steps × (context size × token price), plus thinking, plus tool and infrastructure costs. Context grows as a task gets longer ([Context & memory](./context-and-memory.md)), so cost per task tends to grow faster than the task length. Long, fully autonomous runs are expensive by construction.
 
-The strategy frame around these economics comes from platform thinking — Sangeet Paul
-Choudary's Enterprise AI playbook. Work is a bundle of tasks. Software long ago ate
-the rote ones. But two kinds of human glue still held every workflow together:
-**knowledge work** (the decisions) and **managerial work** (the goal-seeking). LLMs
-absorb the first kind, agents the second — which is why this wave doesn't stop at
-features. The cycle runs like this: a service-dominant workflow gets **unbundled**
-into tasks, the tasks get **componentized** into software (an API call away), and
-then they get **rebundled** — into the old workflow, or into entirely new ones. The
-agent is the natural place for that rebundling. It plays the role managers used to
-play.
+**Supervised cost per task** is the cost per task, plus (intervention rate × human minutes × cost per minute), plus (miss rate × cost of a miss). This is the honest number. An agent that's cheap per run but wrong often enough to need a full review can cost more than the person it replaced. It has moved the work from doing to checking without reducing it.
 
-Three product consequences:
+**Re-run the numbers when inputs change.** Token prices, model capability and your own completion rate all move. An agent that's slightly uneconomic today may clear easily after a price cut or a better model. So build the eval and checking machinery now, and rerun the napkin model when the inputs shift. The same logic warns against hard-coding today's model limits into the product's structure.
 
-- **You're selling the work, not the software.** "Service-as-a-Software" means you
-  deliver the outcome — the resolved ticket, the qualified lead, the completed
-  booking. This erases the classic enterprise adoption tax: onboarding, retraining,
-  change management. There's no software for the customer to learn. The go-to-market
-  follows services, not SaaS: sell the story to the top, land a tightly-scoped proof
-  of *outcome*, capture the first workflow, then expand to adjacent ones.
-- **Point-solution outcome pricing races to the bottom.** The more quantifiable a unit
-  outcome is, the more crowded its market gets. Durable positions come from capturing
-  *more of the workflow* and bundling it. A player who controls a larger workflow can
-  cross-subsidize the commoditized piece and still win the account. When you eye an
-  adjacent workflow, ask the question that decides the endgame: *if someone else
-  captured it, would they integrate into us — or would we integrate into them?*
-- **The honest metric is human-reviews-per-task, and it should trend down.** Choudary
-  names the trap: becoming an "overfunded BPO," where hype and funding hide humans
-  quietly doing the work behind the AI. ScaleFactor shipped books done by
-  accountants. The Information reported that Amazon's Just Walk Out needed about 700 human
-  reviews per 1,000 sales in 2022, against an internal goal of 50. Amazon disputed the
-  figures and said reviewers mainly annotate video to train the model. If the service isn't *progressively* absorbed into
-  software, there is no software business. Track absorption, not annualized run rate.
+**Pricing should follow the value.** Per-seat pricing fits assistants, because value grows with users. Usage pricing fits variable work, because value grows with tasks. Outcome pricing, per resolved ticket or completed job, prices what the customer actually buys, and some call this selling the work itself, or service-as-a-software. It also moves the reliability risk onto you, so price outcomes only when your completion rate is boringly stable.
 
-## Agent UX: designing for trust
+## The absorption test
 
-Users don't experience your architecture. They experience a colleague whose thinking
-they can't see. These patterns make delegation feel safe:
+If you sell the work rather than the software, one number tells you whether you have a software business: how much of the work the software actually does. Jiaona Zhang, whom her episode title introduces as CPO at Laurel, frames the question while describing her company's onboarding playbook.
 
-- **Legible intent** — Show the plan before long or consequential work runs
-  ([the checkpoint from lesson 4](./planning-and-reasoning.md)). Let the user redirect
-  before the spend, not after.
-- **Visible progress** — Long tasks should narrate their milestones — "found 3
-  candidate causes, testing the second." Silence reads as failure. A progress trail
-  also gives you a place to intervene.
-- **Reviewable work** — Deliver *diffs, drafts, and previews*, not finished decisions.
-  The unit of agent output should be something a human can approve in one glance.
-- **Honest uncertainty** — "I couldn't verify this" and "I'm stuck, here's where" beat
-  confident wrongness on every trust metric that matters
-  ([escalation as a feature](./reliability-and-evals.md)).
-- **Calibrated defaults** — Autonomy is a *setting users grow into*, not a launch
-  decision you make for them. Start conservative, and let power users loosen it.
+> "And how much of the playbook is actually done by the human versus actually done by, you know, agents or workflow automations, right?"
+> — Jiaona Zhang, [*How to Build a Company OS in Claude Code with Jiaona Zhang, CPO at Laurel*](https://www.youtube.com/watch?v=qsDX0PMKcaE), The Growth Podcast, around 14:58
 
-One meta-pattern ties these together: **set expectations by naming the lane.** "Drafts
-your replies for approval" delights at 90% quality. "Handles your inbox" disappoints at
-98%. Most "agent failed" stories are really "agent was oversold" stories — the
-marketing wrote a check the compounding law couldn't cash.
+Turn her question into a metric: human reviews per task, or human minutes per task, tracked over time. It should fall as evals improve and the agent earns autonomy. If it stays flat while revenue grows, you're running a services firm with extra software costs, whatever the pitch deck says. That's this lesson's view of the metric, not a claim Zhang makes.
 
-## Failure modes
+## Worked example: the supervised cost
 
-- **Subsidized-demo economics** — Unit costs were never modeled. Scale arrives, and
-  every new customer deepens the loss.
-- **The checking treadmill** — Automation turns doers into full-time reviewers of
-  agent output. None of the promised savings show up.
-- **Wrong-lane deployment** — Full autonomy on high-stakes, unverifiable work, because
-  the demo went smoothly. One miss erases the program.
-- **Autonomy as a launch stunt** — Maximum independence ships for the announcement.
-  Oversight gets bolted on after the first incident — in the press.
-- **Static pricing on falling costs** — Competitors reprice on every model-price drop.
-  Your margin story assumed 2024 token prices would last forever.
+*An invented claims-processing agent. Every input is assumed.*
 
-## Practitioner checklist
+Say the agent costs $0.40 per claim in tokens and tools. People review 25% of claims, each review takes 6 minutes, and a reviewer's time costs $1 a minute. Two percent of claims slip through wrong, and each miss costs $50 to fix. A person doing the whole claim takes 15 minutes.
 
-- [ ] Have I placed each agent task on stakes × verifiability × volume — and does its
-      autonomy tier match?
-- [ ] What's the supervised cost per task, and what's the human baseline it must beat?
-- [ ] Do users see plans before spend, progress during, and reviewable output after?
-- [ ] Is autonomy earned through eval evidence, tier by tier — or granted by marketing?
-- [ ] When token prices next drop 5×, which tasks that are uneconomic today flip — and
-      are we positioned to catch them?
+| Line | Calculation | Cost per claim |
+| --- | --- | --- |
+| Agent | tokens and tools | $0.40 |
+| Review | 25% × 6 min × $1 | $1.50 |
+| Misses | 2% × $50 | $1.00 |
+| **Supervised cost** | $0.40 + $1.50 + $1.00 | **$2.90** |
+| Human baseline | 15 min × $1 | $15.00 |
+
+The agent wins clearly, at about a fifth of the human cost. Now change one assumption. Say the agent is wrong often enough that the team ends up reviewing every claim. A full review takes 14 minutes, because the reviewer has to redo much of the work. The review line becomes 100% × 14 × $1 = $14.00, and the supervised cost becomes $0.40 + $14.00 + $1.00 = $15.40. That's worse than the $15 baseline, even though the agent itself still costs 40 cents. The review rate and the review time drive the result, so measure them in the pilot before anyone quotes the 97% saving.
+
+## Designing for trust
+
+Users don't experience your architecture. They experience a colleague whose thinking they can't see. These patterns make handing over work feel safe.
+
+- **Show intent:** show the plan before long or important work runs ([Planning & reasoning](./planning-and-reasoning.md)), so users can redirect before the spend.
+- **Show progress:** long tasks should report milestones, such as "found three likely causes, testing the second". Silence reads as failure, and a progress trail gives people a place to step in.
+- **Deliver reviewable work:** hand back drafts, diffs and previews rather than finished decisions. Aim for output a person can approve at a glance.
+- **Be honest about doubt:** "I couldn't verify this" and "I'm stuck, here's where" build more trust than a confident wrong answer ([Reliability & evals](./reliability-and-evals.md)).
+- **Let autonomy be earned:** start with conservative defaults, and let users loosen them as they gain confidence.
+
+## Where it goes wrong
+
+- **Demo economics:** nobody modelled the unit costs, and each new customer deepens the loss.
+- **The checking treadmill:** automation turns doers into full-time reviewers, and the promised savings never arrive.
+- **The wrong lane:** full autonomy on high-stakes work that's hard to check, because the demo went smoothly.
+- **Autonomy as a launch stunt:** maximum independence ships for the announcement, and oversight is bolted on after the first incident.
+- **Frozen pricing:** your margin story assumes today's token prices and today's review rate will last.
+
+## What to do next
+
+- [ ] Place each agent task on stakes, verifiability and volume, and check that its autonomy tier matches.
+- [ ] Build the supervised-cost table for one agent, with measured review rate, review time and miss rate.
+- [ ] Pick the human-minutes-per-task metric, and put it on the same dashboard as revenue.
+- [ ] Check that users see a plan before spend, progress during the work and reviewable output after.
+- [ ] As a hypothetical, ask which tasks would flip to profitable if token prices fell fivefold, and whether you're ready to catch them.
 
 ## Related lessons
 
-- [Reliability & evals](./reliability-and-evals.md)
-- [Safety, security & governance](./safety-security-and-governance.md)
+- [When not to build an agent](../ai-agents/when-not-to-build-an-agent.md)
+- [Choosing and acceptance-testing an agent](../ai-agents/choosing-and-acceptance-testing-an-agent.md)
+- [Making a workflow durable and worth owning](../agentic-workflows/making-a-workflow-durable-and-worth-owning.md)
 - [Technical product management for AI](../technical-product-management/tpm-for-ai-products.md)
-- [Product sense for AI products](../product-sense/product-sense-for-ai.md) — the taste and trust judgment that agent UX under non-determinism demands.
+- [Product sense for AI products](../product-sense/product-sense-for-ai.md) covers the trust judgment that agent UX demands.
+
+## Sources
+
+- The supervised-cost model and the worked example are this lesson's own. Every input in the example is invented.
+- Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.
