@@ -431,9 +431,9 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Benchmark saturation** — When the leading models all score near the top of a benchmark, so it no longer tells them apart.
 
-*In plain terms.* A benchmark is useful only while models still fail some of it. Once the best models score near the ceiling, a higher score means little and labs move on to newer, harder tests. That makes it hard to compare this year's claims with last year's, and it's one more reason to judge a model on your own task.
+*In plain terms.* A benchmark is useful only while models still fail some of it. Once the best models score near the ceiling, a higher score means little and labs can move on to newer, harder tests. That makes it hard to compare this year's claims with last year's, and it's one more reason to judge a model on your own task.
 
-*For example.* A model announcement drops a familiar test from its chart, because every recent model already scores close to full marks on it.
+*For example.* Illustration, invented: a model announcement drops a familiar test from its chart, because every recent model already scores close to full marks on it.
 
 *Where it shows up:* Reading a model announcement with the right scepticism; Explaining why benchmark charts keep changing; Arguing for an eval built from your own tasks.
 

@@ -10,7 +10,7 @@ A model's skill has no clean edge. It can write a subtle, well-argued essay and 
 
 ## A mountain range, not a smooth hill
 
-If capability were a smooth hill, harder tasks would always be harder for the model and easier ones easier. You could predict it from difficulty alone. It's closer to a mountain range. Capability rises and falls across tasks that look, to a person, about equally hard. A model can stand on a tall peak, like writing persuasively or summarizing a long report, right beside a deep valley, like exact counting or a familiar-looking task with an unusual twist. No gentle slope warns you that the valley is coming.
+If capability were a smooth hill, harder tasks would always be harder for the model and easier ones easier. You could predict it from difficulty alone. It's closer to a mountain range. Capability rises and falls across tasks that look, to a person, about equally hard. As an illustration, not a measured map, a model can stand on a tall peak, like writing persuasively or summarizing a long report, right beside a deep valley, like a familiar-looking task with an unusual twist. No gentle slope warns you that the valley is coming.
 
 The analogy has a limit worth knowing. A real mountain range stays put, while this one moves with every model release. A valley you found last quarter may have filled in, and a new one may have opened somewhere you weren't looking.
 
@@ -35,7 +35,7 @@ How models are scored adds a second source of unevenness. OpenAI's 2025 analysis
 
 ## Where the phrase comes from
 
-The term comes from a field experiment by Dell'Acqua and colleagues with 758 consultants at one large firm, about 7 percent of its individual-contributor workforce. According to the Harvard Business School summary, access to ChatGPT-4 helped on tasks inside the frontier. Speed rose by over 25 percent, human-rated quality by over 40 percent, and task completion by over 12 percent. The same summary describes a frontier where AI excels in some tasks and falls short in others.
+The term comes from a field experiment by Dell'Acqua and colleagues with 758 consultants at one large firm, about 7 percent of its individual-contributor workforce. According to the Harvard Business School summary, access to ChatGPT-4 helped on tasks inside the frontier. Speed rose by over 25 percent, human-rated performance by over 40 percent, and task completion by over 12 percent. The same summary describes a frontier where AI excels in some tasks and falls short in others.
 
 The part those headline gains leave out matters more to you. Gains like these hold only inside the line, and users can't see the line from the outside. The study used ChatGPT-4, as the HBS page names it, so read the numbers as a snapshot of the effect, not as today's gain.
 
@@ -43,7 +43,7 @@ The part those headline gains leave out matters more to you. Gains like these ho
 
 A vendor benchmark measures performance on a fixed, public set of tasks, and, as a general risk, models can be tuned against exactly those tasks. A high score is real evidence about tasks like the benchmark's. It isn't evidence about yours, which almost certainly differs in its data, its edge cases and its stakes. Two products on the same model, doing tasks that sound alike from a distance, can land in very different places on the frontier.
 
-Benchmarks also wear out. When the top models all score near the ceiling on a test, it stops telling them apart, and that's called **benchmark saturation**. Labs then move to new tests, which makes it hard to compare this year's claims with last year's.
+Benchmarks also wear out. When the top models all score near the ceiling on a test, it stops telling them apart, and that's called **benchmark saturation**. Labs can then move to new tests, as one guest describes below, which makes it hard to compare this year's claims with last year's.
 
 ## From the show: their benchmark isn't your eval
 
