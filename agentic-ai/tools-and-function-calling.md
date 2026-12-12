@@ -32,7 +32,7 @@ sequenceDiagram
 
 Two arrows matter most. The model only ever *asks* for a call, and the harness, meaning your code around the model, *runs it and can say no*. Every control you'll want attaches at that step: allow-lists, approval prompts, rate limits, spend caps and logs. A model with tools is exactly as dangerous as the harness lets it be. Some platforms also let the agent's runtime call an outside service directly, which is convenient but removes that checkpoint, so make that trade on purpose.
 
-What counts as a tool is broad. It includes search, running code, reading and writing files, business systems such as a CRM or a calendar, and driving a real screen. Code execution is one of the most general of these, because a small sandbox turns "things the model can describe" into "things it can do". Anthropic's post on code execution with the Model Context Protocol (MCP) shows why this matters for cost. In its illustrative example, loading only the tool definitions the agent needs, by exploring a file tree of tools, cut the token count from 150,000 to 2,000.
+What counts as a tool is broad. It includes search, running code, reading and writing files, business systems such as a CRM or a calendar, and driving a real screen. Code execution is one of the most general of these, because a small sandbox turns "things the model can describe" into "things it can do". Anthropic's post on code execution with the Model Context Protocol (MCP) shows why this matters for cost. In its example, loading only the tool definitions the agent needs, by exploring a file tree of tools, cut the token count from 150,000 to 2,000.
 
 ## Tool design is UX for a model
 
@@ -78,7 +78,7 @@ It is often the practical option when a system has no interface for software, bu
 > "the problem with those extensions is that they rely heavily on taking screenshots and screenshots mean a lot of tokens"
 > — Pawel Huryn, [*PM's Guide to Claude - When to use Chat vs Cowork vs Code, with Pawel Huryn*](https://www.youtube.com/watch?v=bITUsUsrxjM), The Growth Podcast, around 01:05:30
 
-The second cost is fragility. The docs note that the model sometimes acts as if a click worked without checking, and that dropdowns and scrollbars can be hard to hit. The third is attack surface, because every page the agent reads can carry hidden instructions. When Anthropic piloted its Chrome extension in August 2025, it reported that prompt-injection attacks succeeded 23.6% of the time without its safety measures and 11.2% with them in autonomous mode. That's better, and it's still far from zero. The same post tells users to avoid sites with financial, legal or medical data. The defences are in [The threat model and guardrails](../ai-security-and-guardrails/the-threat-model-and-guardrails.md).
+The second cost is fragility. The docs note that the model sometimes acts as if a click worked without checking, and that dropdowns and scrollbars can be hard to hit. The third is attack surface, because every page the agent reads can carry hidden instructions. When Anthropic piloted its Chrome extension in August 2025, it reported that, in its own red-team tests, prompt-injection attacks succeeded 23.6% of the time without its safety measures and 11.2% with them in autonomous mode. That's better, and it's still far from zero. The same post tells users to avoid sites with financial, legal or medical data. The defences are in [The threat model and guardrails](../ai-security-and-guardrails/the-threat-model-and-guardrails.md).
 
 ## Integration and containment
 

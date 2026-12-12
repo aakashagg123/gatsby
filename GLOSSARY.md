@@ -3673,7 +3673,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 *In plain terms.* An agent can't read everything at once without filling its context window. So it starts with a one-line summary of each skill, which is enough to know when one applies, and reads the full instructions and any bundled files only when it uses that skill. Many skills can sit on the shelf for little cost.
 
-*For example.* Forty skill descriptions at about 100 tokens each cost about 4,000 tokens per session, against 120,000 if all forty 3,000-token skills loaded up front.
+*For example.* In an invented example, forty skill descriptions at an assumed 100 tokens each cost about 4,000 tokens per session, against 120,000 if all forty skills of an assumed 3,000 tokens loaded up front.
 
 *Where it shows up:* Keeping a large shared skill library affordable; Explaining why a vague skill description means the skill never gets used.
 
