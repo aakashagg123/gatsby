@@ -73,7 +73,7 @@ A skill is one answer to her question, because the procedure runs where the work
 
 Some agents don't call a clean interface at all. They look at the screen, move the mouse and type, the way a person would. Anthropic calls this **computer use**. In the loop its docs describe, the agent asks for a screenshot or a click, and your code performs it in a sandbox and sends back the result.
 
-It is often the practical option when a system has no interface for software, but it has three costs. The first is money. The docs give about 1,000 to 1,800 input tokens per screenshot in their loop example, and note that newer models can use more. Long loops pile them up. Pawel Huryn makes the same point from daily use.
+It is often the practical option when a system has no interface for software, but it has three costs. The first is money. The docs give about 1,000 to 1,800 input tokens per screenshot in their loop example, and say newer models accept larger images, up to 4,784 visual tokens each. Long loops pile them up. Pawel Huryn makes the same point from daily use.
 
 > "the problem with those extensions is that they rely heavily on taking screenshots and screenshots mean a lot of tokens"
 > — Pawel Huryn, [*PM's Guide to Claude - When to use Chat vs Cowork vs Code, with Pawel Huryn*](https://www.youtube.com/watch?v=bITUsUsrxjM), The Growth Podcast, around 01:05:30
@@ -82,7 +82,7 @@ The second cost is fragility. The docs note that the model sometimes acts as if 
 
 ## Integration and containment
 
-MCP is a widely adopted open standard for plugging tools into agents. A tool maker ships one MCP server, and any client that speaks MCP can use it. The protocol's details and versions belong to [MCP and standard connectors](../api-integrations/mcp-and-standard-connectors.md), so this lesson keeps to the product point. An MCP server someone else wrote is outside code that your agent trusts, because its tool descriptions and results enter your context.
+MCP is an open standard for plugging tools into agents. Anthropic's December 2025 post on donating it to the Agentic AI Foundation cites more than 10,000 public servers. A tool maker ships one MCP server, and any client that speaks MCP can use it. The protocol's details and versions belong to [MCP and standard connectors](../api-integrations/mcp-and-standard-connectors.md), so this lesson keeps to the product point. An MCP server someone else wrote is outside code that your agent trusts, because its tool descriptions and results enter your context.
 
 Two attacks follow from that. In **tool poisoning**, hidden instructions sit inside a tool's description, so the user sees a harmless function while the model reads and obeys the hidden text. The Open Worldwide Application Security Project (OWASP) keeps an MCP Top 10, still in beta, and lists it there as MCP03. In a **rug pull**, a tool passes review and then changes its definition later. A client that checks tools only once, at install, won't notice. Pin tool definitions and review them again when they change.
 
@@ -149,6 +149,7 @@ allowed-tools: Bash(git log *) Read
 - Anthropic, [*Equipping agents for the real world with Agent Skills*](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills), 16 October 2025, updated 18 December 2025 to publish the format as an open standard. Source of the progressive disclosure stages and the advice to install skills only from trusted sources. As of 2026-12-12.
 - Agent Skills, [overview](https://agentskills.io) and [specification](https://agentskills.io/specification). The format was developed by Anthropic and released as an open standard. Metadata is about 100 tokens per skill, and `allowed-tools` is experimental. As of 2026-12-12.
 - Claude Code documentation, [*Extend Claude with skills*](https://code.claude.com/docs/en/skills). Where skills live, "Commit it so your team gets it too", and the warning to review a repository skill's `allowed-tools`. As of 2026-12-12.
+- Anthropic, [*Donating the Model Context Protocol and establishing the Agentic AI Foundation*](https://www.anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation), 9 December 2025. The count of public MCP servers.
 - Claude documentation, [*Computer use tool*](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool). The screenshot loop, about 1,000 to 1,800 input tokens per screenshot, and the reliability and injection warnings. As of 2026-12-12.
 - Anthropic, [*Piloting Claude in Chrome*](https://claude.com/blog/claude-for-chrome), 25 August 2025, with updates on 24 November and 18 December 2025. Attack success fell from 23.6% to 11.2% in autonomous mode, and users are told to avoid sensitive sites. As of 2026-12-12.
 - OWASP, [*MCP Top 10*](https://owasp.org/www-project-mcp-top-10/), a beta-stage project. MCP03 is Tool Poisoning. As of 2026-12-12.
