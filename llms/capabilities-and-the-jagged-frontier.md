@@ -37,7 +37,7 @@ How models are scored adds a second source of unevenness. OpenAI's 2025 analysis
 
 The term comes from a field experiment by Dell'Acqua and colleagues with 758 consultants at one large firm, about 7 percent of its individual-contributor workforce. According to the Harvard Business School summary, access to ChatGPT-4 helped on tasks inside the frontier. Speed rose by over 25 percent, human-rated quality by over 40 percent, and task completion by over 12 percent. The same summary describes a frontier where AI excels in some tasks and falls short in others.
 
-The part those headline gains leave out matters more to you. Gains like these hold only inside the line, and users can't see the line from the outside. The study used a 2023 model, so read the numbers as a snapshot of the effect, not as today's gain.
+The part those headline gains leave out matters more to you. Gains like these hold only inside the line, and users can't see the line from the outside. The study used GPT-4 (named as ChatGPT-4 on the HBS page), so read the numbers as a snapshot of the effect, not as today's gain.
 
 ## Why benchmarks don't settle it for you
 
@@ -125,7 +125,7 @@ Because you can't see the frontier from outside, your real skill is **scoping**.
   speed up over 25 percent, human-rated performance up over 40 percent, task completion up
   over 12 percent; the page names ChatGPT-4 and gives no figures for tasks outside the
   frontier. As of 2026-12-12.
-- Dell'Acqua and colleagues, *Navigating the Jagged Technological Frontier: Field Experimental Evidence of the Effects of AI on Knowledge Worker Productivity and Quality*, Harvard Business School Working Paper 24-013. Used for authorship of the study above. As of 2026-12-12.
+- Dell'Acqua and colleagues, *Navigating the Jagged Technological Frontier: Field Experimental Evidence of the Effects of AI on Knowledge Worker Productivity and Quality*, published in Organization Science (DOI 10.1287/orsc.2025.21838). Used for authorship of the study above. As of 2026-12-12.
 - OpenAI, [Why language models hallucinate](https://openai.com/index/why-language-models-hallucinate/)
   (5 September 2025): accuracy-only scoring rewards guessing; SimpleQA error and abstention
   rates. As of 2026-12-12.

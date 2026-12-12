@@ -15,11 +15,11 @@ A better prompt costs time and ships in minutes. Retrieval, also called **RAG** 
 ```mermaid
 flowchart TB
   GAP["The model isn't doing<br/>what we need"] --> Q1{"Have we tried a genuinely<br/>specific, well-tested prompt?"}
-  Q1 -->|"not yet"| PROMPT["Try prompting first<br/>minutes to try,<br/>free to iterate"]
+  Q1 -->|"not yet"| PROMPT["Try prompting first<br/>quick to try,<br/>cheap to iterate"]
   PROMPT --> GAP
   Q1 -->|"yes, and the gap<br/>remains"| Q2{"Is the gap about facts<br/>the model doesn't have?"}
-  Q2 -->|"yes — private,<br/>current, or too large"| RAG["Reach for retrieval<br/>hours to days,<br/>keeps facts current<br/>and citable"]
-  Q2 -->|"no — it's about<br/>behavior or format"| TUNE["Consider fine-tuning<br/>days to weeks,<br/>the most expensive,<br/>least reversible lever"]
+  Q2 -->|"yes — private,<br/>current, or too large"| RAG["Reach for retrieval<br/>slower to build,<br/>keeps facts current<br/>and citable"]
+  Q2 -->|"no — it's about<br/>behavior or format"| TUNE["Consider fine-tuning<br/>slowest to build,<br/>the most expensive,<br/>least reversible lever"]
 ```
 
 ## Why this order

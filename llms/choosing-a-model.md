@@ -12,7 +12,7 @@ There's no single best model, only the best model for a specific job, at a speci
 
 Choosing a model is like staffing a task rather than filling one permanent role. A simple, well-defined task doesn't need your most senior and most expensive person, while a hard, ambiguous one does. A product with several AI features is staffing several tasks, and the efficient answer is rarely the most senior person for everything.
 
-The analogy breaks in a way that helps you. People can't be swapped per task without cost, but models mostly can. A routing rule can send each request to a different model in milliseconds, so the staffing decision can be made thousands of times a day instead of once a year.
+The analogy breaks in a way that helps you. People can't be swapped per task without cost, but models mostly can. A routing rule can send each request to a different model, so the staffing decision can be made on every request instead of once a year.
 
 ```mermaid
 flowchart TB

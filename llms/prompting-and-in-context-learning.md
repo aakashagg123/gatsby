@@ -42,7 +42,7 @@ The model you call today is frozen, and nothing you say changes its weights. Yet
 
 ## When the output must follow a format, constrain it
 
-If software reads the answer, a prompt that says "reply in JSON" is a request, not a guarantee. Anthropic offers **structured outputs**, a feature designed to hold a response to a given schema. Its guidance is to try that, or a plain instruction with retries, before heavier workarounds. For a classification task like ticket tags, it suggests a tool with a fixed list of allowed values, or structured outputs.
+If software reads the answer, a prompt that says "reply in JSON" is a request, not a guarantee. Anthropic offers **structured outputs**, a feature designed to hold a response to a given schema. Its guidance also says to try asking the model to follow your output structure, ideally with retries. For a classification task like ticket tags, it suggests a tool with a fixed list of allowed values, or structured outputs.
 
 Two older tricks no longer work everywhere. A prefilled final assistant turn returns a 400 error on Claude 4.6 and later models. Forced tool use is rejected on Opus 5.5, Sonnet 5.5, Fable 5.2, Mythos 5.2, Fable 5.1 and Mythos 5.1, where Anthropic points you to strict tool use or structured outputs instead. So prompt tips copied from 2023 may not even run on today's API. Ask your team which method the feature uses, and what happens when the format check fails.
 
