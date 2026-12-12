@@ -6,7 +6,7 @@
 
 Say a colleague comes back from a vendor briefing excited. The new model scores near the top on professional exams, the kind with long, tricky legal questions. "If it can do that," they say, "it can certainly read our supplier invoices." It's a reasonable-sounding leap, and it's the leap this lesson is about. A model that handles a hard exam can still stumble on a crumpled, handwritten invoice, and nothing in the exam score tells you which way your task will go.
 
-A model's skill has no clean edge. It can write a subtle, well-argued essay and then miscount the words in it. That uneven boundary is called the **jagged frontier**, and you can't map it from intuition or from a leaderboard. You map it by testing your own task, on your own inputs, before the roadmap depends on it.
+A model's skill has no clean edge. It can write a subtle, well-argued essay and then trip on a task that looks easier. That uneven boundary is called the **jagged frontier**, and you can't map it from intuition or from a leaderboard. You map it by testing your own task, on your own inputs, before the roadmap depends on it.
 
 ## A mountain range, not a smooth hill
 
@@ -125,6 +125,7 @@ Because you can't see the frontier from outside, your real skill is **scoping**.
   speed up over 25 percent, human-rated performance up over 40 percent, task completion up
   over 12 percent; the page names ChatGPT-4 and gives no figures for tasks outside the
   frontier. As of 2026-12-12.
+- Dell'Acqua and colleagues, *Navigating the Jagged Technological Frontier: Field Experimental Evidence of the Effects of AI on Knowledge Worker Productivity and Quality*, Harvard Business School Working Paper 24-013. Used for authorship of the study above. As of 2026-12-12.
 - OpenAI, [Why language models hallucinate](https://openai.com/index/why-language-models-hallucinate/)
   (5 September 2025): accuracy-only scoring rewards guessing; SimpleQA error and abstention
   rates. As of 2026-12-12.

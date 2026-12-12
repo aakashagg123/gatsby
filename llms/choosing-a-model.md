@@ -43,7 +43,7 @@ Anthropic also sells **fast mode** on some models, including Fable 5.2 and Opus 
 
 ## Where to start, and what it costs
 
-Anthropic's models page gives a plain default: if you're unsure, start with Claude Opus 5.5 for most workloads. Its guide to choosing also describes two starting points. **Efficiency-first** starts with the smallest model, Haiku 5.5, tests it, and moves up only where a gap shows; it suits prototypes, tight latency and high volume. **Capability-first** starts with Opus 5.5, gets the feature working, then lowers effort or moves down a tier to cut cost. If your evals at the highest effort levels still fall short, the guide points you to Fable 5.2. Either way, the vendor says a good evaluation set built from your own tasks is the most important step.
+Anthropic's models page gives a plain default: if you're unsure, start with Claude Opus 5.5 for most workloads. Its guide to choosing also describes two starting points. **Efficiency-first** starts with a faster, more cost-effective model such as Haiku 5.5, tests it, and moves up only where a gap shows; it suits prototypes, tight latency and high volume. **Capability-first** starts with Opus 5.5, gets the feature working, then lowers effort or moves down a tier to cut cost. If your evals at the highest effort levels still fall short, the guide points you to Fable 5.2. Either way, the vendor says a good evaluation set built from your own tasks is the most important step.
 
 Prices show why the choice matters. As of December 2026, Anthropic lists these input/output prices per million tokens:
 
@@ -63,7 +63,7 @@ Price isn't the only contract term. Anthropic states a retirement commitment for
 
 ## Routing: the practical answer to "which one?"
 
-Most teams that run AI at scale don't pick one model for the whole product. They route each request type to a model that fits how hard it is, a pattern called **model routing**. A simple classification goes to a small, fast model, and a complex, ambiguous question goes to a larger one. Model choice stops being one static decision and becomes a rule applied per request. Because most products send far more simple requests than hard ones, this is often where the largest savings are.
+Many teams that run AI at scale don't pick one model for the whole product. They route each request type to a model that fits how hard it is, a pattern called **model routing**. A simple classification goes to a small, fast model, and a complex, ambiguous question goes to a larger one. Model choice stops being one static decision and becomes a rule applied per request. When a product sends many more simple requests than hard ones, as in the example below with its assumed 70% split, routing can save a lot.
 
 A second pattern pairs models inside one task. Anthropic documents two versions: an orchestrator that hands bulk work to cheaper workers, and a cheaper executor that escalates hard decisions to a stronger advisor. Either way, most tokens are billed at the lower rate.
 

@@ -44,7 +44,7 @@ Tokens matter to you for three plain reasons. Cost is usually counted in them: A
 
 ## Inside the model: attention
 
-To predict the next token, the model has to decide which earlier tokens matter. The step that does this is the **attention mechanism**. It's the core of the **transformer**, the model design behind LLMs such as Llama 3 and GPT-2 (GPT stands for Generative Pre-trained Transformer). Meta's model card for Llama 3 describes it as "an auto-regressive language model that uses an optimized transformer architecture." Auto-regressive just means it predicts one token at a time, as above.
+To predict the next token, the model has to decide which earlier tokens matter. The step that does this is the **attention mechanism**. It's the core of the **transformer**, the model design behind LLMs such as Llama 3 and GPT-2. Meta's model card for Llama 3 describes it as "an auto-regressive language model that uses an optimized transformer architecture." Auto-regressive just means it predicts one token at a time, as above.
 
 Here's the mechanism in plain words. Each token starts as a list of numbers, and the model turns each token into three new lists:
 
@@ -108,7 +108,7 @@ Three product facts follow. Thinking tokens are billed as output tokens, even wh
 
 The model is built to produce likely-sounding continuations, not checked facts. So a confident, wrong answer is a normal output of the mechanism, not a rare bug. OpenAI's 2025 research adds a second cause. Most benchmarks score only accuracy, so a guess earns a chance of credit and "I don't know" earns none, and training toward those scores teaches models to guess.
 
-OpenAI's SimpleQA example makes the point with numbers. The o4-mini model scored slightly higher accuracy (24 percent) than gpt-5-thinking-mini (22 percent). But o4-mini was wrong far more often (75 percent against 26 percent), because the smaller model declined to answer 52 percent of the time and o4-mini only 1 percent. When someone shows you a model's accuracy, ask for its error rate and its abstention rate too.
+OpenAI's SimpleQA example makes the point with numbers. The o4-mini model scored slightly higher accuracy (24 percent) than gpt-5-thinking-mini (22 percent). But o4-mini was wrong far more often (75 percent against 26 percent), because gpt-5-thinking-mini declined to answer 52 percent of the time and o4-mini only 1 percent. When someone shows you a model's accuracy, ask for its error rate and its abstention rate too.
 
 Two more things follow from the same mechanism. Any fact that must be current or specific to your business has to be supplied at request time, because the model has no memory beyond its training and the current request. That's the whole premise of retrieval, covered in the [RAG & vector databases module](../rag-vector-databases/README.md). And a longer answer costs more, because every extra token is another prediction step.
 

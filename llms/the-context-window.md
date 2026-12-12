@@ -30,7 +30,7 @@ flowchart TB
 
 Inside the model, each token is compared with every other token in the window to decide what matters for the next prediction. Double the tokens and that work grows faster than double. That comparison step is called attention, and [What an LLM actually is](./what-is-an-llm.md#inside-the-model-attention) explains it in plain words, with the arithmetic. The deep mechanics, including the memory tricks that make long windows practical, live in [Inference internals](../content/01-inference-internals/README.md). The product fact is simpler: a bigger window isn't free, and someone chose its size for physical reasons, not as a policy a vendor could relax with a setting.
 
-Windows have grown from a few thousand tokens to a million in a few years. As of December 2026, Anthropic lists 1M tokens for all four of its current models. That growth made real products possible, like reading a full document instead of a fragment, or holding a long conversation without forgetting the start. It didn't remove the limit, though, and it exposed a second problem.
+Windows have grown a great deal. As of December 2026, Anthropic lists 1M tokens for all four of its current models. That growth made real products possible, like reading a full document instead of a fragment, or holding a long conversation without forgetting the start. It didn't remove the limit, though, and it exposed a second problem.
 
 ## Bigger windows, uneven attention
 
