@@ -40,7 +40,7 @@ Two habits keep any shape sane, and they're this lesson's judgment. First, make 
 
 ## From the show: many lenses on one draft
 
-Not every multi-agent set-up has to be a product architecture. James McAulay describes a review habit he uses on important work, such as a product spec or payments code, where he starts several reviewers at once.
+Not every multi-agent set-up has to be a product architecture. James McAulay describes a review habit he uses on important work, such as a product requirements document or payments infrastructure, where he starts several reviewers at once.
 
 > "It could be three or four, sometimes up to 10. And they all just take a slightly different lens."
 > — James McAulay, [*Claude Code for Growth: Complete Masterclass with James McAulay*](https://www.youtube.com/watch?v=FTbkpiKWLKw), The Growth Podcast, around 39:14
@@ -55,7 +55,7 @@ The lesson to draw is narrow. A reviewer built from the same kind of model, with
 
 ## The protocols, plainly
 
-You'll meet slides that show a "protocol layer" with a dozen acronyms stacked like internet standards. Two protocols matter today, one family is worth watching, and most of the rest are research proposals or single-vendor efforts.
+You'll meet slides that show a "protocol layer" with a dozen acronyms stacked like internet standards. In this lesson's judgment, two protocols matter today, one family is worth watching, and most of the rest are research proposals or single-vendor efforts.
 
 - **MCP (Model Context Protocol)** connects agents to tools and data. In December 2025 Anthropic donated it to the Agentic AI Foundation (AAIF), a directed fund under the Linux Foundation that Anthropic, Block and OpenAI co-founded. The specification keeps changing, so ask your team which version your servers target. The details live in [MCP and standard connectors](../api-integrations/mcp-and-standard-connectors.md).
 - **A2A (Agent2Agent)** lets agents advertise what they can do and hand work to each other across vendors. Google donated it to the Linux Foundation in June 2025. By April 2026 the Linux Foundation was describing version 1.0 as its first stable specification, with signed Agent Cards for checking an agent's identity, and more than 150 supporting organisations. In August 2026 A2A joined the AAIF as a hosted project, next to MCP. It's real and still young. Pilot it where a partner demands it, but don't build your product on the hope that everyone adopts it.

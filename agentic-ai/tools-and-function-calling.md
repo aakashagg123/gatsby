@@ -82,7 +82,7 @@ The second cost is fragility. The docs note that the model sometimes acts as if 
 
 ## Integration and containment
 
-MCP is the standard way to plug tools into agents. A tool maker ships one MCP server, and any client that speaks MCP can use it. The protocol's details and versions belong to [MCP and standard connectors](../api-integrations/mcp-and-standard-connectors.md), so this lesson keeps to the product point. An MCP server someone else wrote is outside code that your agent trusts, because its tool descriptions and results enter your context.
+MCP is a widely adopted open standard for plugging tools into agents. A tool maker ships one MCP server, and any client that speaks MCP can use it. The protocol's details and versions belong to [MCP and standard connectors](../api-integrations/mcp-and-standard-connectors.md), so this lesson keeps to the product point. An MCP server someone else wrote is outside code that your agent trusts, because its tool descriptions and results enter your context.
 
 Two attacks follow from that. In **tool poisoning**, hidden instructions sit inside a tool's description, so the user sees a harmless function while the model reads and obeys the hidden text. The Open Worldwide Application Security Project (OWASP) keeps an MCP Top 10, still in beta, and lists it there as MCP03. In a **rug pull**, a tool passes review and then changes its definition later. A client that checks tools only once, at install, won't notice. Pin tool definitions and review them again when they change.
 
