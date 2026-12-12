@@ -125,7 +125,7 @@ Because you can't see the frontier from outside, your real skill is **scoping**.
   speed up over 25 percent, human-rated performance up over 40 percent, task completion up
   over 12 percent; the page names ChatGPT-4 and gives no figures for tasks outside the
   frontier. As of 2026-12-12.
-- Dell'Acqua and colleagues, *Navigating the Jagged Technological Frontier: Field Experimental Evidence of the Effects of AI on Knowledge Worker Productivity and Quality*, published in Organization Science (DOI 10.1287/orsc.2025.21838). Used for authorship of the study above. As of 2026-12-12.
+- Dell'Acqua and colleagues, *Navigating the Jagged Technological Frontier: Field Experimental Evidence of the Effects of AI on Knowledge Worker Productivity and Quality* (see the authors page at [aiinstitute.hbs.edu/?p=29980](https://aiinstitute.hbs.edu/?p=29980), which lists Fabrizio Dell'Acqua first). Used for authorship of the study above. As of 2026-12-12.
 - OpenAI, [Why language models hallucinate](https://openai.com/index/why-language-models-hallucinate/)
   (5 September 2025): accuracy-only scoring rewards guessing; SimpleQA error and abstention
   rates. As of 2026-12-12.
