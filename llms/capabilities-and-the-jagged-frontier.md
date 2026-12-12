@@ -2,46 +2,17 @@
 
 *Part of [LLMs for the product leader](./README.md)*
 
-## TL;DR
+<!-- voice: human -->
 
-A model's skill has no clean edge. It can write a subtle, well-argued essay and then
-miscount the words in it. It can pass a hard professional exam and fail a simple logic
-puzzle a child would get right. This uneven boundary is called the **jagged frontier**, and
-it is not a temporary flaw waiting for the next model version to fix. It follows directly
-from how a model gets its skill: by predicting likely next tokens over enormous amounts of
-text, which makes it excellent at tasks well represented in that text and unreliable at
-tasks that are rare in it, regardless of how easy those tasks look to a person. A product
-leader cannot guess where the frontier sits from intuition, and a model's marketing
-benchmarks will not tell you either, because your task is not the benchmark. The only
-reliable way to know is to test the model on your own real task, with real inputs, before
-you build a product around the assumption that it can do it.
+Say a colleague comes back from a vendor briefing excited. The new model scores near the top on professional exams, the kind with long, tricky legal questions. "If it can do that," they say, "it can certainly read our supplier invoices." It's a reasonable-sounding leap, and it's the leap this lesson is about. A model that handles a hard exam can still stumble on a crumpled, handwritten invoice, and nothing in the exam score tells you which way your task will go.
 
-> 🎯 **For the product leader**
->
-> **Why it matters** — "The model is very capable" is true and almost useless as a planning
-> input, because capability is not a single number. A model that scores well on a
-> professional exam can still fail at a task that seems far simpler, on your actual data.
->
-> **What it changes in your decisions** — You stop reasoning about capability from a
-> vendor's headline benchmark or a general impression from using it casually. You test the
-> exact task, with your own examples, before you commit a roadmap to it.
->
-> **Ask yourself** — *"Have we actually tested this model on our specific task, with our
-> real inputs, or are we assuming it can do it because it did something that felt similar?"*
->
-> **Risk if ignored** — A team commits a launch date to a capability the model only appears
-> to have, discovers the gap in testing or, worse, in production, and has no fallback plan.
+A model's skill has no clean edge. It can write a subtle, well-argued essay and then miscount the words in it. That uneven boundary is called the **jagged frontier**, and you can't map it from intuition or from a leaderboard. You map it by testing your own task, on your own inputs, before the roadmap depends on it.
 
-## The mental model: a mountain range, not a smooth hill
+## A mountain range, not a smooth hill
 
-Picture model capability as a mountain range instead of a smooth, rising hill. A smooth
-hill would mean "harder tasks are uniformly harder for the model, easier tasks are
-uniformly easier" — which would make capability predictable from difficulty alone. A
-mountain range means capability rises and falls unevenly across tasks that look, to a
-person, like they should be similarly hard. A model can stand on a tall peak — writing
-persuasively, summarizing a long document — right next to a deep valley — counting,
-consistent arithmetic, precise negation — with no smooth slope warning you the valley is
-coming.
+If capability were a smooth hill, harder tasks would always be harder for the model and easier ones easier. You could predict it from difficulty alone. It's closer to a mountain range. Capability rises and falls across tasks that look, to a person, about equally hard. A model can stand on a tall peak, like writing persuasively or summarizing a long report, right beside a deep valley, like exact counting or a familiar-looking task with an unusual twist. No gentle slope warns you that the valley is coming.
+
+The analogy has a limit worth knowing. A real mountain range stays put, while this one moves with every model release. A valley you found last quarter may have filled in, and a new one may have opened somewhere you weren't looking.
 
 ```mermaid
 flowchart TB
@@ -56,93 +27,106 @@ flowchart TB
   TEST["Real test on your task"] -->|"the only reliable way<br/>to find your product's<br/>actual frontier"| FRONTIER
 ```
 
-## Why the frontier is jagged, not smooth
+## Why the frontier is jagged
 
-The mechanism traces straight back to how the model was trained. Its skill comes from
-patterns in enormous amounts of text, and those patterns are not evenly distributed across
-every possible task. Writing fluent prose is extremely well represented in training text,
-so the model is strong there. Precise, step-by-step counting is comparatively rare and
-easy to get subtly wrong in ordinary writing, so the model inherited that unreliability
-too. A task's real-world difficulty for a human has no necessary relationship to how well
-represented it was in the model's training data — which is exactly why intuition about
-"this seems easy" or "this seems hard" fails as a guide to what the model will actually do
-well.
+The shape comes from training. A model's skill comes from patterns in enormous amounts of text, and those patterns aren't spread evenly across tasks. Fluent prose is everywhere in that text, so the model is strong at it. Careful step-by-step counting is rarer, and ordinary writing often gets it wrong, so the model inherits that weakness. How hard a task feels to a person has no fixed link to how well the model's training covered it. That's why "this seems easy" and "this seems hard" are poor guides to what a model will do well.
+
+How models are scored adds a second source of unevenness. OpenAI's 2025 analysis argues that accuracy-only benchmarks reward guessing. A model can look better on a leaderboard while being wrong more often (see [What an LLM actually is](./what-is-an-llm.md)). When you compare models, ask for the wrong-answer rate and the abstention rate on your own task, not accuracy alone.
 
 ## Where the phrase comes from
 
-The term comes from a field experiment by Dell'Acqua and colleagues, run with 758 consultants
-at one large firm, about 7 percent of its individual-contributor workforce. On
-tasks inside the frontier, access to GPT-4 raised speed by over 25 percent, human-rated
-quality by over 40 percent, and task completion by over 12 percent, according to the Harvard
-Business School summary. The same summary describes a frontier where AI
-excels in some tasks and falls short in others. The lesson for a product leader is the half
-those figures leave out: gains like these hold only inside the line, and users cannot see the
-line from the outside. The study used GPT-4, so treat the numbers as a 2023 snapshot of the
-effect, not as today's gain.
+The term comes from a field experiment by Dell'Acqua and colleagues with 758 consultants at one large firm, about 7 percent of its individual-contributor workforce. According to the Harvard Business School summary, access to ChatGPT-4 helped on tasks inside the frontier. Speed rose by over 25 percent, human-rated quality by over 40 percent, and task completion by over 12 percent. The same summary describes a frontier where AI excels in some tasks and falls short in others.
 
-A second source of unevenness is how models are scored. OpenAI's 2025 analysis argues that
-accuracy-only benchmarks reward guessing, so a model can look better on a leaderboard while
-being wrong more often (see [What an LLM actually is](./what-is-an-llm.md)). When you compare
-models, ask for the wrong-answer rate and the abstention rate on your own task.
+The part those headline gains leave out matters more to you. Gains like these hold only inside the line, and users can't see the line from the outside. The study used a 2023 model, so read the numbers as a snapshot of the effect, not as today's gain.
 
 ## Why benchmarks don't settle it for you
 
-Vendor benchmarks measure performance on a fixed, public set of tasks, and models are often
-specifically improved against exactly those tasks. A high benchmark score is real evidence
-of capability on tasks like the benchmark's — it is not evidence about your task, which
-almost certainly differs in its data, its edge cases, and its stakes. Two products built on
-the same model, doing tasks that sound similar from a distance, can land in very different
-places on the frontier. The only test that transfers is a test on your own task.
+A vendor benchmark measures performance on a fixed, public set of tasks, and models are often tuned against exactly those tasks. A high score is real evidence about tasks like the benchmark's. It isn't evidence about yours, which almost certainly differs in its data, its edge cases and its stakes. Two products on the same model, doing tasks that sound alike from a distance, can land in very different places on the frontier.
 
-## The product skill this creates: scoping
+Benchmarks also wear out. When the top models all score near the ceiling on a test, it stops telling them apart, and that's called **benchmark saturation**. Labs then move to new tests, which makes it hard to compare this year's claims with last year's.
 
-Because the frontier can't be predicted from outside, the product leader's real skill is
-**scoping**: pointing the model at the jobs it demonstrably does well, and building
-deterministic checks, human review, or a different tool entirely around the jobs where it
-doesn't. This is the same instinct that separates a durable AI feature from a fragile one —
-[covered from the product-strategy side in Product sense for AI](../product-sense/product-sense-for-ai.md)
-— and it starts with the same discipline every time: test the actual task before betting
-the roadmap on an assumption.
+## From the show: their benchmark isn't your eval
 
-## Failure modes
+On an episode about the PM's role in evals, Hamel Husain and Shreya Shankar draw this line sharply. Husain starts with the difference between the general benchmarks a lab reports and the evals a business needs.
 
-- **Trusting a benchmark as a promise** — assuming a high published score means the model
-  will handle your specific task well, without testing your task directly.
-- **Assuming difficulty transfers from human intuition** — expecting the model to struggle
-  more on tasks that feel hard to a person and succeed easily on tasks that feel simple,
-  when the frontier doesn't follow that logic.
-- **No fallback for the valley** — building a feature entirely on a capability that turns
-  out to sit in a weak spot, with no deterministic check or human review to catch it.
-- **One test, called done** — testing a handful of easy examples, calling the capability
-  confirmed, and missing the edge cases where the frontier actually dips.
+> "there's a really big difference between foundation model benchmarks."
+> — Hamel Husain, [*The PM’s Role in AI Evals: Step-by-Step*](https://www.youtube.com/watch?v=g_3LJ2QBOQE), The Growth Podcast, around 42:51
 
-## Practitioner checklist
+He goes on to say the labs rightly focus on general benchmarks, because that's relevant to their product. Shankar then explains why the labs won't do your part for you. Her example is two companies building email assistants with different ideas of what a good email is.
 
-- [ ] Have we tested this exact task, with real examples from our own data, rather than
-      relying on a benchmark or a general impression?
-- [ ] Do we know which parts of our feature sit on a capability peak, and which sit closer
-      to a valley?
-- [ ] For the valleys, do we have a deterministic check, a human review step, or a
-      different tool standing in?
-- [ ] Have we retested after a model update, instead of assuming the frontier hasn't
-      shifted?
+> "That's all the stuff that you've got to build that's domain specific that no foundation model company is going to do for you."
+> — Shreya Shankar, [*The PM’s Role in AI Evals: Step-by-Step*](https://www.youtube.com/watch?v=g_3LJ2QBOQE), The Growth Podcast, around 43:51
+
+Daniel McKinnon, a former PM at Meta and Google, explains why the benchmarks in lab announcements keep changing. He compares how OpenAI reported progress two years earlier with how Anthropic reports it now, and gives two reasons for the shift.
+
+> "It's partially because those evals are saturated [...] but it's partially because the task is really different."
+> — Daniel McKinnon, [*How to Build Frontier-Lab Quality Evals with Daniel McKinnon, ex-PM at Meta, Google*](https://www.youtube.com/watch?v=ztN6bE_FuQQ), The Growth Podcast, around 12:33
+
+His second reason is the one that should worry a product leader. If the labs' own tasks keep changing, last year's benchmark tells you even less about your feature this year. These are the guests' views. They match Anthropic's own advice, covered in [Choosing a model](./choosing-a-model.md): build tests from your own tasks.
+
+## Worked example: 84 percent that hides a 50
+
+*An invented example. The invoice counts and results are assumed, for illustration.*
+
+Back to the invoices. Say you pull 200 real supplier invoices from last quarter and ask the model to extract the total, the currency and the due date. You score an invoice as right only if all three fields are right. You split the set by type before you look at the score, because you suspect the frontier is jagged.
+
+| Invoice type | Count | Right | Share right |
+| --- | --- | --- | --- |
+| Typed, one currency | 120 | 117 | 97.5% |
+| Typed, several currencies | 50 | 36 | 72% |
+| Handwritten or scanned | 30 | 15 | 50% |
+| **All** | **200** | **168** | **84%** |
+
+The headline is 168 ÷ 200 = 84 percent, which might pass a launch review. The split tells a different story. The model is near-perfect on clean typed invoices, shaky on mixed currencies, and a coin flip on handwritten ones. If your largest supplier sends handwritten invoices, 84 percent is the wrong number to plan on.
+
+Now try one change. You let the model answer "can't read this, send to a person" instead of forcing a guess. Assume the typed results stay the same, and on the 30 handwritten invoices it gets 14 right, flags 13 and gets 3 wrong.
+
+| | Must answer | May flag |
+| --- | --- | --- |
+| Right | 168 (84%) | 117 + 36 + 14 = 167 (83.5%) |
+| Wrong | 3 + 14 + 15 = 32 (16%) | 3 + 14 + 3 = 20 (10%) |
+| Flagged for a person | 0 | 13 (6.5%) |
+
+Accuracy barely moves, from 84 to 83.5 percent. Wrong answers fall from 32 to 20, and on handwritten invoices from 15 to 3. If a wrong total means paying a supplier the wrong amount, the second version is the better product, and accuracy alone would never have shown you that. What you give up is 13 of every 200 invoices landing on a person's desk, so someone has to own that queue.
+
+## Scoping is the product skill
+
+Because you can't see the frontier from outside, your real skill is **scoping**. Point the model at the jobs it demonstrably does well. Around the jobs where it doesn't, build a deterministic check, a human review step, or a different tool entirely. In the invoice case, that might mean the model handles typed invoices alone while handwritten ones go to a person. The product-strategy side of this is covered in [Product sense for AI](../product-sense/product-sense-for-ai.md). It starts the same way every time: test the actual task before betting the roadmap on an assumption.
+
+## Where it goes wrong
+
+- **Trusting a benchmark as a promise:** a high published score is read as a guarantee for your task, which nobody has tested.
+- **Borrowing human intuition about difficulty:** the team expects the model to struggle where a person would, and coast where a person would, and the frontier doesn't follow that logic.
+- **Reporting one blended number:** an overall accuracy hides a segment where the model fails, like the handwritten invoices above.
+- **No fallback for the valley:** the feature rests entirely on a capability that turns out to sit in a weak spot, with no check or human review to catch it.
+- **Not retesting after an update:** a new model version ships, and the team assumes the frontier hasn't moved.
+
+## What to do next
+
+- [ ] Build a test set of 100 to 200 real inputs for your feature, split by the input types you think are hard, before you look at any overall score.
+- [ ] Report right, wrong and "declined" separately, and ask what a wrong answer costs in each segment.
+- [ ] Try letting the model decline, and measure how many errors that removes and how much human work it adds.
+- [ ] For each weak segment, decide on a check, a human step or a different tool.
+- [ ] Rerun the set on every model update, and when you compare vendors.
 
 ## Related lessons
 
-- [What an LLM actually is](./what-is-an-llm.md) — the training mechanism that produces
-  the jagged frontier in the first place.
-- [Product sense for AI products](../product-sense/product-sense-for-ai.md) — scoping as
-  a product-strategy skill, built on this same idea.
-- [Evals](../content/04-evals-observability/evals.md) — turning "we tested it" into a
-  repeatable, measured practice.
+- [What an LLM actually is](./what-is-an-llm.md): the training mechanism that produces the jagged frontier.
+- [Product sense for AI products](../product-sense/product-sense-for-ai.md): scoping as a product-strategy skill.
+- [Why eval investment is the job](../evaluation-and-observability/why-eval-investment-is-the-job.md) in the evaluation track: turning "we tested it" into a repeatable practice.
+- [Evals](../content/04-evals-observability/evals.md): the engineering-depth version.
+- [Model intuition](../building-ai-native-products/model-intuition.md): building a feel for where your model is strong and weak.
 
 ## Sources
 
 - Harvard Business School, Digital Data Design Institute,
   [Navigating the Jagged Technological Frontier](https://aiinstitute.hbs.edu/navigating-the-jagged-technological-frontier/):
   758 consultants, 7 percent of the individual-contributor workforce; inside the frontier,
-  speed up over 25 percent, rated quality up over 40 percent, completion up over 12 percent.
-  The page gives no figures for tasks outside the frontier. Read 2026-11-24.
+  speed up over 25 percent, human-rated performance up over 40 percent, task completion up
+  over 12 percent; the page names ChatGPT-4 and gives no figures for tasks outside the
+  frontier. As of 2026-12-12.
 - OpenAI, [Why language models hallucinate](https://openai.com/index/why-language-models-hallucinate/)
   (5 September 2025): accuracy-only scoring rewards guessing; SimpleQA error and abstention
-  rates. Read 2026-11-24.
+  rates. As of 2026-12-12.
+- The invoice test set, its counts and its results are invented for the worked example.
+- Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.
