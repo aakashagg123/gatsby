@@ -49,7 +49,7 @@ The detail that matters is the different lens. One reviewer checks technical cor
 
 ## When the second agent doesn't help
 
-Anthropic's Project Vend is a useful warning. In the second phase, reported in December 2025, Anthropic added a "CEO" agent to supervise the agent running a small office shop. The CEO did deny more than a hundred requests for lenient deals. It also approved such requests about eight times as often as it denied them. Anthropic wrote that the shop's profits may have come in spite of the CEO rather than because of it. What helped most, by Anthropic's account, was forcing the shop agent to follow procedures, such as checking prices before quoting, along with better prompts and a clear split of roles.
+Anthropic's Project Vend is a useful warning. In the second phase, reported in December 2025, Anthropic added a "CEO" agent to supervise the agent running a small office shop. The CEO did deny more than a hundred requests for lenient deals. It also approved such requests about eight times as often as it denied them. Anthropic wrote that the shop's profits may have come in spite of the CEO rather than because of it. Anthropic called procedures, such as checking prices before quoting, among the most impactful changes. It also named better prompts and a clear split of roles.
 
 The lesson to draw is narrow. A reviewer built from the same kind of model, with the same context, is not an independent check. Specialists earn their place by owning different tools, permissions or context, not by having a different job title in their prompt.
 
@@ -116,7 +116,7 @@ The second design has to be worth $1.65 more per task. On broad research where p
 ## Sources
 
 - Anthropic, [*How we built our multi-agent research system*](https://www.anthropic.com/engineering/multi-agent-research-system), 13 June 2025. Source of the 90.2% result with an Opus 4 lead and Sonnet 4 sub-agents. Also the token figures of about 4 and 15 times a chat, and the poor fit for shared-context work and most coding. As of 2026-12-12.
-- Anthropic, [*Project Vend: Phase two*](https://www.anthropic.com/research/project-vend-2), 18 December 2025. The CEO agent approved lenient requests about eight times as often as it denied them, and enforced procedures helped most. As of 2026-12-12.
+- Anthropic, [*Project Vend: Phase two*](https://www.anthropic.com/research/project-vend-2), 18 December 2025. The CEO agent approved lenient requests about eight times as often as it denied them, and procedures were among the most impactful changes. As of 2026-12-12.
 - Anthropic, [*Donating the Model Context Protocol and establishing the Agentic AI Foundation*](https://www.anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation), 9 December 2025. As of 2026-12-12.
 - Google Developers Blog, [*Google Cloud donates A2A to Linux Foundation*](https://developers.googleblog.com/en/google-cloud-donates-a2a-to-linux-foundation/), 23 June 2025. As of 2026-12-12.
 - Linux Foundation, [*A2A Protocol Surpasses 150 Organizations, Lands in Major Cloud Platforms, and Sees Enterprise Production Use in First Year*](https://www.linuxfoundation.org/press/a2a-protocol-surpasses-150-organizations-lands-in-major-cloud-platforms-and-sees-enterprise-production-use-in-first-year), 9 April 2026. Version 1.0 is the first stable specification, with signed Agent Cards. As of 2026-12-12.

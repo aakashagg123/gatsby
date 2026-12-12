@@ -4,7 +4,7 @@
 
 Someone on your team will soon pitch "an agent" for something. It might be support, research, finance operations or code. The demo will look good, because demos of agents usually do. The questions that decide whether it becomes a product come later: how much freedom the agent really needs, what it can touch, what it costs once a person checks its work, and what happens when someone plants an instruction in a web page it reads.
 
-A chatbot answers. An agent acts. Give a language model tools, a goal and permission to loop (look, decide, act, check the result, repeat) and you get software that can do things. The engineering behind this is real, and so is the hype on top of it, from invented protocol acronyms to "eight-layer stacks". This module is a plain map. It covers what an agent is and the machinery that makes it work: tools, context, memory and planning. It covers what changes when agents multiply, and the three disciplines that separate shipped agents from demos: reliability, security and unit economics.
+A chatbot answers. An agent acts. Give a language model tools, a goal and permission to loop (look, decide, act, check the result, repeat) and you get software that can do things. The engineering behind this is real, and so is the hype on top of it, from a flood of new protocol acronyms to elaborate layered diagrams. This module is a plain map. It covers what an agent is and the machinery that makes it work: tools, context, memory and planning. It covers what changes when agents multiply, and the three disciplines that separate shipped agents from demos: reliability, security and unit economics.
 
 ## The knowledge graph
 

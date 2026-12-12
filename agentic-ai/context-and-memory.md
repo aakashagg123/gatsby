@@ -62,7 +62,7 @@ The mechanism he's describing is real and simple. Claude Code's hooks documentat
 Product memory is three features wearing one name, and they need separate specs.
 
 - **Session memory** ("it remembers what we said an hour ago") is the window plus compaction.
-- **User memory** ("it knows my preferences") is a stored profile. It needs consent, a place users can see it, and edit and delete. Decide what's worth remembering, because a model left to write its own memories tends to save trivia.
+- **User memory** ("it knows my preferences") is a stored profile. It needs consent, a place users can see it, and edit and delete. Decide what's worth remembering, because a model left to write its own memories may save trivia.
 - **Organisational memory** ("it knows how we do things here") is shared procedures and knowledge. The boundary between customers is the wall that holds everything up. A leak across users or companies is the memory feature's worst failure.
 
 [Session, user & organizational memory](../memory-and-context/session-user-and-organizational-memory.md) goes deeper on each.

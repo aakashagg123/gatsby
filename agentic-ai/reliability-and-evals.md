@@ -37,7 +37,7 @@ Design recovery in tiers. **Retry** handles brief glitches, with a pause and a c
 Everything in [eval-driven development](../technical-product-management/tpm-for-ai-products.md) applies, with one extra layer. Two runs can reach the same answer, one cleanly and one through eleven wasted tool calls and a lucky guess. So you grade both.
 
 - **Outcome evals** ask whether the task succeeded. Prefer endpoints you can check: the test passes, the record updated correctly, the extracted data matches the source. For fuzzy outcomes, use a rubric scored by a model acting as judge, with people spot-checking it.
-- **Trajectory evals** ask whether the path was sane: the right tools, no forbidden actions, no thrashing, a reasonable step count and a timely escalation when stuck. Paths often decay before outcomes do, so trajectory scores give you early warning.
+- **Trajectory evals** ask whether the path was sane: the right tools, no forbidden actions, no thrashing, a reasonable step count and a timely escalation when stuck. In this lesson's judgment, trajectory scores can give you early warning, because a path may get worse before outcomes do.
 - **The suite** is dozens to hundreds of realistic tasks, run on every change to the prompt, the tools or the model, with production failures added back over time. Include **cost and steps per task**, because a change that keeps quality but doubles tokens is a regression.
 
 Agents also add two traps for measurement. The first is randomness: run each eval task several times and report the spread, because one green run proves little. The τ-bench benchmark (Yao et al., 2024) separates *pass@k*, where at least one of *k* tries succeeds, from *pass^k*, where all *k* succeed. A customer-facing agent needs the second number. In that paper, even leading function-calling agents succeeded on fewer than half the tasks, and on the retail tasks pass^8 fell below 25%. The second trap is a moving test environment. Agent evals need stable sandboxes with seeded data and frozen services, because an eval that fails for environmental reasons teaches the team to ignore red.
@@ -46,7 +46,7 @@ When a run fails, mark the **first step that went wrong**, not the visibly wrong
 
 ## Every run replayable
 
-The non-negotiable is a full **trace**: every model call, every tool call and result, every decision point, linked per run. Traces are how you debug ("why did it delete that?"), how you build eval sets (yesterday's odd trace is tomorrow's test case) and how you audit ([Safety, security & governance](./safety-security-and-governance.md)). On top of traces, track completion rate by task tier, escalation rate, steps and cost per task, and tool-error rate by tool. Then add the one teams forget: **user overrides**, how often people redo the agent's work. It's one of the most honest quality signals you have, and it tends to move before churn does.
+The non-negotiable is a full **trace**: every model call, every tool call and result, every decision point, linked per run. Traces are how you debug ("why did it delete that?"), how you build eval sets (yesterday's odd trace is tomorrow's test case) and how you audit ([Safety, security & governance](./safety-security-and-governance.md)). On top of traces, track completion rate by task tier, escalation rate, steps and cost per task, and tool-error rate by tool. Then add the one teams forget: **user overrides**, how often people redo the agent's work. It's an honest quality signal, and in this lesson's judgment it may move before churn does.
 
 ## The loop after launch
 

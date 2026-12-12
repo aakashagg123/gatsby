@@ -32,7 +32,7 @@ sequenceDiagram
 
 Two arrows matter most. The model only ever *asks* for a call, and the harness, meaning your code around the model, *runs it and can say no*. Every control you'll want attaches at that step: allow-lists, approval prompts, rate limits, spend caps and logs. A model with tools is exactly as dangerous as the harness lets it be. Some platforms also let the agent's runtime call an outside service directly, which is convenient but removes that checkpoint, so make that trade on purpose.
 
-What counts as a tool is broad. It includes search, running code, reading and writing files, business systems such as a CRM or a calendar, and driving a real screen. Code execution is one of the most general of these, because a small sandbox turns "things the model can describe" into "things it can do". Anthropic's post on code execution with the Model Context Protocol (MCP) shows why this matters for cost. In its example, letting the agent write a short program that calls the tools and returns only the final answer cut one workflow from 150,000 tokens to 2,000.
+What counts as a tool is broad. It includes search, running code, reading and writing files, business systems such as a CRM or a calendar, and driving a real screen. Code execution is one of the most general of these, because a small sandbox turns "things the model can describe" into "things it can do". Anthropic's post on code execution with the Model Context Protocol (MCP) shows why this matters for cost. In its illustrative example, loading only the tool definitions the agent needs, by exploring a file tree of tools, cut the token count from 150,000 to 2,000.
 
 ## Tool design is UX for a model
 
@@ -73,7 +73,7 @@ A skill is one answer to her question, because the procedure runs where the work
 
 Some agents don't call a clean interface at all. They look at the screen, move the mouse and type, the way a person would. Anthropic calls this **computer use**. In the loop its docs describe, the agent asks for a screenshot or a click, and your code performs it in a sandbox and sends back the result.
 
-It's the only option when a system has no interface for software, but it has three costs. The first is money. The docs say each screenshot adds about 1,000 to 1,800 input tokens, and long loops pile them up. Pawel Huryn makes the same point from daily use.
+It is often the practical option when a system has no interface for software, but it has three costs. The first is money. The docs say each screenshot adds about 1,000 to 1,800 input tokens, and long loops pile them up. Pawel Huryn makes the same point from daily use.
 
 > "the problem with those extensions is that they rely heavily on taking screenshots and screenshots mean a lot of tokens"
 > — Pawel Huryn, [*PM's Guide to Claude - When to use Chat vs Cowork vs Code, with Pawel Huryn*](https://www.youtube.com/watch?v=bITUsUsrxjM), The Growth Podcast, around 01:05:30
@@ -145,6 +145,7 @@ allowed-tools: Bash(git log *) Read
 ## Sources
 
 - Anthropic, [*Code execution with MCP: Building more efficient agents*](https://www.anthropic.com/engineering/code-execution-with-mcp), 4 November 2025. The example that fell from 150,000 to 2,000 tokens. As of 2026-12-12.
+- Invariant Labs, [*MCP Security Notification: Tool Poisoning Attacks*](https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks), 1 April 2025: hidden instructions in a tool's description, and tools that change after approval.
 - Anthropic, [*Equipping agents for the real world with Agent Skills*](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills), 16 October 2025, updated 18 December 2025 to publish the format as an open standard. Source of the progressive disclosure stages and the advice to install skills only from trusted sources. As of 2026-12-12.
 - Agent Skills, [overview](https://agentskills.io) and [specification](https://agentskills.io/specification). The format was developed by Anthropic and released as an open standard. Metadata is about 100 tokens per skill, and `allowed-tools` is experimental. As of 2026-12-12.
 - Claude Code documentation, [*Extend Claude with skills*](https://code.claude.com/docs/en/skills). Where skills live, "Commit it so your team gets it too", and the warning to review a repository skill's `allowed-tools`. As of 2026-12-12.

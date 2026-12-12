@@ -6,7 +6,7 @@
 
 An engineer walks into your roadmap review and says the team wants to "build an agent" for expense reports. It sounds modern, and the demo looks good. Before you nod, try to answer one question: could someone draw this task as a flowchart on a whiteboard? If they could, you may be about to pay a model to rediscover that flowchart on every single request.
 
-The word "agent" now covers everything from a scheduled job with one model call to a coding system that works alone for an hour. Those two differ by an order of magnitude in cost, risk and the ways they fail. This lesson gives you a way to place any proposal on that range, so you can price it and question it before anyone builds it.
+The word "agent" now covers everything from a scheduled job with one model call to a coding system that works alone for an hour. Those two can differ a great deal in cost, risk and the ways they fail. This lesson gives you a way to place any proposal on that range, so you can price it and question it before anyone builds it.
 
 ## The loop
 
