@@ -13,7 +13,8 @@
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 02</span>
     <h1>The context window</h1>
   </div>
-  <div class="MarkdownContent"><!-- voice: human -->
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: fast</em></p>
+<!-- voice: human -->
 
 <p>Someone on your team is building a contract-review feature, and the plan in the doc is one line long: "Just paste the whole contract in. The model takes a million tokens." It sounds like the safe choice. Nothing gets left out, nobody has to decide what matters, and the demo works on the first try. Before you approve it, it's worth knowing what that line will cost you, and what it can quietly do to the answers.</p>
 <p>A model can only consider a fixed amount of text at once, measured in <a href="what-is-an-llm.html">tokens</a>. That amount is its <strong>context window</strong>. Everything the model needs for a request has to fit inside it: your instructions, the conversation so far and any documents you supply. The model can't see anything outside it. This lesson treats the window as a hard constraint with a cost curve. It doesn't cover the craft of choosing what to put inside; that lives in <a href="../context-engineering/index.html">context engineering</a>.</p>

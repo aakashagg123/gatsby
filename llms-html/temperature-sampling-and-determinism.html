@@ -13,7 +13,8 @@
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 05</span>
     <h1>Temperature, sampling &amp; determinism</h1>
   </div>
-  <div class="MarkdownContent"><!-- voice: human -->
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: fast</em></p>
+<!-- voice: human -->
 
 <p>A customer asks your support assistant whether they can cancel within 30 days, and gets a clear yes. An hour later their colleague asks the same question in the same words. This time the answer is a cautious "it depends on your plan", and both screenshots land in a support escalation with the subject line "Your bot contradicts itself." Your engineers look at the logs and find nothing broken. The model behaved exactly as built, and that's the part you need to understand before you answer the escalation.</p>
 <p>When a model predicts the next token, it doesn't compute one fixed answer. It computes a list of candidate tokens, each with a probability, and then <strong>samples</strong> one, picking it at random but weighted by those probabilities. Usually it takes the likeliest; sometimes it takes a less likely one. This lesson covers the dials that shape that choice and why some current models no longer let you touch them. It also covers what to do when a feature really does need the same answer every time.</p>

@@ -1,6 +1,7 @@
 # The context window
 
 *Part of [LLMs for the product leader](./README.md)*
+*Last reviewed: 2026-12 · Volatility: fast*
 
 <!-- voice: human -->
 
