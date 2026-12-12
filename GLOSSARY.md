@@ -119,6 +119,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [What is an agent?](./agentic-ai/what-is-an-agent.md).
 
+**Agent Skills** — An open format for packaging know-how for an agent: a folder with an instruction file, plus optional scripts and reference files, loaded only when a task needs it.
+
+*In plain terms.* Tools give an agent abilities; a skill gives it a procedure. A skill is a folder whose main file says what it's for and how to do the task. The agent sees only the short description until a task matches, then reads the rest. Anthropic introduced the format in October 2025 and published it as an open standard in December 2025.
+
+*For example.* A 'release-notes' skill tells the agent to list merged pull requests, group them into New, Improved and Fixed, and write one plain sentence per change.
+
+*Where it shows up:* Turning one person's good procedure into the team's default; Deciding who owns and reviews shared skills; Reviewing which tools a shared skill pre-approves.
+
+*See:* [Tools & function calling](./agentic-ai/tools-and-function-calling.md).
+
 **Agent-washing** — Rebranding an existing assistant, chatbot, or scripted automation as an 'agent' without real agentic capability.
 
 *In plain terms.* The label 'agent' sells, so vendors apply it to products that follow a fixed script or answer one question at a time. Gartner used the term in 2025 and estimated that only about 130 of the thousands of agentic vendors were real. A buyer checks the claim by placing the product on the autonomy dial and running an acceptance test on their own cases.
@@ -138,6 +148,16 @@ Which words get an entry — and why — is defined by the rubric in
 *Where it shows up:* Deciding whether a question needs more than one search; Budgeting tool calls and latency.
 
 *See:* [RAG terms, explained](./rag-vector-databases/rag-terms.md).
+
+**Agents Rule of Two** — Meta's rule that, within one session, an agent should have at most two of: untrusted input, access to sensitive data or systems, and the power to change state or communicate externally.
+
+*In plain terms.* It extends the lethal trifecta by counting changing things, such as deleting a record, as well as sending data out. If a task truly needs all three properties, the agent shouldn't run on its own: it needs supervision, through human approval or another reliable means of validation.
+
+*For example.* A coding agent that reads public issues (untrusted) and can push code (changes state) should not also hold production secrets, unless a person approves each push.
+
+*Where it shows up:* Security review of a new agent feature; Deciding which property to remove or gate; Arguing for a human approval step.
+
+*See:* [Safety, security & governance](./agentic-ai/safety-security-and-governance.md).
 
 **AI-native (vs. AI-enabled)** — AI-enabled bolts a model onto an existing product; AI-native is built around the model, such that without it there is no product.
 
@@ -808,6 +828,16 @@ Which words get an entry — and why — is defined by the rubric in
 *Where it shows up:* Debugging a frozen layer; Understanding why training uses memory.
 
 *See:* [Automatic differentiation](./tensors/automatic-differentiation.md).
+
+**Computer use** — An agent that operates a screen like a person: it takes screenshots, then clicks and types, instead of calling a clean software interface.
+
+*In plain terms.* Some systems have no interface built for software. A computer-use agent works around that by looking at the screen and driving the mouse and keyboard. It's flexible, but every screenshot costs tokens, clicks can miss, and every page it reads can carry hidden instructions.
+
+*For example.* An agent fills in a supplier's web form by taking a screenshot, clicking each field and typing, checking a new screenshot after each step.
+
+*Where it shows up:* Automating work in systems that have no API; Budgeting for screenshot-heavy loops; Deciding which sites a browser agent may visit and which actions need approval.
+
+*See:* [Tools & function calling](./agentic-ai/tools-and-function-calling.md).
 
 **Concept drift** — When the link between the inputs and the outcome changes.
 
@@ -2909,6 +2939,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Portfolio strategy and capital allocation](./business-acumen/portfolio-strategy-and-allocation.md).
 
+**METR time horizon** — A benchmark measure from the research group METR: the length of task, timed by human experts, at which a model is predicted to succeed a given share of the time, usually 50% or 80%.
+
+*In plain terms.* It turns 'how long a task can an agent do?' into a number. Read it with care: the headline 50% horizon means the model fails half the time at that length, which is not a service level you can promise customers.
+
+*For example.* If a model's 50% horizon is two hours, it's predicted to finish a two-hour expert task about half the time, and shorter tasks more often.
+
+*Where it shows up:* Reading vendor and press claims about agent capability; Setting realistic task lengths for an agent product; Asking for success rates at the length you actually need.
+
+*See:* [Reliability & evals](./agentic-ai/reliability-and-evals.md).
+
 **Mix shift (Simpson's paradox)** — A change in the average caused by a change in the mix of work, not in the speed on each kind.
 
 *In plain terms.* When agents take the easy work, average cycle time falls even if hard work barely changed. Split results by difficulty before you report a gain.
@@ -3628,6 +3668,16 @@ Which words get an entry — and why — is defined by the rubric in
 *Where it shows up:* Choosing where in a value chain to compete; Judging a partnership split.
 
 *See:* [Competitive advantage and strategy](./business-acumen/competitive-advantage-and-strategy.md).
+
+**Progressive disclosure (agents)** — Loading an agent's skills or reference material in stages: a short description first, the full content only when a task needs it.
+
+*In plain terms.* An agent can't read everything at once without filling its context window. So it starts with a one-line summary of each skill, which is enough to know when one applies, and reads the full instructions and any bundled files only when it uses that skill. Many skills can sit on the shelf for little cost.
+
+*For example.* In an invented example, forty skill descriptions at an assumed 100 tokens each cost about 4,000 tokens per session, against 120,000 if all forty skills of an assumed 3,000 tokens loaded up front.
+
+*Where it shows up:* Keeping a large shared skill library affordable; Explaining why a vague skill description means the skill never gets used.
+
+*See:* [Tools & function calling](./agentic-ai/tools-and-function-calling.md).
 
 **Prompt caching** — Reusing the computed work for an exact shared prompt prefix across requests, to cut cost and latency.
 

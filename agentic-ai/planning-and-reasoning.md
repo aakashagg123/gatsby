@@ -1,40 +1,17 @@
 # Planning & reasoning
 
 *Part of [Agentic AI for the AI PM](./README.md)*
+*Last reviewed: 2026-12 · Volatility: fast*
 
-## TL;DR
+<!-- voice: human -->
 
-"Cognition" in an agent is not a module you install. It's the model, prompted and
-orchestrated into **patterns**. The big four: **ReAct** (interleave thinking and acting,
-one step at a time), **plan-and-execute** (draft the whole plan first, then work it,
-revising as reality pushes back), **reflection** (generate, critique your own output,
-retry), and **decomposition** (split the goal into subtasks, farm them out, integrate).
-Modern *reasoning models* bake much of this in. They "think" before answering, and think
-longer on harder problems, trading latency and tokens for accuracy (**test-time
-compute**). The product craft is matching pattern and thinking budget to the task.
-Reasoning helps most on verifiable, multi-constraint problems. It's expensive decoration
-on lookups. And no pattern rescues an agent whose environment gives it no feedback to
-reason *about*.
+Your agent answers a simple FAQ question after a long pause, and the invoice shows it "thought" for thousands of tokens first. The same week, it charges through a ten-step data migration without pausing once, and step 2 was wrong. Both are planning problems, and both are settings someone on your team chose, or forgot to choose.
 
-> 🎯 **For the AI PM**
->
-> **Why it matters** — Thinking is now a metered feature. The same model can answer in
-> one second or deliberate for two minutes at 50× the tokens, and somebody — you — has
-> to decide what each task deserves. Pattern choice drives the three numbers users feel:
-> quality, latency, and cost.
->
-> **What it changes in your decisions** — Stop asking "is the model smart enough?" and
-> start asking "what's the thinking budget for this task tier, and what checkable
-> feedback does the agent get so its thinking converges instead of spiraling?"
->
-> **Ask yourself** — *"When this agent gets the plan wrong at step 2, what tells it —
-> and how much have we spent by the time it finds out?"*
->
-> **Risk if ignored** — An agent that burns two minutes and 100k tokens deliberating
-> over a FAQ answer. Or one that executes a flawed plan at full speed, because nothing
-> in the loop ever checked the plan.
+Thinking is now a metered feature. The same model can answer almost at once or deliberate for much longer at many times the tokens, and somebody has to decide what each task deserves. That somebody is usually you, because the choice drives the three numbers users feel: quality, wait time and cost. This lesson covers the patterns agents use to plan, how to budget thinking, and why good feedback from the world beats extra cleverness.
 
 ## The patterns
+
+"Cognition" in an agent isn't a part you install. It's the model, prompted and orchestrated into a few recurring patterns.
 
 ```mermaid
 flowchart TB
@@ -57,105 +34,85 @@ flowchart TB
   end
 ```
 
-- **ReAct** — the default loop from [lesson 1](./what-is-an-agent.md), with the thinking
-  made explicit: reason about the situation, act, observe, reason again. It's strong when
-  each step's result should shape the next (debugging, research). Its weakness is
-  myopia — no global picture, so it can wander or loop.
-- **Plan-and-execute** — think globally first. This works better for multi-part
-  deliverables and long tasks. It also gives you a natural **human checkpoint** —
-  showing the plan before execution is the cheapest, highest-leverage approval gate in
-  agent UX. Its weakness: plans meet reality, and the pattern only works with an
-  explicit "revise the plan" path.
-- **Reflection / self-correction** — quality through iteration. Here's the crucial
-  nuance: models are mediocre critics of their own *unverifiable* claims, but excellent
-  responders to **external verification** — failing tests, compiler errors, schema
-  validators, a checklist. Reflection pays roughly in proportion to how checkable the
-  work is. That's why coding agents, which have tests, improved faster than open-ended
-  writing agents.
-- **Decomposition** — split, delegate (often to [subagents](./multi-agent-and-protocols.md)),
-  integrate. This buys focus and parallelism, but costs coordination. Subtasks done
-  brilliantly can still integrate into nonsense unless something owns the whole.
+- **ReAct** interleaves thinking and acting: reason about the situation, take one action, look at the result, reason again. It's the default loop from [What is an agent?](./what-is-an-agent.md) with the thinking made visible. It suits work where each result should shape the next step, like debugging or research. Its weakness is a short view: with no overall picture, it can wander or circle.
+- **Plan-and-execute** drafts the whole plan first and then works through it. It suits long tasks with several parts. It also gives you a natural checkpoint, because showing the plan before anything runs is one of the cheapest approval gates you can add. It only works if there's a clear path to revise the plan when reality disagrees.
+- **Reflection** produces a draft, critiques it and tries again. Research finds that models struggle to correct their own reasoning when nothing outside can check it (Huang et al., 2023). In this lesson's judgment, outside checks such as failing tests, compiler errors, format validators or a checklist give a model something firmer to correct against. So reflection pays off roughly in line with how checkable the work is, and that is one reason coding agents, which have tests, are easier to improve than open-ended writing agents.
+- **Decomposition** splits the goal into subtasks, often handed to [sub-agents](./multi-agent-and-protocols.md), and then combines the results. It buys focus and parallel work, and it costs coordination. Subtasks done well can still add up to nonsense unless something owns the whole.
 
-The patterns have a short research lineage worth knowing, because vendors still name
-frameworks after it. **Chain-of-thought** (prompt the model to reason step-by-step
-before answering) came first. **Self-consistency** improved it by sampling several
-chains and taking the majority answer. **Tree-of-Thoughts** generalized it to exploring
-multiple reasoning branches with backtracking — deliberate search instead of one linear
-chain. **ReAct** grafted chain-of-thought onto action: thought → act → observe, taught
-to the model with a few in-context examples. Reasoning models internalized most of this
-lineage — you now buy it as "thinking" rather than prompt it by hand — but the names
-survive in framework docs, and the underlying moves survive in every agent transcript
-you'll read.
+These patterns have a short research history, and vendors still name frameworks after it. Chain-of-thought prompting (Wei et al., 2022) showed that asking for intermediate reasoning steps improves complex reasoning. Self-consistency (Wang et al., 2022) sampled several reasoning paths and took the most consistent answer. Tree of Thoughts (Yao et al., 2023) explored several branches with backtracking. ReAct (Yao et al., 2022) interleaved reasoning with actions. Today's reasoning models do much of this internally, so you buy it as "thinking" rather than writing it into prompts. The moves still show up in every agent transcript you read.
 
-These patterns compose. A serious coding agent plans, executes each step ReAct-style,
-reflects against tests, and decomposes big work. Frameworks mostly package these
-patterns with plumbing — evaluate them on the plumbing, because the patterns themselves
-are a page of prompting.
+The patterns combine. A serious coding agent plans, works each step ReAct-style, checks itself against tests and splits big jobs. Frameworks mostly package these patterns with plumbing, so judge a framework on its plumbing, because the patterns themselves fit on a page.
 
-## Test-time compute: thinking as a budget
+## Thinking as a budget
 
-Reasoning models (o-series, Claude's extended thinking, R1, Gemini thinking) generate
-internal chains of thought before answering. Newer models often manage this
-themselves. Claude's *adaptive thinking* decides per request whether to think and how
-much, and an **effort** setting (`low` to `max`) steers it. So the budget you set is an
-intent, not a fixed token count. Accuracy on hard problems climbs with
-thinking time — a new scaling axis that happens at *inference*, on your bill, per
-request. Three product consequences follow:
+Reasoning models produce internal reasoning before they answer, and they can spend more of it on harder problems. That extra reasoning at answer time is called **test-time compute**, and you pay for it on every request.
 
-- **Thinking is tierable.** Route by stakes: no thinking for lookups, standard for
-  everyday tasks, deep deliberation for the gnarly 5%. A single global setting
-  overspends on the easy and underserves the hard.
-- **Latency is now a quality dial, and users can see it.** "Thinking…" for 90 seconds is
-  acceptable for "audit this contract," but fatal for autocomplete. Set thinking budgets
-  per surface, not per model.
-- **More thinking isn't monotonic value.** Past a point, extra deliberation adds cost
-  and sometimes second-guesses correct answers. Find the knee of the curve with
-  [evals](./reliability-and-evals.md), not vibes.
+Newer models increasingly manage this themselves. On current Claude models, Anthropic's docs describe adaptive thinking, where the model decides per request whether and how much to think, steered by an **effort** setting. The docs list five levels: `low`, `medium`, `high`, `xhigh` and `max`. Most models default to `high`, while Claude Opus 5.5 and Claude Haiku 5.5 default to `medium`. The docs call effort "a behavioral signal, not a strict token budget", so the setting is an intent you express, not a fixed number of tokens. Three product consequences follow.
 
-One boundary keeps you honest: reasoning improves *derivation* — math, code,
-constraint-juggling, multi-hop logic. It does not add knowledge the model lacks (that's
-[retrieval](./context-and-memory.md)), and it doesn't reliably fix hallucination — a
-model can reason beautifully from a false premise. Diagnose which failure you have
-before buying thinking tokens.
+- **Thinking can be tiered.** Send lookups through with little or no thinking, everyday tasks with a standard amount, and the hard few with deep thinking. One global setting overspends on the easy work and underserves the hard.
+- **Wait time is now a quality dial that users can see.** A long pause is fine for "audit this contract" and fatal for autocomplete. Set the budget per surface, not per model.
+- **More thinking doesn't always mean more value.** Anthropic's guidance for some of its models says that above `high` the gains are uneven and depend on the task. For some models it adds that `max` can cost more for only a small gain. Find the point where extra thinking stops paying with [evals](./reliability-and-evals.md), not by feel.
+
+One boundary keeps you honest. Reasoning improves derivation: maths, code, juggling constraints, chains of logic. It doesn't add knowledge the model lacks, which is a [retrieval](./context-and-memory.md) problem, and a model can reason beautifully from a false premise. Work out which failure you have before you buy more thinking.
+
+## From the show: ask what's missing
+
+One cheap planning move is to have a second agent attack the plan before anything runs. James McAulay describes using it on product plans.
+
+> "if you ask an agent what's missing from this plan, It very often surfaces things that you hadn't thought of"
+> — James McAulay, [*Claude Code for Growth: Complete Masterclass with James McAulay*](https://www.youtube.com/watch?v=FTbkpiKWLKw), The Growth Podcast, around 40:44
+
+That's one practitioner's experience, not a measured result. It fits the reflection pattern, though, with one improvement: the critic starts fresh, so it doesn't share the first agent's momentum. The cost is extra tokens and wait time before work begins, which is why it belongs on plans that are expensive to get wrong.
 
 ## Feedback beats brilliance
 
-The strongest single lever on agent intelligence isn't the pattern or the budget. It's
-the **quality of the feedback the environment returns**. An agent with tests,
-validators, error messages that teach, and checkable intermediate results converges. An
-agent acting into a void diverges, no matter how clever. This is why "make the work
-verifiable" — add a checker tool, define acceptance criteria the agent can run, return
-[errors that explain](./tools-and-function-calling.md) — routinely beats "make the
-model think harder" as an investment. When someone proposes upgrading the model, first
-ask what the agent would *see* if it were wrong.
+The strongest lever on an agent's intelligence is often the feedback its environment gives back, more than the pattern or the budget. An agent with tests, validators, error messages that teach and results it can check tends to converge. An agent acting into silence drifts, however clever it is. That's why "make the work checkable" often beats "make the model think harder" as an investment. Add a checking tool, write acceptance criteria the agent can run, and return [errors that explain](./tools-and-function-calling.md). When someone proposes a bigger model, first ask what the agent would see if it were wrong.
 
-## Failure modes
+## Worked example: tiering thinking for a support agent
 
-- **Deliberation as decoration** — maximum thinking budget on every request because the
-  demo looked smarter. The invoice and the latency graph disagree.
-- **Plan worship** — executing a stale plan after step 1 disproved it, because nobody
-  built the revise path.
-- **Self-grading inflation** — trusting the model's "I checked my work" without an
-  external verifier. Reflection without verification is confidence laundering.
-- **Endless pondering** — reasoning loops without budgets on ambiguous tasks. The agent
-  thinks in circles at your expense instead of asking a human.
-- **Pattern cargo-culting** — adopting a framework's five-agent planner-critic-executor
-  architecture for a task a single well-prompted loop handles better and cheaper.
+*An invented example. The traffic mix, the output tokens per tier and the price are assumed.*
 
-## Practitioner checklist
+Say an agent handles 10,000 requests a day. You sort them into three tiers and give each a different thinking budget.
 
-- [ ] For each task tier: which pattern, what thinking budget, and what latency does
-      the user experience?
-- [ ] Where does a human see the plan before expensive or risky execution begins?
-- [ ] What external verification does the agent's work pass through — and could we add
-      more checkable structure to the task?
-- [ ] Do evals show where extra thinking stops paying on *our* tasks?
-- [ ] When the agent is uncertain, does it ask — or deliberate expensively toward a
-      guess?
+| Tier | Share | Requests | Output tokens each | Tokens a day |
+| --- | --- | --- | --- | --- |
+| Lookups | 80% | 8,000 | 500 | 8,000 × 500 = 4.0 million |
+| Everyday tasks | 18% | 1,800 | 3,000 | 1,800 × 3,000 = 5.4 million |
+| Hard cases, deep thinking | 2% | 200 | 30,000 | 200 × 30,000 = 6.0 million |
+| **Total** | | 10,000 | | **15.4 million** |
+
+At an assumed $15 per million output tokens, the tiered design costs 15.4 × $15 = $231 a day. If you sent every request through deep thinking, it would be 10,000 × 30,000 = 300 million tokens, or $4,500 a day, nearly 20 times as much. Notice that the 2% of hard cases still make up the biggest single slice of the tiered bill. The cost of tiering is a router that can misjudge a request, so a hard case sent to the lookup tier gets a shallow answer. Watch that misroute rate in your evals.
+
+## Where it goes wrong
+
+- **Thinking as decoration:** maximum effort on every request because the demo looked smarter. The invoice and the latency graph disagree.
+- **Plan worship:** the agent follows a plan that step 1 already disproved, because nobody built a way to revise it.
+- **Self-grading inflation:** the team trusts the model's "I checked my work" with no outside check. Reflection without verification only adds confidence.
+- **Endless pondering:** on an unclear task the agent thinks in circles at your expense instead of asking a person.
+- **Copying a framework's org chart:** a five-agent planner, critic and executor set-up for a task one well-prompted loop does better and cheaper.
+
+## What to do next
+
+- [ ] For each task tier, write down the pattern, the effort level and the wait the user will see.
+- [ ] Find where a person sees the plan before costly or risky work starts.
+- [ ] List the outside checks the agent's work passes through, and one more you could add.
+- [ ] Ask for an eval run at two effort levels on your own tasks, and compare quality, cost and wait time.
+- [ ] When the agent is unsure, check whether it asks or keeps thinking toward a guess.
 
 ## Related lessons
 
-- [What is an agent?](./what-is-an-agent.md)
+- [Planning, reasoning and reliability across a run](../ai-agents/planning-reasoning-and-reliability-across-a-run.md) goes deeper on planning inside one run.
 - [Reliability & evals](./reliability-and-evals.md)
 - [Multi-agent systems & protocols](./multi-agent-and-protocols.md)
-- [First principles: the method](../first-principles/the-method.md) — the human version of decompose, challenge, rebuild
+- [First principles: the method](../first-principles/the-method.md) is the human version of decompose, challenge, rebuild.
+
+## Sources
+
+- Claude documentation, [*Effort*](https://platform.claude.com/docs/en/build-with-claude/effort). Five levels from `low` to `max`. Default `high` on most models and `medium` on Claude Opus 5.5 and Claude Haiku 5.5. Effort is "a behavioral signal, not a strict token budget". For several models, gains above `high` are uneven and `max` often adds cost for a small gain. As of 2026-12-12.
+- Jie Huang et al., [*Large Language Models Cannot Self-Correct Reasoning Yet*](https://arxiv.org/abs/2310.01798), arXiv 2310.01798, October 2023: models struggle to self-correct reasoning without external feedback.
+- Jason Wei et al., [*Chain-of-Thought Prompting Elicits Reasoning in Large Language Models*](https://arxiv.org/abs/2201.11903), arXiv, January 2022.
+- Xuezhi Wang et al., [*Self-Consistency Improves Chain of Thought Reasoning in Language Models*](https://arxiv.org/abs/2203.11171), arXiv, March 2022.
+- Shunyu Yao et al., [*ReAct: Synergizing Reasoning and Acting in Language Models*](https://arxiv.org/abs/2210.03629), arXiv, October 2022.
+- Shunyu Yao et al., [*Tree of Thoughts: Deliberate Problem Solving with Large Language Models*](https://arxiv.org/abs/2305.10601), arXiv, May 2023.
+- The worked example is invented. Its traffic mix, tokens per tier and the $15 per million output tokens price are assumptions.
+- Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.

@@ -1,40 +1,15 @@
 # Multi-agent systems & protocols
 
 *Part of [Agentic AI for the AI PM](./README.md)*
+*Last reviewed: 2026-12 · Volatility: fast*
 
-## TL;DR
+<!-- voice: human -->
 
-Sometimes one loop isn't enough. The task is too big for one context window, too
-parallel for one worker, or needs specialists. Multi-agent systems answer with a few
-recurring **topologies**: an **orchestrator** delegating to **subagents** (the workhorse
-pattern), **pipelines** of specialists, and **peer handoffs**. The honest rule:
-multi-agent buys *context isolation* and *parallelism*, and pays in *coordination
-overhead*. Split poorly, a crowd of agents underperforms one good loop at many times the
-cost. On protocols: two matter today. **MCP** connects agents to tools. **A2A** aims to
-connect agents to each other, and it's real but early. The rest of the acronym soup on
-stack infographics is speculative, niche, or invented. Treat "the agent internet" as a
-research direction, not an install step.
+The architecture slide has six agents on it: a planner, a researcher, a writer, a critic, a fact-checker and a manager. It looks like a well-run team, and that's part of its appeal. Before you approve it, ask one question of each box: what can this agent do that the others can't? If the answer is "it has a different job title in its prompt", you may be paying for an org chart.
 
-> 🎯 **For the AI PM**
->
-> **Why it matters** — Multi-agent architectures are where agent budgets go to
-> multiply. Token spend scales with agent count, and coordination failures are
-> emergent — each agent behaves, but the *system* misbehaves. They're also the
-> industry's favourite thing to oversell.
->
-> **What it changes in your decisions** — Demand the same justification for "add an
-> agent" as for "add a service": a named bottleneck (context, parallelism, or
-> specialization) that a single loop demonstrably can't clear. Architecture diagrams
-> with six agents get the question "what did each one earn?"
->
-> **Ask yourself** — *"Would one agent with better tools and cleaner context do this —
-> and have we actually tried?"*
->
-> **Risk if ignored** — A five-agent system that's slower, costlier, and less debuggable
-> than the single agent it replaced. Teams adopt it because the diagram looked like an
-> org chart, and org charts feel like progress.
+Sometimes one loop really isn't enough. The task is too big for one context window, too parallel for one worker, or needs separate permissions. Multi-agent systems answer with a few recurring shapes. They buy you separate context windows and parallel work, and they charge you in coordination and tokens. This lesson helps you tell which you're getting, and it gives a plain map of the agent protocols you'll hear pitched.
 
-## The topologies
+## The shapes
 
 ```mermaid
 flowchart TB
@@ -56,126 +31,100 @@ flowchart TB
   end
 ```
 
-- **Orchestrator–subagents** — a lead agent decomposes the task, spawns focused workers
-  (each with its own context window and a scoped toolbox), and integrates results. This
-  brings two genuine wins. **Context isolation**: a subagent can burn 100k tokens
-  grepping logs and return one paragraph, so the lead's context stays clean — often the
-  real reason this beats one agent. **Parallelism**: three research threads run at once.
-  The recurring cost is that the orchestrator's brief *is* the spec. Vague briefs yield
-  duplicated or contradictory work. Anthropic's own multi-agent research system shows both
-  sides. It beat a single agent by 90.2% on an internal research eval. It also used about
-  15 times the tokens of a chat. Anthropic notes the pattern fits parallel research well
-  and tightly coupled work, such as coding, poorly.
-- **Pipeline** — sequential specialists, each stage checkable. This is the multi-agent
-  version of a [workflow](./what-is-an-agent.md): predictable, testable stage by stage,
-  and usually the right shape when stages are known in advance.
-- **Peer handoff** — an agent recognizes "not my job" and transfers the conversation,
-  state and all (the customer-support shape). The design work is in the handoff: what
-  context transfers, and does the user feel a seam?
+- **Orchestrator and sub-agents:** a lead agent splits the task, starts focused workers, each with its own context window and a narrow toolbox, and combines what they return. There are two real wins. The first is **context isolation**: a sub-agent can read a huge log and send back one paragraph, so the lead's window stays clean. The second is parallel work, with three research threads running at once. The recurring cost is that the lead's brief *is* the spec, and vague briefs produce duplicated or contradictory work.
+- **Pipeline:** specialists in a fixed order, each stage checkable. It's the multi-agent version of a [workflow](./what-is-an-agent.md), and it's usually the right shape when you know the stages in advance.
+- **Peer handoff:** an agent recognises "not my job" and passes the conversation on, with its state, as in customer support. The design work is in the handoff: what context travels, and does the user feel the seam?
 
-Two disciplines keep any topology sane. **Structured handoffs**: subagent briefs and
-returns are defined artifacts (task, constraints, expected output format), not vibes.
-Most multi-agent failures are really specification failures at the seams. **Someone owns
-the whole**: one place — orchestrator or human — is accountable for the integrated
-result, or you ship beautifully-done fragments that don't compose.
+Anthropic's write-up of its own research system shows both the gain and the bill. A lead agent on Claude Opus 4 with Claude Sonnet 4 sub-agents beat a single Claude Opus 4 agent by 90.2% on Anthropic's internal research eval. The same post says agents typically use about 4 times the tokens of a chat, and multi-agent systems about 15 times. It also says the approach fits poorly where all the agents need the same context or depend heavily on each other. Most coding tasks, it notes, have less truly parallel work than research.
 
-## The protocol landscape, honestly
+Two habits keep any shape sane, and they're this lesson's judgment. First, make handoffs structured: a brief that states the task, the limits and the expected output, and a return in a defined format. Many multi-agent failures turn out to be specification failures at the seams. Second, make sure someone owns the whole. One place, an agent or a person, answers for the combined result, or you ship well-made pieces that don't fit together.
 
-You've seen the infographics: eight layers, a "protocol layer" listing A2A, MCP, ACP,
-ANP, AGORA, TAP, OAP, FCP, AGP as if they were TCP/IP. Here's the reality check, worth
-internalizing because it inoculates you against a whole genre of hype:
+## From the show: many lenses on one draft
 
-- **MCP (Model Context Protocol)** — real, shipped, and broadly adopted across major
-  vendors. It's the standard way to plug tools and data into agents
-  ([lesson 2](./tools-and-function-calling.md)). In December 2025 Anthropic gave MCP to
-  the Agentic AI Foundation, a Linux Foundation body. That moves it from one vendor's
-  project to neutral governance. If you learn one protocol, learn this. The spec keeps moving. The 2026-07-28
-  revision makes MCP stateless: it drops the session handshake and the session ID header. It also moves
-  long-running tasks out of the core into an optional extension. It deprecates Roots, Sampling and Logging,
-  and it deprecates Dynamic Client Registration in favour of Client ID Metadata Documents. Ask your team
-  which spec version your servers target.
-- **A2A (Agent2Agent)** — real (Google-initiated, donated to the Linux Foundation in June
-  2025): agents advertise capabilities and delegate to each other across vendors. It
-  reached a stable v1.0 in March 2026, with signed Agent Cards for identity. It now sits
-  under the Agentic AI Foundation, next to MCP. It is still young. Pilot it where a partner ecosystem demands it, but don't architect your product
-  around universal adoption.
-- **The rest** — a mix of research proposals, single-vendor efforts, and acronyms that
-  exist mainly on infographics. One example: the "ACP" on those infographics is usually
-  IBM's Agent Communication Protocol. IBM merged it into A2A in August 2025 and archived
-  it. It is not the commerce ACP described below. The same three letters name two
-  different protocols, so always ask which one a vendor means. Some may mature. None is a dependency you should list
-  today.
+Not every multi-agent set-up has to be a product architecture. James McAulay describes a review habit he uses on important work, such as a product requirements document or payments infrastructure, where he starts several reviewers at once.
 
-One protocol family did arrive with real backing: **agentic commerce**. Google's
-**AP2** (Agent Payments Protocol) and OpenAI/Stripe's **ACP** (Agentic Commerce
-Protocol, which powered Instant Checkout inside ChatGPT) both shipped in late 2025 —
-mandates, payment credentials, and merchant integration for agents that *buy things*.
-Adoption has been slow. In March 2026 OpenAI scaled Instant Checkout back after weak
-merchant uptake. Shoppers are now sent to the retailer's own app to pay. The protocol
-lives on in ChatGPT Apps. So the lesson is double: the money layer is where agents are
-heading, and demand there is unproven. Note what it validates: the money layer is exactly the transaction-cost
-territory that [workflow capture](./agentic-ai-as-a-product.md) says agents absorb.
-Google also launched the **Universal Commerce Protocol (UCP)** in January 2026. It covers the whole shopping
-flow, and Google says it works with AP2, A2A and MCP. Several protocols now compete for the same job, so
-watch this family more closely than the alphabet soup above.
+> "It could be three or four, sometimes up to 10. And they all just take a slightly different lens."
+> — James McAulay, [*Claude Code for Growth: Complete Masterclass with James McAulay*](https://www.youtube.com/watch?v=FTbkpiKWLKw), The Growth Podcast, around 39:14
 
-Here's the strategic read: tool-to-agent standardization (MCP) succeeded because the
-problem was concrete and the payoff immediate. Agent-to-agent standardization is
-harder — it needs identity, trust, payments, and liability answers, not just message
-formats. So the "agent internet" arrives, if it does, the way the web did: unevenly,
-driven by a few killer use cases. Meanwhile, every external agent your agent talks to is
-an **untrusted input source** wearing a peer costume. The
-[security lesson](./safety-security-and-governance.md) applies double at organization
-boundaries.
+The detail that matters is the different lens. One reviewer checks technical correctness, another looks for gaps, and so on. Ten reviewers asked the same question with the same context would mostly repeat each other. The cost scales with the count, so a set-up like this earns its place on work where a miss is expensive.
+
+## When the second agent doesn't help
+
+Anthropic's Project Vend is a useful warning. In the second phase, reported in December 2025, Anthropic added a "CEO" agent to supervise the agent running a small office shop. The CEO did deny more than a hundred requests for lenient deals. It also approved such requests about eight times as often as it denied them. Anthropic wrote that the shop's profits may have come in spite of the CEO rather than because of it. Anthropic called procedures, such as checking prices before quoting, among the most impactful changes. It also named better prompts and a clear split of roles.
+
+The lesson to draw is narrow. A reviewer built from the same kind of model, with the same context, is not an independent check. Specialists earn their place by owning different tools, permissions or context, not by having a different job title in their prompt.
+
+## The protocols, plainly
+
+You'll meet slides that show a "protocol layer" with a dozen acronyms stacked like internet standards. In this lesson's judgment, two protocols matter today, one family is worth watching, and most of the rest are research proposals or single-vendor efforts.
+
+- **MCP (Model Context Protocol)** connects agents to tools and data. In December 2025 Anthropic donated it to the Agentic AI Foundation (AAIF), a directed fund under the Linux Foundation that Anthropic, Block and OpenAI co-founded. The specification keeps changing, so ask your team which version your servers target. The details live in [MCP and standard connectors](../api-integrations/mcp-and-standard-connectors.md).
+- **A2A (Agent2Agent)** lets agents advertise what they can do and hand work to each other across vendors. Google donated it to the Linux Foundation in June 2025. By April 2026 the Linux Foundation was describing version 1.0 as its first stable specification, with signed Agent Cards for checking an agent's identity, and more than 150 supporting organisations. In August 2026 A2A joined the AAIF as a hosted project, next to MCP. It's real and still young. Pilot it where a partner demands it, but don't build your product on the hope that everyone adopts it.
+- **The rest:** one example shows why you should ask what an acronym means. The Agent Communication Protocol (ACP), a separate agent-to-agent effort, merged into A2A in August 2025, and its team wound down development. It is a different thing from the commerce protocol below that uses the same three letters.
+
+The family worth watching is **agentic commerce**, meaning agents that buy things. Google announced the Agent Payments Protocol (AP2) in September 2025, built on signed "mandates" that record what the user authorised. The same month, OpenAI announced the Agentic Commerce Protocol, built with Stripe, which powered Instant Checkout inside ChatGPT. In January 2026 Google launched the Universal Commerce Protocol (UCP), which covers discovery, checkout and order management and which Google says works with AP2, A2A and MCP. Several protocols now compete for the same job, and how much shoppers want agents to buy for them is still an open question.
+
+Here's the strategic read, and it's a judgment rather than a finding. Connecting agents to tools caught on fast because the problem was concrete and the payoff was immediate. Connecting agents to each other is harder, because it needs answers on identity, trust, payment and liability, not just message formats. Meanwhile, every outside agent yours talks to is an untrusted input that looks like a peer, so the [security lesson](./safety-security-and-governance.md) applies twice at company boundaries.
 
 ## When to go multi-agent
 
-A decision rule that survives contact with vendors:
+A decision rule you can defend in a vendor meeting:
 
-1. **Start with one agent.** Better tools, tighter prompts, and cleaner
-   [context](./context-and-memory.md) fix most "we need more agents" symptoms.
-2. **Add subagents when a bottleneck is named:** context (isolate the messy subtask),
-   parallelism (independent threads), or specialization (genuinely different
-   tools/permissions — for example, only the deploy agent holds deploy credentials,
-   which is a *security* win as much as an architecture one).
-3. **Stop when coordination cost shows up** — in the token bill, the latency, or the
-   debugging sessions that now span four transcripts.
+1. **Start with one agent.** Better tools, tighter prompts and cleaner [context](./context-and-memory.md) fix many "we need more agents" symptoms.
+2. **Add sub-agents only for a named bottleneck:** context (isolate the messy subtask), parallel work (independent threads) or specialisation (different tools or permissions). For example, only the deploy agent holds deploy credentials, which is a security win as much as a design one.
+3. **Stop when coordination costs show up** in the token bill, the wait time or debugging sessions that now span four transcripts.
 
-The industry name for the mature end of step 2 is **agent chaining**, or a **"mixture
-of agent experts"**: specialized agents, each strong in one domain or task, composed
-into one system. It's a real pattern — serious coding and research agents are built this
-way today — but note what makes it work in practice. The specialists earn their place by
-owning *different tools, permissions, or context*, not by having a different adjective
-in their prompt. Anthropic's Project Vend shows the trap. In phase two, a "CEO" agent was added to
-supervise the shop agent. It shared the shop agent's blind spots and approved lenient requests far more
-often than it refused them. Anthropic credited the gains to better tools and enforced procedures instead.
-A reviewer built from the same model with the same context is not an independent check.
+## Worked example: pricing the second agent
 
-## Failure modes
+*An invented task size and price. The ratio comes from Anthropic's two published figures.*
 
-- **Org-chart architecture** — agents mirroring your team structure instead of the
-  task's structure. The coordination overhead mirrors your meetings, too.
-- **Vague briefs** — subagents told "research the market" twice. One returns consumer,
-  one returns enterprise, and neither returns what the plan needed.
-- **The telephone game** — key constraints degrade across three handoffs, until the
-  final agent optimizes the wrong thing.
-- **Protocol-driven roadmaps** — building for an "agent internet" of standards that
-  don't exist yet, while competitors ship value on MCP and plain APIs.
-- **Emergent runaway** — agents in a loop re-trigger each other. Budgets and circuit
-  breakers must exist per *system*, not just per agent.
+Anthropic's post gives two rough numbers: a single agent uses about 4 times the tokens of a chat, and a multi-agent system about 15 times. Dividing one by the other, 15 ÷ 4 = 3.75, suggests a multi-agent system uses roughly 3.75 times the tokens of a single agent on comparable work. That ratio is derived here, not stated by Anthropic, and your own ratio will differ.
 
-## Practitioner checklist
+Say a research task takes a single agent 200,000 tokens, at an assumed $3 per million tokens.
 
-- [ ] For each agent in the design: which named bottleneck (context / parallelism /
-      specialization) justifies its existence?
-- [ ] Are handoffs structured artifacts — brief in, defined deliverable out?
-- [ ] Who (agent or human) owns the integrated result?
-- [ ] What's the *system-level* budget and kill switch, not just per-agent limits?
-- [ ] Which protocols do we actually depend on today — and is anything on the roadmap
-      betting on one that doesn't exist yet?
+| Design | Tokens | Cost per task |
+| --- | --- | --- |
+| Single agent | 200,000 | 200,000 × $3 ÷ 1,000,000 = $0.60 |
+| Multi-agent | 200,000 × 3.75 = 750,000 | 750,000 × $3 ÷ 1,000,000 = $2.25 |
+
+The second design has to be worth $1.65 more per task. On broad research where parallel threads find things a single agent misses, it may be. On a task that one agent already handles, you've nearly quadrupled the bill for the same answer. Run both on the same eval set before you decide.
+
+## Where it goes wrong
+
+- **Org-chart architecture:** agents mirror your team structure instead of the task's structure, and the coordination overhead mirrors your meetings.
+- **Vague briefs:** two sub-agents are both told to "research the market". One returns consumer, one returns enterprise, and neither returns what the plan needed.
+- **The telephone game:** a key constraint fades across three handoffs, until the last agent optimises the wrong thing.
+- **The same-model supervisor:** a reviewer agent shares the blind spots of the agent it reviews, and waves its mistakes through.
+- **Protocol-driven roadmaps:** building for an "agent internet" of standards that don't exist yet, while competitors ship on MCP and plain APIs.
+- **Runaway loops:** agents keep re-triggering each other. Budgets and kill switches have to exist for the whole system, not only per agent.
+
+## What to do next
+
+- [ ] For each agent in the design, name the bottleneck that justifies it: context, parallel work or specialisation.
+- [ ] Check that every handoff has a written brief and a defined output.
+- [ ] Name who owns the combined result.
+- [ ] Ask for the system-wide budget and kill switch, not only per-agent limits.
+- [ ] List the protocols you depend on today, and check that nothing on the roadmap depends on one that isn't stable yet.
 
 ## Related lessons
 
-- [Tools & function calling](./tools-and-function-calling.md)
+- [Orchestrating more than one agent](../agentic-workflows/orchestrating-more-than-one-agent.md) goes deeper on the evidence and the shapes.
+- [MCP and standard connectors](../api-integrations/mcp-and-standard-connectors.md)
+- [Access control for AI agents](../access-control/access-control-for-ai-agents.md) covers identity across agent hops.
 - [Context & memory](./context-and-memory.md)
 - [Reliability & evals](./reliability-and-evals.md)
+
+## Sources
+
+- Anthropic, [*How we built our multi-agent research system*](https://www.anthropic.com/engineering/multi-agent-research-system), 13 June 2025. Source of the 90.2% result with an Opus 4 lead and Sonnet 4 sub-agents. Also the token figures of about 4 and 15 times a chat, and the poor fit for shared-context work and most coding. As of 2026-12-12.
+- Anthropic, [*Project Vend: Phase two*](https://www.anthropic.com/research/project-vend-2), 18 December 2025. The CEO agent approved lenient requests about eight times as often as it denied them, and procedures were among the most impactful changes. As of 2026-12-12.
+- Anthropic, [*Donating the Model Context Protocol and establishing the Agentic AI Foundation*](https://www.anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation), 9 December 2025. As of 2026-12-12.
+- Google Developers Blog, [*Google Cloud donates A2A to Linux Foundation*](https://developers.googleblog.com/en/google-cloud-donates-a2a-to-linux-foundation/), 23 June 2025. As of 2026-12-12.
+- Linux Foundation, [*A2A Protocol Surpasses 150 Organizations, Lands in Major Cloud Platforms, and Sees Enterprise Production Use in First Year*](https://www.linuxfoundation.org/press/a2a-protocol-surpasses-150-organizations-lands-in-major-cloud-platforms-and-sees-enterprise-production-use-in-first-year), 9 April 2026. Version 1.0 is the first stable specification, with signed Agent Cards. As of 2026-12-12.
+- Agentic AI Foundation, [*A2A joins AAIF*](https://aaif.io/blog/a2a-joins-aaif), 17 August 2026. As of 2026-12-12.
+- Linux Foundation AI & Data, [*ACP Joins Forces with A2A*](https://lfaidata.foundation/?p=7689), 29 August 2025. As of 2026-12-12.
+- Google Cloud, [*Powering AI commerce with the new Agent Payments Protocol (AP2)*](https://cloud.google.com/blog/products/ai-machine-learning/announcing-agents-to-payments-ap2-protocol), 16 September 2025. As of 2026-12-12.
+- OpenAI, [*Buy it in ChatGPT: Instant Checkout and the Agentic Commerce Protocol*](https://openai.com/index/buy-it-in-chatgpt/), 29 September 2025. As of 2026-12-12.
+- Google Developers Blog, [*Under the Hood: Universal Commerce Protocol (UCP)*](https://developers.googleblog.com/en/under-the-hood-universal-commerce-protocol-ucp/), 11 January 2026. As of 2026-12-12.
+- The worked example's task size and price are invented. The 3.75 ratio is derived from Anthropic's 4 times and 15 times figures.
+- Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.
