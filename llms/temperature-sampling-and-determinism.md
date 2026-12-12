@@ -56,7 +56,7 @@ The four current models can think before they answer (see [What an LLM actually 
 
 ## Determinism is a spectrum
 
-Even at the lowest temperature, a model may not give the same output twice. Research from Thinking Machines Lab, on an open model served with open-source software, traces much of the variation to the server rather than the model. The result can depend on how many other requests share the same batch, and that changes with load. In their test, 1,000 completions at temperature 0 gave 80 different texts, the most common appearing 78 times. With kernels redesigned so batch size didn't matter, all 1,000 were identical, at some cost in speed.
+Even at the lowest temperature, a model may not give the same output twice. Research from Thinking Machines Lab, on an open model, traces much of the variation to the server rather than the model. The result can depend on how many other requests share the same batch, and that changes with load. In their test, 1,000 completions at temperature 0 gave 80 different texts, the most common appearing 78 times. With kernels redesigned so batch size didn't matter, all 1,000 were identical, at some cost in speed.
 
 On a hosted API, you can't change the serving software yourself. So if your feature needs the exact same output for the exact same input every time, temperature alone won't get you there. The honest fix is usually a cache that stores the approved answer, or a rule-based check on top of the model. For the cancellation question, that might mean a stored, reviewed answer for the twenty most common policy questions, with the model handling the rest.
 
