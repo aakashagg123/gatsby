@@ -18,7 +18,7 @@ The analogy has a limit worth knowing. A real mountain range stays put, while th
 flowchart TB
   subgraph FRONTIER["The jagged frontier — capability by task, not by 'difficulty'"]
     HIGH1["Peak: fluent writing<br/>and summarization"]
-    LOW1["Valley: precise counting<br/>and arithmetic"]
+    LOW1["Valley: a task that looks<br/>easy but fails"]
     HIGH2["Peak: broad general<br/>knowledge recall"]
     LOW2["Valley: knowing the edge<br/>of its own knowledge"]
     HIGH3["Peak: pattern-matching<br/>a familiar task shape"]
@@ -41,7 +41,7 @@ The part those headline gains leave out matters more to you. Gains like these ho
 
 ## Why benchmarks don't settle it for you
 
-A vendor benchmark measures performance on a fixed, public set of tasks, and models are often tuned against exactly those tasks. A high score is real evidence about tasks like the benchmark's. It isn't evidence about yours, which almost certainly differs in its data, its edge cases and its stakes. Two products on the same model, doing tasks that sound alike from a distance, can land in very different places on the frontier.
+A vendor benchmark measures performance on a fixed, public set of tasks, and models can be tuned against exactly those tasks. A high score is real evidence about tasks like the benchmark's. It isn't evidence about yours, which almost certainly differs in its data, its edge cases and its stakes. Two products on the same model, doing tasks that sound alike from a distance, can land in very different places on the frontier.
 
 Benchmarks also wear out. When the top models all score near the ceiling on a test, it stops telling them apart, and that's called **benchmark saturation**. Labs then move to new tests, which makes it hard to compare this year's claims with last year's.
 

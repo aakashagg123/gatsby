@@ -40,7 +40,7 @@ A model doesn't see words the way you do. It sees tokens, which are pieces of te
 
 The tokenizer can change between models. Anthropic says Claude 4.7 and later models use a newer tokenizer that turns the same text into about 30 percent more tokens than earlier models did. On the current tokenizer, 1M tokens is about 555,000 words, against about 750,000 on earlier models. So count tokens with the model you plan to use, not the one you used last year.
 
-Tokens matter to you for three plain reasons. Cost is usually counted in them: Anthropic, for example, bills Claude by input tokens and output tokens, and other vendors set their own pricing, so check your vendor's page. The [context window](./the-context-window.md), covered next, is measured in tokens, not words. And some tasks that look easy to a person are awkward for a model because of tokens. Counting the letters in a word is hard for something that never sees single letters, only chunks that may not line up with them.
+Tokens matter to you for three plain reasons. Cost is usually counted in them: Anthropic, for example, bills Claude by input tokens and output tokens, and other vendors set their own pricing, so check your vendor's page. The [context window](./the-context-window.md), covered next, is measured in tokens, not words. And some tasks that look easy to a person are awkward for a model because of tokens. Counting the letters in a word can be awkward for something that reads chunks of text, which may not line up with single letters.
 
 ## Inside the model: attention
 
@@ -136,7 +136,7 @@ This lesson's reading is that the two views fit together better than they first 
 - **Treating the model like a database:** the team expects it to "know" a fact it was never trained on or told in this request. It can only guess.
 - **Assuming a mention becomes memory:** someone tells the model something once and expects it to remember in a later, separate conversation.
 - **Pricing by the call, not the token:** the feature is costed as "one API call" instead of by tokens sent and received. Vendors such as Anthropic bill by the token, so the invoice is a surprise.
-- **Expecting letter-level precision:** the model is asked to count characters or reverse a word, and its frequent mistakes get logged as bugs when they follow directly from how tokens work.
+- **Expecting letter-level precision:** the model is asked to count characters or reverse a word, and its mistakes get logged as bugs when they can follow from how tokens work. Test your own model on this before you promise it.
 - **Planning long context as linear:** the team assumes a prompt twice as long needs twice the compute and time. Attention grows faster than that, so a long-document feature can miss its latency target at the largest inputs.
 
 ## Under the hood: attention in a few lines

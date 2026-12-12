@@ -63,7 +63,7 @@ Price isn't the only contract term. Anthropic states a retirement commitment for
 
 ## Routing: the practical answer to "which one?"
 
-Many teams that run AI at scale don't pick one model for the whole product. They route each request type to a model that fits how hard it is, a pattern called **model routing**. A simple classification goes to a small, fast model, and a complex, ambiguous question goes to a larger one. Model choice stops being one static decision and becomes a rule applied per request. When a product sends many more simple requests than hard ones, as in the example below with its assumed 70% split, routing can save a lot.
+Anthropic's guide describes combining models, and you don't have to pick one model for the whole product. You can route each request type to a model that fits how hard it is, a pattern called **model routing**. A simple classification goes to a small, fast model, and a complex, ambiguous question goes to a larger one. Model choice stops being one static decision and becomes a rule applied per request. When a product sends many more simple requests than hard ones, as in the example below with its assumed 70% split, routing can save a lot.
 
 A second pattern pairs models inside one task. Anthropic documents two versions: an orchestrator that hands bulk work to cheaper workers, and a cheaper executor that escalates hard decisions to a stronger advisor. Either way, most tokens are billed at the lower rate.
 
