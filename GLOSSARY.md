@@ -429,6 +429,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Motivation & behaviour](./product-sense/motivation-and-behaviour.md).
 
+**Benchmark saturation** — When the leading models all score near the top of a benchmark, so it no longer tells them apart.
+
+*In plain terms.* A benchmark is useful only while models still fail some of it. Once the best models score near the ceiling, a higher score means little and labs can move on to newer, harder tests. That makes it hard to compare this year's claims with last year's, and it's one more reason to judge a model on your own task.
+
+*For example.* Illustration, invented: a model announcement drops a familiar test from its chart, because every recent model already scores close to full marks on it.
+
+*Where it shows up:* Reading a model announcement with the right scepticism; Explaining why benchmark charts keep changing; Arguing for an eval built from your own tasks.
+
+*See:* [Capabilities & the jagged frontier](./llms/capabilities-and-the-jagged-frontier.md).
+
 **Benevolent dictator (eval owner)** — One named domain expert who makes the final pass or fail call on an AI feature's outputs.
 
 *In plain terms.* When several people label the same outputs, they disagree, and averaging their votes gives you a vote rather than a standard. Naming one expert who knows the users as the owner of the call makes the labels consistent. The owner turns each disagreement into a written rule with a passing and a failing example. The cost is one person's blind spots, so a second labeller should check a sample.
@@ -4928,6 +4938,26 @@ Which words get an entry — and why — is defined by the rubric in
 *Where it shows up:* Tuning how much context the model gets; Balancing recall vs. precision; Controlling retrieval cost and prompt size.
 
 *See:* [Retrieval quality](./rag-vector-databases/retrieval-quality.md).
+
+**Top-k sampling** — A sampling setting that keeps only a fixed number of the most likely next tokens, such as the top 40, and picks among them.
+
+*In plain terms.* Top-k sampling is the simplest way to stop a model picking a very unlikely word: rank the candidates and keep only the first k. It ignores how the probabilities are spread, so the same k can be too tight when many tokens are plausible and too loose when one clearly wins. It's a different idea from top-k retrieval, which is about how many passages a search returns.
+
+*For example.* With k = 2 and candidates 'anytime', 'within' and 'only', the model can pick only 'anytime' or 'within'.
+
+*Where it shows up:* Telling a sampling setting apart from a retrieval setting with a similar name; Reading an API spec that names sampling settings; Checking whether a model still accepts the setting.
+
+*See:* [Temperature, sampling & determinism](./llms/temperature-sampling-and-determinism.md).
+
+**Top-p** — A sampling setting that keeps only the most likely next tokens whose probabilities add up to a threshold, such as 0.9, and drops the rest.
+
+*In plain terms.* Before picking the next token, the model ranks the candidates by probability. Top-p walks down that list, adding probabilities until the total reaches the threshold, and throws away everything below the cut. Unlike temperature, which only reweights the candidates, top-p removes the long tail of unlikely tokens entirely. Some current models fix it at a default and reject changes.
+
+*For example.* With candidates at 0.665, 0.245 and 0.090, a top-p of 0.9 keeps the first two (0.910 together) and the third can never be picked.
+
+*Where it shows up:* Cutting off rare, odd word choices without flattening the output; Reading an API spec that names sampling settings; Checking whether a model still accepts the setting before writing it into a spec.
+
+*See:* [Temperature, sampling & determinism](./llms/temperature-sampling-and-determinism.md).
 
 **Total cost of ownership (TCO)** — Everything an option costs over its life, not just its price tag: build or integration, running costs, oversight, hidden costs and exit.
 

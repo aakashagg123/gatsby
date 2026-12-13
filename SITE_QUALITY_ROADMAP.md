@@ -98,7 +98,7 @@ a track without review stamps means it has not yet been onboarded to the full st
 | `first-principles` | 6 | 14.2 | 5 | 55 | yes | WARN |
 | `generative-ai` | 6 | 20.1 | 17 | 58 | no | WARN |
 | `knowledge-graphs` | 8 | 15.7 | 7 | 50 | no | WARN |
-| `llms` | 7 | 23.3 | 25 | 52 | no | FAIL |
+| `llms` | 7 | 16.8 | 5 | 63 | yes | PASS (voice rewrite 2026-12-12) |
 | `memory-and-context` | 4 | 27.0 | 34 | 34 | no | FAIL |
 | `product-sense` | 7 | 15.4 | 7 | 53 | yes | WARN |
 | `prompt-engineering` | 10 | 13.3 | 3 | 67 | yes | WARN |
