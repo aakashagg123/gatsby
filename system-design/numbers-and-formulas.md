@@ -18,10 +18,10 @@ Picture the operations a computer does as rungs on a ladder, from a read of memo
 
 ```mermaid
 flowchart LR
-  A["Memory<br/>about 100 ns"] --> B["SSD random read<br/>tens of µs"] --> C["Data center round trip<br/>about 0.5 ms"] --> D["Disk seek<br/>about 10 ms"] --> E["Ocean round trip<br/>about 150 ms"]
+  A["Memory<br/>about 100 ns"] --> B["SSD random read<br/>between memory and a disk seek"] --> C["Data center round trip<br/>about 0.5 ms"] --> D["Disk seek<br/>about 10 ms"] --> E["Ocean round trip<br/>about 150 ms"]
 ```
 
-This is the track's one copy of the latency table. Every figure except the SSD row comes from the "Numbers Everyone Should Know" slide in Jeff Dean's 2009 LADIS talk, so the figures describe hardware of that time.
+This is the track's one copy of the latency table. Every figure in it comes from the "Numbers Everyone Should Know" slide in Jeff Dean's 2009 LADIS talk, so the figures describe hardware of that time.
 
 | Operation | Roughly |
 | --- | --- |
@@ -33,9 +33,9 @@ This is the track's one copy of the latency table. Every figure except the SSD r
 | Disk seek | 10 ms |
 | Read 1 MB sequentially from disk | 20 ms |
 | Send a packet California → Netherlands → California | 150 ms |
-| Random read from a solid-state drive (SSD) | tens of µs (assumed order of magnitude, 2026) |
+| Random read from a solid-state drive (SSD) | between a memory read and a disk seek; see your drive's specification sheet |
 
-The solid-state drive (SSD) row is not on Dean's slide. It is this lesson's assumed order of magnitude for a drive in 2026, not a sourced figure, so check your own drive's specification before you rely on it. The other rows describe 2009 hardware and some will have changed since, so use the table for ratios and replace the digits with your own measurements before launch.
+The solid-state drive (SSD) row is not on Dean's slide, so it carries no number here. An SSD read is much slower than memory and much faster than a spinning disk's seek, and the exact figure varies by drive, so look it up on your own drive's specification sheet. The other rows describe 2009 hardware and some will have changed since, so use the table for ratios and replace the digits with your own measurements before launch.
 
 ## Availability: turning nines into minutes
 
@@ -151,7 +151,7 @@ def parallel(*avail):
 
 ## Sources
 
-- Jeff Dean, [*Designs, Lessons and Advice from Building Large Distributed Systems*](https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf), talk slides, LADIS 2009, slide "Numbers Everyone Should Know". Every latency figure except the SSD row, as of 2026-12-13.
+- Jeff Dean, [*Designs, Lessons and Advice from Building Large Distributed Systems*](https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf), talk slides, LADIS 2009, slide "Numbers Everyone Should Know". Every latency figure in the table, as of 2026-12-13.
 - Betsy Beyer et al., *Site Reliability Engineering*, [chapter 4, "Service Level Objectives"](https://sre.google/sre-book/service-level-objectives/): the quoted definitions of SLI, SLO and SLA, as of 2026-12-13.
 - RFC 9562, [*Universally Unique IDentifiers (UUIDs)*](https://www.rfc-editor.org/rfc/rfc9562.html), May 2024: a UUID is 128 bits long, as of 2026-12-13.
 - The papers, each opened at its publisher's or author's page on 2026-12-13:

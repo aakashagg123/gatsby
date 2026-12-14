@@ -53,15 +53,15 @@
   <p class="dgm-nf-sub">An ocean round trip takes about 1.5 million times as long as a memory read. Keep the hot path on the upper rungs.</p>
   <div class="dgm-nf-grid">
     <div class="dgm-nf-c dgm-nf-success"><h5><span class="dgm-nf-n">1</span>Memory</h5><span class="dgm-nf-t">about 100 ns</span><p>A cache or in-process read.</p></div>
-    <div class="dgm-nf-c dgm-nf-info"><h5><span class="dgm-nf-n">2</span>SSD read</h5><span class="dgm-nf-t">tens of µs</span><p>Random read, order of magnitude.</p></div>
+    <div class="dgm-nf-c dgm-nf-info"><h5><span class="dgm-nf-n">2</span>SSD read</h5><span class="dgm-nf-t">between the two</span><p>Faster than a disk seek, slower than memory. Check your drive's spec sheet.</p></div>
     <div class="dgm-nf-c dgm-nf-discovery"><h5><span class="dgm-nf-n">3</span>Data center round trip</h5><span class="dgm-nf-t">about 0.5 ms</span><p>Within one data center.</p></div>
     <div class="dgm-nf-c dgm-nf-caution"><h5><span class="dgm-nf-n">4</span>Disk seek</h5><span class="dgm-nf-t">about 10 ms</span><p>A spinning disk.</p></div>
     <div class="dgm-nf-c dgm-nf-danger"><h5><span class="dgm-nf-n">5</span>Ocean round trip</h5><span class="dgm-nf-t">about 150 ms</span><p>California to the Netherlands and back.</p></div>
   </div>
-  <p class="dgm-nf-foot">Figures from Jeff Dean's 2009 LADIS slides, except the SSD rung (an order of magnitude). Use the ratios, and measure the digits.</p>
+  <p class="dgm-nf-foot">Figures from Jeff Dean's 2009 LADIS slides. The SSD rung has no number, because it varies by drive. Use the ratios, and measure the digits.</p>
 </div>
 
-<p>This is the track's one copy of the latency table. Every figure except the SSD row comes from the "Numbers Everyone Should Know" slide in Jeff Dean's 2009 LADIS talk, so the figures describe hardware of that time.</p>
+<p>This is the track's one copy of the latency table. Every figure in it comes from the "Numbers Everyone Should Know" slide in Jeff Dean's 2009 LADIS talk, so the figures describe hardware of that time.</p>
 <table>
 <thead>
 <tr>
@@ -104,11 +104,11 @@
 </tr>
 <tr>
 <td>Random read from a solid-state drive (SSD)</td>
-<td>tens of µs (assumed order of magnitude, 2026)</td>
+<td>between a memory read and a disk seek; see your drive's specification sheet</td>
 </tr>
 </tbody>
 </table>
-<p>The solid-state drive (SSD) row is not on Dean's slide. It is this lesson's assumed order of magnitude for a drive in 2026, not a sourced figure, so check your own drive's specification before you rely on it. The other rows describe 2009 hardware and some will have changed since, so use the table for ratios and replace the digits with your own measurements before launch.</p>
+<p>The solid-state drive (SSD) row is not on Dean's slide, so it carries no number here. An SSD read is much slower than memory and much faster than a spinning disk's seek, and the exact figure varies by drive, so look it up on your own drive's specification sheet. The other rows describe 2009 hardware and some will have changed since, so use the table for ratios and replace the digits with your own measurements before launch.</p>
 <h2 id="availability-turning-nines-into-minutes">Availability: turning nines into minutes</h2>
 <p>An availability target is a downtime budget in disguise. Google's <em>Site Reliability Engineering</em> book defines the terms: a service level indicator (SLI) is "a carefully defined quantitative measure of some aspect of the level of service that is provided", and a service level objective (SLO) is "a target value or range of values for a service level that is measured by an SLI". A service level agreement (SLA) is, in the book's words, "an explicit or implicit contract with your users" that sets what happens when its SLOs are met or missed. The yearly column uses a 365.25-day year, and the monthly column uses a 30-day month.</p>
 <table>
@@ -307,7 +307,7 @@ def parallel(*avail):
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Jeff Dean, <a href="https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf"><em>Designs, Lessons and Advice from Building Large Distributed Systems</em></a>, talk slides, LADIS 2009, slide "Numbers Everyone Should Know". Every latency figure except the SSD row, as of 2026-12-13.</li>
+<li>Jeff Dean, <a href="https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf"><em>Designs, Lessons and Advice from Building Large Distributed Systems</em></a>, talk slides, LADIS 2009, slide "Numbers Everyone Should Know". Every latency figure in the table, as of 2026-12-13.</li>
 <li>Betsy Beyer et al., <em>Site Reliability Engineering</em>, <a href="https://sre.google/sre-book/service-level-objectives/">chapter 4, "Service Level Objectives"</a>: the quoted definitions of SLI, SLO and SLA, as of 2026-12-13.</li>
 <li>RFC 9562, <a href="https://www.rfc-editor.org/rfc/rfc9562.html"><em>Universally Unique IDentifiers (UUIDs)</em></a>, May 2024: a UUID is 128 bits long, as of 2026-12-13.</li>
 <li>The papers, each opened at its publisher's or author's page on 2026-12-13:</li>

@@ -30,10 +30,10 @@
   <p class="dgm-nf-sub">An ocean round trip takes about 1.5 million times as long as a memory read. Keep the hot path on the upper rungs.</p>
   <div class="dgm-nf-grid">
     <div class="dgm-nf-c dgm-nf-success"><h5><span class="dgm-nf-n">1</span>Memory</h5><span class="dgm-nf-t">about 100 ns</span><p>A cache or in-process read.</p></div>
-    <div class="dgm-nf-c dgm-nf-info"><h5><span class="dgm-nf-n">2</span>SSD read</h5><span class="dgm-nf-t">tens of µs</span><p>Random read, order of magnitude.</p></div>
+    <div class="dgm-nf-c dgm-nf-info"><h5><span class="dgm-nf-n">2</span>SSD read</h5><span class="dgm-nf-t">between the two</span><p>Faster than a disk seek, slower than memory. Check your drive's spec sheet.</p></div>
     <div class="dgm-nf-c dgm-nf-discovery"><h5><span class="dgm-nf-n">3</span>Data center round trip</h5><span class="dgm-nf-t">about 0.5 ms</span><p>Within one data center.</p></div>
     <div class="dgm-nf-c dgm-nf-caution"><h5><span class="dgm-nf-n">4</span>Disk seek</h5><span class="dgm-nf-t">about 10 ms</span><p>A spinning disk.</p></div>
     <div class="dgm-nf-c dgm-nf-danger"><h5><span class="dgm-nf-n">5</span>Ocean round trip</h5><span class="dgm-nf-t">about 150 ms</span><p>California to the Netherlands and back.</p></div>
   </div>
-  <p class="dgm-nf-foot">Figures from Jeff Dean's 2009 LADIS slides, except the SSD rung (an order of magnitude). Use the ratios, and measure the digits.</p>
+  <p class="dgm-nf-foot">Figures from Jeff Dean's 2009 LADIS slides. The SSD rung has no number, because it varies by drive. Use the ratios, and measure the digits.</p>
 </div>
