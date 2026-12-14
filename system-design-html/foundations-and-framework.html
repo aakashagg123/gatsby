@@ -19,10 +19,10 @@
 <p>Six weeks before launch, your tech lead asks for two sprints to shard the database. The argument sounds responsible: if the product takes off, one database won't hold, and moving data later is painful. You have no way to judge it, so you either say yes and lose a month, or say no and carry a worry you can't name. What would you need to know to make that call in ten minutes?</p>
 <p>You'd need two things. The first is a rough number: how many requests a second you expect at peak, how much data a year, and where that load sits on the scale from "one database is bored" to "one database is on fire". The second is a picture of how systems usually grow, so you can see which step the team is proposing to skip ahead to. This lesson gives you both, plus a four-step way to run any design discussion so it doesn't drown in detail before anyone agrees on what is being built.</p>
 <h2 id="start-with-arithmetic-not-boxes">Start with arithmetic, not boxes</h2>
-<p>Jeff Dean, in a 2009 keynote at the workshop on Large-Scale Distributed Systems and Middleware (LADIS) about building large systems at Google, called one skill out above the rest:</p>
+<p>Jeff Dean, in a 2009 talk at the workshop on Large-Scale Distributed Systems and Middleware (LADIS) about building large systems at Google, called estimation an important skill:</p>
 <blockquote>
 <p>"Important skill: ability to estimate performance of a system design – without actually having to build it!"
-— Jeff Dean, <em>Designs, Lessons and Advice from Building Large Distributed Systems</em>, LADIS 2009 keynote slides</p>
+— Jeff Dean, <em>Designs, Lessons and Advice from Building Large Distributed Systems</em>, LADIS 2009 talk slides</p>
 </blockquote>
 <p>The same slide deck carries the table now passed around as "numbers everyone should know". This track keeps one copy of that table, with its date and its caveats, in <a href="numbers-and-formulas.html#latency-the-ladder-of-costs">Numbers, formulas and papers</a>. The short version is that memory is fast, a disk seek is slow, and a trip across an ocean is slower still, so a design keeps its busiest path close to memory.</p>
 <p>Estimation is not about precision. You want to know whether you need terabytes (TB) or petabytes (PB), and whether the load is hundreds of queries per second (QPS) or hundreds of thousands. Being off by a factor of two rarely changes the design. Being off by a factor of a thousand changes everything, and that is the mistake the arithmetic catches.</p>
@@ -49,7 +49,7 @@
 <td>Write rate</td>
 <td>400 million ÷ 86,400 seconds</td>
 <td>about 4,630 per second</td>
-<td>One well-tuned database cluster, with queues in front, can take this.</td>
+<td>This example assumes one well-tuned database cluster, with queues in front, can take this. Check it against your own database's measured limits.</td>
 </tr>
 <tr>
 <td>Peak write rate</td>
@@ -151,7 +151,7 @@
       <div class="sd-tier-label">Speed</div>
       <div class="sd-tier-content">
         <div class="sd-chips">
-          <span class="sd-chip sd-chip-accent">Cache tier<small>Redis / Memcached — read-through</small></span>
+          <span class="sd-chip sd-chip-accent">Cache tier<small>Redis / Memcached — cache-aside</small></span>
           <span class="sd-chip sd-chip-accent">CDN<small>static assets at the edge</small></span>
           <span class="sd-chip sd-chip-secondary">Stateless sessions<small>shared store → any server</small></span>
         </div>
@@ -177,7 +177,7 @@
 <p>Everything starts on one machine, with the web server, the database (DB), the cache and the static files sharing a box. The first split separates <strong>compute</strong>, the application servers, from <strong>storage</strong>, the database. They scale differently. Compute holds no state, so you can add copies, while storage needs replication and rules about consistency.</p>
 <p>A <strong>load balancer</strong> then sits in front of the web servers and spreads requests across them. Users reach the balancer's public Internet Protocol (IP) address, while the servers behind it keep private addresses. That lets you add servers behind it and removes the single web server as a point of failure.</p>
 <p><strong>Database replication</strong> usually comes next, in the leader-follower shape. Writes go to one leader, and reads spread across follower copies. If the leader fails, a follower is promoted, and if a follower fails, reads move to the others. The cost is replication lag, so a read from a follower can be a little stale. That is fine for a profile page and dangerous for an account balance, and <a href="distributed-data-and-consistency.html">Distributed data and consistency</a> covers what each kind of replica promises.</p>
-<p>A <strong>cache tier</strong>, such as Redis or Memcached, sits between the web tier and the database. In the common read path, the app checks the cache first, falls back to the database on a miss, and fills the cache for next time. The decisions that matter are when entries expire, which entries to drop when the cache is full, where dropping the least recently used (LRU) entry is a common choice, and how to keep the cache in step with the database on writes. <a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a> goes through them.</p>
+<p>A <strong>cache tier</strong>, such as Redis or Memcached, sits between the web tier and the database. In the common read path, called cache-aside, the app checks the cache first, falls back to the database on a miss, and fills the cache itself for next time. The decisions that matter are when entries expire, which entries to drop when the cache is full, where dropping the least recently used (LRU) entry is a common choice, and how to keep the cache in step with the database on writes. <a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a> goes through them.</p>
 <p>A <strong>CDN</strong> keeps copies of static files on servers near users. Expiry tuning matters, because a short expiry sends traffic back to your servers and a long one serves stale files. <strong>Statelessness</strong> means moving session data out of each web server into a shared store, so any request can go to any server. That is what makes automatic scaling and a second data center possible.</p>
 <p><strong>Sharding</strong> is the last step on the path. When one database can no longer take the writes or hold the data, you split the data across several databases by a <strong>shard key</strong>. A good key spreads data evenly and keeps your most common queries inside one shard. Sharding brings three hard problems:</p>
 <ul>
@@ -484,9 +484,8 @@
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Jeff Dean, <a href="https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf"><em>Designs, Lessons and Advice from Building Large Distributed Systems</em></a>, keynote slides, LADIS 2009. The quote on estimation and the "Numbers Everyone Should Know" slide, as of 2026-12-13.</li>
+<li>Jeff Dean, <a href="https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf"><em>Designs, Lessons and Advice from Building Large Distributed Systems</em></a>, talk slides, LADIS 2009. The quote on estimation and the "Numbers Everyone Should Know" slide, as of 2026-12-13.</li>
 <li>Alex Xu, <em>System Design Interview</em>, chapter "A framework for system design interviews", <a href="https://bytebytego.com/courses/system-design-interview/a-framework-for-system-design-interviews">online edition at ByteByteGo</a>. The four steps and their minute ranges, as of 2026-12-13.</li>
-<li>Betsy Beyer et al., <em>Site Reliability Engineering</em>, <a href="https://sre.google/sre-book/service-level-objectives/">chapter 4, "Service Level Objectives"</a>. Definitions of SLIs, SLOs and SLAs, as of 2026-12-13.</li>
 <li>RFC 9000, <a href="https://www.rfc-editor.org/rfc/rfc9000.html"><em>QUIC: A UDP-Based Multiplexed and Secure Transport</em></a>, May 2021, section 7: the combined cryptographic and transport handshake. RFC 9114, <a href="https://www.rfc-editor.org/rfc/rfc9114.html"><em>HTTP/3</em></a>, June 2022: HTTP over QUIC, as of 2026-12-13.</li>
 <li>The availability table is arithmetic, with a 365.25-day year and an 86,400-second day. The worked example's inputs are invented, and its results are script output from <code>system-design/code/estimator.py</code>.</li>
 <li>Quotes from The Growth Podcast with Aakash Gupta (<a href="https://www.news.aakashg.com">news.aakashg.com</a>), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.</li>

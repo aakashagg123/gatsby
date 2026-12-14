@@ -228,7 +228,7 @@ A URL shortener, a chat system, or a payment flow can be built in a weekend hack
 16. **Round robin and least connections are compared with every third request slow. What happens?**
    <details><summary>Answer</summary>Round robin sends all the slow requests to one server, which reached 17 open connections. Least connections peaked at 6. (<a href="./traffic-caching-apis-and-storage-choice.md">Traffic, caching, APIs and storage choice</a>)</details>
 17. **A write-back cache flushes every 100 writes and crashes after write 457. What is lost?**
-   <details><summary>Answer</summary>The 58 acknowledged writes that were not yet flushed. A write-through cache would lose none, at the cost of slower writes. (<a href="./traffic-caching-apis-and-storage-choice.md">Traffic, caching, APIs and storage choice</a>)</details>
+   <details><summary>Answer</summary>The 57 acknowledged writes since the last flush (401 to 457). A write-through cache would lose none, at the cost of slower writes. (<a href="./traffic-caching-apis-and-storage-choice.md">Traffic, caching, APIs and storage choice</a>)</details>
 18. **Two new rows arrive while a user reads a feed. Why does offset paging repeat rows, and cursor paging not?**
    <details><summary>Answer</summary>An offset counts positions, so inserting rows at the front shifts every row down. A cursor asks for rows older than the last one seen, so it does not move. (<a href="./traffic-caching-apis-and-storage-choice.md">Traffic, caching, APIs and storage choice</a>)</details>
 19. **A user changes a photo and refreshes half a second later and sees the old one. Name the violated guarantee and a fix.**

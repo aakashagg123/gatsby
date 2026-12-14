@@ -61,7 +61,7 @@
   <p class="dgm-nf-foot">Figures from Jeff Dean's 2009 LADIS slides, except the SSD rung (an order of magnitude). Use the ratios, and measure the digits.</p>
 </div>
 
-<p>This is the track's one copy of the latency table. Every figure except the SSD row comes from the "Numbers Everyone Should Know" slide in Jeff Dean's 2009 LADIS keynote, so the figures describe hardware of that time.</p>
+<p>This is the track's one copy of the latency table. Every figure except the SSD row comes from the "Numbers Everyone Should Know" slide in Jeff Dean's 2009 LADIS talk, so the figures describe hardware of that time.</p>
 <table>
 <thead>
 <tr>
@@ -104,13 +104,13 @@
 </tr>
 <tr>
 <td>Random read from a solid-state drive (SSD)</td>
-<td>tens of µs</td>
+<td>tens of µs (assumed order of magnitude, 2026)</td>
 </tr>
 </tbody>
 </table>
-<p>The solid-state drive (SSD) row is not on Dean's slide. It is this lesson's order-of-magnitude figure for a modern drive, so check your own drive's specification before you rely on it. Hardware has moved since 2009, disks most of all, so use the table for ratios and replace the digits with your own measurements before launch.</p>
+<p>The solid-state drive (SSD) row is not on Dean's slide. It is this lesson's assumed order of magnitude for a drive in 2026, not a sourced figure, so check your own drive's specification before you rely on it. The other rows describe 2009 hardware and some will have changed since, so use the table for ratios and replace the digits with your own measurements before launch.</p>
 <h2 id="availability-turning-nines-into-minutes">Availability: turning nines into minutes</h2>
-<p>An availability target is a downtime budget in disguise. The yearly column uses a 365.25-day year, and the monthly column uses a 30-day month.</p>
+<p>An availability target is a downtime budget in disguise. Google's <em>Site Reliability Engineering</em> book defines the terms: a service level indicator (SLI) is "a carefully defined quantitative measure of some aspect of the level of service that is provided", and a service level objective (SLO) is "a target value or range of values for a service level that is measured by an SLI". A service level agreement (SLA) is, in the book's words, "an explicit or implicit contract with your users" that sets what happens when its SLOs are met or missed. The yearly column uses a 365.25-day year, and the monthly column uses a 30-day month.</p>
 <table>
 <thead>
 <tr>
@@ -213,7 +213,7 @@
 <tr>
 <td>2006</td>
 <td>Bigtable</td>
-<td>A wide-column store</td>
+<td>Storage as a sparse, distributed, persistent, sorted map</td>
 </tr>
 <tr>
 <td>2006</td>
@@ -307,13 +307,13 @@ def parallel(*avail):
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Jeff Dean, <a href="https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf"><em>Designs, Lessons and Advice from Building Large Distributed Systems</em></a>, keynote slides, LADIS 2009, slide "Numbers Everyone Should Know". Every latency figure except the SSD row, as of 2026-12-13.</li>
-<li>Betsy Beyer et al., <em>Site Reliability Engineering</em>, <a href="https://sre.google/sre-book/service-level-objectives/">chapter 4, "Service Level Objectives"</a>: SLIs, SLOs and SLAs, as of 2026-12-13.</li>
+<li>Jeff Dean, <a href="https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf"><em>Designs, Lessons and Advice from Building Large Distributed Systems</em></a>, talk slides, LADIS 2009, slide "Numbers Everyone Should Know". Every latency figure except the SSD row, as of 2026-12-13.</li>
+<li>Betsy Beyer et al., <em>Site Reliability Engineering</em>, <a href="https://sre.google/sre-book/service-level-objectives/">chapter 4, "Service Level Objectives"</a>: the quoted definitions of SLI, SLO and SLA, as of 2026-12-13.</li>
 <li>RFC 9562, <a href="https://www.rfc-editor.org/rfc/rfc9562.html"><em>Universally Unique IDentifiers (UUIDs)</em></a>, May 2024: a UUID is 128 bits long, as of 2026-12-13.</li>
 <li>The papers, each opened at its publisher's or author's page on 2026-12-13:</li>
 <li>Ghemawat, Gobioff and Leung, <a href="https://research.google/pubs/the-google-file-system/"><em>The Google File System</em></a>, SOSP 2003.</li>
 <li>Dean and Ghemawat, <a href="https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/"><em>MapReduce: Simplified Data Processing on Large Clusters</em></a>, OSDI 2004.</li>
-<li>Chang et al., <a href="https://research.google/pubs/bigtable-a-distributed-storage-system-for-structured-data/"><em>Bigtable: A Distributed Storage System for Structured Data</em></a>, OSDI 2006.</li>
+<li>Chang et al., <a href="https://research.google/pubs/bigtable-a-distributed-storage-system-for-structured-data/"><em>Bigtable: A Distributed Storage System for Structured Data</em></a>, OSDI 2006. Section 2 describes the data model as "a sparse, distributed, persistent multidimensional sorted map".</li>
 <li>Burrows, <a href="https://research.google/pubs/the-chubby-lock-service-for-loosely-coupled-distributed-systems/"><em>The Chubby Lock Service for Loosely-Coupled Distributed Systems</em></a>, OSDI 2006.</li>
 <li>DeCandia et al., <a href="https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"><em>Dynamo: Amazon's Highly Available Key-value Store</em></a>, SOSP 2007.</li>
 <li>Beaver et al., <a href="https://www.usenix.org/conference/osdi10/finding-needle-haystack-facebooks-photo-storage"><em>Finding a Needle in Haystack: Facebook's Photo Storage</em></a>, OSDI 2010.</li>

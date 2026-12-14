@@ -37,16 +37,16 @@ def hit_rate(capacity, requests):
     return hits / len(requests)
 
 
-def write_back_loss(writes, flush_every, crash_at):
-    """Writes are buffered and flushed to the database in batches. A crash loses the unflushed buffer."""
-    db, buffer = [], []
-    for i in range(writes):
-        buffer.append(i)
-        if len(buffer) == flush_every:
-            db.extend(buffer)
-            buffer = []
-        if i == crash_at:
-            return len(buffer)                         # lost with the cache
+def write_back_loss(writes, flush_every, crash_after):
+    """Writes are numbered from 1 and buffered; every flush_every-th write flushes the buffer to the database.
+    The cache crashes right after write number crash_after and loses whatever is still buffered."""
+    buffer = []
+    for n in range(1, writes + 1):
+        buffer.append(n)
+        if n % flush_every == 0:
+            buffer = []                                # flushed to the database
+        if n == crash_after:
+            return len(buffer)                         # acknowledged, never flushed, lost with the cache
     return 0
 
 
@@ -54,8 +54,8 @@ if __name__ == "__main__":
     reqs = zipf_keys(n_keys=100_000, n_requests=200_000)
     small, large = hit_rate(1_000, reqs), hit_rate(10_000, reqs)
     print(f"skewed load over 100,000 keys: an LRU cache of 1,000 entries hits {small:.0%}, of 10,000 entries hits {large:.0%}")
-    lost = write_back_loss(writes=1_000, flush_every=100, crash_at=457)
-    print(f"write-back cache flushed every 100 writes, crash after write 457: {lost} acknowledged writes lost; write-through loses 0")
+    lost = write_back_loss(writes=1_000, flush_every=100, crash_after=457)
+    print(f"write-back cache flushed every 100 writes, crash right after write 457: {lost} acknowledged writes lost (401 to 457); write-through loses 0")
     assert small > 0.4 and large > small
-    assert lost == 58
+    assert lost == 57
     print("cache policies ok")

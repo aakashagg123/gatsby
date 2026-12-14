@@ -23,7 +23,7 @@ That split between the how and the what is a useful test for a PM too. A product
 
 Think of the list as an index into the track. The levels are this track's judgment, not a standard: junior questions test fundamentals, mid questions test core designs, and senior questions test depth and tradeoffs. A strong answer at any level states its assumptions, gives numbers and says what happens when something fails.
 
-The rows run in six groups. Questions 1 to 10 cover building blocks, and 11 to 20 cover data and distributed systems. Questions 21 to 34 are classic product designs, 35 to 42 cover machine learning (ML) and generative AI systems, and 43 to 50 cover reliability and operations. Questions 51 to 53 were added in December 2026 for newer material on IDs, email delivery and configuration changes.
+The rows run in six groups. Questions 1 to 10 cover building blocks, and 11 to 20 cover data and distributed systems. Questions 21 to 34 are classic product designs, 35 to 42 cover machine learning (ML) and generative AI systems, and 43 to 50 cover reliability and operations. Questions 51 to 53 cover IDs, email delivery and configuration changes.
 
 | # | Question | Level | Where |
 | --- | --- | --- | --- |

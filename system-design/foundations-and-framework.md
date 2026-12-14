@@ -12,10 +12,10 @@ You'd need two things. The first is a rough number: how many requests a second y
 
 ## Start with arithmetic, not boxes
 
-Jeff Dean, in a 2009 keynote at the workshop on Large-Scale Distributed Systems and Middleware (LADIS) about building large systems at Google, called one skill out above the rest:
+Jeff Dean, in a 2009 talk at the workshop on Large-Scale Distributed Systems and Middleware (LADIS) about building large systems at Google, called estimation an important skill:
 
 > "Important skill: ability to estimate performance of a system design – without actually having to build it!"
-> — Jeff Dean, *Designs, Lessons and Advice from Building Large Distributed Systems*, LADIS 2009 keynote slides
+> — Jeff Dean, *Designs, Lessons and Advice from Building Large Distributed Systems*, LADIS 2009 talk slides
 
 The same slide deck carries the table now passed around as "numbers everyone should know". This track keeps one copy of that table, with its date and its caveats, in [Numbers, formulas and papers](./numbers-and-formulas.md#latency-the-ladder-of-costs). The short version is that memory is fast, a disk seek is slow, and a trip across an ocean is slower still, so a design keeps its busiest path close to memory.
 
@@ -30,7 +30,7 @@ Say you're sizing a short-post service. Assume 200 million daily active users, 2
 | Quantity | How it's computed | Result | What it tells you |
 | --- | --- | --- | --- |
 | Posts per day | 200 million × 2 | 400 million | |
-| Write rate | 400 million ÷ 86,400 seconds | about 4,630 per second | One well-tuned database cluster, with queues in front, can take this. |
+| Write rate | 400 million ÷ 86,400 seconds | about 4,630 per second | This example assumes one well-tuned database cluster, with queues in front, can take this. Check it against your own database's measured limits. |
 | Peak write rate | 4,630 × 3 | about 13,900 per second | Size the write path for this, not the average. |
 | Read rate | 4,630 × 100 | about 463,000 per second | Reads outnumber writes a hundred to one, so cache and precompute. |
 | Post text per day | 400 million × 300 bytes | about 120 gigabytes (GB) | Small. |
@@ -63,7 +63,7 @@ A **load balancer** then sits in front of the web servers and spreads requests a
 
 **Database replication** usually comes next, in the leader-follower shape. Writes go to one leader, and reads spread across follower copies. If the leader fails, a follower is promoted, and if a follower fails, reads move to the others. The cost is replication lag, so a read from a follower can be a little stale. That is fine for a profile page and dangerous for an account balance, and [Distributed data and consistency](./distributed-data-and-consistency.md) covers what each kind of replica promises.
 
-A **cache tier**, such as Redis or Memcached, sits between the web tier and the database. In the common read path, the app checks the cache first, falls back to the database on a miss, and fills the cache for next time. The decisions that matter are when entries expire, which entries to drop when the cache is full, where dropping the least recently used (LRU) entry is a common choice, and how to keep the cache in step with the database on writes. [Traffic, caching, APIs and storage choice](./traffic-caching-apis-and-storage-choice.md) goes through them.
+A **cache tier**, such as Redis or Memcached, sits between the web tier and the database. In the common read path, called cache-aside, the app checks the cache first, falls back to the database on a miss, and fills the cache itself for next time. The decisions that matter are when entries expire, which entries to drop when the cache is full, where dropping the least recently used (LRU) entry is a common choice, and how to keep the cache in step with the database on writes. [Traffic, caching, APIs and storage choice](./traffic-caching-apis-and-storage-choice.md) goes through them.
 
 A **CDN** keeps copies of static files on servers near users. Expiry tuning matters, because a short expiry sends traffic back to your servers and a long one serves stale files. **Statelessness** means moving session data out of each web server into a shared store, so any request can go to any server. That is what makes automatic scaling and a second data center possible.
 
@@ -211,9 +211,8 @@ The file ends with asserts for every number in the worked example, plus the Base
 
 ## Sources
 
-- Jeff Dean, [*Designs, Lessons and Advice from Building Large Distributed Systems*](https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf), keynote slides, LADIS 2009. The quote on estimation and the "Numbers Everyone Should Know" slide, as of 2026-12-13.
+- Jeff Dean, [*Designs, Lessons and Advice from Building Large Distributed Systems*](https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf), talk slides, LADIS 2009. The quote on estimation and the "Numbers Everyone Should Know" slide, as of 2026-12-13.
 - Alex Xu, *System Design Interview*, chapter "A framework for system design interviews", [online edition at ByteByteGo](https://bytebytego.com/courses/system-design-interview/a-framework-for-system-design-interviews). The four steps and their minute ranges, as of 2026-12-13.
-- Betsy Beyer et al., *Site Reliability Engineering*, [chapter 4, "Service Level Objectives"](https://sre.google/sre-book/service-level-objectives/). Definitions of SLIs, SLOs and SLAs, as of 2026-12-13.
 - RFC 9000, [*QUIC: A UDP-Based Multiplexed and Secure Transport*](https://www.rfc-editor.org/rfc/rfc9000.html), May 2021, section 7: the combined cryptographic and transport handshake. RFC 9114, [*HTTP/3*](https://www.rfc-editor.org/rfc/rfc9114.html), June 2022: HTTP over QUIC, as of 2026-12-13.
 - The availability table is arithmetic, with a 365.25-day year and an 86,400-second day. The worked example's inputs are invented, and its results are script output from `system-design/code/estimator.py`.
 - Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.

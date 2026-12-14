@@ -37,12 +37,12 @@ There are four common ways to wire a cache to a database, and each trades someth
 
 | Strategy | How it works | Cost |
 | --- | --- | --- |
-| Cache-aside | The app reads the cache. On a miss it reads the database and fills the cache. | Data stays stale until it expires or is invalidated. A common default. |
+| Cache-aside | The app reads the cache. On a miss it reads the database and fills the cache. | Data stays stale until it expires or is invalidated. A common pattern. |
 | Read-through | The cache layer loads from the database itself. | Simpler app code, more logic in the cache layer. |
 | Write-through | Writes go to the cache and the database together. | Consistent, and every write is slower. |
 | Write-back | Writes go to the cache and are flushed to the database later. | Fast, and unflushed writes are lost if the cache crashes. |
 
-**Eviction** decides what to drop when the cache is full. Least recently used (LRU) eviction drops the entry nobody has asked for in the longest time. An expiry time, or time to live, puts a ceiling on how stale an entry can get. **Invalidation** means deleting or updating entries when the data changes, and it is the hard part. A common rule is to update the database first and then delete the cache key, so the next read fetches the fresh value.
+**Eviction** decides what to drop when the cache is full. Least recently used (LRU) eviction drops the entry nobody has asked for in the longest time. An expiry time, or time to live, puts a ceiling on how stale an entry can get. **Invalidation** means deleting or updating entries when the data changes, and it is the hard part. This lesson suggests a simple rule: update the database first and then delete the cache key, so the next read fetches the fresh value. It narrows the window for stale reads but doesn't close it, because a slow reader can still put an old value back.
 
 The Tuesday morning is the failure that matters most here. A cache hides how much load the database would take without it, so the team forgets the number. So protect the database on purpose, before the day you need it. Cap how many requests can reach it at once, let one request refill a missing key while the others wait, warm the cache before it takes traffic, and be willing to serve slightly stale data for a few minutes. The related **cache stampede**, where many requests miss the same hot key at once, is covered in [Web-scale services](./web-scale-services.md).
 
@@ -50,7 +50,7 @@ The Tuesday morning is the failure that matters most here. A cache hides how muc
 
 A CDN keeps copies of content at edge servers near users. It fits static files, images, video segments and API responses that can be cached. In a **pull** CDN, the edge fetches from your servers on the first miss. In a **push** CDN, you upload content ahead of time, which gives you control at the cost of more work.
 
-Control freshness with cache keys and expiry times. Prefer versioned file names (`app.3f9c.js`) over purges, because a new name can't be stale. Many CDNs also end encrypted connections at the edge, absorb distributed denial-of-service (DDoS) floods and run small programs at the edge, so a CDN is often your first line of defence as well as your first cache.
+Control freshness with cache keys and expiry times. Prefer versioned file names (`app.3f9c.js`) over purges, because a new name can't be stale. A CDN can do more than cache. Amazon CloudFront, for example, serves encrypted traffic (HTTPS) over Transport Layer Security (TLS) 1.3, works with the Amazon Web Services (AWS) Shield service as a layered defence against distributed denial-of-service (DDoS) attacks, and runs code at the edge with CloudFront Functions and Lambda@Edge. Check what your own CDN includes before you build those parts yourself.
 
 ## Choosing a store
 
@@ -72,11 +72,11 @@ A queue hands each message to one consumer and removes it once the consumer ackn
 
 ## APIs: the contract clients hold you to
 
-Three styles cover most cases between them. **REST** over HTTP and JSON is universal and cacheable, which suits public APIs. **gRPC** carries Protocol Buffers messages over HTTP/2 and supports streaming in both directions, which suits calls between your own services. **GraphQL** lets a client ask for exactly the fields it needs, so watch for clients writing very expensive queries.
+Three styles cover most cases between them. **REST** over HTTP and JSON is widely supported, and its responses can be cached with standard HTTP caching, which suits public APIs. **gRPC** carries Protocol Buffers messages over HTTP/2 and supports streaming in both directions, which suits calls between your own services. **GraphQL** lets a client ask for exactly the fields it needs, so watch for clients writing very expensive queries.
 
 Two design choices decide whether clients see correct data. Use **cursor pagination** for long or changing lists. Offset paging gets slower the deeper you go, and it skips or repeats rows when new data arrives, while a cursor asks for "rows after the last one I saw". The other choice is **idempotency keys**, which make an unsafe operation safe to retry. The client sends a unique key with the request, and the server remembers what it did the first time.
 
-The design decisions hide in the details, and Stripe's documentation is a useful reference because it spells them out. For its API v1, Stripe saves the status code and body of the first request made with a key once the endpoint starts running, and replays that saved response to any retry with the same key, including a `500` error. Keys can be up to 255 characters. Stripe removes a key once it is at least 24 hours old, and a key reused after that counts as a new request. A retry with the same key but different parameters gets an error rather than a silent replay. A request that fails validation, or clashes with a request still running under the same key, isn't saved, so the client can retry it. Stripe's newer API v2 works differently and tries to finish failed work on a retry. Each of those details is a choice your team makes too: what you store, for how long, and what a mismatched retry gets back. The contract side of idempotency, including the draft standard for the header, is in [APIs and contracts](../technical-product-sense/apis-and-contracts.md).
+The design decisions hide in the details, and Stripe's documentation is a useful reference because it spells them out. For its API v1, Stripe saves the status code and body of the first request made with a key once the endpoint starts running, and replays that saved response to any retry with the same key, including a `500` error. Keys can be up to 255 characters. Stripe removes a key once it is at least 24 hours old, and a key reused after that counts as a new request. A retry with the same key but different parameters gets an error rather than a silent replay. A request that fails validation, or clashes with a request still running under the same key, isn't saved, so the client can retry it. Stripe's newer API v2 works differently and tries to finish failed work on a retry. Each of those details is a choice your team makes too: what you store, for how long, and what a mismatched retry gets back. A shared `Idempotency-Key` header is being standardized, but it is still an Internet-Draft at the Internet Engineering Task Force (IETF), not a finished standard: revision 09 is dated November 2026. The contract side of idempotency is in [APIs and contracts](../technical-product-sense/apis-and-contracts.md).
 
 Version every public API and rate-limit it, because once clients depend on a response shape you can't change it freely.
 
@@ -88,7 +88,7 @@ Version every public API and rate-limit it, because once clients depend on a res
 
 **Cache size:** The load is skewed, so a few keys get most of the requests, across 100,000 keys in all. An LRU cache of 1,000 entries, which is 1% of the keys, answers 67% of requests. A cache of 10,000 entries answers 83%. A small cache goes a long way, and each tenfold increase buys less than the one before. Turn that round and you get the Tuesday morning: with a 67% hit rate, an empty cache roughly triples the load on the database, because it goes from seeing 33% of requests to seeing all of them.
 
-**Write-back risk:** A write-back cache flushes to the database every 100 writes, and it crashes after write 457. The 58 writes it had acknowledged since the last flush are gone. A write-through cache would have lost none, at the cost of a slower write every time.
+**Write-back risk:** A write-back cache flushes to the database every 100 writes, and it crashes right after write 457. The last flush came after write 400, so the 57 writes it had acknowledged since then, numbers 401 to 457, are gone. A write-through cache would have lost none, at the cost of a slower write every time.
 
 **Pagination:** A user reads page 1 of a newest-first feed, and two new rows arrive while they read. With offset paging, page 2 shows rows 92 and 91 again. Cursor paging, which asks for "rows older than the last one I saw", repeats nothing.
 
@@ -154,5 +154,7 @@ def eligible(self):
 - Stripe API reference, ["Idempotent requests"](https://docs.stripe.com/api/idempotent_requests). Saving and replaying the first response for API v1 (including `500` errors), the 255-character limit, removal after at least 24 hours, the error on mismatched parameters, unsaved validation failures and concurrent conflicts, and the different API v2 behaviour, as of 2026-12-13.
 - Roy Fielding, Mark Nottingham and Julian Reschke, [*HTTP Semantics*](https://www.rfc-editor.org/rfc/rfc9110.html), RFC 9110, June 2022, section 9.2.2: PUT, DELETE and the safe methods are idempotent, as of 2026-12-13.
 - gRPC, ["Introduction to gRPC"](https://grpc.io/docs/what-is-grpc/introduction/) (Protocol Buffers by default), ["Core concepts"](https://grpc.io/docs/what-is-grpc/core-concepts/) (server, client and bidirectional streaming) and ["gRPC over HTTP2"](https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md), as of 2026-12-13.
+- IETF HTTPAPI working group, [*The Idempotency-Key HTTP Header Field*](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/), Internet-Draft, revision 09 dated 21 November 2026, as of 2026-12-14.
+- Amazon Web Services, ["Amazon CloudFront features"](https://aws.amazon.com/cloudfront/features/): TLS 1.3, AWS Shield, CloudFront Functions and Lambda@Edge, as of 2026-12-14.
 - GraphQL Foundation, [graphql.org](https://graphql.org/): "Ask for what you need, get exactly that", as of 2026-12-13.
 - The opening incident is an illustration, not a real event. The worked example's traffic, keys and load are invented, and its results are script output from `system-design/code/`.

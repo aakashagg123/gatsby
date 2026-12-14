@@ -481,7 +481,7 @@
 <li>
 <p><strong>A write-back cache flushes every 100 writes and crashes after write 457. What is lost?</strong>
  <br />
-<details><summary>Answer</summary>The 58 acknowledged writes that were not yet flushed. A write-through cache would lose none, at the cost of slower writes. (<a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a>)</details></p>
+<details><summary>Answer</summary>The 57 acknowledged writes since the last flush (401 to 457). A write-through cache would lose none, at the cost of slower writes. (<a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a>)</details></p>
 </li>
 <li>
 <p><strong>Two new rows arrive while a user reads a feed. Why does offset paging repeat rows, and cursor paging not?</strong>
