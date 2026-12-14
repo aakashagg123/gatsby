@@ -51,11 +51,13 @@ def write_back_loss(writes, flush_every, crash_after):
 
 
 if __name__ == "__main__":
-    reqs = zipf_keys(n_keys=100_000, n_requests=200_000)
-    small, large = hit_rate(1_000, reqs), hit_rate(10_000, reqs)
-    print(f"skewed load over 100,000 keys: an LRU cache of 1,000 entries hits {small:.0%}, of 10,000 entries hits {large:.0%}")
+    reqs = zipf_keys(n_keys=100_000, n_requests=200_000)   # Zipf exponent 1.1, seed 7
+    tiny, small, large = hit_rate(100, reqs), hit_rate(1_000, reqs), hit_rate(10_000, reqs)
+    print(f"Zipf(1.1) load, 100,000 keys, 200,000 requests, seed 7: an LRU cache of 100 entries hits {tiny:.0%}, "
+          f"of 1,000 entries {small:.0%}, of 10,000 entries {large:.0%}")
     lost = write_back_loss(writes=1_000, flush_every=100, crash_after=457)
     print(f"write-back cache flushed every 100 writes, crash right after write 457: {lost} acknowledged writes lost (401 to 457); write-through loses 0")
-    assert small > 0.4 and large > small
+    assert round(tiny * 100) == 45 and round(small * 100) == 67 and round(large * 100) == 83
+    assert (small - tiny) > (large - small)                # each tenfold step buys less than the one before
     assert lost == 57
     print("cache policies ok")

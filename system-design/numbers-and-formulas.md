@@ -157,7 +157,7 @@ def parallel(*avail):
 - The papers, each opened at its publisher's or author's page on 2026-12-13:
   - Ghemawat, Gobioff and Leung, [*The Google File System*](https://research.google/pubs/the-google-file-system/), SOSP 2003.
   - Dean and Ghemawat, [*MapReduce: Simplified Data Processing on Large Clusters*](https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/), OSDI 2004.
-  - Chang et al., [*Bigtable: A Distributed Storage System for Structured Data*](https://research.google/pubs/bigtable-a-distributed-storage-system-for-structured-data/), OSDI 2006. Section 2 describes the data model as "a sparse, distributed, persistent multidimensional sorted map".
+  - Chang et al., [*Bigtable: A Distributed Storage System for Structured Data*](https://www.usenix.org/legacy/event/osdi06/tech/chang/chang_html/index.html), OSDI 2006. Section 2 describes the data model as "a sparse, distributed, persistent multi-dimensional sorted map". As of 2026-12-14.
   - Burrows, [*The Chubby Lock Service for Loosely-Coupled Distributed Systems*](https://research.google/pubs/the-chubby-lock-service-for-loosely-coupled-distributed-systems/), OSDI 2006.
   - DeCandia et al., [*Dynamo: Amazon's Highly Available Key-value Store*](https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf), SOSP 2007.
   - Beaver et al., [*Finding a Needle in Haystack: Facebook's Photo Storage*](https://www.usenix.org/conference/osdi10/finding-needle-haystack-facebooks-photo-storage), OSDI 2010.
