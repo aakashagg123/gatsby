@@ -192,6 +192,54 @@ LANDING = """<!doctype html>
   </div>
   <div class="group">All modules</div>
   <div class="cards">
+    <a class="card" href="product-sense/index.html">
+      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
+      <h3>Product sense →</h3>
+      <p>The instinct for what makes a product succeed, for APMs & PMs moving into AI PM —
+      motivation, empathy, user research, creativity, communication, domain expertise, and product sense for AI.</p>
+    </a>
+    <a class="card" href="technical-product-sense/index.html">
+      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
+      <h3>Technical product sense →</h3>
+      <p>Read systems like an engineer — architecture, APIs, data, latency, reliability, tech debt,
+      security and privacy, infrastructure economics, and an AI capstone — with a diagram in every lesson. For APMs & PMs moving into AI PM.</p>
+    </a>
+    <a class="card" href="technical-product-management/index.html">
+      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
+      <h3>Technical product management →</h3>
+      <p>The operating discipline of shipping — the role, specs, prioritization, execution,
+      metrics, and releases — with a diagram in every lesson. For APMs & PMs moving into AI PM.</p>
+    </a>
+    <a class="card" href="building-ai-native-products/index.html">
+      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Craft</span>
+      <h3>Building AI-native products →</h3>
+      <p>Five skills for the AI product leader: opinionated UX for ambiguous interaction, model intuition, pixels to evals to hill climbing, agentic flows and how users behave with agents. Templates and teardowns in every practice lesson.</p>
+    </a>
+    <a class="card" href="agentic-ai/index.html">
+      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
+      <h3>Agentic AI →</h3>
+      <p>What agents actually are — the loop, tools, memory, planning — plus reliability,
+      security, and economics. Opens with a knowledge graph; a diagram in every lesson.</p>
+    </a>
+    <a class="card" href="llms/index.html">
+      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Generative AI</span>
+      <h3>LLMs →</h3>
+      <p>Tokens, the context window, the jagged frontier, prompting, sampling, choosing a
+      model, and the order to reach for prompting, RAG, or fine-tuning.</p>
+    </a>
+    <a class="card" href="context-engineering/index.html">
+      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
+      <h3>Context engineering →</h3>
+      <p>Treat what the model gets to see as a product decision — instructions,
+      retrieval, memory, and live state, spec'd, governed, and evaluated with the same
+      rigor as the output it produces.</p>
+    </a>
+    <a class="card" href="evaluation-and-observability/index.html">
+      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Generative AI</span>
+      <h3>Evaluation &amp; observability →</h3>
+      <p>Why the eval set is the product spec for a non-deterministic system, the order
+      to build the stack in, who decides pass or fail, and how far to trust a model judge.</p>
+    </a>
     <a class="card" href="ai/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
       <h3>AI engineering →</h3>
@@ -216,30 +264,6 @@ LANDING = """<!doctype html>
       <h3>First principles →</h3>
       <p>Reason from fundamentals and build range across disciplines — the method,
       a latticework of mental models, becoming a polymath, and learning how to learn.</p>
-    </a>
-    <a class="card" href="product-sense/index.html">
-      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
-      <h3>Product sense →</h3>
-      <p>The instinct for what makes a product succeed, for APMs & PMs moving into AI PM —
-      motivation, empathy, user research, creativity, communication, domain expertise, and product sense for AI.</p>
-    </a>
-    <a class="card" href="technical-product-sense/index.html">
-      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
-      <h3>Technical product sense →</h3>
-      <p>Read systems like an engineer — architecture, APIs, data, latency, reliability, tech debt,
-      security and privacy, infrastructure economics, and an AI capstone — with a diagram in every lesson. For APMs & PMs moving into AI PM.</p>
-    </a>
-    <a class="card" href="technical-product-management/index.html">
-      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
-      <h3>Technical product management →</h3>
-      <p>The operating discipline of shipping — the role, specs, prioritization, execution,
-      metrics, and releases — with a diagram in every lesson. For APMs & PMs moving into AI PM.</p>
-    </a>
-    <a class="card" href="agentic-ai/index.html">
-      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
-      <h3>Agentic AI →</h3>
-      <p>What agents actually are — the loop, tools, memory, planning — plus reliability,
-      security, and economics. Opens with a knowledge graph; a diagram in every lesson.</p>
     </a>
     <a class="card" href="knowledge-graphs/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
@@ -275,11 +299,6 @@ LANDING = """<!doctype html>
       cost of context, the KV cache, and reading a model card as memory, compute and cost.
       Runnable code in every lesson.</p>
     </a>
-    <a class="card" href="building-ai-native-products/index.html">
-      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Craft</span>
-      <h3>Building AI-native products →</h3>
-      <p>Five skills for the AI product leader: opinionated UX for ambiguous interaction, model intuition, pixels to evals to hill climbing, agentic flows and how users behave with agents. Templates and teardowns in every practice lesson.</p>
-    </a>
     <a class="card" href="ai-assisted-development/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Craft</span>
       <h3>AI-assisted development for leaders →</h3>
@@ -296,12 +315,6 @@ LANDING = """<!doctype html>
       <p>What makes AI "generative," the five modalities, why output is probabilistic, the
       four-layer product stack, and build vs. buy vs. fine-tune. Opens the
       Generative AI family.</p>
-    </a>
-    <a class="card" href="llms/index.html">
-      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Generative AI</span>
-      <h3>LLMs →</h3>
-      <p>Tokens, the context window, the jagged frontier, prompting, sampling, choosing a
-      model, and the order to reach for prompting, RAG, or fine-tuning.</p>
     </a>
     <a class="card" href="api-integrations/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Generative AI</span>
@@ -341,12 +354,6 @@ LANDING = """<!doctype html>
       <p>Choosing a workflow pattern, when more than one agent earns its cost, and what
       it takes to make a workflow durable enough to own end to end.</p>
     </a>
-    <a class="card" href="evaluation-and-observability/index.html">
-      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Generative AI</span>
-      <h3>Evaluation &amp; observability →</h3>
-      <p>Why the eval set is the product spec for a non-deterministic system, the order
-      to build the stack in, who decides pass or fail, and how far to trust a model judge.</p>
-    </a>
     <a class="card" href="ai-security-and-guardrails/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Generative AI</span>
       <h3>AI security &amp; guardrails →</h3>
@@ -374,13 +381,6 @@ LANDING = """<!doctype html>
       <p>Who may do what, and where that is decided: authentication vs authorization,
       OAuth and tokens, RBAC, ABAC, relationship-based access, Keycloak, and access
       control for AI agents. 8 lessons.</p>
-    </a>
-    <a class="card" href="context-engineering/index.html">
-      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
-      <h3>Context engineering →</h3>
-      <p>Treat what the model gets to see as a product decision — instructions,
-      retrieval, memory, and live state, spec'd, governed, and evaluated with the same
-      rigor as the output it produces.</p>
     </a>
     <a class="card" href="prompt-engineering/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
