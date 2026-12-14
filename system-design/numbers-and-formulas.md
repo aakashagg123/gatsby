@@ -4,47 +4,42 @@
 
 *Last reviewed: 2026-10 · Volatility: stable*
 
-## TL;DR
+<!-- voice: human -->
 
-Good design starts with arithmetic. A few numbers let you say, in a minute, whether a design needs one machine or a thousand. You need five kinds of figure. **Latency orders of magnitude** tell you what is cheap and what is slow. **Availability tables** turn "three nines" into minutes of downtime. **Estimation shortcuts** turn "a billion requests a day" into a rate per second. **Size facts** give you bytes per ID and per record. **Classic papers** name the ideas that real systems still use.
+A sales lead forwards you a contract draft for a large customer. It promises 99.99% uptime a month, with service credits if you miss. Engineering says the platform is "very reliable", and the deal closes Friday. Would you sign it?
 
-None of these numbers is exact. Say "roughly", show your working, and round hard. Being right to a factor of two is enough. Being wrong by a factor of a thousand is the failure to avoid.
+You can answer that in about a minute, without a meeting, if you carry a handful of numbers in your head. 99.99% of a 30-day month is 4.32 minutes of allowed downtime, so a single bad deploy that takes five minutes to roll back breaks the promise on its own. Most arguments about scope, cost and reliability turn out to be arithmetic arguments in disguise. This lesson gives you the figures to settle them: how slow each kind of operation is, what each "nine" allows, how to turn a daily total into a rate, how big common things are, and the papers that named the ideas real systems still use.
 
-> 🎯 **For the technical PM**
->
-> **Why it matters** — Most scope and cost arguments are really arithmetic arguments. A PM who can do the arithmetic can tell a reasonable plan from a fantasy in the room.
->
-> **What it changes in your decisions** — You turn an availability promise into a downtime budget. You turn a growth forecast into queries per second. You spot a design that needs a hundred times more capacity than the forecast supports.
->
-> **Ask your eng team** — *"What are the peak requests per second, the storage per year and the downtime this SLO allows? How did you get each number?"*
->
-> **Risk if ignored** — A promise of "five nines" that allows 26 seconds of outage a month, with no way to meet it. Or a design reviewed for the wrong scale.
+None of these numbers is exact, so say "roughly", show your working and round hard, because being right to a factor of two is enough. Being wrong by a factor of a thousand is the mistake to avoid.
 
-## The mental model: a ladder of costs
+## Latency: the ladder of costs
 
-Each rung is about a thousand times slower than the one above it. A memory read is nanoseconds. A network round trip in a data center is a fraction of a millisecond. A disk seek is milliseconds. A trip across an ocean is hundreds of milliseconds. Design means keeping the hot path on the upper rungs.
+Picture the operations a computer does as rungs on a ladder, from a read of memory at the top to a packet crossing an ocean at the bottom. Each rung down is much slower, and the gap from top to bottom is huge: an ocean round trip (about 150 ms) takes roughly 1.5 million times as long as a memory read (about 100 ns). Design mostly means keeping the busiest path on the upper rungs.
 
 ```mermaid
 flowchart LR
-  A["Memory<br/>about 100 ns"] --> B["SSD read<br/>16 to 100 µs"] --> C["Data center round trip<br/>about 0.5 ms"] --> D["Disk seek<br/>about 10 ms"] --> E["Ocean crossing<br/>about 150 ms"]
+  A["Memory<br/>about 100 ns"] --> B["SSD random read<br/>tens of µs"] --> C["Data center round trip<br/>about 0.5 ms"] --> D["Disk seek<br/>about 10 ms"] --> E["Ocean round trip<br/>about 150 ms"]
 ```
 
-## Mechanics
-
-### Latency orders of magnitude
+This is the track's one copy of the latency table. Every figure except the SSD row comes from the "Numbers Everyone Should Know" slide in Jeff Dean's 2009 LADIS keynote, so the figures describe hardware of that time.
 
 | Operation | Roughly |
 | --- | --- |
-| L1 cache reference | 1 ns |
+| L1 cache reference | 0.5 ns |
 | Main memory reference | 100 ns |
-| SSD random read (NVMe, order of magnitude) | 16 to 100 µs |
-| Round trip within a data center | 0.5 ms |
-| Hard disk seek | 10 ms |
-| Round trip California to Europe | 150 ms |
+| Send 2 KB over a 1 Gbps network | 20 µs |
+| Read 1 MB sequentially from memory | 250 µs |
+| Round trip within the same data center | 0.5 ms |
+| Disk seek | 10 ms |
+| Read 1 MB sequentially from disk | 20 ms |
+| Send a packet California → Netherlands → California | 150 ms |
+| Random read from a solid-state drive (SSD) | tens of µs |
 
-Exact values change with hardware. The ratios are what matter.
+The solid-state drive (SSD) row is not on Dean's slide. It is this lesson's order-of-magnitude figure for a modern drive, so check your own drive's specification before you rely on it. Hardware has moved since 2009, disks most of all, so use the table for ratios and replace the digits with your own measurements before launch.
 
-### Availability: allowed downtime
+## Availability: turning nines into minutes
+
+An availability target is a downtime budget in disguise. The yearly column uses a 365.25-day year, and the monthly column uses a 30-day month.
 
 | Availability | Per year | Per 30-day month |
 | --- | --- | --- |
@@ -53,57 +48,63 @@ Exact values change with hardware. The ratios are what matter.
 | 99.99% | 52.6 minutes | 4.32 minutes |
 | 99.999% | 5.26 minutes | 26 seconds |
 
-Services in series multiply: two 99.9% services give about 99.8%. Independent copies in parallel multiply the failure chances: two 99.9% replicas give 1 − 0.001² = 99.9999%, but only if their failures are truly independent, and they rarely are.
+Services that depend on each other in a chain multiply their availabilities. Two 99.9% services in a series chain give about 99.8%, which is twice the downtime of either one. Independent copies in parallel multiply their chances of failure instead, so two 99.9% replicas give 1 − 0.001² = 99.9999%. That only holds if their failures really are independent, and they rarely are, because copies tend to share a rack, a region, a deploy pipeline or a configuration file.
 
-### Estimation shortcuts
+## Turning traffic into rates
+
+A forecast usually arrives as a daily or monthly total, and a design needs a rate per second. These shortcuts do the conversion in your head.
 
 | Fact | Value |
 | --- | --- |
 | Seconds in a day | 86,400, close to 10⁵ |
 | 1 million requests a day | about 12 per second |
 | 1 billion requests a day | about 11,600 per second |
-| Peak against average | plan for 2 to 3 times the average, and measure yours |
+| Peak against average | this lesson's rule of thumb: plan for 2 to 3 times the average, then measure yours |
 | Powers of two | 2¹⁰ is about a thousand (KB), 2²⁰ a million (MB), 2³⁰ a billion (GB), 2⁴⁰ a trillion (TB) |
 
-### Sizes
+Sizes matter too, so keep a few in mind. A universally unique identifier (UUID) is 128 bits, or 16 bytes. A 64-bit ID is 8 bytes, and a character in the American Standard Code for Information Interchange (ASCII), stored as text, takes 1 byte. A short code of 6 Base62 characters (a to z, A to Z, 0 to 9) gives about 56.8 billion values, and 7 characters give about 3.52 trillion.
 
-A UUID is 16 bytes. A 64-bit ID is 8 bytes. An ASCII character is 1 byte. A short code of 6 Base62 characters gives about 56.8 billion values. 7 characters give about 3.52 trillion.
+## Worked example: three promises, checked
 
-### Classic papers worth knowing
+*An invented example: the promises and sizes are assumed, and the results are script output from `system-design/code/estimator.py`.*
+
+**The availability promise:** back to the contract, where a promise of 99.99% a month allows 4.32 minutes of downtime, because 0.0001 × 30 days × 24 hours × 60 minutes = 4.32. If your team's usual rollback takes five minutes, one bad deploy breaks the promise, so either the rollback gets faster or the contract says 99.9%.
+
+**Two dependencies:** A checkout depends on a payment service and an inventory service, each at 99.9%. In series they give 0.999 × 0.999 = 99.8%, which allows about 86 minutes of downtime in a 30-day month. That is double what either service promises alone, and it is the number your checkout can honestly promise before you add anything of your own.
+
+**A memory estimate:** A reverse image search holds 100 billion images as vectors of 128 numbers, each number 4 bytes. That's 100 billion × 128 × 4 bytes = 51.2 terabytes (TB). Compressing each vector to 32 bytes gives 100 billion × 32 bytes = 3.2 TB. In this lesson's rough judgment, that moves the index from a large cluster to a handful of big-memory servers, which changes the cost conversation.
+
+## What the arithmetic trades away
+
+Every estimate rests on choices, and each choice costs something.
+
+- **Precision against speed:** More decimals rarely change the design. The cost of stopping early is that you might miss a factor of two, so stop when the next digit would not change what you build.
+- **Average against peak:** Sizing for the average fails at the daily peak. Sizing for the worst peak you can imagine wastes money most of the day, so pick a peak you have measured or a ratio you can defend.
+- **Nines against cost:** Each extra nine needs more redundancy, faster detection and more practised recovery. The cost is engineering time and spare capacity, and it climbs steeply with each nine.
+- **Remembered numbers against measured ones:** The tables get you started in a meeting. They are a decade or more old in places, so they cost you accuracy the moment real measurements exist.
+
+## Classic papers worth knowing
+
+These papers named ideas that engineers still use as shorthand. Most appeared at the Symposium on Operating Systems Principles (SOSP), the Symposium on Operating Systems Design and Implementation (OSDI) or the USENIX Annual Technical Conference (ATC). You don't need to read them all, but it helps to know what someone means by "a Dynamo-style store".
 
 | Year | Paper | Why it still matters |
 | --- | --- | --- |
-| 2003 | The Google File System | Distributed storage on cheap machines |
+| 2003 | The Google File System | Distributed storage on cheap commodity machines |
 | 2004 | MapReduce | Batch processing as map and reduce steps |
 | 2006 | Bigtable | A wide-column store |
-| 2006 | Chubby | A lock service built on consensus |
-| 2007 | Dynamo | A leaderless, highly available key-value store |
-| 2010 | Haystack | Photo storage that avoids extra disk seeks |
-| 2011 | Kafka | A distributed log |
-| 2012 | Spanner | A globally consistent database |
-| 2013 | TAO | A social-graph store |
-| 2014 | Raft | Consensus designed to be understood |
-| 2015 | Borg | Cluster management, the ancestor of Kubernetes |
-| 2016 | Deep Neural Networks for YouTube Recommendations | The two-stage recommender |
-
-## Tradeoffs and decisions
-
-- **Precision vs. speed.** More decimals rarely change the design. Stop when the next digit would not.
-- **Average vs. peak.** Sizing for the average fails at the peak. Sizing for the worst peak wastes money.
-- **Nines vs. cost.** Each extra nine costs far more than the last.
-- **Memorized numbers vs. measured numbers.** Use the table to start. Replace it with your own measurements.
-
-## Failure modes
-
-- **No units.** "A lot of storage" is not an estimate.
-- **Peak ignored.** A plan that holds on average and fails at the daily peak.
-- **Nines in the contract, not in the design.** An SLA that no architecture can meet.
-- **Independent failures assumed.** Two replicas in the same rack are not independent.
-- **Latency numbers from 2005.** Disks and networks have changed. Use the ratios, not the digits.
+| 2006 | Chubby | A lock service for loosely coupled systems |
+| 2007 | Dynamo | A highly available key-value store with no single leader |
+| 2010 | Haystack | Photo storage that keeps metadata in memory to save disk reads |
+| 2011 | Kafka | A messaging system for log processing, built around a log |
+| 2012 | Spanner | A globally distributed database |
+| 2013 | TAO | A data store for the social graph |
+| 2014 | Raft | A consensus algorithm designed to be understandable |
+| 2015 | Borg | Cluster management, whose lessons shaped Kubernetes |
+| 2016 | Deep Neural Networks for YouTube Recommendations | A recommender split into candidate generation and ranking |
 
 ## Under the hood
 
-The file is `system-design/code/estimator.py`. It is the same file as in the [foundations lesson](./foundations-and-framework.md), and it also holds the availability and Base62 functions.
+The code lives in `system-design/code/estimator.py`, and the [foundations lesson](./foundations-and-framework.md) uses the same file for its traffic estimate, and it also holds the availability and Base62 functions.
 
 ```python
 def downtime_minutes(availability, days=30):
@@ -122,37 +123,48 @@ def parallel(*avail):
     return 1 - out
 ```
 
-## Worked example: three promises, checked
+## Where it goes wrong
 
-*The numbers come from `system-design/code/estimator.py`.*
+- **No units:** "A lot of storage" is not an estimate, and nobody can check a number that has no unit.
+- **The peak is ignored:** The plan holds on average and falls over at the busiest hour of the busiest day.
+- **Nines in the contract but not in the design:** Someone signs an agreement that no part of the architecture was built to meet.
+- **Independence is assumed:** Two replicas in the same rack, region or deploy pipeline fail together, so the parallel formula overstates their availability.
+- **Old numbers treated as current:** The latency table dates from 2009. Use its ratios, and measure the digits.
 
-**An availability promise.** A product page promises 99.99% a month. That is 4.32 minutes. A single bad deploy that takes five minutes to roll back breaks the promise on its own.
+## What to do next
 
-**Two dependencies.** A checkout depends on a payment service and an inventory service, each at 99.9%. In series they give 99.8%, which allows about 86 minutes of downtime in a 30-day month, double what either promises alone.
-
-**A memory estimate.** A reverse image search holds 100 billion images as 128-dimension vectors of 4-byte numbers: 100 billion × 128 × 4 bytes = 51.2 TB. Compressing each vector to 32 bytes gives 3.2 TB, which fits on a handful of machines.
-
-## Practitioner checklist
-
-- [ ] Are the inputs to every estimate written down, with units?
-- [ ] Is peak traffic estimated, not only the average?
-- [ ] Is every availability promise converted to minutes of allowed downtime?
-- [ ] Are series dependencies multiplied?
-- [ ] Are failures in a redundant pair checked for independence?
-- [ ] Are the latency numbers replaced by measurements before launch?
+- [ ] Turn every availability promise you own into minutes of downtime per month, and compare it with your slowest rollback.
+- [ ] Multiply the availabilities of everything on your critical path, and check the result against what you promise customers.
+- [ ] Ask your team for peak requests per second, storage per year and the downtime the target allows, and how they got each number.
+- [ ] Write down the inputs and units behind every estimate in your next design document.
+- [ ] For any redundant pair, ask what they share: a rack, a region, a pipeline or a config file.
 
 ## Related lessons
 
-- [Foundations and framework](./foundations-and-framework.md) — the four-step framework and a full estimate.
-- [Core building blocks](./core-building-blocks.md) — IDs and Base62 in practice.
-- [Cost optimization](../cost-optimization/README.md) — turning capacity into money.
-- [Generating text and the KV cache](../transformers/generating-text-and-the-kv-cache.md) — the same counting habit for model serving.
-- [Evaluation and observability](../evaluation-and-observability/README.md) — measuring the real numbers.
+- [Foundations and framework](./foundations-and-framework.md) has the four-step framework and a full traffic estimate.
+- [Core building blocks](./core-building-blocks.md) puts IDs and Base62 codes to work.
+- [Latency, scale & performance](../technical-product-sense/latency-scale-performance.md) treats latency as a budget a product spends.
+- [Reliability and failure](../technical-product-sense/reliability-and-failure.md) explains error budgets from the product side.
+- [Cost optimization](../cost-optimization/README.md) turns capacity into money.
+- [Generating text and the KV cache](../transformers/generating-text-and-the-kv-cache.md) applies the same counting habit to model serving.
+- [Evaluation and observability](../evaluation-and-observability/README.md) covers measuring the real numbers.
 
 ## Sources
 
-- Jeff Dean, "Numbers everyone should know", and the widely circulated "latency numbers every programmer should know": the latency orders of magnitude. Exact values vary by hardware.
-- Betsy Beyer et al., *Site Reliability Engineering*, O'Reilly, 2016 (sre.google/sre-book): SLIs, SLOs and error budgets.
-- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017: the standard reference for the papers above.
-- The Google File System (SOSP 2003), MapReduce (OSDI 2004), Bigtable (OSDI 2006), Chubby (OSDI 2006), Dynamo (SOSP 2007), Haystack (OSDI 2010), Kafka (NetDB 2011), Spanner (OSDI 2012), TAO (USENIX ATC 2013), Raft (USENIX ATC 2014), Borg (EuroSys 2015) and Covington et al., *Deep Neural Networks for YouTube Recommendations* (RecSys 2016).
-- The availability and size figures are computed. They come from `system-design/code/estimator.py`. These sources were not re-opened during this revision, and the lesson's fact-check is pending.
+- Jeff Dean, [*Designs, Lessons and Advice from Building Large Distributed Systems*](https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf), keynote slides, LADIS 2009, slide "Numbers Everyone Should Know". Every latency figure except the SSD row, as of 2026-12-13.
+- Betsy Beyer et al., *Site Reliability Engineering*, [chapter 4, "Service Level Objectives"](https://sre.google/sre-book/service-level-objectives/): SLIs, SLOs and SLAs, as of 2026-12-13.
+- RFC 9562, [*Universally Unique IDentifiers (UUIDs)*](https://www.rfc-editor.org/rfc/rfc9562.html), May 2024: a UUID is 128 bits long, as of 2026-12-13.
+- The papers, each opened at its publisher's or author's page on 2026-12-13:
+  - Ghemawat, Gobioff and Leung, [*The Google File System*](https://research.google/pubs/the-google-file-system/), SOSP 2003.
+  - Dean and Ghemawat, [*MapReduce: Simplified Data Processing on Large Clusters*](https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/), OSDI 2004.
+  - Chang et al., [*Bigtable: A Distributed Storage System for Structured Data*](https://research.google/pubs/bigtable-a-distributed-storage-system-for-structured-data/), OSDI 2006.
+  - Burrows, [*The Chubby Lock Service for Loosely-Coupled Distributed Systems*](https://research.google/pubs/the-chubby-lock-service-for-loosely-coupled-distributed-systems/), OSDI 2006.
+  - DeCandia et al., [*Dynamo: Amazon's Highly Available Key-value Store*](https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf), SOSP 2007.
+  - Beaver et al., [*Finding a Needle in Haystack: Facebook's Photo Storage*](https://www.usenix.org/conference/osdi10/finding-needle-haystack-facebooks-photo-storage), OSDI 2010.
+  - Kreps, Narkhede and Rao, [*Kafka: a Distributed Messaging System for Log Processing*](https://www.microsoft.com/en-us/research/wp-content/uploads/2017/09/Kafka.pdf), NetDB 2011.
+  - Corbett et al., [*Spanner: Google's Globally-Distributed Database*](https://www.usenix.org/conference/osdi12/technical-sessions/presentation/corbett), OSDI 2012.
+  - Bronson et al., [*TAO: Facebook's Distributed Data Store for the Social Graph*](https://www.usenix.org/conference/atc13/technical-sessions/presentation/bronson), USENIX ATC 2013.
+  - Ongaro and Ousterhout, [*In Search of an Understandable Consensus Algorithm*](https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro), USENIX ATC 2014.
+  - Verma et al., [*Large-scale cluster management at Google with Borg*](https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/), EuroSys 2015. Section 8 describes how lessons from Borg informed Kubernetes.
+  - Covington, Adams and Sargin, [*Deep Neural Networks for YouTube Recommendations*](https://research.google/pubs/deep-neural-networks-for-youtube-recommendations/), RecSys 2016.
+- The availability, rate and size figures are arithmetic, and the worked example's results are script output from `system-design/code/estimator.py`.

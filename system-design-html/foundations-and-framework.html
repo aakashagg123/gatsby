@@ -8,24 +8,79 @@
 <body><header class="topbar">
   <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>System Design</span><em>a systems module</em></a>
   <nav class="topnav"><a class="Button" data-variant="ghost" data-color="secondary" data-size="sm" data-pill href="../index.html"><span class="ButtonInner">← All courses</span></a></nav>
-</header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink active" href="foundations-and-framework.html">1 · Foundations &amp; framework</a><a class="modlink" href="numbers-and-formulas.html">2 · Numbers, formulas and papers to know</a><a class="modlink" href="traffic-caching-apis-and-storage-choice.html">3 · Traffic, caching, APIs and storage choice</a><a class="modlink" href="core-building-blocks.html">4 · Core building blocks</a><a class="modlink" href="distributed-data-and-consistency.html">5 · Distributed data and consistency</a><a class="modlink" href="web-scale-services.html">6 · Web-scale services</a><a class="modlink" href="real-time-systems.html">7 · Real-time systems</a><a class="modlink" href="storage-and-sync.html">8 · Storage &amp; sync</a><a class="modlink" href="location-and-geo-services.html">9 · Location &amp; geo services</a><a class="modlink" href="data-infrastructure.html">10 · Data infrastructure</a><a class="modlink" href="transactional-and-financial.html">11 · Transactional &amp; financial systems</a><a class="modlink" href="ml-system-design.html">12 · ML system design: recommendations, ads and search</a><a class="modlink" href="genai-and-agent-platforms.html">13 · GenAI and agent platforms</a><a class="modlink" href="social-and-media-systems.html">14 · Social and media systems</a><a class="modlink" href="reliability-and-operations.html">15 · Reliability and operations</a><a class="modlink" href="question-bank.html">16 · Question bank: 50 design questions mapped to the lessons</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
+</header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink active" href="foundations-and-framework.html">1 · Foundations &amp; framework</a><a class="modlink" href="numbers-and-formulas.html">2 · Numbers, formulas and papers to know</a><a class="modlink" href="traffic-caching-apis-and-storage-choice.html">3 · Traffic, caching, APIs and storage choice</a><a class="modlink" href="core-building-blocks.html">4 · Core building blocks</a><a class="modlink" href="distributed-data-and-consistency.html">5 · Distributed data and consistency</a><a class="modlink" href="web-scale-services.html">6 · Web-scale services</a><a class="modlink" href="real-time-systems.html">7 · Real-time systems</a><a class="modlink" href="storage-and-sync.html">8 · Storage &amp; sync</a><a class="modlink" href="location-and-geo-services.html">9 · Location &amp; geo services</a><a class="modlink" href="data-infrastructure.html">10 · Data infrastructure</a><a class="modlink" href="transactional-and-financial.html">11 · Transactional &amp; financial systems</a><a class="modlink" href="ml-system-design.html">12 · ML system design: recommendations, ads and search</a><a class="modlink" href="genai-and-agent-platforms.html">13 · GenAI and agent platforms</a><a class="modlink" href="social-and-media-systems.html">14 · Social and media systems</a><a class="modlink" href="reliability-and-operations.html">15 · Reliability and operations</a><a class="modlink" href="question-bank.html">16 · Question bank: 53 design questions mapped to the lessons</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
   <div class="hero">
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 01</span>
     <h1>Foundations &amp; framework</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: stable</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>Every system starts as one server. It grows by separating concerns: compute from storage, reads from writes, hot data from cold. <strong>Scaling</strong> is the art of adding capacity without redesigning. It uses load balancers, replication, caching, CDNs, message queues, and sharding. Before you design anything, <strong>back-of-envelope estimation</strong> forces you to confront the numbers: QPS, storage, bandwidth, cost. The <strong>four-step framework</strong> — scope, high-level design, deep dive, wrap-up — keeps you from getting lost in detail before you've agreed on what you're building.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — If you can't estimate QPS or spot where a system will bottleneck, you're making capacity and timeline decisions blind. The framework isn't academic. It's how your team should scope every technical bet.</p>
-<p><strong>What it changes in your decisions</strong> — You stop treating scaling as "we'll figure it out later." You insist on estimation before committing to architecture. You know when vertical scaling hits a wall and horizontal scaling demands statelessness.</p>
-<p><strong>Ask your eng team</strong> — <em>"What's our peak QPS, and which tier hits its limit first — compute, storage, or network?"</em></p>
-<p><strong>Risk if ignored</strong> — You ship a system that works at demo scale and breaks at launch scale, or you over-provision by 10× because nobody ran the numbers.</p>
+<!-- voice: human -->
+
+<p>Six weeks before launch, your tech lead asks for two sprints to shard the database. The argument sounds responsible: if the product takes off, one database won't hold, and moving data later is painful. You have no way to judge it, so you either say yes and lose a month, or say no and carry a worry you can't name. What would you need to know to make that call in ten minutes?</p>
+<p>You'd need two things. The first is a rough number: how many requests a second you expect at peak, how much data a year, and where that load sits on the scale from "one database is bored" to "one database is on fire". The second is a picture of how systems usually grow, so you can see which step the team is proposing to skip ahead to. This lesson gives you both, plus a four-step way to run any design discussion so it doesn't drown in detail before anyone agrees on what is being built.</p>
+<h2 id="start-with-arithmetic-not-boxes">Start with arithmetic, not boxes</h2>
+<p>Jeff Dean, in a 2009 keynote at the workshop on Large-Scale Distributed Systems and Middleware (LADIS) about building large systems at Google, called one skill out above the rest:</p>
+<blockquote>
+<p>"Important skill: ability to estimate performance of a system design – without actually having to build it!"
+— Jeff Dean, <em>Designs, Lessons and Advice from Building Large Distributed Systems</em>, LADIS 2009 keynote slides</p>
 </blockquote>
-<hr />
-<h2 id="scaling-from-one-server-to-millions-of-users">Scaling: from one server to millions of users</h2>
-<p>The evolution follows a predictable path. Each step solves one bottleneck and introduces the next:</p>
+<p>The same slide deck carries the table now passed around as "numbers everyone should know". This track keeps one copy of that table, with its date and its caveats, in <a href="numbers-and-formulas.html#latency-the-ladder-of-costs">Numbers, formulas and papers</a>. The short version is that memory is fast, a disk seek is slow, and a trip across an ocean is slower still, so a design keeps its busiest path close to memory.</p>
+<p>Estimation is not about precision. You want to know whether you need terabytes (TB) or petabytes (PB), and whether the load is hundreds of queries per second (QPS) or hundreds of thousands. Being off by a factor of two rarely changes the design. Being off by a factor of a thousand changes everything, and that is the mistake the arithmetic catches.</p>
+<h2 id="worked-example-a-twitter-like-service-on-one-page">Worked example: a Twitter-like service on one page</h2>
+<p><em>An invented example: the inputs are assumed, and the results are script output from <code>system-design/code/estimator.py</code>.</em></p>
+<p>Say you're sizing a short-post service. Assume 200 million daily active users, 2 posts each per day, 300 bytes per post and 100 reads for every write. Also assume peak traffic runs at 3 times the average, which is this example's assumption rather than a law, so measure your own.</p>
+<table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>How it's computed</th>
+<th>Result</th>
+<th>What it tells you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Posts per day</td>
+<td>200 million × 2</td>
+<td>400 million</td>
+<td></td>
+</tr>
+<tr>
+<td>Write rate</td>
+<td>400 million ÷ 86,400 seconds</td>
+<td>about 4,630 per second</td>
+<td>One well-tuned database cluster, with queues in front, can take this.</td>
+</tr>
+<tr>
+<td>Peak write rate</td>
+<td>4,630 × 3</td>
+<td>about 13,900 per second</td>
+<td>Size the write path for this, not the average.</td>
+</tr>
+<tr>
+<td>Read rate</td>
+<td>4,630 × 100</td>
+<td>about 463,000 per second</td>
+<td>Reads outnumber writes a hundred to one, so cache and precompute.</td>
+</tr>
+<tr>
+<td>Post text per day</td>
+<td>400 million × 300 bytes</td>
+<td>about 120 gigabytes (GB)</td>
+<td>Small.</td>
+</tr>
+<tr>
+<td>Post text per year</td>
+<td>120 GB × 365 days</td>
+<td>about 43.8 TB, before replicas</td>
+<td>Media will dwarf this, so media goes to object storage and a content delivery network (CDN).</td>
+</tr>
+</tbody>
+</table>
+<p>Now go back to the sharding request. At 13,900 writes a second at peak, the write load is real but not exotic, and the reads are the bigger problem. That points first at caching and read replicas, with sharding as a later step you plan for but don't build yet. The numbers don't make the decision for you, but they move the argument from "what if" to "at what load".</p>
+<p>Round hard and say so out loud. The goal is the right order of magnitude, not decimals.</p>
+<h2 id="how-one-server-becomes-many">How one server becomes many</h2>
+<p>Most systems grow along a familiar path. Each step removes one bottleneck and exposes the next, which is why it helps to know where your system sits on the path before anyone proposes a jump.</p>
 <style>
 .sd-fig{background:var(--color-surface);border:1px solid var(--color-border);
   border-radius:16px;padding:28px 24px 24px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04);
@@ -87,7 +142,7 @@
         <div class="sd-chips">
           <span class="sd-chip sd-chip-primary">Load balancer<small>distribute requests</small></span>
           <span class="sd-chip sd-chip-primary">Horizontal web servers<small>stateless, auto-scale</small></span>
-          <span class="sd-chip sd-chip-secondary">DB replication<small>master → slaves, read fan-out</small></span>
+          <span class="sd-chip sd-chip-secondary">DB replication<small>leader → followers, read fan-out</small></span>
         </div>
       </div>
     </div>
@@ -112,88 +167,33 @@
           <span class="sd-chip sd-chip-accent">Database sharding<small>partition by shard key</small></span>
         </div>
         <div class="sd-tradeoff">
-          <strong>Tradeoff:</strong> sharding trades join capability for write throughput — resharding needs consistent hashing (lesson 2)
+          <strong>Tradeoff:</strong> sharding trades joins across shards for write capacity, and consistent hashing limits how much data moves when you add a shard
         </div>
       </div>
     </div>
   </div>
 </div>
 
-<h3 id="single-server-to-separated-tiers">Single server to separated tiers</h3>
-<p>Everything starts on one machine: web server, database, cache, static files. The first split separates <strong>compute</strong> (web/application servers) from <strong>storage</strong> (database). They scale differently: compute is stateless and horizontally scalable, while storage needs replication and consistency guarantees.</p>
-<h3 id="load-balancing-and-replication">Load balancing and replication</h3>
-<p>A <strong>load balancer</strong> sits in front of web servers and distributes requests. Users hit the LB's public IP. Individual servers keep private IPs, hidden from clients. This enables horizontal scaling (add servers behind the LB) and eliminates single points of failure.</p>
-<p><strong>Database replication</strong> follows, typically master-slave: writes go to the master, reads fan out across replicas. If the master fails, a slave is promoted. If a slave fails, reads redirect to others. The tradeoff: replication lag means reads can be stale. That's acceptable for most features, but dangerous for financial transactions.</p>
-<h3 id="caching-cdn-and-statelessness">Caching, CDN, and statelessness</h3>
-<p>A <strong>cache tier</strong> (Redis, Memcached) sits between the web tier and the database. Read-through caching: check cache first, fall back to DB, populate cache for next read. Critical decisions: expiration policy, eviction strategy (LRU is the default), and how to handle cache-DB inconsistency during writes.</p>
-<p>A <strong>CDN</strong> pushes static assets to edge servers near users. CDN cost is proportional to traffic, so cache expiration tuning matters — too short wastes origin bandwidth, too long serves stale content.</p>
-<p><strong>Statelessness</strong> means moving session data out of individual web servers into a shared store (Redis, or a dedicated session DB). This lets any request go to any server. That's what makes auto-scaling and multi-datacenter deployments possible.</p>
-<h3 id="sharding-the-final-frontier">Sharding: the final frontier</h3>
-<p>When the database itself becomes the bottleneck, you <strong>shard</strong> — partition data across multiple database instances. The key decision is the <strong>shard key</strong>: it must distribute data evenly and support your most common queries without cross-shard joins.</p>
-<p>Sharding introduces three hard problems:</p>
+<p>Everything starts on one machine, with the web server, the database (DB), the cache and the static files sharing a box. The first split separates <strong>compute</strong>, the application servers, from <strong>storage</strong>, the database. They scale differently. Compute holds no state, so you can add copies, while storage needs replication and rules about consistency.</p>
+<p>A <strong>load balancer</strong> then sits in front of the web servers and spreads requests across them. Users reach the balancer's public Internet Protocol (IP) address, while the servers behind it keep private addresses. That lets you add servers behind it and removes the single web server as a point of failure.</p>
+<p><strong>Database replication</strong> usually comes next, in the leader-follower shape. Writes go to one leader, and reads spread across follower copies. If the leader fails, a follower is promoted, and if a follower fails, reads move to the others. The cost is replication lag, so a read from a follower can be a little stale. That is fine for a profile page and dangerous for an account balance, and <a href="distributed-data-and-consistency.html">Distributed data and consistency</a> covers what each kind of replica promises.</p>
+<p>A <strong>cache tier</strong>, such as Redis or Memcached, sits between the web tier and the database. In the common read path, the app checks the cache first, falls back to the database on a miss, and fills the cache for next time. The decisions that matter are when entries expire, which entries to drop when the cache is full, where dropping the least recently used (LRU) entry is a common choice, and how to keep the cache in step with the database on writes. <a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a> goes through them.</p>
+<p>A <strong>CDN</strong> keeps copies of static files on servers near users. Expiry tuning matters, because a short expiry sends traffic back to your servers and a long one serves stale files. <strong>Statelessness</strong> means moving session data out of each web server into a shared store, so any request can go to any server. That is what makes automatic scaling and a second data center possible.</p>
+<p><strong>Sharding</strong> is the last step on the path. When one database can no longer take the writes or hold the data, you split the data across several databases by a <strong>shard key</strong>. A good key spreads data evenly and keeps your most common queries inside one shard. Sharding brings three hard problems:</p>
 <ul>
-<li><strong>Resharding</strong> — when shards grow unevenly, you need to redistribute. Consistent hashing (<a href="core-building-blocks.html">lesson 2</a>) solves this.</li>
-<li><strong>Celebrity/hotspot problem</strong> — one shard gets disproportionate traffic (e.g., a celebrity's data). Solution: dedicate shards per hot key, or add a secondary partition layer.</li>
-<li><strong>Join and denormalization</strong> — cross-shard joins are expensive or impossible. You denormalize, trading storage for query simplicity.</li>
+<li><strong>Resharding:</strong> Shards grow unevenly, and moving data between them is slow and risky. <a href="core-building-blocks.html">Consistent hashing</a> limits how much data has to move when you add a shard.</li>
+<li><strong>Hot spots:</strong> One shard gets far more traffic than the rest, for example because a celebrity's data lives there. Teams give hot keys their own shard, or split them further.</li>
+<li><strong>Joins:</strong> A query that needs data from several shards is slow or impossible. You copy data into the shape each query needs, which trades storage for simpler reads.</li>
 </ul>
-<hr />
-<h2 id="back-of-envelope-estimation">Back-of-envelope estimation</h2>
-<p>Jeff Dean's philosophy: "back-of-the-envelope calculations are estimates you create using a combination of thought experiments and common performance numbers." The goal isn't precision — it's sanity-checking whether a design is feasible.</p>
-<h3 id="the-numbers-you-need-to-know">The numbers you need to know</h3>
-<table>
-<thead>
-<tr>
-<th>Operation</th>
-<th>Latency</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>L1 cache reference</td>
-<td>0.5 ns</td>
-</tr>
-<tr>
-<td>L2 cache reference</td>
-<td>7 ns</td>
-</tr>
-<tr>
-<td>Main memory reference</td>
-<td>100 ns</td>
-</tr>
-<tr>
-<td>SSD random read</td>
-<td>150 μs</td>
-</tr>
-<tr>
-<td>HDD seek</td>
-<td>10 ms</td>
-</tr>
-<tr>
-<td>Send 1 MB over 1 Gbps network</td>
-<td>10 ms</td>
-</tr>
-<tr>
-<td>Read 1 MB sequentially from SSD</td>
-<td>1 ms</td>
-</tr>
-<tr>
-<td>Read 1 MB sequentially from HDD</td>
-<td>20 ms</td>
-</tr>
-<tr>
-<td>Cross-datacenter round trip</td>
-<td>150 ms</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Key insight:</strong> memory is fast, disk is slow, network is expensive. Compress data before sending it over the network. Avoid disk seeks whenever possible.</p>
-<h3 id="availability-in-nines">Availability in nines</h3>
+<p>This is why the sharding request in the opening deserves a number before a yes. Each step on the path costs engineering time and adds a way to fail, so you take the step when the arithmetic says the current one is about to run out.</p>
+<h2 id="availability-in-nines">Availability in nines</h2>
+<p>Availability is often stated in "nines". The table turns each one into allowed downtime. The yearly column uses a 365.25-day year, and the daily column uses a 24-hour day.</p>
 <table>
 <thead>
 <tr>
 <th>Availability</th>
-<th>Downtime/year</th>
-<th>Downtime/day</th>
+<th>Downtime per year</th>
+<th>Downtime per day</th>
 </tr>
 </thead>
 <tbody>
@@ -219,18 +219,9 @@
 </tr>
 </tbody>
 </table>
-<h3 id="worked-example-twitter-scale-estimation">Worked example: Twitter-scale estimation</h3>
-<ul>
-<li>300M monthly active users, 50% daily → 150M DAU</li>
-<li>Each user tweets 2/day on average → 300M tweets/day</li>
-<li>10% of tweets contain media, average 1 MB → 30 TB/day of media storage</li>
-<li>QPS: 300M / 86,400 ≈ 3,500 avg, ~7,000 peak (2× avg)</li>
-<li>5-year storage: 30 TB/day × 365 × 5 ≈ <strong>55 PB</strong></li>
-</ul>
-<p>The point isn't the exact number — it's knowing whether you need terabytes or petabytes, hundreds of QPS or hundreds of thousands.</p>
-<hr />
-<h2 id="the-four-step-system-design-framework">The four-step system design framework</h2>
-<p>A structured approach that prevents you from diving into implementation before agreeing on scope:</p>
+<p>The same arithmetic per 30-day month, and what happens when services depend on each other, is in <a href="numbers-and-formulas.html#availability-turning-nines-into-minutes">Numbers, formulas and papers</a>.</p>
+<h2 id="a-four-step-way-to-run-a-design-discussion">A four-step way to run a design discussion</h2>
+<p>A design discussion goes wrong in a predictable way: someone draws a database before anyone has agreed how many users there are. The four-step framework from Alex Xu's <em>System Design Interview</em> prevents that by fixing the order. The minute splits in the diagram are Xu's suggestion for a 45-minute interview, so treat them as a guide rather than a rule.</p>
 <style>
 .sd-fw{background:var(--color-surface);border:1px solid var(--color-border);
   border-radius:16px;padding:28px 24px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04);
@@ -311,19 +302,15 @@
     <span class="seg3"></span>
     <span class="seg4"></span>
   </div>
+  <div class="sd-fw-desc" style="margin-top:12px;text-align:center">Minute ranges are Alex Xu's rough guide for a 45-minute interview, not a rule.</div>
 </div>
 
-<h3 id="step-1-understand-the-problem-and-establish-scope">Step 1: Understand the problem and establish scope</h3>
-<p>Ask clarifying questions. Document assumptions. Determine the scale (users, QPS, storage, latency requirements). Identify the most important features. You can't design everything in 45 minutes, so scope decides what to detail and what to sketch.</p>
-<h3 id="step-2-propose-high-level-design-and-get-buy-in">Step 2: Propose high-level design and get buy-in</h3>
-<p>Draw the box diagram: clients, load balancers, web servers, caches, databases, message queues, CDNs. Walk through the main use cases against the diagram. Do a quick back-of-envelope check. Get agreement before going deeper.</p>
-<h3 id="step-3-design-deep-dive">Step 3: Design deep dive</h3>
-<p>Prioritize the 2–3 most critical or interesting components. This is where you discuss algorithms, data models, API contracts, consistency models, and failure handling. Balance depth with breadth — a thorough treatment of one component is better than a shallow pass across everything.</p>
-<h3 id="step-4-wrap-up">Step 4: Wrap-up</h3>
-<p>Summarize the design. Name the bottlenecks you didn't address. Propose what you'd improve next: error handling, scaling the next bottleneck, metrics and monitoring. This is where you show you understand the system's limits, not just its capabilities.</p>
-<hr />
-<h2 id="what-a-design-review-evaluates">What a design review evaluates</h2>
-<p>A design discussion, in a team review or in a hiring interview, is graded on four things.</p>
+<p><strong>Step 1, understand the problem and fix the scope:</strong> Ask what the system must do, write down your assumptions, and fix the scale in users, QPS, storage and latency. You can't design everything in 45 minutes, so the scope decides what you detail and what you only sketch.</p>
+<p><strong>Step 2, propose a high-level design and get agreement:</strong> Draw the boxes: clients, load balancers, web servers, caches, databases, queues and CDNs. Walk the main use cases through the diagram and do a quick estimate. Get agreement before you go deeper, because a deep dive on the wrong design wastes everyone's time.</p>
+<p><strong>Step 3, go deep:</strong> Pick the two or three parts that are hardest or matter most. This is where algorithms, data models, interfaces, consistency and failure handling come in. A careful treatment of one part beats a shallow pass across all of them.</p>
+<p><strong>Step 4, wrap up:</strong> Summarize the design and name the bottlenecks you didn't address. Say what you'd improve next, such as error handling, the next scaling step, or monitoring. This is where you show you understand the system's limits as well as its strengths.</p>
+<h3 id="what-a-good-review-looks-for">What a good review looks for</h3>
+<p>The rubric below is this lesson's own, and it works in a team design review as well as in a hiring interview.</p>
 <table>
 <thead>
 <tr>
@@ -338,10 +325,10 @@
 </tr>
 <tr>
 <td>High-level design</td>
-<td>Did you produce a working architecture, with APIs, a data model and the core components?</td>
+<td>Did you produce a working architecture, with interfaces, a data model and the core parts?</td>
 </tr>
 <tr>
-<td>Depth and trade-offs</td>
+<td>Depth and tradeoffs</td>
 <td>Did you find the bottleneck, go deep on it, and say why you chose one option over another?</td>
 </tr>
 <tr>
@@ -350,7 +337,7 @@
 </tr>
 </tbody>
 </table>
-<h3 id="a-common-45-minute-split">A common 45-minute split</h3>
+<p>If you want a finer split of the 45 minutes, this is the one this lesson suggests:</p>
 <table>
 <thead>
 <tr>
@@ -371,7 +358,7 @@
 <td>Queries per second, storage, bandwidth, to the precision that changes the design</td>
 </tr>
 <tr>
-<td>API and data model</td>
+<td>Interface and data model</td>
 <td>about 5</td>
 <td>The few calls and tables that matter</td>
 </tr>
@@ -388,21 +375,30 @@
 <tr>
 <td>Wrap-up</td>
 <td>about 5</td>
-<td>Trade-offs, bottlenecks, what you would do next</td>
+<td>Tradeoffs, bottlenecks, what you would do next</td>
 </tr>
 </tbody>
 </table>
-<p>Treat the split as a guide. Some reviewers want depth early, so follow their lead. Say your assumptions out loud and check them: "I'll assume 100 million daily users and mostly reads. Does that match what you had in mind?"</p>
-<h3 id="five-mistakes-that-sink-strong-engineers">Five mistakes that sink strong engineers</h3>
+<p>Some reviewers want depth early, so follow their lead. Say your assumptions out loud and check them as you go: "I'll assume 100 million daily users and mostly reads. Does that match what you had in mind?"</p>
+<h2 id="from-the-show">From the show</h2>
+<p>Abishek Viswanathan, whom his episode introduces as a two-time former CPO, was describing how product teams are reorganizing around platform roles when he said this:</p>
+<blockquote>
+<p>"For far too long, we have built products and platforms without systems thinking."
+— Abishek Viswanathan, <a href="https://www.youtube.com/watch?v=7GjmKb8_3To"><em>“Product Management isn’t going to exist in 5 years” - 2x CPO</em></a>, The Growth Podcast, around 49:56</p>
+</blockquote>
+<p>That's his view of where product roles are heading, not a finding. It is a fair description of the gap this track is for, though. A PM who can run the arithmetic above and walk the four steps can ask for the number behind a request like "shard before launch" instead of taking it on trust.</p>
+<h2 id="what-happens-when-you-type-a-url-and-press-enter">What happens when you type a URL and press Enter</h2>
+<p>This one question touches every layer in the track. Practise telling it in two minutes, then go deep wherever someone points.</p>
 <ol>
-<li>Jumping into components before you clarify requirements and scale.</li>
-<li>Naming a technology without saying what problem it solves here.</li>
-<li>Ignoring failure: what happens when this box, region or dependency goes down?</li>
-<li>Designing for Google scale when the stated load fits on one database.</li>
-<li>Staying silent. The reviewer grades your reasoning, not only the final diagram.</li>
+<li><strong>Domain Name System (DNS):</strong> The browser and the operating system check their caches. If the name is unknown, a resolver asks the root servers, then the servers for the top-level domain, then the servers that hold the answer, and gets back an address, often a CDN's.</li>
+<li><strong>Connection:</strong> Over the classic stack, a Transmission Control Protocol (TCP) handshake is followed by a Transport Layer Security (TLS) handshake. HTTP/3 runs instead over QUIC, a newer transport built on the User Datagram Protocol (UDP), which combines the transport and cryptographic handshakes into one.</li>
+<li><strong>Request:</strong> The HTTP request reaches the CDN's edge server. On a miss, a load balancer forwards it to an application server.</li>
+<li><strong>Backend:</strong> Services read caches and databases, may call other services, and build a response.</li>
+<li><strong>Response:</strong> The HyperText Markup Language (HTML) page returns. The browser parses it, fetches the style sheets (CSS), scripts and images, mostly from the CDN, and draws the page.</li>
 </ol>
-<h3 id="how-to-practise-a-seven-stage-roadmap">How to practise: a seven-stage roadmap</h3>
-<p>Durations assume 8 to 12 focused hours a week. Experienced engineers can compress the stages they know.</p>
+<p>Each step is a place where a design can be fast or slow, and a place where it can fail.</p>
+<h2 id="how-to-practise-a-seven-stage-plan">How to practise: a seven-stage plan</h2>
+<p>The stages and durations below are this lesson's suggestion, and they assume 8 to 12 focused hours a week. If you already know a stage, move through it faster.</p>
 <table>
 <thead>
 <tr>
@@ -444,24 +440,12 @@
 </tr>
 <tr>
 <td>6. Practice (ongoing)</td>
-<td>Timed mocks, out loud</td>
+<td>Timed mock reviews, out loud</td>
 <td>Ten or more mocks. Keep a log of the feedback and fix one habit a week.</td>
 </tr>
 </tbody>
 </table>
-<p>The best study loop is recall. Read one design, then redraw it from memory on a blank page before you read it again.</p>
-<hr />
-<h2 id="what-happens-when-you-type-a-url-and-press-enter">What happens when you type a URL and press Enter</h2>
-<p>This one question touches every layer in the track. Practise telling it in two minutes, then go deep wherever someone points.</p>
-<ol>
-<li><strong>DNS.</strong> The browser and operating system check their caches. If the name is unknown, a recursive resolver asks the root servers, then the top-level domain servers, then the authoritative servers for the IP address, which is often a CDN's.</li>
-<li><strong>Connection.</strong> A TCP handshake, then a TLS handshake. HTTP/3 uses QUIC, which combines both.</li>
-<li><strong>Request.</strong> The HTTP request reaches the CDN edge. On a miss, a load balancer forwards it to an application server.</li>
-<li><strong>Backend.</strong> Services read caches and databases, may call other services, and build a response.</li>
-<li><strong>Response.</strong> The HTML returns. The browser parses it, fetches CSS, scripts and images, mostly from the CDN, and renders the page.</li>
-</ol>
-<p>Each step is a place where a design can be fast or slow, and a place where it can fail.</p>
-<hr />
+<p>The study habit that works best here is recall. Read one design, then redraw it from memory on a blank page before you read it again. The <a href="question-bank.html">question bank</a> gives you fifty-odd prompts to practise on.</p>
 <h2 id="under-the-hood">Under the hood</h2>
 <p>The file is <code>system-design/code/estimator.py</code>. It holds the estimation formulas as small functions, so you can change an assumption and watch the answer move.</p>
 <pre><code class="language-python">def twitter_like(dau=200e6, posts_per_user=2, read_ratio=100, bytes_per_post=300):
@@ -470,82 +454,45 @@
     return dict(write_qps=write_qps, peak_write_qps=3 * write_qps, read_qps=write_qps * read_ratio,
                 gb_per_day=posts * bytes_per_post / 1e9, tb_per_year=posts * bytes_per_post * 365 / 1e12)
 </code></pre>
-<p>The file ends with asserts for every number below, plus the Base62 and availability figures used in the <a href="numbers-and-formulas.html">numbers and formulas</a> lesson.</p>
-<h2 id="worked-example-a-twitter-like-service-on-one-page">Worked example: a Twitter-like service on one page</h2>
-<p><em>The inputs are assumed. The numbers come from <code>system-design/code/estimator.py</code>.</em></p>
-<p>Assume 200 million daily active users, 2 posts each per day, 300 bytes per post and 100 reads for every write.</p>
-<table>
-<thead>
-<tr>
-<th>Quantity</th>
-<th>Result</th>
-<th>What it tells you</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Posts per day</td>
-<td>400 million</td>
-<td></td>
-</tr>
-<tr>
-<td>Write rate</td>
-<td>about 4,630 per second (peak about 13,900 at 3x)</td>
-<td>One well-tuned database cluster, with queues, can take this.</td>
-</tr>
-<tr>
-<td>Read rate</td>
-<td>about 463,000 per second</td>
-<td>Reads dominate by two orders of magnitude, so cache and precompute.</td>
-</tr>
-<tr>
-<td>Post text per day</td>
-<td>about 120 GB</td>
-<td>Small.</td>
-</tr>
-<tr>
-<td>Post text per year</td>
-<td>about 43.8 TB, before replicas</td>
-<td>Media will dwarf it, so media goes to object storage and a CDN.</td>
-</tr>
-</tbody>
-</table>
-<p>Round aggressively and say so out loud. The goal is the right order of magnitude, not decimals.</p>
-<h2 id="failure-modes">Failure modes</h2>
+<p>The file ends with asserts for every number in the worked example, plus the Base62 and availability figures used in <a href="numbers-and-formulas.html">Numbers, formulas and papers</a>. Run <code>python3 system-design/code/test_examples.py</code> to check them all.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li><strong>Premature optimization</strong> — sharding before you've exhausted replication; caching before you've indexed properly.</li>
-<li><strong>Estimation without units</strong> — "we need a lot of storage" is not an estimate. Label everything: QPS, GB/day, ms latency.</li>
-<li><strong>Ignoring the read/write ratio</strong> — a 100:1 read-heavy system and a 1:1 write-heavy system need fundamentally different architectures.</li>
-<li><strong>Stateful web tier</strong> — session affinity (sticky sessions) prevents horizontal scaling and makes failover dangerous.</li>
-<li><strong>Single points of failure</strong> — any component without redundancy is a system-wide outage waiting to happen.</li>
+<li><strong>Building for scale you don't have:</strong> The team shards before it has used replication, or adds a cache before it has added the right index. Each step costs months and adds a failure mode, so take it when the numbers say so.</li>
+<li><strong>Estimates without units:</strong> "We need a lot of storage" is not an estimate. Write every figure with its unit: requests per second, gigabytes (GB) per day, milliseconds.</li>
+<li><strong>Ignoring the read-to-write ratio:</strong> A system with 100 reads per write and one with a single read per write need different designs, and a plan that doesn't state the ratio can't be judged.</li>
+<li><strong>State stuck in the web tier:</strong> Sticky sessions pin each user to one server, which blocks scaling out and turns a server restart into logged-out users.</li>
+<li><strong>A single point of failure:</strong> Any part without a spare can take the whole product down, and it is usually the one nobody listed, such as the load balancer or the DNS provider.</li>
 </ul>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<h2 id="what-to-do-next">What to do next</h2>
 <ul>
-<li class="task todo">Can you estimate the QPS, storage, and bandwidth for the system from first principles?</li>
-<li class="task todo">Have you identified the read/write ratio and designed the architecture accordingly?</li>
-<li class="task todo">Is the web tier stateless? Can any request go to any server?</li>
-<li class="task todo">Does every critical component have redundancy (no SPOF)?</li>
-<li class="task todo">Have you chosen a cache eviction strategy and defined TTLs?</li>
-<li class="task todo">Do you know which tier will hit its scaling limit first?</li>
-<li class="task todo">Is the shard key chosen to distribute data evenly and support your primary queries?</li>
+<li class="task todo">Ask your team for the peak QPS, the storage per year and the read-to-write ratio, and how each number was derived.</li>
+<li class="task todo">Ask which tier hits its limit first, compute, storage or network, and at what load.</li>
+<li class="task todo">Before you approve a scaling project, place the system on the growth path above and check that the step being proposed is the next one.</li>
+<li class="task todo">Check that the web tier holds no session state, so any request can go to any server.</li>
+<li class="task todo">List every part that has no spare, including the load balancer and DNS.</li>
+<li class="task todo">If sharding is on the table, ask what the shard key is and which common query it would split across shards.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="core-building-blocks.html">Core building blocks</a> — the primitives (consistent hashing, rate limiting) that the scaling path relies on</li>
-<li><a href="../technical-product-sense/latency-scale-performance.html">Latency, scale &amp; performance</a> — the product-sense view of the same scaling concerns</li>
-<li><a href="../technical-product-sense/economics-of-infrastructure.html">Economics of infrastructure</a> — what scaling decisions cost in dollars</li>
-<li><a href="../ai/06-strategy-tradeoffs.html#production-failure-modes">Production failure modes</a> — how these patterns fail when LLMs are in the loop</li>
+<li><a href="numbers-and-formulas.html">Numbers, formulas and papers</a> has the latency table, the availability arithmetic and the classic papers.</li>
+<li><a href="core-building-blocks.html">Core building blocks</a> covers consistent hashing, rate limiting and ID generation, which the growth path relies on.</li>
+<li><a href="../technical-product-sense/how-systems-are-built.html">How systems are built</a> reads the same parts from the product side, without designing them.</li>
+<li><a href="../technical-product-sense/latency-scale-performance.html">Latency, scale &amp; performance</a> treats latency as a product budget.</li>
+<li><a href="../technical-product-sense/economics-of-infrastructure.html">Economics of infrastructure</a> puts a price on each scaling step.</li>
+<li><a href="../technical-product-sense/reliability-and-failure.html">Reliability and failure</a> explains what the nines mean for users.</li>
+<li><a href="../ai/06-strategy-tradeoffs.html#production-failure-modes">Production failure modes</a> shows how these patterns fail when a language model is in the loop.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Jeff Dean, "Numbers everyone should know" and the widely circulated "latency numbers every programmer should know": the order-of-magnitude figures.</li>
-<li>Betsy Beyer et al., <em>Site Reliability Engineering</em>, O'Reilly, 2016 (sre.google/sre-book): SLIs, SLOs and error budgets.</li>
-<li>Martin Kleppmann, <em>Designing Data-Intensive Applications</em>, O'Reilly, 2017: the standard reference for the data topics in this track.</li>
-<li>Alex Xu, <em>System Design Interview</em>, volumes 1 and 2: the four-step framework and many of the systems this track covers.</li>
-<li>These sources were not re-opened during this revision, and the lesson's fact-check is pending. Numbers in the worked examples are invented or estimated, and come from the code in <code>system-design/code/</code>.</li>
+<li>Jeff Dean, <a href="https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf"><em>Designs, Lessons and Advice from Building Large Distributed Systems</em></a>, keynote slides, LADIS 2009. The quote on estimation and the "Numbers Everyone Should Know" slide, as of 2026-12-13.</li>
+<li>Alex Xu, <em>System Design Interview</em>, chapter "A framework for system design interviews", <a href="https://bytebytego.com/courses/system-design-interview/a-framework-for-system-design-interviews">online edition at ByteByteGo</a>. The four steps and their minute ranges, as of 2026-12-13.</li>
+<li>Betsy Beyer et al., <em>Site Reliability Engineering</em>, <a href="https://sre.google/sre-book/service-level-objectives/">chapter 4, "Service Level Objectives"</a>. Definitions of SLIs, SLOs and SLAs, as of 2026-12-13.</li>
+<li>RFC 9000, <a href="https://www.rfc-editor.org/rfc/rfc9000.html"><em>QUIC: A UDP-Based Multiplexed and Secure Transport</em></a>, May 2021, section 7: the combined cryptographic and transport handshake. RFC 9114, <a href="https://www.rfc-editor.org/rfc/rfc9114.html"><em>HTTP/3</em></a>, June 2022: HTTP over QUIC, as of 2026-12-13.</li>
+<li>The availability table is arithmetic, with a 365.25-day year and an 86,400-second day. The worked example's inputs are invented, and its results are script output from <code>system-design/code/estimator.py</code>.</li>
+<li>Quotes from The Growth Podcast with Aakash Gupta (<a href="https://www.news.aakashg.com">news.aakashg.com</a>), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="index.html"><span class="lbl">← Previous</span><span class="ttl">Overview</span></a><a class="navcard next" href="numbers-and-formulas.html"><span class="lbl">→ Next</span><span class="ttl">Numbers, formulas and papers to know</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#scaling-from-one-server-to-millions-of-users">Scaling: from one server to millions of users</a><a class="h3" href="#single-server-to-separated-tiers">Single server to separated tiers</a><a class="h3" href="#load-balancing-and-replication">Load balancing and replication</a><a class="h3" href="#caching-cdn-and-statelessness">Caching, CDN, and statelessness</a><a class="h3" href="#sharding-the-final-frontier">Sharding: the final frontier</a><a class="h2" href="#back-of-envelope-estimation">Back-of-envelope estimation</a><a class="h3" href="#the-numbers-you-need-to-know">The numbers you need to know</a><a class="h3" href="#availability-in-nines">Availability in nines</a><a class="h3" href="#worked-example-twitter-scale-estimation">Worked example: Twitter-scale estimation</a><a class="h2" href="#the-four-step-system-design-framework">The four-step system design framework</a><a class="h3" href="#step-1-understand-the-problem-and-establish-scope">Step 1: Understand the problem and establish scope</a><a class="h3" href="#step-2-propose-high-level-design-and-get-buy-in">Step 2: Propose high-level design and get buy-in</a><a class="h3" href="#step-3-design-deep-dive">Step 3: Design deep dive</a><a class="h3" href="#step-4-wrap-up">Step 4: Wrap-up</a><a class="h2" href="#what-a-design-review-evaluates">What a design review evaluates</a><a class="h3" href="#a-common-45-minute-split">A common 45-minute split</a><a class="h3" href="#five-mistakes-that-sink-strong-engineers">Five mistakes that sink strong engineers</a><a class="h3" href="#how-to-practise-a-seven-stage-roadmap">How to practise: a seven-stage roadmap</a><a class="h2" href="#what-happens-when-you-type-a-url-and-press-enter">What happens when you type a URL and press Enter</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-a-twitter-like-service-on-one-page">Worked example: a Twitter-like service on one page</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#start-with-arithmetic-not-boxes">Start with arithmetic, not boxes</a><a class="h2" href="#worked-example-a-twitter-like-service-on-one-page">Worked example: a Twitter-like service on one page</a><a class="h2" href="#how-one-server-becomes-many">How one server becomes many</a><a class="h2" href="#availability-in-nines">Availability in nines</a><a class="h2" href="#a-four-step-way-to-run-a-design-discussion">A four-step way to run a design discussion</a><a class="h3" href="#what-a-good-review-looks-for">What a good review looks for</a><a class="h2" href="#from-the-show">From the show</a><a class="h2" href="#what-happens-when-you-type-a-url-and-press-enter">What happens when you type a URL and press Enter</a><a class="h2" href="#how-to-practise-a-seven-stage-plan">How to practise: a seven-stage plan</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

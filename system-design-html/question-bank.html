@@ -3,33 +3,31 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Question bank: 50 design questions mapped to the lessons — System Design</title>
+<title>Question bank: 53 design questions mapped to the lessons — System Design</title>
 </head>
 <body><header class="topbar">
   <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>System Design</span><em>a systems module</em></a>
   <nav class="topnav"><a class="Button" data-variant="ghost" data-color="secondary" data-size="sm" data-pill href="../index.html"><span class="ButtonInner">← All courses</span></a></nav>
-</header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink" href="foundations-and-framework.html">1 · Foundations &amp; framework</a><a class="modlink" href="numbers-and-formulas.html">2 · Numbers, formulas and papers to know</a><a class="modlink" href="traffic-caching-apis-and-storage-choice.html">3 · Traffic, caching, APIs and storage choice</a><a class="modlink" href="core-building-blocks.html">4 · Core building blocks</a><a class="modlink" href="distributed-data-and-consistency.html">5 · Distributed data and consistency</a><a class="modlink" href="web-scale-services.html">6 · Web-scale services</a><a class="modlink" href="real-time-systems.html">7 · Real-time systems</a><a class="modlink" href="storage-and-sync.html">8 · Storage &amp; sync</a><a class="modlink" href="location-and-geo-services.html">9 · Location &amp; geo services</a><a class="modlink" href="data-infrastructure.html">10 · Data infrastructure</a><a class="modlink" href="transactional-and-financial.html">11 · Transactional &amp; financial systems</a><a class="modlink" href="ml-system-design.html">12 · ML system design: recommendations, ads and search</a><a class="modlink" href="genai-and-agent-platforms.html">13 · GenAI and agent platforms</a><a class="modlink" href="social-and-media-systems.html">14 · Social and media systems</a><a class="modlink" href="reliability-and-operations.html">15 · Reliability and operations</a><a class="modlink active" href="question-bank.html">16 · Question bank: 50 design questions mapped to the lessons</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
+</header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink" href="foundations-and-framework.html">1 · Foundations &amp; framework</a><a class="modlink" href="numbers-and-formulas.html">2 · Numbers, formulas and papers to know</a><a class="modlink" href="traffic-caching-apis-and-storage-choice.html">3 · Traffic, caching, APIs and storage choice</a><a class="modlink" href="core-building-blocks.html">4 · Core building blocks</a><a class="modlink" href="distributed-data-and-consistency.html">5 · Distributed data and consistency</a><a class="modlink" href="web-scale-services.html">6 · Web-scale services</a><a class="modlink" href="real-time-systems.html">7 · Real-time systems</a><a class="modlink" href="storage-and-sync.html">8 · Storage &amp; sync</a><a class="modlink" href="location-and-geo-services.html">9 · Location &amp; geo services</a><a class="modlink" href="data-infrastructure.html">10 · Data infrastructure</a><a class="modlink" href="transactional-and-financial.html">11 · Transactional &amp; financial systems</a><a class="modlink" href="ml-system-design.html">12 · ML system design: recommendations, ads and search</a><a class="modlink" href="genai-and-agent-platforms.html">13 · GenAI and agent platforms</a><a class="modlink" href="social-and-media-systems.html">14 · Social and media systems</a><a class="modlink" href="reliability-and-operations.html">15 · Reliability and operations</a><a class="modlink active" href="question-bank.html">16 · Question bank: 53 design questions mapped to the lessons</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
   <div class="hero">
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 16</span>
-    <h1>Question bank: 50 design questions mapped to the lessons</h1>
+    <h1>Question bank: 53 design questions mapped to the lessons</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: stable</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>This page is a practice list. It holds 50 questions that come up in design reviews and interviews, grouped by the kind of knowledge each one tests. Each row says how hard the question is and which lesson answers it. All 50 are now covered by at least one lesson.</p>
-<p>The best way to use it is recall. Pick a question. Answer it aloud, on a blank page, in about five minutes. Then read the lesson and mark what you missed. Recalling an answer teaches more than reading one again.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — The questions show what engineers are expected to know. They also show the gaps in your own mental map, before a design review finds them for you.</p>
-<p><strong>What it changes in your decisions</strong> — You can tell which questions your team has answered with evidence and which they have answered with a favourite tool.</p>
-<p><strong>Ask your eng team</strong> — <em>"Which three of these questions would we struggle to answer for our own system?"</em></p>
-<p><strong>Risk if ignored</strong> — Gaps you did not know you had show up first in production.</p>
+<!-- voice: human -->
+
+<p>Next week you're in a design review for a feature that touches payments, notifications and a new data store. You've read most of this track, and it all felt familiar while you were reading. Could you explain, out loud and without notes, what happens to a payment when the client retries after a timeout?</p>
+<p>Familiar is not the same as known, and this page exists to show you the difference. It holds 53 questions that come up in design reviews and interviews, grouped by the kind of knowledge each one tests. Each row says how hard the question is and which lesson answers it. The way to use it is recall: pick a question, answer it aloud on a blank page in about five minutes, then read the lesson and mark what you missed. Pulling an answer out of your own head teaches far more than reading it a second time.</p>
+<h2 id="from-the-show">From the show</h2>
+<p>Lewis C. Lin, whom his episode introduces as the author of the interview book <em>Decode and Conquer</em>, described the kind of question this page collects when he sorted technical interview questions into categories:</p>
+<blockquote>
+<p>"system design questions, which is like, hey, I want you to build Instagram Go, where it's really focused on the how, the technical how, and less about the what"
+— Lewis C. Lin, <a href="https://www.youtube.com/watch?v=jkTPnrqs1zw"><em>500,000 Professionals Have Used His Book To Crack Interviews at Big Companies</em></a>, The Growth Podcast, around 40:02</p>
 </blockquote>
-<h2 id="the-mental-model-one-map-from-question-to-lesson">The mental model: one map from question to lesson</h2>
-<p>Think of the list as an index into the track. The levels are a guide: junior questions test fundamentals, mid questions test core designs, senior questions test depth and trade-offs. A strong answer at any level states its assumptions, gives numbers and names what happens when something fails.</p>
-<h2 id="mechanics">Mechanics</h2>
-<h3 id="how-the-list-is-organized">How the list is organized</h3>
-<p>The rows run in five groups, in order. Questions 1 to 10 cover building blocks. Questions 11 to 20 cover data and distributed systems. Questions 21 to 34 are classic product designs. Questions 35 to 42 cover ML and GenAI systems. Questions 43 to 50 cover reliability and operations.</p>
-<h3 id="the-bank">The bank</h3>
+<p>That split between the how and the what is a useful test for a PM too. A product design question asks what to build and for whom. Every question below asks how it works and how it fails, which is the part a design review will press you on.</p>
+<h2 id="how-the-list-is-organized">How the list is organized</h2>
+<p>Think of the list as an index into the track. The levels are this track's judgment, not a standard: junior questions test fundamentals, mid questions test core designs, and senior questions test depth and tradeoffs. A strong answer at any level states its assumptions, gives numbers and says what happens when something fails.</p>
+<p>The rows run in six groups. Questions 1 to 10 cover building blocks, and 11 to 20 cover data and distributed systems. Questions 21 to 34 are classic product designs, 35 to 42 cover machine learning (ML) and generative AI systems, and 43 to 50 cover reliability and operations. Questions 51 to 53 were added in December 2026 for newer material on IDs, email delivery and configuration changes.</p>
 <table>
 <thead>
 <tr>
@@ -340,51 +338,66 @@
 <td>Junior</td>
 <td><a href="foundations-and-framework.html">Read</a></td>
 </tr>
+<tr>
+<td>51</td>
+<td>Why might you choose a time-ordered ID such as UUIDv7 over a random UUIDv4 as a database key?</td>
+<td>Mid</td>
+<td><a href="core-building-blocks.html">Read</a></td>
+</tr>
+<tr>
+<td>52</td>
+<td>Design bulk email sending that mailbox providers accept rather than mark as spam.</td>
+<td>Mid</td>
+<td><a href="data-infrastructure.html">Read</a></td>
+</tr>
+<tr>
+<td>53</td>
+<td>One configuration change took down every region at once. How would you stage configuration changes so that can't happen again?</td>
+<td>Senior</td>
+<td><a href="reliability-and-operations.html">Read</a></td>
+</tr>
 </tbody>
 </table>
-<h3 id="how-to-answer-well">How to answer well</h3>
-<p>Use the same steps every time: scope the problem, estimate the load, sketch the design, go deep on the hardest part, and close with trade-offs and failure. The <a href="foundations-and-framework.html">foundations lesson</a> has the full framework.</p>
-<h2 id="tradeoffs-and-decisions">Tradeoffs and decisions</h2>
-<ul>
-<li><strong>Breadth vs. depth.</strong> Cover many questions lightly or a few deeply. Depth shows in the senior rows.</li>
-<li><strong>Memorized answers vs. reasoning.</strong> An answer you can derive from numbers beats one you recall.</li>
-<li><strong>Coverage.</strong> A lesson covers a question at the depth of a design review. For a question that matters to you, follow the lesson's sources.</li>
-</ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>Reading instead of recalling.</strong> The answer feels familiar, so you think you know it.</li>
-<li><strong>Skipping numbers.</strong> A design with no estimate cannot be judged.</li>
-<li><strong>Naming tools.</strong> "Use Kafka" is not a design until you say which problem it solves.</li>
-<li><strong>Ignoring failure.</strong> A design that never says what breaks.</li>
-</ul>
-<h2 id="under-the-hood">Under the hood</h2>
-<p>The levels and the coverage column are a plain table in this file. Each link points to the lesson with the closest answer. If you add a lesson, link it from the matching row. The code behind most answers is in <code>system-design/code/</code>. Run <code>python3 system-design/code/test_examples.py</code> to check all of it.</p>
+<h2 id="how-to-answer-well">How to answer well</h2>
+<p>Use the same steps every time. Scope the problem, estimate the load, sketch the design, go deep on the hardest part, and close with the tradeoffs and how it fails. The <a href="foundations-and-framework.html">foundations lesson</a> has the full framework, and <a href="numbers-and-formulas.html">Numbers, formulas and papers</a> has the figures most answers lean on.</p>
+<p>Breadth and depth pull against each other. Covering many questions lightly shows range, and going deep on a few shows judgment, so mix both, and expect the senior rows to need depth. An answer you can derive from numbers beats one you remember, because a reviewer can push on a derivation and it holds. Each lesson covers its questions at the depth of a design review, so for a question that matters to your product, follow the lesson's sources further.</p>
 <h2 id="worked-example-answering-question-9">Worked example: answering question 9</h2>
-<p><em>The numbers come from <code>system-design/code/estimator.py</code>.</em></p>
-<p>The question is "Estimate the load and storage for a Twitter-like service." Say your assumptions: 200 million daily users, 2 posts each, 300 bytes per post, 100 reads per write. Then compute. 400 million posts a day is about 4,630 writes per second. Reads are about 463,000 per second. Post text is about 120 GB a day, or about 43.8 TB a year. The conclusion that drives the design: reads dominate, so cache and precompute feeds. Text is small, and media will dominate storage.</p>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<p><em>An invented example: the inputs are assumed, and the results are script output from <code>system-design/code/estimator.py</code>.</em></p>
+<p>The question is "Estimate the load and storage for a Twitter-like service." Start by saying your assumptions: 200 million daily users, 2 posts each, 300 bytes per post and 100 reads per write. Then compute. 400 million posts a day divided by 86,400 seconds is about 4,630 writes per second, and reads are 100 times that, about 463,000 per second. Post text is 400 million × 300 bytes, about 120 gigabytes (GB) a day, or about 43.8 terabytes (TB) over a 365-day year.</p>
+<p>Then say what the numbers mean, which is the part most answers skip. Reads dominate, so the design caches and precomputes feeds. Text is small, so storage will be dominated by media, which belongs in object storage behind a CDN. That conclusion is what a reviewer is listening for, more than the digits.</p>
+<h2 id="under-the-hood">Under the hood</h2>
+<p>The levels and the coverage column are a plain table in this file. Each link points to the lesson with the closest answer, so if you add a lesson, link it from the matching row. The code behind most answers is in <code>system-design/code/</code>, and <code>python3 system-design/code/test_examples.py</code> runs all of it.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li class="task todo">Have you answered ten questions aloud without notes?</li>
-<li class="task todo">Did every answer include an estimate with units?</li>
-<li class="task todo">Did every answer say what happens on failure?</li>
-<li class="task todo">Have you marked the rows you missed and read those lessons?</li>
-<li class="task todo">Have you asked a colleague to grade one answer?</li>
+<li><strong>Reading instead of recalling:</strong> The answer feels familiar on the page, so you think you know it, and the gap shows up in the meeting.</li>
+<li><strong>Skipping the numbers:</strong> A design with no estimate can't be judged, by you or by anyone else.</li>
+<li><strong>Naming tools:</strong> "Use Kafka" is not a design until you say which problem it solves here and what it costs.</li>
+<li><strong>Ignoring failure:</strong> An answer that never says what breaks, and what the user sees when it does, is half an answer.</li>
+</ul>
+<h2 id="what-to-do-next">What to do next</h2>
+<ul>
+<li class="task todo">Answer ten questions aloud without notes, and time each one to about five minutes.</li>
+<li class="task todo">Check that every answer included an estimate with units and said what happens on failure.</li>
+<li class="task todo">Mark the rows you missed, and read those lessons first.</li>
+<li class="task todo">Ask an engineer you trust to grade one answer.</li>
+<li class="task todo">Ask your team which three of these questions they would struggle to answer for your own system.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="foundations-and-framework.html">Foundations and framework</a> — the answer framework and a seven-stage practice plan.</li>
-<li><a href="numbers-and-formulas.html">Numbers, formulas and papers</a> — the figures every answer uses.</li>
-<li><a href="recap.html">Recap</a> — the systems at a glance and a self-test.</li>
-<li><a href="../technical-product-sense/index.html">Technical product sense</a> — reading systems rather than designing them.</li>
-<li><a href="../evaluation-and-observability/index.html">Evaluation and observability</a> — measuring what you build.</li>
+<li><a href="foundations-and-framework.html">Foundations and framework</a> has the answer framework and a seven-stage practice plan.</li>
+<li><a href="numbers-and-formulas.html">Numbers, formulas and papers</a> has the figures every answer uses.</li>
+<li><a href="recap.html">Recap</a> has the systems at a glance and a self-test.</li>
+<li><a href="../technical-product-sense/index.html">Technical product sense</a> is about reading systems rather than designing them.</li>
+<li><a href="../evaluation-and-observability/index.html">Evaluation and observability</a> covers measuring what you build.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Alex Xu, <em>System Design Interview</em>, volumes 1 and 2, and Martin Kleppmann, <em>Designing Data-Intensive Applications</em>: the topics the questions cover.</li>
-<li>The question wording, the levels and the coverage column are this track's own. The levels are a judgement, not a standard.</li>
+<li>The question wording, the levels and the coverage column are this track's own. The levels are a judgment, not a standard.</li>
+<li>The worked example's inputs are invented, and its results are script output from <code>system-design/code/estimator.py</code>.</li>
+<li>Quotes from The Growth Podcast with Aakash Gupta (<a href="https://www.news.aakashg.com">news.aakashg.com</a>), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="reliability-and-operations.html"><span class="lbl">← Previous</span><span class="ttl">Reliability and operations</span></a><a class="navcard next" href="recap.html"><span class="lbl">→ Next</span><span class="ttl">Recap &amp; examples</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-one-map-from-question-to-lesson">The mental model: one map from question to lesson</a><a class="h2" href="#mechanics">Mechanics</a><a class="h3" href="#how-the-list-is-organized">How the list is organized</a><a class="h3" href="#the-bank">The bank</a><a class="h3" href="#how-to-answer-well">How to answer well</a><a class="h2" href="#tradeoffs-and-decisions">Tradeoffs and decisions</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-answering-question-9">Worked example: answering question 9</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#from-the-show">From the show</a><a class="h2" href="#how-the-list-is-organized">How the list is organized</a><a class="h2" href="#how-to-answer-well">How to answer well</a><a class="h2" href="#worked-example-answering-question-9">Worked example: answering question 9</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');
