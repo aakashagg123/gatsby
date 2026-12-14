@@ -23,7 +23,7 @@
 <div class="dgm-vc">
   <span class="dgm-vc-chip">Vector clocks</span>
   <h4>Track causality, not just time · concurrent writes need a human or a rule</h4>
-  <p class="dgm-vc-sub">When vectors are ordered, the superset wins. When they're concurrent, both versions surface.</p>
+  <p class="dgm-vc-sub">When one clock is ahead on every counter, its version wins. When neither is, both versions surface.</p>
 
   <div class="dgm-vc-root">D([S1,1]) — initial write</div>
   <div class="dgm-vc-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div>

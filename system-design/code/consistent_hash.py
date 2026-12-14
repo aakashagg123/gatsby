@@ -41,4 +41,6 @@ if __name__ == "__main__":
         print(f"  {v:3d} vnodes per server: busiest server holds {balance(Ring(nodes, v), keys, nodes):.2f}x the average")
     assert mv_mod > 0.85 and 0.05 < mv_ring < 0.14
     assert balance(Ring(nodes, 100), keys, nodes) < balance(Ring(nodes, 1), keys, nodes)
+    assert round(mv_mod, 2) == 0.91 and round(mv_ring, 3) == 0.097
+    assert [round(balance(Ring(nodes, v), keys, nodes), 2) for v in (1, 10, 100)] == [2.69, 1.25, 1.08]
     print("consistent hash ok")
