@@ -47,8 +47,7 @@ flowchart TB
    scoping and keeping a person in the loop.
 
 Each lesson opens with a situation, works through one example step by step, and ends with things to
-do next. Several include short, credited moments from practitioners who have been guests on The
-Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)).
+do next.
 
 ## Where the depth lives
 

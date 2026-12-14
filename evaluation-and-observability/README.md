@@ -33,7 +33,7 @@ Read the picture as two questions in sequence. The first lesson asks why. An AI 
 - [**Why eval investment is the job**](./why-eval-investment-is-the-job.md) makes the case for treating measurement as the product spec. It shows what skipping it costs, and works out whether a small golden set would even notice a regression.
 - [**Building the eval stack in the right order**](./building-the-eval-stack-in-the-right-order.md) gives the sequence from a handful of read traces to a full practice. It also covers who owns the pass or fail call, and how to measure and correct a model judge.
 
-Each lesson opens with a situation, works through an invented example step by step, and ends with things to do next. Both include short, credited moments from practitioners who have been guests on The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)).
+Each lesson opens with a situation, works through an invented example step by step, and ends with things to do next.
 
 ## Where the depth lives
 
