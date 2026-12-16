@@ -227,7 +227,7 @@
           <div class="sd-bb-sf-seg sd-bb-sf-seq">sequence (12)</div>
         </div>
         <div style="display:flex;justify-content:space-between;font-size:8.5px;color:var(--color-text-secondary);margin-top:3px;padding:0 2px">
-          <span>1 bit</span><span>41 bits = 69 years</span><span>5+5 bits</span><span>12 bits = 4096/ms</span>
+          <span>1 bit left at 0</span><span>41 bits = 69 years</span><span>5+5 bits</span><span>12 bits = 4096/ms</span>
         </div>
       </div>
       <div class="sd-bb-details">
@@ -309,7 +309,7 @@
 <p>The headers that report the remaining quota are a convention, not a standard. Many APIs send <code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code> and <code>X-RateLimit-Reset</code>, and the meanings vary between APIs. The Internet Engineering Task Force (IETF) is drafting standard <code>RateLimit</code> and <code>RateLimit-Policy</code> header fields. As of December 2026 that is still an Internet-Draft, at revision 12. So check what your clients actually read before you rename a header, and document the headers as part of the API contract.</p>
 <h2 id="consistent-hashing">Consistent hashing</h2>
 <p>With <em>n</em> servers, the obvious way to place a key is <code>hash(key) % n</code>. It works until a server joins or leaves. Then <em>n</em> changes and almost every key maps to a different server. In a cache, that means a mass of misses just as you added capacity, which is Thursday's second puzzle. In a database, it means moving nearly all the data.</p>
-<p>Consistent hashing, from a 1997 paper by David Karger and colleagues, fixes this. They describe a consistent hash function as one that "changes minimally as the range of the function changes". The paper's Theorem 4.4 puts a number on it: between two sets of servers, the expected share of keys that keep their server is the number of servers in both sets divided by the number in either. Going from <em>n</em> to <em>n</em> + 1 servers, that is <em>n</em>/(<em>n</em> + 1), so about 1/(<em>n</em> + 1) of the keys move, and removing one of <em>n</em> servers moves about 1/<em>n</em>. The ring picture below shows why.</p>
+<p>Consistent hashing, from a 1997 paper by David Karger and colleagues, fixes this. They describe a consistent hash function as one that "changes minimally as the range of the function changes". The paper's Theorem 4.4 puts a number on it for the class of hash functions it calls monotonic and universal, which its proofs apply to an idealised random construction rather than to the ring as such: between two sets of servers, the expected share of keys that keep their server is the number of servers in both sets divided by the number in either. Going from <em>n</em> to <em>n</em> + 1 servers, that is <em>n</em>/(<em>n</em> + 1), so about 1/(<em>n</em> + 1) of the keys move, and removing one of <em>n</em> servers moves about 1/<em>n</em>. Treat those figures as the ideal, which a ring with many points per server approximates. The ring picture below shows why, and the worked example measures 9.7% against the ideal 9.1%.</p>
 <h3 id="the-hash-ring">The hash ring</h3>
 <p>Picture the output of the hash function bent into a circle. Dynamo, Amazon's internal key-value store described in a 2007 paper, hashes each key with MD5 to a 128-bit number and treats that range as a ring. Servers and keys are both placed on the ring, and a key belongs to the first server clockwise from it.</p>
 <style>
@@ -425,7 +425,7 @@
 <tr>
 <td>W and R both a majority</td>
 <td>Balanced, and reads overlap writes</td>
-<td>A general default</td>
+<td>A common starting point, such as Dynamo's usual (3,2,2)</td>
 </tr>
 <tr>
 <td>W = 1, R = 1</td>
@@ -596,7 +596,7 @@
   <div class="dgm-sf2-labels"><span>1 bit</span><span>~69 years</span><span>0–31</span><span>0–31</span><span>0–4095</span></div>
 
   <div class="dgm-sf2-notes">
-    <div class="dgm-sf2-note"><b>1 sign bit</b> — sign bit 0, so the ID stays positive</div>
+    <div class="dgm-sf2-note"><b>1 top bit</b> — left at 0, since the fields use 63 of 64 bits (derived), so the ID stays positive</div>
     <div class="dgm-sf2-note"><b>41-bit timestamp</b> — ms since a custom epoch, ~69 years before wraparound</div>
     <div class="dgm-sf2-note"><b>5+5 bits</b> — datacenter ID (32) and worker ID (32): the 10-bit machine ID</div>
     <div class="dgm-sf2-note"><b>12-bit sequence</b> — 4,096 IDs per millisecond per machine, zero coordination</div>
@@ -604,7 +604,7 @@
 </div>
 
 <ul>
-<li><strong>Sign bit:</strong> set to 0, so the ID stays positive in a signed 64-bit integer.</li>
+<li><strong>Top bit:</strong> derived from the layout rather than stated by Twitter. The fields use 41 + 10 + 12 = 63 bits, so the top bit of 64 is left at 0, and the ID stays positive in a signed 64-bit integer.</li>
 <li><strong>Timestamp, 41 bits:</strong> milliseconds since a custom epoch, which Twitter says "gives us 69 years".</li>
 <li><strong>Machine, 10 bits:</strong> up to 1,024 machines. Twitter's code splits it into a 5-bit data centre ID and a 5-bit worker ID.</li>
 <li><strong>Sequence, 12 bits:</strong> 4,096 IDs per millisecond per machine, or 4,096 × 1,000 = 4,096,000 a second in theory.</li>

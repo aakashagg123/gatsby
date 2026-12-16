@@ -74,7 +74,7 @@ The headers that report the remaining quota are a convention, not a standard. Ma
 
 With *n* servers, the obvious way to place a key is `hash(key) % n`. It works until a server joins or leaves. Then *n* changes and almost every key maps to a different server. In a cache, that means a mass of misses just as you added capacity, which is Thursday's second puzzle. In a database, it means moving nearly all the data.
 
-Consistent hashing, from a 1997 paper by David Karger and colleagues, fixes this. They describe a consistent hash function as one that "changes minimally as the range of the function changes". The paper's Theorem 4.4 puts a number on it: between two sets of servers, the expected share of keys that keep their server is the number of servers in both sets divided by the number in either. Going from *n* to *n* + 1 servers, that is *n*/(*n* + 1), so about 1/(*n* + 1) of the keys move, and removing one of *n* servers moves about 1/*n*. The ring picture below shows why.
+Consistent hashing, from a 1997 paper by David Karger and colleagues, fixes this. They describe a consistent hash function as one that "changes minimally as the range of the function changes". The paper's Theorem 4.4 puts a number on it for the class of hash functions it calls monotonic and universal, which its proofs apply to an idealised random construction rather than to the ring as such: between two sets of servers, the expected share of keys that keep their server is the number of servers in both sets divided by the number in either. Going from *n* to *n* + 1 servers, that is *n*/(*n* + 1), so about 1/(*n* + 1) of the keys move, and removing one of *n* servers moves about 1/*n*. Treat those figures as the ideal, which a ring with many points per server approximates. The ring picture below shows why, and the worked example measures 9.7% against the ideal 9.1%.
 
 ### The hash ring
 
@@ -138,7 +138,7 @@ If W + R > N, every write set overlaps every read set. So a read reaches at leas
 |---|---|---|
 | W = 1, R = N | Fast writes, slow reads | Write-heavy workloads |
 | W = N, R = 1 | Fast reads, and one dead copy blocks writes | Read-heavy workloads |
-| W and R both a majority | Balanced, and reads overlap writes | A general default |
+| W and R both a majority | Balanced, and reads overlap writes | A common starting point, such as Dynamo's usual (3,2,2) |
 | W = 1, R = 1 | Fast, and reads can miss the latest write | Caches and analytics |
 
 Dynamo's paper says its common setting was N = 3, R = 2, W = 2, the third row.
@@ -231,7 +231,7 @@ flowchart LR
   B0 --- B1 --- B2 --- B3 --- B4
 ```
 
-- **Sign bit:** set to 0, so the ID stays positive in a signed 64-bit integer.
+- **Top bit:** derived from the layout rather than stated by Twitter. The fields use 41 + 10 + 12 = 63 bits, so the top bit of 64 is left at 0, and the ID stays positive in a signed 64-bit integer.
 - **Timestamp, 41 bits:** milliseconds since a custom epoch, which Twitter says "gives us 69 years".
 - **Machine, 10 bits:** up to 1,024 machines. Twitter's code splits it into a 5-bit data centre ID and a 5-bit worker ID.
 - **Sequence, 12 bits:** 4,096 IDs per millisecond per machine, or 4,096 × 1,000 = 4,096,000 a second in theory.

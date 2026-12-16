@@ -37,7 +37,7 @@
   <div class="dgm-sf2-labels"><span>1 bit</span><span>~69 years</span><span>0–31</span><span>0–31</span><span>0–4095</span></div>
 
   <div class="dgm-sf2-notes">
-    <div class="dgm-sf2-note"><b>1 sign bit</b> — sign bit 0, so the ID stays positive</div>
+    <div class="dgm-sf2-note"><b>1 top bit</b> — left at 0, since the fields use 63 of 64 bits (derived), so the ID stays positive</div>
     <div class="dgm-sf2-note"><b>41-bit timestamp</b> — ms since a custom epoch, ~69 years before wraparound</div>
     <div class="dgm-sf2-note"><b>5+5 bits</b> — datacenter ID (32) and worker ID (32): the 10-bit machine ID</div>
     <div class="dgm-sf2-note"><b>12-bit sequence</b> — 4,096 IDs per millisecond per machine, zero coordination</div>
