@@ -31,4 +31,6 @@ if __name__ == "__main__":
     print(f"pull: {pull:,.0f} lookups/day")
     print(f"hybrid: {hybrid:,.0f} operations/day")
     assert celeb_share > 0.97 and hybrid < push / 5 and hybrid < pull / 30
+    assert round(push / 1e9, 1) == 10.2 and round(hybrid / 1e9, 1) == 1.7 and round(celeb_share, 2) == 0.98
+    assert round(push / hybrid) == 6 and round(pull / hybrid) == 36
     print("fanout ok")
