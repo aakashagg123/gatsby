@@ -8,7 +8,7 @@
 
 A user on a train types "running late, start without me" and taps send just as the train enters a tunnel (an invented example). The app spins, so they tap send again. When the train comes out, their friend either sees the message twice, or sees nothing for two minutes and then both copies at once. Nothing crashed. Nobody had decided how the chat system should retry a send, put messages in order, or catch a phone up after it went quiet.
 
-In these products, speed and correctness are the feature. A chat message that takes three seconds feels broken, a suggestion that arrives after the user finished typing is useless, and a video that stalls loses the viewer. This lesson walks through three reference designs, drawn from the chapters of Alex Xu's *System Design Interview*: a chat system, search autocomplete and a video platform. Every scale figure is an assumption for teaching, not a measurement of a real company. By the end you should be able to set a latency budget for each interaction and size for open connections, not only for requests. You should also know the questions that catch duplicate messages and leaky upload links before users do.
+In these products, speed and correctness are the feature. A chat message that takes three seconds feels broken, a suggestion that arrives after the user finished typing is useless, and a video that stalls loses the viewer. This lesson walks through three designs. The chat system and the video platform are reference designs drawn from the chapters of Alex Xu's *System Design Interview*, and the search autocomplete design is the lesson's own example. Every scale figure is an assumption for teaching, not a measurement of a real company. By the end you should be able to set a latency budget for each interaction and size for open connections, not only for requests. You should also know the questions that catch duplicate messages and leaky upload links before users do.
 
 ## A chat system (reference design)
 
@@ -60,7 +60,7 @@ flowchart TD
 
 ### Storing the history
 
-Message history has a particular shape. Recent messages are read all the time, old ones rarely, and messages are appended rather than changed. The volume adds up fast, too: if each of the 50 million users sends 40 messages a day (another invented figure), that is 2 billion new messages a day. Xu's design keeps history in a key-value store, with HBase and Cassandra as examples. The key is the pair (channel ID, message ID), where the message ID grows with time, like the Snowflake IDs in [Core building blocks](./core-building-blocks.md). "Show the latest 50 messages" then becomes one short scan of neighbouring keys. The cost is that the store answers the questions you planned for and little else. A new kind of query, such as search across all chats, needs its own index.
+Message history has a particular shape. Recent messages are read all the time, old ones rarely, and messages are appended rather than changed. The volume adds up fast, too: if each of the 50 million users sends 40 messages a day (another invented figure), that is 2 billion new messages a day. Xu's design keeps history in a key-value store, with HBase and Cassandra as examples. For one-to-one chats the key is the message ID, which grows with time like the Snowflake IDs in [Core building blocks](./core-building-blocks.md). For group chats it is the pair (channel ID, message ID). "Show the latest 50 messages" then becomes one short scan of neighbouring keys. The cost is that the store answers the questions you planned for and little else. A new kind of query, such as search across all chats, needs its own index.
 
 ### Sending, groups and catching up
 
@@ -83,13 +83,13 @@ flowchart TD
   PubSub --> FN[Friend N's chat server]
 ```
 
-## Search autocomplete (reference design)
+## Search autocomplete (example design)
 
-As a user types into a search box, show the five best completions within 100 milliseconds (an invented target). Assume 10 million daily users, each typing 5 searches of 6 characters a day, which is 300 million keystrokes. Spread evenly, that is 300,000,000 ÷ 86,400 ≈ 3,470 requests a second. Searches bunch into a few busy hours, so assume a peak of about 48,000 a second, roughly 14 times the average. That peak factor is invented too, and your own traffic logs should replace it.
+This section is the lesson's own example design. Xu's autocomplete chapter could not be checked, so treat every setting here, from the five stored completions to the weekly rebuild, as an assumption to replace with your own. As a user types into a search box, show the five best completions within 100 milliseconds (an invented target). Assume 10 million daily users, each typing 5 searches of 6 characters a day, which is 300 million keystrokes. Spread evenly, that is 300,000,000 ÷ 86,400 ≈ 3,470 requests a second. Searches bunch into a few busy hours, so assume a peak of about 48,000 a second, roughly 14 times the average. That peak factor is invented too, and your own traffic logs should replace it.
 
 ### A tree of prefixes with the answers stored inside
 
-A **trie** is a tree where each step down adds one character, so the path from the top to a node spells a prefix. Finding "din" means walking d, then i, then n, which takes as many steps as the prefix has characters. Collecting every word below that node would be far too slow, because there could be millions. So the design stores the top five completions at every node, ready to return. A lookup becomes a short walk plus reading a stored list. The cost is memory, and the fact that the stored lists are expensive to keep current, so the trie is rebuilt on a schedule rather than updated on every search.
+A **trie** is a tree where each step down adds one character, so the path from the top to a node spells a prefix. Finding "din" means walking d, then i, then n, which takes as many steps as the prefix has characters. Collecting every word below that node would be far too slow, because there could be millions. So this example design stores the top five completions at every node, ready to return. A lookup becomes a short walk plus reading a stored list. The cost is memory, and the fact that the stored lists are expensive to keep current, so the trie is rebuilt on a schedule rather than updated on every search.
 
 ```mermaid
 flowchart TD
@@ -103,7 +103,7 @@ flowchart TD
 
 ### One service builds, one service answers
 
-The work splits into a data-gathering service that runs offline and a query service that answers keystrokes. The gathering side runs weekly in this design. It counts queries from the logs, ranks them, builds a new trie and saves a snapshot to object storage. The query side loads the latest snapshot into memory on each trie server and answers from there. If the trie is too big for one machine, it is split by prefix range. The ranges come from measured traffic rather than the alphabet, because far more searches start with "s" than with "x". Splitting by a hash of the prefix spreads load more evenly, but it scatters related prefixes across machines.
+The work splits into a data-gathering service that runs offline and a query service that answers keystrokes. The gathering side runs weekly in this example, an assumed schedule. It counts queries from the logs, ranks them, builds a new trie and saves a snapshot to object storage. The query side loads the latest snapshot into memory on each trie server and answers from there. If the trie is too big for one machine, it is split by prefix range. The ranges come from measured traffic rather than the alphabet, because far more searches start with "s" than with "x". Splitting by a hash of the prefix spreads load more evenly, but it scatters related prefixes across machines.
 
 ```mermaid
 flowchart TD
@@ -121,11 +121,11 @@ flowchart TD
   end
 ```
 
-A weekly rebuild is a cost choice, and it means a breaking news term can be missing from suggestions for days. You can accept that lag, since full search still works. You can run a streaming pipeline, for example with Kafka and Flink, that spots sudden spikes and injects hot terms between rebuilds. Or you can keep a small overlay of hot terms that is rebuilt hourly and merged with the weekly trie at query time. Each step toward freshness adds a pipeline someone has to run.
+A weekly rebuild is a cost choice, and it means a breaking news term can be missing from suggestions for days. You can accept that lag, since full search still works. You can run a streaming pipeline, for example with Kafka and Flink, that spots sudden spikes and injects hot terms between rebuilds. Or you can keep a small overlay of hot terms that is rebuilt more often, say hourly (an assumed setting), and merged with the weekly trie at query time. Each step toward freshness adds a pipeline someone has to run.
 
 ### Most of the speed comes from the browser
 
-The cheapest request is the one never sent. **Debouncing** means the browser waits a moment after the last keystroke before asking, so a fast typist doesn't send a request for every letter. Results for a prefix change slowly, so the browser can cache them with a header such as `Cache-Control: max-age=3600`. And when the user types "di" before the answer for "d" comes back, the page cancels the older request, which browsers support through the `AbortController` interface. This lesson's rule of thumb is a wait of 50 to 100 milliseconds. Its judgment is that together these steps can cut server requests by 80% or more, compared with one request per keystroke. Treat that as a rough figure and measure your own.
+The cheapest request is the one never sent. **Debouncing** means the browser waits a moment after the last keystroke before asking, so a fast typist doesn't send a request for every letter. Results for a prefix change slowly, so the browser can cache them with a header such as `Cache-Control: max-age=3600`, an illustrative one hour. And when the user types "di" before the answer for "d" comes back, the page cancels the older request. Browsers support this with the `AbortController` interface, which can abort a `fetch` request. This lesson's rule of thumb is a wait of 50 to 100 milliseconds. Its judgment is that together these steps can cut server requests by 80% or more, compared with one request per keystroke. Treat that as a rough figure and measure your own.
 
 ## A video platform (reference design)
 
@@ -133,7 +133,7 @@ Say your platform takes 500,000 uploads and serves 200 million views a day (inve
 
 ### Uploads go straight to storage
 
-An upload splits into two paths. The title, description and tags go to a metadata service and are saved within seconds, so the video page can show "processing" right away. The video file goes to storage and then into the slow, compute-heavy conversion pipeline.
+An upload splits into two paths. The title, description and tags go to a metadata service and are saved quickly, so the video page can show "processing" right away. The video file goes to storage and then into the slow, compute-heavy conversion pipeline.
 
 ```mermaid
 flowchart TD
@@ -153,11 +153,11 @@ The details matter, because a common belief about these links is wrong. Amazon S
 
 ### Conversion runs as a graph of tasks
 
-Converting a raw upload into many formats, sizes and bit rates, which is called **transcoding**, is a graph of dependent tasks rather than one job. A preprocessor checks the file and cuts it into groups of pictures (GOPs), short runs of frames that can each be decoded on their own. Many workers can then encode pieces of one video at once. A scheduler works out which tasks depend on which. Each resolution can be encoded in parallel, audio runs alongside video, and combining them waits for both. A resource manager hands tasks to workers, which may mean giving the heaviest encodes to machines with graphics processors. The workers themselves are stateless: they take a task from a queue, process it and write the output.
+Converting a raw upload into many formats, sizes and bit rates, which is called **transcoding**, is a graph of dependent tasks rather than one job. A preprocessor checks the file and cuts it into groups of pictures (GOPs), short runs of frames that can each be decoded on their own. Many workers can then encode pieces of one video at once. A scheduler works out which tasks depend on which. Each resolution can be encoded in parallel, audio runs alongside video, and combining them waits for both. A resource manager hands tasks to workers. One example placement policy, not from Xu, is to give the heaviest encodes to machines with graphics processors. The workers themselves are stateless: they take a task from a queue, process it and write the output.
 
 ```mermaid
 flowchart TD
-  Raw[Original video] --> PP[Preprocessor<br/>split into GOPs]
+  Raw[Original video, example ladder - illustrative] --> PP[Preprocessor<br/>split into GOPs]
   PP --> V1[Video encoding<br/>360p H.264]
   PP --> V2[Video encoding<br/>720p H.264]
   PP --> V3[Video encoding<br/>1080p H.264]
@@ -182,10 +182,10 @@ Viewers range from a television on fibre to a phone on a weak mobile signal, so 
 
 | Protocol | From | What the source says |
 | --- | --- | --- |
-| **HTTP Live Streaming (HLS)** | Apple | RFC 8216 (August 2017, informational) describes playlists of media segments, with a master playlist offering variant streams at different bit rates. Segments can be MPEG-2 transport streams or fragmented MP4. Apple describes HLS as sending live and on-demand audio and video to Apple devices and PCs from ordinary web servers and content delivery networks |
+| **HTTP Live Streaming (HLS)** | Apple | RFC 8216 (August 2017, informational) splits the manifest in two: a master playlist offers variant streams at different bit rates, and each variant has its own media playlist listing its segments. Segments can be MPEG-2 transport streams or fragmented MP4. Apple describes HLS as sending live and on-demand audio and video to Apple devices and PCs from ordinary web servers and content delivery networks |
 | **MPEG-DASH** (Dynamic Adaptive Streaming over HTTP) | The Moving Picture Experts Group (MPEG) | ISO/IEC 23009, a suite of standards for streaming over existing web infrastructure. Part 1 defines the media description and segment formats |
 
-Both work the same way. A manifest file lists the quality levels and the address of every segment, and the player downloads segments over ordinary HTTP Secure (HTTPS), so no special streaming servers are needed.
+Both work the same way. A manifest file lists the quality levels and the address of every segment, and the player downloads segments over ordinary HTTP, usually HTTP Secure (HTTPS), so no special streaming servers are needed. In HLS that manifest is the master playlist plus one media playlist per variant.
 
 ### Popular videos at the edge, rare ones at the origin
 
@@ -275,9 +275,11 @@ def send(self, client_msg_id, text):
 
 - Ian Fette and Alexey Melnikov, [*The WebSocket Protocol*](https://www.rfc-editor.org/rfc/rfc6455.html), RFC 6455, December 2011, as of 2026-12-16. Sections 5.1 and 5.2 give a payload length in 7, 7+16 or 7+64 bits and a masking key of 0 or 4 bytes. Every frame from client to server must be masked. The 2-to-14-byte header range is the sum of those fields: 2 bytes, plus 0, 2 or 8 for the length, plus 0 or 4 for the key.
 - Amazon Web Services, [*Download and upload objects with presigned URLs*](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html), Amazon S3 User Guide, as of 2026-12-16. It covers reuse until expiry, bearer-token behaviour and replacement of an existing object. It also gives 1 minute to 12 hours in the console, up to 7 days with Signature Version 4, expiry with temporary credentials, and the `s3:signatureAge` condition.
-- Roger Pantos (editor) and William May, [*HTTP Live Streaming*](https://www.rfc-editor.org/rfc/rfc8216.html), RFC 8216, August 2017, informational: playlists, variant streams and segment formats, as of 2026-12-16.
+- Roger Pantos (editor) and William May, [*HTTP Live Streaming*](https://www.rfc-editor.org/rfc/rfc8216.html), RFC 8216, August 2017, informational: master and media playlists, variant streams and segment formats, as of 2026-12-16.
 - Apple Developer, [HTTP Live Streaming](https://developer.apple.com/streaming/): Apple's description of HLS, as of 2026-12-16.
+- Mozilla Developer Network (MDN) Web Docs, [AbortController](https://developer.mozilla.org/en-US/docs/Web/API/AbortController): the interface and its use to abort `fetch` requests, as of 2026-12-16.
 - Moving Picture Experts Group (MPEG), [MPEG-DASH](https://www.mpeg.org/standards/MPEG-DASH/): the 23009 suite of international standards and its part 1, as of 2026-12-16.
 - Alex Xu, *System Design Interview*, volume 1, online edition at ByteByteGo, [*Design a chat system*](https://bytebytego.com/courses/system-design-interview/design-a-chat-system): the two tiers, ZooKeeper service discovery, key-value history and the heartbeat example with its arbitrary 30 seconds, as of 2026-12-16.
 - Alex Xu, [*Design YouTube*](https://bytebytego.com/courses/system-design-interview/design-youtube), same book: the upload paths, groups of pictures, the task graph and pre-signed upload links, as of 2026-12-16. The autocomplete chapter was not reachable online, and this lesson takes no figures from it.
+- The autocomplete section is the lesson's own example design. Its settings, including five stored completions, the weekly rebuild, the hot-term overlay, the snapshot in object storage and splitting by measured prefix range, are assumptions, not sourced figures.
 - The opening is an illustration, not a real event. The scale figures are invented, and the worked example's results are script output from `system-design/code/chat_sync.py`.

@@ -2,9 +2,8 @@
 import random
 
 
-def simulate(requests_at_expiry=1000, coalesce=False, ttl_jitter=0.0, keys=1, seed=1):
+def simulate(requests_at_expiry=1000, coalesce=False, keys=1):
     """Return database reads caused by one synchronized expiry of `keys` hot keys."""
-    rng = random.Random(seed)
     db_reads = 0
     for _ in range(keys):
         in_flight = False
@@ -33,5 +32,5 @@ if __name__ == "__main__":
     print(f"1,000 requests at expiry of one hot key: {naive} database reads naive, {merged} with request coalescing")
     print(f"5,000 keys with TTL 600 s: {same} expire in the same second without jitter, {spread} with 20% jitter")
     assert naive == 1000 and merged == 1
-    assert same == 5000 and spread < 100
+    assert same == 5000 and spread == 59         # fixed seed 1, so the jittered result is repeatable
     print("stampede ok")

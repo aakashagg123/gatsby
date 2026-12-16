@@ -66,7 +66,7 @@ The crawl usually runs breadth-first, a breadth-first search (BFS) that fetches 
 
 ### The URL frontier
 
-The **URL frontier** is the queue of pages waiting to be fetched, and it does two jobs. The first is priority. A prioritizer scores each URL by how many other pages link to it, how often the page changes and how much you trust the site. Then it puts the URL in a queue for its priority level. A selector reads from the high-priority queues more often than the low ones, so news pages get refreshed before an old forum thread.
+The **URL frontier** is the queue of pages waiting to be fetched, and it does two jobs. The first is priority. A prioritizer scores each URL by how useful the page is likely to be. Xu's examples of that are PageRank, which counts links from other pages, the site's web traffic and how often the page changes. Then it puts the URL in a queue for its priority level. A selector reads from the high-priority queues more often than the low ones, so news pages get refreshed before an old forum thread.
 
 ```mermaid
 flowchart TD
@@ -87,7 +87,7 @@ flowchart TD
   Seen -->|Yes| Discard[Discard]
 ```
 
-The second job is politeness. Every URL for one host goes into that host's own queue, one worker drains it, and the worker waits between requests. How long to wait is a judgment call. This lesson's rule of thumb is one to two seconds between requests to the same host, and longer if the site slows down. The crawler also reads each site's robots.txt file, which says what it may fetch. Since September 2022 the format has been written down as an Internet standard, RFC 9309. It says a crawler should not rely on a cached copy for more than 24 hours unless the file can't be reached. A crawler that caps how much of the file it reads must still read at least 500 kibibytes.
+The second job is politeness. Every URL for one host goes into that host's own queue, one worker drains it, and the worker waits between requests. How long to wait is a judgment call. This lesson's rule of thumb is one to two seconds between requests to the same host, and longer if the site slows down. The crawler also reads each site's robots.txt file, which says what it may fetch. Since September 2022 the format has been written down in RFC 9309, a Standards Track RFC. It says a crawler should not rely on a cached copy for more than 24 hours unless the file can't be reached. A crawler that caps how much of the file it reads must still read at least 500 kibibytes.
 
 ### Not doing the same work twice
 
@@ -95,18 +95,18 @@ The crawler checks for duplicates at two levels. Before a URL joins the frontier
 
 ### Traps and slow spots
 
-Some sites generate pages forever, such as a calendar where every month links to the next. These are **spider traps**, and the fix is a maximum depth per site plus a check for URL patterns that repeat. Lookups in the Domain Name System (DNS), which turns a host name into an address, are slow, so the crawler caches them. Short timeouts keep one slow server from holding a worker for long. And when many crawler machines share the work, a hash of each host's name assigns it to one machine. That avoids duplicate fetches and keeps each host's politeness rules in one place.
+Some sites generate pages forever, such as a calendar where every month links to the next. These are **spider traps**. Xu's fix is a maximum URL length, and he notes that no single rule catches every trap. This lesson adds its own advice: cap the crawl depth per site and watch for URL patterns that repeat. Lookups in the Domain Name System (DNS), which turns a host name into an address, are slow, so the crawler caches them. Short timeouts keep one slow server from holding a worker for long. And when many crawler machines share the work, a hash of each host's name assigns it to one machine. That avoids duplicate fetches and keeps each host's politeness rules in one place.
 
 ## A notification system (reference design)
 
-Say your product sends 10 million push notifications, 1 million text messages over the Short Message Service (SMS) and 5 million emails a day, 16 million in all (invented figures). Each channel has its own providers, speed, cost and ways to fail, and two of them changed under teams that weren't watching.
+Say your product sends 10 million push notifications, 1 million text messages over the Short Message Service (SMS) and 5 million emails a day, 16 million in all (invented figures). Each channel has its own providers, speed, cost and ways to fail, and two of them changed under teams that weren't watching. In the table, the push rows come from Apple's and Google's documentation, while the SMS and email rows are general descriptions, not claims about any one vendor.
 
 | Channel | Example provider | How you send | Details that shape the design |
 | --- | --- | --- | --- |
 | iOS push | Apple Push Notification service (APNs) | HTTP/2 request, authenticated with a signed token or with a provider certificate | Payload up to 4 KB (4,096 bytes), or 5 KB for Voice over Internet Protocol (VoIP) calls. Status 410 means the device token is no longer active |
 | Android push | Firebase Cloud Messaging (FCM) | HTTP v1 API, authorized with an OAuth 2.0 access token | Error `UNREGISTERED` means the token is no longer valid and a new one is needed |
-| SMS | Twilio, Vonage | Web API | Each message costs money, and delivery depends on the carrier |
-| Email | SendGrid, Amazon Simple Email Service (SES) | Mail protocol or web API | Sender reputation and bounce handling decide whether mail reaches the inbox |
+| SMS | Twilio, Vonage | Web API | In general, each message costs money and delivery depends on the carrier |
+| Email | SendGrid, Amazon Simple Email Service (SES) | Mail protocol or web API | In general, sender reputation and bounce handling decide whether mail reaches the inbox |
 
 The Android row is the one to ask about. Google deprecated sending through the legacy FCM APIs on 20 June 2023, and their shutdown began on 22 July 2024. The newer HTTP v1 API replaces the old server key with an OAuth 2.0 access token. A push service built years ago and never touched since may still depend on the old path, so it is worth asking which API yours uses. Apple's service gives you two ways in: a signed token, where one token can serve all of your apps, or a separate certificate for each app.
 
@@ -168,7 +168,7 @@ flowchart TD
 
 When a user posts, the post is saved and the fan-out service asks the social graph who follows the author. The post ID then goes into each follower's feed cache, often a sorted set ordered by time or score. If the author is over the threshold, that step is skipped. When a user opens the feed, the system reads their cached list of post IDs and fetches recent posts from the celebrities they follow. It merges and ranks the two, then fills in each post's text, images and author details from other caches.
 
-Xu's design splits that caching into five layers, each with its own cluster, eviction rule and expiry time. Treat it as one sensible layout, not a description of how any particular company runs its feed.
+Xu's design splits that caching into five layers and says what each one stores. The reasons for keeping them apart in the table are this lesson's design reasoning, and running each layer with its own cluster, eviction rule and expiry time is one way to act on them. Treat it as one sensible layout, not a description of how any particular company runs its feed.
 
 | Cache layer | What it holds | Why it stays separate |
 | --- | --- | --- |
@@ -194,7 +194,7 @@ Mixing them in one cache lets the busiest data push out the data that changes le
 
 The hybrid does about a sixth of the work of pure push (10.2 ÷ 1.7 ≈ 6) and about a thirty-sixth of pure pull (60 ÷ 1.67 ≈ 36). Change the inputs and the answer moves. With fewer, smaller celebrities the gap with pure push shrinks, which is why the threshold should come from your real follower counts rather than from this table.
 
-**Cache stampede.** A hot key expires while 1,000 requests are waiting for it. Done naively, that is 1,000 database reads at once. With request coalescing, one request refills the cache while the others wait, so the database sees 1 read. A second trap is expiry that lines up. 5,000 keys created together with the same 600-second time to live (TTL) all expire in the same second. Add up to 20% random jitter to each TTL, and the busiest second has 59 expiries.
+**Cache stampede.** A hot key expires while 1,000 requests are waiting for it. Done naively, that is 1,000 database reads at once. With request coalescing, one request refills the cache while the others wait, so the database sees 1 read. A second trap is expiry that lines up. 5,000 keys created together with the same 600-second time to live (TTL) all expire in the same second. Add up to 20% random jitter to each TTL, and in this run, with a fixed random seed, the busiest second has 59 expiries.
 
 **Short codes.** Seven Base62 characters give 62^7 = 3,521,614,606,208 codes. At 100 million new links a day, that is 3,521,614,606,208 ÷ 100,000,000 ≈ 35,216 days, and 35,216 ÷ 365.25 ≈ 96.4 years.
 
@@ -226,7 +226,7 @@ def hybrid_cost(accounts, users, threshold=1_000_000):
 - **Collisions pile up.** With hashed codes, a busy shortener spends more and more writes on retries. This lesson's rule of thumb is to switch to ID-based codes once retries pass about 1% of writes.
 - **A hot link expires.** Thousands of redirects miss the cache at once and land on the database. Coalesce the refills and add jitter to expiry times.
 - **The crawler gets blocked.** A bug in the per-host delay sends a burst of requests, and sites block your address range. Watch requests per host and stop a host's queue when it crosses a hard limit.
-- **The crawler loops forever.** A calendar or session-ID URL generates endless pages. Cap depth per site and detect repeating URL patterns.
+- **The crawler loops forever.** A calendar or session-ID URL generates endless pages. Set a maximum URL length, and, as this lesson's own advice, cap depth per site and detect repeating URL patterns.
 - **Everyone gets notified at once.** A "service restored" message goes to every user in the same minute and overwhelms the provider. Spread the sends over a window.
 - **A user gets the same message twice.** A retry without an idempotency key sends again after a lost acknowledgement.
 - **Dead tokens pile up.** The system keeps sending to device tokens that APNs or FCM has already rejected, which wastes quota and invites throttling.
@@ -238,7 +238,7 @@ def hybrid_cost(accounts, users, threshold=1_000_000):
 
 - [ ] Ask which redirect code your short links send, and who downstream depends on the click counts.
 - [ ] Check that short codes come from an ID service, or that someone watches the collision rate.
-- [ ] Check that the crawler honours robots.txt, keeps per-host delays and caps depth.
+- [ ] Check that the crawler honours robots.txt, keeps per-host delays and limits URL length or crawl depth.
 - [ ] Ask your team: "If our SMS provider stalls for an hour, what happens to push and email?" The answer should be that nothing happens to them.
 - [ ] Ask which FCM API your Android push uses, and whether APNs uses a token or a certificate, including when the certificate expires.
 - [ ] Check that per-user notification caps exist, and that dead device tokens are removed on 410 or `UNREGISTERED`.
