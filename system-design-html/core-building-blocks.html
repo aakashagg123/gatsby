@@ -182,7 +182,7 @@
       <div class="sd-bb-details">
         <span class="sd-bb-detail sd-bb-detail-green">Virtual nodes</span>
         <span class="sd-bb-detail sd-bb-detail-green">Minimal rebalance</span>
-        <span class="sd-bb-detail sd-bb-detail-neutral">Uniform load</span>
+        <span class="sd-bb-detail sd-bb-detail-neutral">Spreads load (with virtual nodes)</span>
       </div>
     </div>
     <!-- KV Store -->
@@ -518,7 +518,7 @@
 </style>
 <div class="dgm-lsm">
   <span class="dgm-lsm-chip">The LSM-tree write &amp; read path</span>
-  <h4>Writes are always sequential · simplified generic picture, not Cassandra's exact read</h4>
+  <h4>Writes append to a commit log, then flush to an immutable SSTable · simplified generic picture, not Cassandra's exact read</h4>
   <p class="dgm-lsm-sub">A Bloom filter rules out one SSTable at a time. Real reads merge memtable and SSTable data.</p>
 
   <div class="dgm-lsm-cols">
@@ -545,7 +545,7 @@
   </div>
 </div>
 
-<p>Writes are cheap because they only append. Reads can touch several SSTables, so the store runs <strong>compaction</strong>, merging SSTables into fewer, larger ones. The cost is disk and processor time spent merging.</p>
+<p>Writes are cheap because they append to the commit log and land in memory, and the flush writes a new immutable file rather than changing old ones. Reads can touch several SSTables, so the store runs <strong>compaction</strong>, merging SSTables into fewer, larger ones. The cost is disk and processor time spent merging.</p>
 <h2 id="unique-id-generator">Unique ID generator</h2>
 <p>On one database, <code>auto_increment</code> hands out IDs. Across many servers you usually want IDs that are unique everywhere and sort roughly by time. You also want them to fit in 64 bits and to need no coordination. No option gives you all four for free.</p>
 <h3 id="database-counters-with-a-step">Database counters with a step</h3>

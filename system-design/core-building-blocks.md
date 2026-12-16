@@ -195,7 +195,7 @@ flowchart LR
   end
 ```
 
-Writes are cheap because they only append. Reads can touch several SSTables, so the store runs **compaction**, merging SSTables into fewer, larger ones. The cost is disk and processor time spent merging.
+Writes are cheap because they append to the commit log and land in memory, and the flush writes a new immutable file rather than changing old ones. Reads can touch several SSTables, so the store runs **compaction**, merging SSTables into fewer, larger ones. The cost is disk and processor time spent merging.
 
 ## Unique ID generator
 

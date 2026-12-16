@@ -24,7 +24,7 @@
 </style>
 <div class="dgm-lsm">
   <span class="dgm-lsm-chip">The LSM-tree write &amp; read path</span>
-  <h4>Writes are always sequential · simplified generic picture, not Cassandra's exact read</h4>
+  <h4>Writes append to a commit log, then flush to an immutable SSTable · simplified generic picture, not Cassandra's exact read</h4>
   <p class="dgm-lsm-sub">A Bloom filter rules out one SSTable at a time. Real reads merge memtable and SSTable data.</p>
 
   <div class="dgm-lsm-cols">
