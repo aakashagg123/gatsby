@@ -24,8 +24,8 @@
 </style>
 <div class="dgm-lsm">
   <span class="dgm-lsm-chip">The LSM-tree write &amp; read path</span>
-  <h4>Writes are always sequential · reads check memory first, then disk</h4>
-  <p class="dgm-lsm-sub">Bloom filters avoid disk reads for keys that don't exist.</p>
+  <h4>Writes are always sequential · simplified generic picture, not Cassandra's exact read</h4>
+  <p class="dgm-lsm-sub">A Bloom filter rules out one SSTable at a time. Real reads merge memtable and SSTable data.</p>
 
   <div class="dgm-lsm-cols">
     <div class="dgm-lsm-col w">
@@ -42,11 +42,11 @@
       <span class="tag">Read path</span>
       <div class="dgm-lsm-step">Client read</div>
       <div class="dgm-lsm-arr">↓</div>
-      <div class="dgm-lsm-step">In memtable? Yes → return</div>
+      <div class="dgm-lsm-step">In memtable? Newest value found → return (simplified)</div>
       <div class="dgm-lsm-arr">↓ no</div>
-      <div class="dgm-lsm-step">Bloom filter: definitely not → key not found</div>
+      <div class="dgm-lsm-step">Each SSTable's Bloom filter: definitely not → skip that file</div>
       <div class="dgm-lsm-arr">↓ maybe</div>
-      <div class="dgm-lsm-step">Read SSTable from disk</div>
+      <div class="dgm-lsm-step">Read SSTables that might hold the key, then merge</div>
     </div>
   </div>
 </div>

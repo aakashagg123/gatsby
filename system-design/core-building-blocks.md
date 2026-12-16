@@ -101,7 +101,7 @@ With a few servers, the ring is badly unbalanced, because their positions are ra
 
 ### Where you'll meet it
 
-Dynamo's paper describes this scheme with virtual nodes. Apache Cassandra's documentation says it partitions data "using a special form of hashing called consistent hashing", also with virtual nodes. Discord wrote in 2017 that it finds the server hosting a chat community through a consistent hash ring. Google's Maglev load balancer, presented at the 2016 Symposium on Networked Systems Design and Implementation (NSDI), uses consistent hashing and connection tracking to keep connections on the same backend. Dynamo the paper is not DynamoDB the AWS product, and this lesson makes no claim about how DynamoDB places data.
+Dynamo's paper describes this scheme with virtual nodes. Apache Cassandra's documentation says it partitions data "using a special form of hashing called consistent hashing", also with virtual nodes. Discord wrote in 2017 that it uses a consistent hash ring to find the node that hosts each guild, which is what Discord calls a server, or chat community. Google's Maglev load balancer, presented at the 2016 Symposium on Networked Systems Design and Implementation (NSDI), uses consistent hashing and connection tracking to keep connections on the same backend. Dynamo the paper is not DynamoDB the AWS product, and this lesson makes no claim about how DynamoDB places data.
 
 ## Distributed key-value store
 
@@ -172,10 +172,12 @@ When a copy returns after a long outage, comparing every key is slow. A **Merkle
 
 ### Write and read paths
 
-Many stores like this use a **log-structured merge (LSM) tree**, which Cassandra's documentation describes.
+Many stores like this use a **log-structured merge (LSM) tree**. Cassandra's documentation describes its version.
 
 - **Write:** append to a commit log on disk, so the write survives a crash. Add it to a sorted table in memory, the memtable. When the memtable fills, flush it to disk as an immutable sorted file, an SSTable (sorted string table).
-- **Read:** check the memtable first. For each SSTable, ask its **Bloom filter**, which can say a key is definitely not in that file. Read only the files that might hold the key.
+- **Read:** merge what the memtable holds for the key with what the SSTables on disk hold, because pieces of one row can sit in several places. Each SSTable has a **Bloom filter**, which can say a key is definitely not in that file, so the read skips that file. A "probably" answer can be wrong, so a read sometimes opens a file and finds nothing.
+
+The diagram below is a simplified picture of a generic log-structured store, not Cassandra's exact read path: it shows a read that stops early when the newest value is in memory, and a Bloom filter ruling out a file.
 
 ```mermaid
 flowchart LR
@@ -186,10 +188,10 @@ flowchart LR
   end
   subgraph "Read Path"
     R1[Client read] --> R2{In memtable?}
-    R2 -->|Yes| R3[Return]
+    R2 -->|Newest value| R3[Return, simplified]
     R2 -->|No| R4{Bloom filter}
-    R4 -->|Definitely not| R5[Key not found]
-    R4 -->|Maybe| R6[Read SSTable]
+    R4 -->|Definitely not| R5[Skip this SSTable]
+    R4 -->|Maybe| R6[Read SSTable and merge]
   end
 ```
 
@@ -215,7 +217,7 @@ Flickr described its approach in 2010: a dedicated database that hands out the n
 
 ### Snowflake
 
-Twitter released Snowflake in 2010 to pack time, machine and a counter into one 64-bit ID. Its project description asked for at least 10,000 IDs a second per process, under 64 bits, and "k-sorted", meaning roughly in time order.
+Twitter's open-source Snowflake project, archived in 2021, packs time, machine and a counter into one 64-bit ID. Its project description asked for at least 10,000 IDs a second per process, under 64 bits, and "k-sorted", meaning roughly in time order.
 
 ```mermaid
 flowchart LR
@@ -234,7 +236,7 @@ flowchart LR
 - **Machine, 10 bits:** up to 1,024 machines. Twitter's code splits it into a 5-bit data centre ID and a 5-bit worker ID.
 - **Sequence, 12 bits:** 4,096 IDs per millisecond per machine, or 4,096 × 1,000 = 4,096,000 a second in theory.
 
-The timestamp leads, so IDs sort roughly by time, and the machine and sequence bits keep them apart without coordination. That makes Snowflake a strong fit when you need compact keys made on many machines. The cost is a hard dependence on the clock. If a clock jumps backward, the machine could reissue an ID. Twitter's code refuses instead, with the error "Clock moved backwards. Refusing to generate id". Twitter archived the project in 2021.
+The timestamp leads, so IDs sort roughly by time, and the machine and sequence bits keep them apart without coordination. That makes Snowflake a strong fit when you need compact keys made on many machines. The cost is a hard dependence on the clock. If a clock jumps backward, the machine could reissue an ID. Twitter's code refuses instead, with the error "Clock moved backwards. Refusing to generate id".
 
 ## Worked example: five claims, checked
 
@@ -320,7 +322,7 @@ def uuid7(ms, rand_a, rand_b):             # RFC 9562 layout: 48 + 4 + 12 + 2 + 
 
 - David Karger, Eric Lehman, Tom Leighton, Rina Panigrahy and others, [*Consistent Hashing and Random Trees*](https://people.csail.mit.edu/karger/Papers/web.pdf), authors' copy. The venue, the 1997 Association for Computing Machinery (ACM) Symposium on Theory of Computing, is as the Dynamo paper cites it. As of 2026-12-14.
 - Giuseppe DeCandia et al., [*Dynamo: Amazon's Highly Available Key-value Store*](https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf), ACM Symposium on Operating Systems Principles, 2007. Ring, virtual nodes, preference list, quorums, the (3,2,2) setting, vector clocks, sloppy quorum, Merkle trees, gossip and the shopping cart, as of 2026-12-14.
-- Apache Cassandra, ["Dynamo"](https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html) and ["Storage engine"](https://cassandra.apache.org/doc/latest/cassandra/architecture/storage-engine.html), as of 2026-12-14.
+- Apache Cassandra, ["Dynamo"](https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html) and ["Storage engine"](https://cassandra.apache.org/doc/latest/cassandra/architecture/storage-engine.html) (commit log, memtable, immutable SSTables, compaction) and ["Bloom filters"](https://cassandra.apache.org/doc/latest/cassandra/managing/operating/bloom_filters.html) (the read merges memtables and SSTables; a filter says a key is definitely not, or probably, in one file), as of 2026-12-16.
 - Eric Brewer, [keynote slides](https://people.eecs.berkeley.edu/~brewer/cs262b-2004/PODC-keynote.pdf), Principles of Distributed Computing conference, 19 July 2000, as of 2026-12-14. Gilbert and Lynch's 2002 proof is cited as they list it in [*Perspectives on the CAP Theorem*](https://groups.csail.mit.edu/tds/papers/Gilbert/Brewer2.pdf), as of 2026-12-14.
 - Paul Tarjan, ["Scaling your API with rate limiters"](https://stripe.com/blog/rate-limiters), Stripe, 30 March 2017: token bucket and Redis, as of 2026-12-14.
 - AWS, ["Throttle requests to your REST APIs"](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html), API Gateway Developer Guide, as of 2026-12-14.
@@ -329,7 +331,7 @@ def uuid7(ms, rand_a, rand_b):             # RFC 9562 layout: 48 + 4 + 12 + 2 + 
 - Roy Fielding, Mark Nottingham and Julian Reschke, [RFC 9110, *HTTP Semantics*](https://www.rfc-editor.org/rfc/rfc9110.html), June 2022, section 10.2.3: `Retry-After`, as of 2026-12-14.
 - IETF HTTP API working group, [*RateLimit header fields for HTTP*](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/), Internet-Draft, revision 12, 20 November 2026. Its appendix lists the `X-RateLimit-*` names in common use. As of 2026-12-14.
 - Kyzer Davis, Brad Peabody and Paul Leach, [RFC 9562, *Universally Unique IDentifiers (UUIDs)*](https://www.rfc-editor.org/rfc/rfc9562.html), May 2024, as of 2026-12-14.
-- Twitter, [Snowflake project description and code](https://github.com/twitter-archive/snowflake/tree/snowflake-2010), 2010 branch, archived 18 September 2021, as of 2026-12-14. Twitter's 2010 announcement post returned an error when opened, so the project itself is cited.
+- Twitter, [Snowflake project description and code](https://github.com/twitter-archive/snowflake/tree/snowflake-2010), `snowflake-2010` branch, archived 18 September 2021, as of 2026-12-14. Twitter's announcement post returned an error when opened, so the project itself is cited.
 - Kay Kremerskothen, ["Ticket Servers: Distributed Unique Primary Keys on the Cheap"](https://code.flickr.net/2010/02/08/ticket-servers-distributed-unique-primary-keys-on-the-cheap/), Flickr, 8 February 2010, as of 2026-12-14.
 - Stanislav Vishnevskiy, ["How Discord Scaled Elixir to 5,000,000 Concurrent Users"](https://discord.com/blog/how-discord-scaled-elixir-to-5-000-000-concurrent-users), Discord, 6 July 2017, as of 2026-12-14.
 - Danielle Eisenbud et al., [*Maglev: A Fast and Reliable Software Network Load Balancer*](https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud), NSDI 2016, as of 2026-12-14.

@@ -343,11 +343,11 @@
 
   <div class="dgm-hr-ring">
     <div class="dgm-hr-srv" style="top:0%;left:50%">A</div>
-    <div class="dgm-hr-srv" style="top:75%;left:93%">B</div>
-    <div class="dgm-hr-srv" style="top:83%;left:15%">C</div>
-    <div class="dgm-hr-key" style="top:12%;left:80%">K1</div>
-    <div class="dgm-hr-key" style="top:55%;left:97%">K2</div>
-    <div class="dgm-hr-key" style="top:35%;left:8%">K3</div>
+    <div class="dgm-hr-srv" style="top:50%;left:100%">B</div>
+    <div class="dgm-hr-srv" style="top:93%;left:25%">C</div>
+    <div class="dgm-hr-key" style="top:15%;left:85%">K1</div>
+    <div class="dgm-hr-key" style="top:82%;left:88%">K2</div>
+    <div class="dgm-hr-key" style="top:7%;left:25%">K3</div>
   </div>
   <div class="dgm-hr-legend">
     <span><i class="dgm-hr-dot" style="background:var(--color-background-warning-solid)"></i>Server</span>
@@ -365,7 +365,7 @@
 <h3 id="virtual-nodes">Virtual nodes</h3>
 <p>With a few servers, the ring is badly unbalanced, because their positions are random. One server may own most of the ring, and a departing server dumps its whole load on one neighbour. The fix is to give each server many positions. Dynamo calls them virtual nodes, and a new node gets "multiple positions (henceforth, 'tokens') in the ring". Load spreads more evenly, and a departing server's keys scatter across many neighbours. The cost is a bigger map, though it stays small: 200 virtual nodes on each of 1,000 servers (an invented setting) is 200 × 1,000 = 200,000 entries.</p>
 <h3 id="where-youll-meet-it">Where you'll meet it</h3>
-<p>Dynamo's paper describes this scheme with virtual nodes. Apache Cassandra's documentation says it partitions data "using a special form of hashing called consistent hashing", also with virtual nodes. Discord wrote in 2017 that it finds the server hosting a chat community through a consistent hash ring. Google's Maglev load balancer, presented at the 2016 Symposium on Networked Systems Design and Implementation (NSDI), uses consistent hashing and connection tracking to keep connections on the same backend. Dynamo the paper is not DynamoDB the AWS product, and this lesson makes no claim about how DynamoDB places data.</p>
+<p>Dynamo's paper describes this scheme with virtual nodes. Apache Cassandra's documentation says it partitions data "using a special form of hashing called consistent hashing", also with virtual nodes. Discord wrote in 2017 that it uses a consistent hash ring to find the node that hosts each guild, which is what Discord calls a server, or chat community. Google's Maglev load balancer, presented at the 2016 Symposium on Networked Systems Design and Implementation (NSDI), uses consistent hashing and connection tracking to keep connections on the same backend. Dynamo the paper is not DynamoDB the AWS product, and this lesson makes no claim about how DynamoDB places data.</p>
 <h2 id="distributed-key-value-store">Distributed key-value store</h2>
 <p>A key-value store does <code>put(key, value)</code> and <code>get(key)</code>. On one machine it is a hash map. Across many machines it must survive failures, network splits and concurrent writes to one key, and that forces the central choice in distributed data.</p>
 <h3 id="a-partition-forces-a-choice-one-operation-at-a-time">A partition forces a choice, one operation at a time</h3>
@@ -486,11 +486,12 @@
 <h3 id="catching-up-merkle-trees">Catching up: Merkle trees</h3>
 <p>When a copy returns after a long outage, comparing every key is slow. A <strong>Merkle tree</strong> is a tree of hashes: leaves hash individual keys, and each parent hashes its children. Two servers compare the top hashes. If they match, the data matches. If not, they walk down only the branches that differ. Dynamo's paper says Merkle trees "minimize the amount of data that needs to be transferred for synchronization and reduce the number of disk reads". Each Dynamo server keeps one tree per key range it hosts.</p>
 <h3 id="write-and-read-paths">Write and read paths</h3>
-<p>Many stores like this use a <strong>log-structured merge (LSM) tree</strong>, which Cassandra's documentation describes.</p>
+<p>Many stores like this use a <strong>log-structured merge (LSM) tree</strong>. Cassandra's documentation describes its version.</p>
 <ul>
 <li><strong>Write:</strong> append to a commit log on disk, so the write survives a crash. Add it to a sorted table in memory, the memtable. When the memtable fills, flush it to disk as an immutable sorted file, an SSTable (sorted string table).</li>
-<li><strong>Read:</strong> check the memtable first. For each SSTable, ask its <strong>Bloom filter</strong>, which can say a key is definitely not in that file. Read only the files that might hold the key.</li>
+<li><strong>Read:</strong> merge what the memtable holds for the key with what the SSTables on disk hold, because pieces of one row can sit in several places. Each SSTable has a <strong>Bloom filter</strong>, which can say a key is definitely not in that file, so the read skips that file. A "probably" answer can be wrong, so a read sometimes opens a file and finds nothing.</li>
 </ul>
+<p>The diagram below is a simplified picture of a generic log-structured store, not Cassandra's exact read path: it shows a read that stops early when the newest value is in memory, and a Bloom filter ruling out a file.</p>
 <style>
 .dgm-lsm{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -517,8 +518,8 @@
 </style>
 <div class="dgm-lsm">
   <span class="dgm-lsm-chip">The LSM-tree write &amp; read path</span>
-  <h4>Writes are always sequential · reads check memory first, then disk</h4>
-  <p class="dgm-lsm-sub">Bloom filters avoid disk reads for keys that don't exist.</p>
+  <h4>Writes are always sequential · simplified generic picture, not Cassandra's exact read</h4>
+  <p class="dgm-lsm-sub">A Bloom filter rules out one SSTable at a time. Real reads merge memtable and SSTable data.</p>
 
   <div class="dgm-lsm-cols">
     <div class="dgm-lsm-col w">
@@ -535,11 +536,11 @@
       <span class="tag">Read path</span>
       <div class="dgm-lsm-step">Client read</div>
       <div class="dgm-lsm-arr">↓</div>
-      <div class="dgm-lsm-step">In memtable? Yes → return</div>
+      <div class="dgm-lsm-step">In memtable? Newest value found → return (simplified)</div>
       <div class="dgm-lsm-arr">↓ no</div>
-      <div class="dgm-lsm-step">Bloom filter: definitely not → key not found</div>
+      <div class="dgm-lsm-step">Each SSTable's Bloom filter: definitely not → skip that file</div>
       <div class="dgm-lsm-arr">↓ maybe</div>
-      <div class="dgm-lsm-step">Read SSTable from disk</div>
+      <div class="dgm-lsm-step">Read SSTables that might hold the key, then merge</div>
     </div>
   </div>
 </div>
@@ -555,7 +556,7 @@
 <h3 id="ticket-server">Ticket server</h3>
 <p>Flickr described its approach in 2010: a dedicated database that hands out the next number from an <code>auto_increment</code> counter. The IDs are numeric and in order. One server would be a single point of failure, so Flickr ran two, one issuing odd numbers and one even. That gives up strict global order, and Flickr wrote that the two sides drifted apart, which "hurts no one".</p>
 <h3 id="snowflake">Snowflake</h3>
-<p>Twitter released Snowflake in 2010 to pack time, machine and a counter into one 64-bit ID. Its project description asked for at least 10,000 IDs a second per process, under 64 bits, and "k-sorted", meaning roughly in time order.</p>
+<p>Twitter's open-source Snowflake project, archived in 2021, packs time, machine and a counter into one 64-bit ID. Its project description asked for at least 10,000 IDs a second per process, under 64 bits, and "k-sorted", meaning roughly in time order.</p>
 <style>
 .dgm-sf2{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -608,7 +609,7 @@
 <li><strong>Machine, 10 bits:</strong> up to 1,024 machines. Twitter's code splits it into a 5-bit data centre ID and a 5-bit worker ID.</li>
 <li><strong>Sequence, 12 bits:</strong> 4,096 IDs per millisecond per machine, or 4,096 × 1,000 = 4,096,000 a second in theory.</li>
 </ul>
-<p>The timestamp leads, so IDs sort roughly by time, and the machine and sequence bits keep them apart without coordination. That makes Snowflake a strong fit when you need compact keys made on many machines. The cost is a hard dependence on the clock. If a clock jumps backward, the machine could reissue an ID. Twitter's code refuses instead, with the error "Clock moved backwards. Refusing to generate id". Twitter archived the project in 2021.</p>
+<p>The timestamp leads, so IDs sort roughly by time, and the machine and sequence bits keep them apart without coordination. That makes Snowflake a strong fit when you need compact keys made on many machines. The cost is a hard dependence on the clock. If a clock jumps backward, the machine could reissue an ID. Twitter's code refuses instead, with the error "Clock moved backwards. Refusing to generate id".</p>
 <h2 id="worked-example-five-claims-checked">Worked example: five claims, checked</h2>
 <p><em>An invented example: the traffic, keys and clock times are invented, and the results are script output from <code>rate_limiter.py</code>, <code>consistent_hash.py</code>, <code>quorum.py</code> and <code>snowflake.py</code> in <code>system-design/code/</code>.</em></p>
 <p><strong>Token bucket.</strong> The rate is 5 tokens a second and the bucket holds 10. Twenty requests arrive at once, and 10 get through, because only 10 tokens are saved. A steady 10 requests a second for 10 seconds gets 59 through. That is the 10 saved tokens plus 49 refilled over the 9.9 seconds between first and last request (5 × 9.9 = 49.5).</p>
@@ -683,7 +684,7 @@ def uuid7(ms, rand_a, rand_b):             # RFC 9562 layout: 48 + 4 + 12 + 2 + 
 <ul>
 <li>David Karger, Eric Lehman, Tom Leighton, Rina Panigrahy and others, <a href="https://people.csail.mit.edu/karger/Papers/web.pdf"><em>Consistent Hashing and Random Trees</em></a>, authors' copy. The venue, the 1997 Association for Computing Machinery (ACM) Symposium on Theory of Computing, is as the Dynamo paper cites it. As of 2026-12-14.</li>
 <li>Giuseppe DeCandia et al., <a href="https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"><em>Dynamo: Amazon's Highly Available Key-value Store</em></a>, ACM Symposium on Operating Systems Principles, 2007. Ring, virtual nodes, preference list, quorums, the (3,2,2) setting, vector clocks, sloppy quorum, Merkle trees, gossip and the shopping cart, as of 2026-12-14.</li>
-<li>Apache Cassandra, <a href="https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html">"Dynamo"</a> and <a href="https://cassandra.apache.org/doc/latest/cassandra/architecture/storage-engine.html">"Storage engine"</a>, as of 2026-12-14.</li>
+<li>Apache Cassandra, <a href="https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html">"Dynamo"</a> and <a href="https://cassandra.apache.org/doc/latest/cassandra/architecture/storage-engine.html">"Storage engine"</a> (commit log, memtable, immutable SSTables, compaction) and <a href="https://cassandra.apache.org/doc/latest/cassandra/managing/operating/bloom_filters.html">"Bloom filters"</a> (the read merges memtables and SSTables; a filter says a key is definitely not, or probably, in one file), as of 2026-12-16.</li>
 <li>Eric Brewer, <a href="https://people.eecs.berkeley.edu/~brewer/cs262b-2004/PODC-keynote.pdf">keynote slides</a>, Principles of Distributed Computing conference, 19 July 2000, as of 2026-12-14. Gilbert and Lynch's 2002 proof is cited as they list it in <a href="https://groups.csail.mit.edu/tds/papers/Gilbert/Brewer2.pdf"><em>Perspectives on the CAP Theorem</em></a>, as of 2026-12-14.</li>
 <li>Paul Tarjan, <a href="https://stripe.com/blog/rate-limiters">"Scaling your API with rate limiters"</a>, Stripe, 30 March 2017: token bucket and Redis, as of 2026-12-14.</li>
 <li>AWS, <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html">"Throttle requests to your REST APIs"</a>, API Gateway Developer Guide, as of 2026-12-14.</li>
@@ -692,7 +693,7 @@ def uuid7(ms, rand_a, rand_b):             # RFC 9562 layout: 48 + 4 + 12 + 2 + 
 <li>Roy Fielding, Mark Nottingham and Julian Reschke, <a href="https://www.rfc-editor.org/rfc/rfc9110.html">RFC 9110, <em>HTTP Semantics</em></a>, June 2022, section 10.2.3: <code>Retry-After</code>, as of 2026-12-14.</li>
 <li>IETF HTTP API working group, <a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/"><em>RateLimit header fields for HTTP</em></a>, Internet-Draft, revision 12, 20 November 2026. Its appendix lists the <code>X-RateLimit-*</code> names in common use. As of 2026-12-14.</li>
 <li>Kyzer Davis, Brad Peabody and Paul Leach, <a href="https://www.rfc-editor.org/rfc/rfc9562.html">RFC 9562, <em>Universally Unique IDentifiers (UUIDs)</em></a>, May 2024, as of 2026-12-14.</li>
-<li>Twitter, <a href="https://github.com/twitter-archive/snowflake/tree/snowflake-2010">Snowflake project description and code</a>, 2010 branch, archived 18 September 2021, as of 2026-12-14. Twitter's 2010 announcement post returned an error when opened, so the project itself is cited.</li>
+<li>Twitter, <a href="https://github.com/twitter-archive/snowflake/tree/snowflake-2010">Snowflake project description and code</a>, <code>snowflake-2010</code> branch, archived 18 September 2021, as of 2026-12-14. Twitter's announcement post returned an error when opened, so the project itself is cited.</li>
 <li>Kay Kremerskothen, <a href="https://code.flickr.net/2010/02/08/ticket-servers-distributed-unique-primary-keys-on-the-cheap/">"Ticket Servers: Distributed Unique Primary Keys on the Cheap"</a>, Flickr, 8 February 2010, as of 2026-12-14.</li>
 <li>Stanislav Vishnevskiy, <a href="https://discord.com/blog/how-discord-scaled-elixir-to-5-000-000-concurrent-users">"How Discord Scaled Elixir to 5,000,000 Concurrent Users"</a>, Discord, 6 July 2017, as of 2026-12-14.</li>
 <li>Danielle Eisenbud et al., <a href="https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud"><em>Maglev: A Fast and Reliable Software Network Load Balancer</em></a>, NSDI 2016, as of 2026-12-14.</li>
