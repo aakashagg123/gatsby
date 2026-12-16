@@ -62,7 +62,7 @@ flowchart TD
   GW -->|429 Too Many Requests| C1
 ```
 
-Two races appear once the count is shared. In the first, two servers read the counter, both see it under the limit, and both let a request through. The fix is one atomic step, either `INCR` alone or a short Lua script that Redis runs as one command. The second race is in the expiry. Redis's documentation warns that a client which runs `INCR` and fails before `EXPIRE` leaves a counter that never expires. It suggests a `MULTI` and `EXEC` block, or a Lua script, so both happen together.
+Two races appear once the count is shared. In the first, two servers read the counter, both see it under the limit, and both let a request through. The fix is one atomic step, either `INCR` alone or a short Lua script that Redis runs as one command. The second race is in the expiry. Redis's documentation warns that if a client runs `INCR` but never runs `EXPIRE`, the key is leaked until the same IP address shows up again, which may be never. It suggests a `MULTI` and `EXEC` block, or a Lua script, so both happen together.
 
 ### Telling clients when to come back
 
@@ -74,7 +74,7 @@ The headers that report the remaining quota are a convention, not a standard. Ma
 
 With *n* servers, the obvious way to place a key is `hash(key) % n`. It works until a server joins or leaves. Then *n* changes and almost every key maps to a different server. In a cache, that means a mass of misses just as you added capacity, which is Thursday's second puzzle. In a database, it means moving nearly all the data.
 
-Consistent hashing, from a 1997 paper by David Karger and colleagues, fixes this. They describe a consistent hash function as one that "changes minimally as the range of the function changes". The paper gives no fraction, but the ring picture below makes one easy to derive: with *n* servers, adding or removing one moves only about 1/*n* of the keys. Going from *n* to *n* + 1 servers, the new server takes about 1/(*n* + 1) of them.
+Consistent hashing, from a 1997 paper by David Karger and colleagues, fixes this. They describe a consistent hash function as one that "changes minimally as the range of the function changes". The paper's Theorem 4.4 puts a number on it: between two sets of servers, the expected share of keys that keep their server is the number of servers in both sets divided by the number in either. Going from *n* to *n* + 1 servers, that is *n*/(*n* + 1), so about 1/(*n* + 1) of the keys move, and removing one of *n* servers moves about 1/*n*. The ring picture below shows why.
 
 ### The hash ring
 

@@ -66,7 +66,7 @@ Quorums alone do not give you linearizability. Two concurrent writes can land in
 
 ## Consensus
 
-**Consensus** lets a group of nodes agree on a sequence of values, such as a shared log of changes, even when some nodes fail. Every decision needs a majority, so a group of 2f + 1 nodes keeps working with f of them down. The Raft paper puts it plainly: "a typical cluster of five servers can tolerate the failure of any two servers". Raft, published in 2014, was designed to be easier to understand than Paxos, and splits the problem into leader election, log replication and safety. The etcd key-value store uses it. Paxos is the older family. Spanner replicates its data with Paxos, and the Raft paper notes that Google's Chubby lock service is also built on Paxos.
+**Consensus** lets a group of nodes agree on a sequence of values, such as a shared log of changes, even when some nodes fail. Every decision needs a majority, so a group of 2f + 1 nodes keeps working with f of them down. The Raft paper puts it plainly: "a typical cluster of five servers can tolerate the failure of any two servers". Raft, published in 2014, was designed to be easier to understand than Paxos, and splits the problem into leader election, log replication and safety. The etcd key-value store uses it. Paxos is the older family. Spanner replicates its data with Paxos, and the Raft paper notes that Google's Chubby lock service claims to be based on Paxos too.
 
 Use consensus for small, critical state: who the leader is, configuration, locks and metadata. Don't push every high-volume write through it, because every write then waits on a majority of a small group, and that group becomes your throughput ceiling.
 
