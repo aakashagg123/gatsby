@@ -86,7 +86,7 @@ Clocks on different machines drift, and time-sync corrections move them, so time
 
 *An invented example: the data, delays and failures are invented, and the results are script output from `replication_lag.py`, `saga.py`, `outbox.py` and `lamport.py` in `system-design/code/`.*
 
-**Read-your-writes.** The follower lags 2 seconds behind the leader. A user uploads a new photo and refreshes half a second later. A read from the follower returns the old photo. A read from the leader, which the product uses for 5 seconds after a user's own write, returns the new one. Three seconds later, the follower has caught up and returns the new photo too. The 5-second window is longer than the 2-second lag, which is why the fix works here, and a lag spike past 5 seconds would break it again.
+**Read-your-writes.** The follower lags 2 seconds behind the leader. A user uploads a new photo and refreshes half a second later. A read from the follower returns the old photo. A read from the leader, which the product uses for 5 seconds after a user's own write, returns the new one. Three seconds after the upload, the follower has caught up and returns the new photo too. The 5-second window is longer than the 2-second lag, which is why the fix works here, and a lag spike past 5 seconds would break it again.
 
 **Saga.** A trip books a flight, then a hotel, then charges a card, and the charge fails. The saga cancels the hotel, then the flight, in reverse order. The final state shows no flight, no hotel and no charge.
 

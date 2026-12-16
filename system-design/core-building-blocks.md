@@ -74,7 +74,7 @@ The headers that report the remaining quota are a convention, not a standard. Ma
 
 With *n* servers, the obvious way to place a key is `hash(key) % n`. It works until a server joins or leaves. Then *n* changes and almost every key maps to a different server. In a cache, that means a mass of misses just as you added capacity, which is Thursday's second puzzle. In a database, it means moving nearly all the data.
 
-Consistent hashing, from a 1997 paper by David Karger and colleagues, fixes this. They describe a consistent hash function as one that "changes minimally as the range of the function changes". When a server joins or leaves, only about *k/n* of *k* keys move.
+Consistent hashing, from a 1997 paper by David Karger and colleagues, fixes this. They describe a consistent hash function as one that "changes minimally as the range of the function changes". The paper gives no fraction, but the ring picture below makes one easy to derive: with *n* servers, adding or removing one moves only about 1/*n* of the keys. Going from *n* to *n* + 1 servers, the new server takes about 1/(*n* + 1) of them.
 
 ### The hash ring
 
@@ -101,7 +101,7 @@ With a few servers, the ring is badly unbalanced, because their positions are ra
 
 ### Where you'll meet it
 
-Dynamo's paper describes this scheme with virtual nodes. Apache Cassandra's documentation says it partitions data "using a special form of hashing called consistent hashing", also with virtual nodes. Discord wrote in 2017 that it uses a consistent hash ring to find the node that hosts each guild, which is what Discord calls a server, or chat community. Google's Maglev load balancer, presented at the 2016 Symposium on Networked Systems Design and Implementation (NSDI), uses consistent hashing and connection tracking to keep connections on the same backend. Dynamo the paper is not DynamoDB the AWS product, and this lesson makes no claim about how DynamoDB places data.
+Dynamo's paper describes this scheme with virtual nodes. Apache Cassandra's documentation says it partitions data "using a special form of hashing called consistent hashing", also with virtual nodes. Discord wrote in 2017 that it uses a consistent hash ring to find the node that hosts each guild, which is what Discord calls a server. Google's Maglev load balancer, presented at the 2016 Symposium on Networked Systems Design and Implementation (NSDI), uses consistent hashing and connection tracking to keep connections on the same backend. Dynamo the paper is not DynamoDB the AWS product, and this lesson makes no claim about how DynamoDB places data.
 
 ## Distributed key-value store
 
@@ -322,7 +322,9 @@ def uuid7(ms, rand_a, rand_b):             # RFC 9562 layout: 48 + 4 + 12 + 2 + 
 
 - David Karger, Eric Lehman, Tom Leighton, Rina Panigrahy and others, [*Consistent Hashing and Random Trees*](https://people.csail.mit.edu/karger/Papers/web.pdf), authors' copy. The venue, the 1997 Association for Computing Machinery (ACM) Symposium on Theory of Computing, is as the Dynamo paper cites it. As of 2026-12-14.
 - Giuseppe DeCandia et al., [*Dynamo: Amazon's Highly Available Key-value Store*](https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf), ACM Symposium on Operating Systems Principles, 2007. Ring, virtual nodes, preference list, quorums, the (3,2,2) setting, vector clocks, sloppy quorum, Merkle trees, gossip and the shopping cart, as of 2026-12-14.
-- Apache Cassandra, ["Dynamo"](https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html) and ["Storage engine"](https://cassandra.apache.org/doc/latest/cassandra/architecture/storage-engine.html) (commit log, memtable, immutable SSTables, compaction) and ["Bloom filters"](https://cassandra.apache.org/doc/latest/cassandra/managing/operating/bloom_filters.html) (the read merges memtables and SSTables; a filter says a key is definitely not, or probably, in one file), as of 2026-12-16.
+- Apache Cassandra, ["Dynamo"](https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html): consistent hashing, virtual nodes, per-operation consistency, gossip, as of 2026-12-14.
+- Apache Cassandra, ["Storage engine"](https://cassandra.apache.org/doc/latest/cassandra/architecture/storage-engine.html): commit log, memtable, immutable SSTables and compaction, as of 2026-12-14.
+- Apache Cassandra, ["Bloom filters"](https://cassandra.apache.org/doc/latest/cassandra/managing/operating/bloom_filters.html): the read merges data in memtables with data in SSTables, and each filter says a key is definitely not, or probably, in one SSTable, as of 2026-12-16.
 - Eric Brewer, [keynote slides](https://people.eecs.berkeley.edu/~brewer/cs262b-2004/PODC-keynote.pdf), Principles of Distributed Computing conference, 19 July 2000, as of 2026-12-14. Gilbert and Lynch's 2002 proof is cited as they list it in [*Perspectives on the CAP Theorem*](https://groups.csail.mit.edu/tds/papers/Gilbert/Brewer2.pdf), as of 2026-12-14.
 - Paul Tarjan, ["Scaling your API with rate limiters"](https://stripe.com/blog/rate-limiters), Stripe, 30 March 2017: token bucket and Redis, as of 2026-12-14.
 - AWS, ["Throttle requests to your REST APIs"](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html), API Gateway Developer Guide, as of 2026-12-14.
