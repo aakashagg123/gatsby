@@ -10,7 +10,7 @@ A designer adds a one-line title to the top of a large file and saves it on hote
 
 This lesson covers the two storage shapes most products end up with. A **file sync service** keeps files that people edit consistent across their devices. An **object store** keeps large blobs that are written once and read many times, such as photos, backups and logs. Both keep the facts about the data apart from the data itself, for different reasons. By the end you should know which shape your product needs, what decides the upload speed users feel, and which durability and cost figures to ask your team to defend.
 
-Both designs are reference designs drawn from chapters of Alex Xu's *System Design Interview*. Those chapters could not be opened for this revision, so every scale figure and setting below is an assumption for teaching, not a fact about any real company's service.
+Both designs are reference designs modelled on the topics of two chapters of Alex Xu's *System Design Interview*, Google Drive and S3-like object storage. This lesson could not open those chapters, so it attributes nothing to Xu. Every scale figure and setting below is an assumption for teaching, not a fact about any real company's service.
 
 ## A Drive-like sync service (reference design) {#google-drive-cloud-file-storage}
 
@@ -18,7 +18,7 @@ Assume 50 million registered users and 10 million daily active users. Each gets 
 
 ### Splitting files into blocks
 
-The design does not upload whole files. The client cuts each file into **blocks**, 4 megabytes (MB) each in this design, then hashes, compresses and encrypts every block on its own. The hash is a SHA-256 fingerprint, from the Secure Hash Algorithm (SHA) family, of the block's bytes, so two identical blocks always get the same name.
+The design does not upload whole files. The client cuts each file into **blocks**, 4 megabytes (MB) each in this design, then hashes, compresses and encrypts every block on its own, before anything is sent. The block servers check each block's hash and store it. The compression (gzip or lz4) and the cipher (AES-256, from the Advanced Encryption Standard (AES)) in the figures are examples, not requirements. The hash is a SHA-256 fingerprint, from the Secure Hash Algorithm (SHA) family, of the block's bytes, so two identical blocks always get the same name.
 
 ```mermaid
 flowchart LR
@@ -30,7 +30,8 @@ flowchart LR
   B2 --> COMP
   B3 --> COMP
   COMP --> ENC[Encrypt<br/>AES-256]
-  ENC --> CS[Cloud storage]
+  ENC --> BSV[Block servers<br/>verify hash]
+  BSV --> CS[Cloud storage]
 ```
 
 Blocks pay off in four ways. When a user overwrites a few bytes in place, only the blocks holding them change, so an edit inside one block of a 100 MB file uploads 4 MB, not 100 MB. Identical blocks are stored once, because a block is named by its hash. A dropped connection resumes from the last unfinished block instead of the start. And each block is compressed before it is encrypted, because encrypted bytes look random and no longer compress. How much compression saves depends on the file type. Text shrinks well, while photos in the Joint Photographic Experts Group (JPEG) format and video are already compressed and barely shrink. This lesson's rough guess for text-heavy files is a 30 to 50% saving, which you should check against your own files.
@@ -73,8 +74,8 @@ sequenceDiagram
   C->>API: Upload request (file metadata)
   API->>MDB: Create file entry, status=pending
   API-->>C: Pre-signed upload URLs
-  C->>BS: Upload modified blocks
-  BS->>BS: Hash, compress, encrypt
+  C->>BS: Upload new blocks (already hashed, compressed, encrypted)
+  BS->>BS: Verify each block's hash
   BS->>CS: Store blocks
   BS->>MDB: Update block references
   BS->>MDB: Set file status=uploaded
@@ -82,7 +83,7 @@ sequenceDiagram
   NS->>C: Notify other devices
 ```
 
-The API server hands the client signed, time-limited upload links, so block bytes never pass through the API servers. The [real-time systems lesson](./real-time-systems.md) covers how such links behave, including the fact that S3's pre-signed links can be reused until they expire. The file's row is written first with status "pending" and switched to "uploaded" only after every block has landed. A background job deletes rows that stay pending too long, because the client vanished halfway. This is a status flag on one row in one database, not two-phase commit, which is a protocol for making several databases agree to commit together. Calling it two-phase commit in a design review invites the wrong questions.
+The API server hands the client signed, time-limited upload links, so block bytes never pass through the API servers. In this design the links point at the block servers. That is a simplification: a real S3 pre-signed link sends the bytes straight to S3. The [real-time systems lesson](./real-time-systems.md) covers how such links behave, including the fact that S3's pre-signed links can be reused until they expire. The file's row is written first with status "pending" and switched to "uploaded" only after every block has landed. A background job deletes rows that stay pending too long, because the client vanished halfway. This is a status flag on one row in one database, not two-phase commit, which is a protocol for making several databases agree to commit together. Calling it two-phase commit in a design review invites the wrong questions.
 
 ### Catching up and resolving conflicts
 
@@ -161,18 +162,18 @@ Real workloads include many small objects of 1 to 100 KB. Writing each one as it
 flowchart LR
   subgraph "Incoming objects"
     O1["obj-a<br/>2 KB"]
-    O2["obj-b<br/>500 B"]
+    O2["obj-b<br/>500 B (padded to 512 B)"]
     O3["obj-c<br/>8 KB"]
   end
   subgraph "WAL file on data node"
-    W["offset 0: obj-a (2 KB)<br/>offset 2048: obj-b (512 B)<br/>offset 2560: obj-c (8 KB)"]
+    W["offset 0: obj-a (2 KB)<br/>offset 2048: obj-b (500 B + 12 B padding)<br/>offset 2560: obj-c (8 KB)"]
   end
   O1 --> W
   O2 --> W
   O3 --> W
 ```
 
-The metadata store records the file, the offset and the length for each object, and a read jumps straight to that offset. Random small writes become one stream of appends, which disks handle well. Facebook's Haystack photo store, described at the Operating Systems Design and Implementation (OSDI) conference in 2010, used the same idea. It appended photos as "needles" to large volume files and kept a map of each photo's offset and size in memory, so a read needed no disk lookups for metadata.
+In this example each object is padded to a multiple of 512 bytes, so the 500-byte obj-b takes 512 bytes and obj-c starts at offset 2,560. The metadata store records the file, the offset and the length for each object, and a read jumps straight to that offset. Random small writes become one stream of appends, which disks handle well. Facebook's Haystack photo store, described at the Operating Systems Design and Implementation (OSDI) conference in 2010, used the same idea. It appended photos as "needles" to large volume files and kept a map of each photo's offset and size in memory, so a read needed no disk lookups for metadata.
 
 ### Copies or erasure codes
 
@@ -191,7 +192,7 @@ With **erasure coding (8+4)**, the object is cut into 8 data pieces, and 4 parit
 | Write amplification | 3x | 1.5x |
 | Use case | Hot/active data | Warm/cold data |
 
-The durability row holds the reference design's assumptions, not results. Real durability depends on how often disks fail, how fast a repair finishes, and whether failures arrive together, as when a whole rack loses power. For comparison, Amazon Web Services (AWS) says S3 is designed to exceed eleven nines (99.999999999%) of durability. It says S3 stores data across at least three Availability Zones by default, and that page does not say whether that means copies, codes or both. Facebook's f4 paper, presented at OSDI 2014, is a published example of the move to codes. f4 used Reed-Solomon(10,4) coding within a datacenter. To survive the loss of a region, it paired each volume with a buddy in another region and stored the exclusive-or (XOR) of the two in a third. It cut the effective replication factor of its warm binary large object (BLOB) data, such as photos, from 3.6 to 2.8 or 2.1.
+The durability row holds the reference design's assumptions, not results. Real durability depends on how often disks fail, how fast a repair finishes, and whether failures arrive together, as when a whole rack loses power. For comparison, Amazon Web Services (AWS) says S3 is designed to exceed eleven nines (99.999999999%) of durability. It says S3 stores data across at least three Availability Zones by default, and that page does not say whether that means copies, codes or both. Facebook's f4 paper, presented at OSDI 2014, is a published example of the move to codes. f4 used Reed-Solomon(10,4) coding within a datacenter. To survive the loss of a datacenter, it paired each volume with a buddy volume in another datacenter and stored the exclusive-or (XOR) of the two in a third. It cut the effective replication factor of its warm binary large object (BLOB) data, such as photos, from 3.6 to 2.8 or 2.1.
 
 At 100 PB, the storage gap is concrete: replication needs 300 PB of raw disk and 8+4 coding needs 150 PB. That is 150 PB of disks, power and floor space you either buy or don't.
 
@@ -201,7 +202,7 @@ Large objects go up in parts. The client starts a multipart upload and gets an u
 
 ### Deletes, compaction and versions
 
-Because object bytes never change, a delete only writes a marker, called a tombstone, in the metadata store. A background **compaction** job later scans the big append files, copies the live objects into new files and frees the old ones once nothing points at them. Log-structured merge-tree (LSM) databases such as LevelDB and RocksDB reclaim space the same way, and so does almost any system that favours fast writes.
+Because object bytes never change, a delete only writes a marker, called a tombstone, in the metadata store. A background **compaction** job later scans the big append files, copies the live objects into new files and frees the old ones once nothing points at them. Log-structured merge-tree (LSM) databases work in a similar way. LevelDB's design notes say its compactions drop overwritten values, and drop deletion markers once no deeper level holds an older copy of the key.
 
 With versioning on, every write makes a new version with its own ID. A read without an ID returns the latest version, and a read with one returns that version. A delete adds a zero-byte "delete marker", so the object looks deleted while its old versions remain. Lifecycle rules then move objects to cheaper classes after a number of days, remove old versions, and clean up unfinished multipart uploads.
 
@@ -225,7 +226,7 @@ Now insert one byte at the very start instead. Every boundary moves, so all 100 
 
 ## Under the hood
 
-The file is `system-design/code/block_sync.py`. Its `content_chunks` function keeps a rolling hash of the last 48 bytes. Adding a byte and dropping the oldest one updates the hash without rereading the window. It cuts a chunk where the hash is divisible by 4,096, unless the chunk is still under the minimum or has reached the maximum.
+The file is `system-design/code/block_sync.py`. Its `content_chunks` function keeps a rolling hash of the last 48 bytes. Adding a byte and dropping the oldest one updates the hash without rereading the window. Once a chunk is at least the 1 KB minimum, it cuts wherever the hash is divisible by 4,096. It always cuts when a chunk reaches the 16 KB maximum.
 
 ```python
 def content_chunks(data):
@@ -284,7 +285,8 @@ The server side is the same for both splitters. It hashes each block with SHA-25
 - Amazon Web Services, [Amazon S3 pricing](https://aws.amazon.com/s3/pricing/). The storage table did not render, so the prices come from AWS's own [price list file for S3 in us-east-1](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/us-east-1/index.json), publication date 2026-12-14, read on 2026-12-17. It gives Standard at $0.023 per GB-month for the first 50 TB, Standard-Infrequent Access at $0.0125, Glacier Instant Retrieval at $0.004, a Glacier Instant Retrieval read fee of $0.03 per GB, and prorated charges for objects deleted before 90 days.
 - Amazon Web Services, [Amazon S3 storage classes](https://aws.amazon.com/s3/storage-classes/), as of 2026-12-17: "designed to exceed 99.999999999% (11 nines) data durability", and data stored across a minimum of 3 Availability Zones by default.
 - Amazon Web Services, [Amazon S3 multipart upload limits](https://docs.aws.amazon.com/AmazonS3/latest/userguide/qfacts.html), Amazon S3 User Guide, as of 2026-12-17: the 100 MB suggestion, 10,000 parts, 5 MiB to 5 GiB per part, and the 48.8 TiB maximum object size.
+- Google, [*LevelDB implementation notes*](https://github.com/google/leveldb/blob/main/doc/impl.md), as of 2026-12-17: "Compactions drop overwritten values", and deletion markers are dropped when no higher-numbered level holds an overlapping file.
 - Doug Beaver, Sanjeev Kumar, Harry C. Li, Jason Sobel and Peter Vajgel, [*Finding a Needle in Haystack: Facebook's Photo Storage*](https://www.usenix.org/legacy/event/osdi10/tech/full_papers/Beaver.pdf), OSDI 2010, as of 2026-12-17: needles appended to large volume files, and an in-memory map of offsets and sizes.
-- Subramanian Muralidhar et al., [*f4: Facebook's Warm BLOB Storage System*](https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-muralidhar.pdf), OSDI 2014, as of 2026-12-17: Reed-Solomon(10,4), XOR across regions, and the effective replication factor cut from 3.6 to 2.8 or 2.1.
-- Alex Xu, *System Design Interview*, volumes 1 and 2: the Google Drive and S3-like object storage chapters that the two reference designs are drawn from. They were not reachable online for this revision, and the lesson takes no facts from them. The scale figures, block size, tier thresholds and durability rows are the designs' assumptions.
+- Subramanian Muralidhar et al., [*f4: Facebook's Warm BLOB Storage System*](https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-muralidhar.pdf), OSDI 2014, as of 2026-12-17: Reed-Solomon(10,4), XOR of buddy volumes stored in a third datacenter, and the effective replication factor cut from 3.6 to 2.8 or 2.1.
+- Alex Xu, *System Design Interview*, volumes 1 and 2: the Google Drive and S3-like object storage chapters, whose topics the two reference designs are modelled on. They could not be opened for this revision, and the lesson takes no facts from them. The scale figures, block size, tier thresholds and durability rows are the designs' assumptions.
 - The opening and the storage bill are illustrations, not real events. The worked example's results are script output from `system-design/code/block_sync.py`.

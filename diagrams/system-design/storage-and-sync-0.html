@@ -67,13 +67,13 @@
       File upload pipeline
     </div>
     <div class="sd-drive-flow">
-      <div class="sd-drive-node sd-drive-n-client">Client<small>file watcher</small></div>
+      <div class="sd-drive-node sd-drive-n-client">Client<small>split into 4 MB blocks</small></div>
       <div class="sd-drive-arr">→</div>
-      <div class="sd-drive-node sd-drive-n-block">Block Server<small>split into 4MB blocks</small></div>
+      <div class="sd-drive-node sd-drive-n-process">Hash + Compress<small>client: SHA-256; e.g. gzip or lz4</small></div>
       <div class="sd-drive-arr">→</div>
-      <div class="sd-drive-node sd-drive-n-process">Hash + Compress<small>SHA-256, gzip</small></div>
+      <div class="sd-drive-node sd-drive-n-process">Encrypt<small>client: e.g. AES-256</small></div>
       <div class="sd-drive-arr">→</div>
-      <div class="sd-drive-node sd-drive-n-process">Encrypt<small>AES-256</small></div>
+      <div class="sd-drive-node sd-drive-n-block">Block Server<small>verify hash, store</small></div>
       <div class="sd-drive-arr">→</div>
       <div class="sd-drive-node sd-drive-n-store">Cloud Storage<small>S3 / GCS</small></div>
     </div>
