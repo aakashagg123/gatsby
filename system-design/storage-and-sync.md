@@ -10,7 +10,7 @@ A designer adds a one-line title to the top of a large file and saves it on hote
 
 This lesson covers the two storage shapes most products end up with. A **file sync service** keeps files that people edit consistent across their devices. An **object store** keeps large blobs that are written once and read many times, such as photos, backups and logs. Both keep the facts about the data apart from the data itself, for different reasons. By the end you should know which shape your product needs, what decides the upload speed users feel, and which durability and cost figures to ask your team to defend.
 
-Both designs are reference designs modelled on the topics of two chapters of Alex Xu's *System Design Interview*, Google Drive and S3-like object storage. This lesson could not open those chapters, so it attributes nothing to Xu. Every scale figure and setting below is an assumption for teaching, not a fact about any real company's service.
+Both designs are reference designs modelled on the topics of two chapters in Alex Xu's *System Design Interview* books, Google Drive and S3-like object storage. This lesson could not open those chapters, so it attributes nothing to Xu. Every scale figure and setting below is an assumption for teaching, not a fact about any real company's service.
 
 ## A Drive-like sync service (reference design) {#google-drive-cloud-file-storage}
 
@@ -18,7 +18,7 @@ Assume 50 million registered users and 10 million daily active users. Each gets 
 
 ### Splitting files into blocks
 
-The design does not upload whole files. The client cuts each file into **blocks**, 4 megabytes (MB) each in this design, then hashes, compresses and encrypts every block on its own, before anything is sent. The block servers check each block's hash and store it. The compression (gzip or lz4) and the cipher (AES-256, from the Advanced Encryption Standard (AES)) in the figures are examples, not requirements. The hash is a SHA-256 fingerprint, from the Secure Hash Algorithm (SHA) family, of the block's bytes, so two identical blocks always get the same name.
+The design does not upload whole files. The client cuts each file into **blocks**, 4 megabytes (MB) each in this design, then compresses and encrypts every block on its own and hashes the result, before anything is sent. The hash is a SHA-256 fingerprint, from the Secure Hash Algorithm (SHA) family, of the encrypted block, so the block servers can recompute it, check that the block arrived intact and store it under that name. In this design encryption is deterministic for a given key: the same block under the same key always gives the same bytes, and so the same name. That is what lets the service spot a repeated block without reading it, and it is also a small leak, because anyone who sees the names can tell when two blocks under one key are equal. The compression (gzip or lz4) and the cipher (AES-256, from the Advanced Encryption Standard (AES)) in the figures are examples, not requirements.
 
 ```mermaid
 flowchart LR
@@ -30,11 +30,12 @@ flowchart LR
   B2 --> COMP
   B3 --> COMP
   COMP --> ENC[Encrypt<br/>AES-256]
-  ENC --> BSV[Block servers<br/>verify hash]
+  ENC --> HASH[Hash encrypted block<br/>SHA-256]
+  HASH --> BSV[Block servers<br/>recompute hash, store]
   BSV --> CS[Cloud storage]
 ```
 
-Blocks pay off in four ways. When a user overwrites a few bytes in place, only the blocks holding them change, so an edit inside one block of a 100 MB file uploads 4 MB, not 100 MB. Identical blocks are stored once, because a block is named by its hash. A dropped connection resumes from the last unfinished block instead of the start. And each block is compressed before it is encrypted, because encrypted bytes look random and no longer compress. How much compression saves depends on the file type. Text shrinks well, while photos in the Joint Photographic Experts Group (JPEG) format and video are already compressed and barely shrink. This lesson's rough guess for text-heavy files is a 30 to 50% saving, which you should check against your own files.
+Blocks pay off in four ways. When a user overwrites a few bytes in place, only the blocks holding them change, so an edit inside one block of a 100 MB file uploads 4 MB, not 100 MB. Identical blocks under the same key are stored once, because a block is named by its hash. A dropped connection resumes from the last unfinished block instead of the start. And each block is compressed before it is encrypted, because encrypted bytes look random and no longer compress. How much compression saves depends on the file type. Text shrinks well, while photos in the Joint Photographic Experts Group (JPEG) format and video are already compressed and barely shrink. This lesson's rough guess for text-heavy files is a 30 to 50% saving, which you should check against your own files.
 
 ### When an insert moves every block
 
@@ -74,8 +75,8 @@ sequenceDiagram
   C->>API: Upload request (file metadata)
   API->>MDB: Create file entry, status=pending
   API-->>C: Pre-signed upload URLs
-  C->>BS: Upload new blocks (already hashed, compressed, encrypted)
-  BS->>BS: Verify each block's hash
+  C->>BS: Upload new blocks (compressed, encrypted, then hashed)
+  BS->>BS: Recompute each encrypted block's hash
   BS->>CS: Store blocks
   BS->>MDB: Update block references
   BS->>MDB: Set file status=uploaded
@@ -115,11 +116,11 @@ Here is an invented example with those prices. Say the service stores 40,000 GB,
 
 ### Deduplication against privacy
 
-Storing identical blocks once is cheapest when it works across all users. If a million people store the same popular PDF, the service keeps one copy. That only works if the server can tell that two users' blocks are identical. Then the server, or anyone who can read its metadata, also knows that both users hold the same file. The upload itself can leak it, too. In the worked example below, a second user uploading a file the server already holds sends zero blocks, and an upload that finishes instantly tells that user someone else already stored it. Encrypting each user's blocks with that user's own key closes the leak, because the same file then looks different for every user. The cost is that deduplication only works within one account. This lesson's judgment is to deduplicate within an account and not across accounts for private files such as documents and photos. Cross-account deduplication makes more sense for public content such as shared software packages, where knowing who holds a copy reveals little.
+Storing identical blocks once is cheapest when it works across all users. If a million people store the same popular PDF, the service keeps one copy. In this design that only works if both users' blocks are encrypted under the same key, a service-wide one, so that the same plaintext gives the same encrypted block and the same name. Then the server, or anyone who can read its metadata, also knows that both users hold the same file. The upload itself can leak it, too. In the worked example below, a second user uploading a file the server already holds sends zero blocks, and an upload that finishes instantly tells that user someone else already stored it. Encrypting each user's blocks with that user's own key closes the leak, because the same file then encrypts to different bytes, and different names, for every user. The cost is that deduplication only works within one account. This lesson's judgment is to deduplicate within an account and not across accounts for private files such as documents and photos. Cross-account deduplication makes more sense for public content such as shared software packages, where knowing who holds a copy reveals little.
 
 ## An S3-like object store (reference design) {#s3-like-object-storage}
 
-Now the other shape. Assume the store holds 100 petabytes (PB), has billions of objects from 1 KB to 5 GB, and never edits an object in place. It also supports versions and lifecycle rules. The design targets six nines of durability (99.9999%), which means losing at most about 1 object in a million in a year. It targets four nines of availability (99.99%), which is about 52.6 minutes of downtime a year over a 365.25-day year. All of these are the design's own targets, not measurements.
+Now the other shape. Assume the store holds 100 petabytes (PB), has billions of objects from 1 KB to 5 GB, and never edits an object in place. It also supports versions and lifecycle rules. The design requires at least six nines of durability (99.9999%), which means losing at most about 1 object in a million in a year. In the design's own assumptions, three-way replication just meets that and 8+4 erasure coding exceeds it at about eleven nines, as the table below shows. It targets four nines of availability (99.99%), which is about 52.6 minutes of downtime a year over a 365.25-day year. All of these are the design's own targets, not measurements.
 
 ### Buckets and objects
 
@@ -208,7 +209,7 @@ With versioning on, every write makes a new version with its own ID. A read with
 
 ## Worked example: a one-byte edit and a one-byte insert
 
-*An invented example: the file is seeded random bytes, and every result is script output from `block_sync.py` in `system-design/code/`. The script uses 4 KB blocks to keep the demo small.*
+*An invented example: the file is seeded random bytes, and every result is script output from `block_sync.py` in `system-design/code/`. The script uses 4 KB blocks to keep the demo small, and it skips compression and encryption, so it behaves like one key shared by every user.*
 
 A 400 KB file (409,600 bytes) is 100 fixed blocks of 4 KB, and the first upload sends all 100. The user then changes one byte inside block 51, and the second upload sends 1 block and skips 99. Another user uploads an identical copy of the original, which sends 0 blocks and skips 100. That instant upload is the privacy leak described above.
 
@@ -288,5 +289,5 @@ The server side is the same for both splitters. It hashes each block with SHA-25
 - Google, [*LevelDB implementation notes*](https://github.com/google/leveldb/blob/main/doc/impl.md), as of 2026-12-17: "Compactions drop overwritten values", and deletion markers are dropped when no higher-numbered level holds an overlapping file.
 - Doug Beaver, Sanjeev Kumar, Harry C. Li, Jason Sobel and Peter Vajgel, [*Finding a Needle in Haystack: Facebook's Photo Storage*](https://www.usenix.org/legacy/event/osdi10/tech/full_papers/Beaver.pdf), OSDI 2010, as of 2026-12-17: needles appended to large volume files, and an in-memory map of offsets and sizes.
 - Subramanian Muralidhar et al., [*f4: Facebook's Warm BLOB Storage System*](https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-muralidhar.pdf), OSDI 2014, as of 2026-12-17: Reed-Solomon(10,4), XOR of buddy volumes stored in a third datacenter, and the effective replication factor cut from 3.6 to 2.8 or 2.1.
-- Alex Xu, *System Design Interview*, volumes 1 and 2: the Google Drive and S3-like object storage chapters, whose topics the two reference designs are modelled on. They could not be opened for this revision, and the lesson takes no facts from them. The scale figures, block size, tier thresholds and durability rows are the designs' assumptions.
+- Alex Xu, *System Design Interview*, books: the Google Drive and S3-like object storage chapters, whose topics the two reference designs are modelled on. They could not be opened for this revision, and the lesson takes no facts from them. The scale figures, block size, tier thresholds and durability rows are the designs' assumptions.
 - The opening and the storage bill are illustrations, not real events. The worked example's results are script output from `system-design/code/block_sync.py`.

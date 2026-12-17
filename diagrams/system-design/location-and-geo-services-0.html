@@ -75,6 +75,27 @@
 <div class="sd-geo">
   <div class="sd-geo-title">Geospatial indexing - geohash grid + neighbor lookup</div>
 
+  <!-- Bit split -->
+  <div class="sd-geo-grid-wrap">
+    <div class="sd-geo-grid-label">
+      <span class="tag">Bit split</span>
+      Halve the world: west (0) or east (1), then south (0) or north (1), and repeat
+    </div>
+    <div class="sd-geo-grid-container">
+      <div class="sd-geo-grid" style="grid-template-columns:repeat(2,1fr)">
+        <div class="sd-geo-cell sd-geo-cell-neighbor">01<small>northwest</small></div>
+        <div class="sd-geo-cell sd-geo-cell-neighbor">11<small>northeast</small></div>
+        <div class="sd-geo-cell sd-geo-cell-neighbor">00<small>southwest</small></div>
+        <div class="sd-geo-cell sd-geo-cell-neighbor">10<small>southeast</small></div>
+      </div>
+      <div class="sd-geo-precision" style="margin:0">
+        <strong>First bit:</strong> longitude, west half 0, east half 1.<br>
+        <strong>Second bit:</strong> latitude, south half 0, north half 1.<br>
+        Every 5 bits become one character from a 32-character alphabet.
+      </div>
+    </div>
+  </div>
+
   <!-- Geohash grid visualization -->
   <div class="sd-geo-grid-wrap">
     <div class="sd-geo-grid-label">

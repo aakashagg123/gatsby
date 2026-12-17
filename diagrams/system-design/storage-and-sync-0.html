@@ -69,18 +69,18 @@
     <div class="sd-drive-flow">
       <div class="sd-drive-node sd-drive-n-client">Client<small>split into 4 MB blocks</small></div>
       <div class="sd-drive-arr">→</div>
-      <div class="sd-drive-node sd-drive-n-process">Hash + Compress<small>client: SHA-256; e.g. gzip or lz4</small></div>
+      <div class="sd-drive-node sd-drive-n-process">Compress + Encrypt<small>client: e.g. gzip or lz4, AES-256</small></div>
       <div class="sd-drive-arr">→</div>
-      <div class="sd-drive-node sd-drive-n-process">Encrypt<small>client: e.g. AES-256</small></div>
+      <div class="sd-drive-node sd-drive-n-process">Hash<small>client: SHA-256 of the encrypted block</small></div>
       <div class="sd-drive-arr">→</div>
-      <div class="sd-drive-node sd-drive-n-block">Block Server<small>verify hash, store</small></div>
+      <div class="sd-drive-node sd-drive-n-block">Block Server<small>recompute hash, store</small></div>
       <div class="sd-drive-arr">→</div>
       <div class="sd-drive-node sd-drive-n-store">Cloud Storage<small>S3 / GCS</small></div>
     </div>
     <div style="display:flex;align-items:center;gap:6px;margin:10px 0 0">
       <div class="sd-drive-arr" style="padding:0">↘</div>
       <div class="sd-drive-node sd-drive-n-meta" style="padding:6px 10px;font-size:10.5px">
-        Metadata DB<small>file_version, block_list, user_id</small>
+        Metadata DB<small>file_versions, blocks</small>
       </div>
     </div>
   </div>

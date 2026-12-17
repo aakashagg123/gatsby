@@ -17,7 +17,7 @@
 <!-- voice: human -->
 
 <p>Your food delivery app launches "restaurants near you" in a dense city (an invented example). In testing it was instant. On launch night it takes four seconds, because for every search the database measures the distance from the user to every restaurant it holds, then throws almost all of them away. The fix is not a faster database. It is an index that knows which restaurants are near each other before anyone asks.</p>
-<p>Every feature that says "nearby", "around me" or "arriving in 6 minutes" rests on that kind of index. This lesson walks through three designs that use one. A proximity search finds places near a point. A nearby-friends feature streams live locations between people. A maps-like service draws the map, finds routes and estimates arrival times. All three are reference designs modelled on the topics of chapters in Alex Xu's <em>System Design Interview</em>: proximity service, nearby friends and Google Maps. This lesson could not open those chapters, so it attributes nothing to Xu. Every scale figure below is an assumption for teaching, not a fact about any real company. By the end you should be able to ask how your team finds nearby things, what radius it searches, and what happens at the edges of its grid.</p>
+<p>Every feature that says "nearby", "around me" or "arriving in 6 minutes" rests on that kind of index. This lesson walks through three designs that use one. A proximity search finds places near a point. A nearby-friends feature streams live locations between people. A maps-like service draws the map, finds routes and estimates arrival times. All three are reference designs modelled on the topics of chapters in Alex Xu's <em>System Design Interview</em> books: proximity service, nearby friends and Google Maps. This lesson could not open those chapters, so it attributes nothing to Xu. Every scale figure below is an assumption for teaching, not a fact about any real company. By the end you should be able to ask how your team finds nearby things, what radius it searches, and what happens at the edges of its grid.</p>
 <h2 id="proximity-service">Proximity service</h2>
 <p>Assume 100 million daily active users searching 200 million businesses within a radius of 500 metres to 5 kilometres. Business data changes rarely and searches never stop, so the system is read-heavy. Results should come back in under 200 milliseconds. Those numbers are invented.</p>
 <h3 id="why-an-ordinary-index-does-not-help">Why an ordinary index does not help</h3>
@@ -71,7 +71,7 @@
 </tr>
 </tbody>
 </table>
-<p>This lesson's judgment is that geohash is a sensible first choice when your database already supports range queries on a string column, because it needs no new infrastructure. S2 and H3 earn their extra concepts when you need to work on the sphere rather than a flat map, about cells of more even size, or about analysing movement between cells.</p>
+<p>This lesson's judgment is that geohash is a sensible first choice when your database already supports range queries on a string column, because it needs no new infrastructure. S2 and H3 earn their extra concepts when you need to work on the sphere rather than a flat map, want cells of more even size, or analyse movement between cells.</p>
 <h3 id="how-geohash-works">How geohash works</h3>
 <p>Geohash halves the world again and again, alternating between longitude and latitude, and writes down one bit for each choice. The first bit says west or east half, the second says south or north half of that, and so on. Every five bits become one character from a 32-character alphabet.</p>
 <style>
@@ -150,6 +150,27 @@
 </style>
 <div class="sd-geo">
   <div class="sd-geo-title">Geospatial indexing - geohash grid + neighbor lookup</div>
+
+  <!-- Bit split -->
+  <div class="sd-geo-grid-wrap">
+    <div class="sd-geo-grid-label">
+      <span class="tag">Bit split</span>
+      Halve the world: west (0) or east (1), then south (0) or north (1), and repeat
+    </div>
+    <div class="sd-geo-grid-container">
+      <div class="sd-geo-grid" style="grid-template-columns:repeat(2,1fr)">
+        <div class="sd-geo-cell sd-geo-cell-neighbor">01<small>northwest</small></div>
+        <div class="sd-geo-cell sd-geo-cell-neighbor">11<small>northeast</small></div>
+        <div class="sd-geo-cell sd-geo-cell-neighbor">00<small>southwest</small></div>
+        <div class="sd-geo-cell sd-geo-cell-neighbor">10<small>southeast</small></div>
+      </div>
+      <div class="sd-geo-precision" style="margin:0">
+        <strong>First bit:</strong> longitude, west half 0, east half 1.<br>
+        <strong>Second bit:</strong> latitude, south half 0, north half 1.<br>
+        Every 5 bits become one character from a 32-character alphabet.
+      </div>
+    </div>
+  </div>
 
   <!-- Geohash grid visualization -->
   <div class="sd-geo-grid-wrap">
@@ -461,7 +482,7 @@
 <h2 id="google-maps">A maps-like service (reference design)</h2>
 <p>The third design draws the map, finds routes and predicts arrival times. Assume global coverage for driving, transit, walking and cycling, with map tiles that load in well under a second and routes that react to live traffic. Every scale figure is invented.</p>
 <h3 id="flattening-the-planet">Flattening the planet</h3>
-<p>A screen is flat and the Earth is not. Web maps commonly use <strong>Web Mercator</strong>, which has the registry code EPSG:3857. It wraps the sphere onto a cylinder and unrolls it, so the world becomes a square at zoom level 0. Each zoom level splits every tile into 4, so zoom N has 4^N tiles. Zoom 0 is 1 tile, and zoom 21 is 4²¹, about 4.4 trillion tiles. The projection stretches areas near the poles, which is why Greenland looks huge, but shapes stay recognisable at street scale, which is what navigation needs.</p>
+<p>A screen is flat and the Earth is not. Web maps commonly use the <strong>Web Mercator</strong> projection, which many map tools label EPSG:3857 (not checked against the registry in this lesson). It wraps the sphere onto a cylinder and unrolls it, so the world becomes a square at zoom level 0. Each zoom level splits every tile into 4, so zoom N has 4^N tiles. Zoom 0 is 1 tile, and zoom 21 is 4²¹, about 4.4 trillion tiles. The projection stretches areas near the poles, which is why Greenland looks huge, but shapes stay recognisable at street scale, which is what navigation needs.</p>
 <h3 id="tiles-drawn-ahead-of-time">Tiles drawn ahead of time</h3>
 <p>Each tile has an address of zoom, x and y, and the four tiles under (x, y) at the next zoom are (2x, 2y), (2x+1, 2y), (2x, 2y+1) and (2x+1, 2y+1). The tile set is a quadtree, so a tile's address tells you its parent and children with simple arithmetic. In this design the tiles are drawn in advance and served as static images from a CDN (content delivery network).</p>
 <style>
@@ -484,7 +505,7 @@
 </style>
 <div class="dgm-ct">
   <span class="dgm-ct-chip">Static pre-rendered tiles + CDN</span>
-  <h4>Tile requests are the dominant read pattern — pre-render and cache aggressively</h4>
+  <h4>In this design, tile requests are assumed to dominate reads, so tiles are pre-rendered and cached</h4>
   <p class="dgm-ct-sub">This design assumes most users look at a few cities, so those tiles stay cached at the edge.</p>
 
   <div class="dgm-ct-row">
@@ -532,7 +553,7 @@
 </div>
 
 <p>A long route goes up and down the levels. It uses local roads from the start to the nearest highway, highways for most of the distance, and local roads again near the end. The search only needs full detail near the two ends.</p>
-<p>Two search methods matter here. <strong>A*</strong> is Dijkstra's shortest-path search with a hint. It tries roads that head toward the destination first, using the straight-line distance as a guide. <strong>Contraction hierarchies</strong>, published by Robert Geisberger, Peter Sanders, Dominik Schultes and Daniel Delling in 2008, do the hierarchy automatically. Before any query, they rank every junction by importance and remove the least important one at a time. Each time a junction is removed, they add a <strong>shortcut edge</strong> between its neighbours wherever the shortest path ran through it. The graph keeps every original road and gains shortcuts. A query then searches from both ends at once and only ever climbs toward more important junctions, so it touches a tiny part of the map. On a Western Europe road network of about 18 million junctions, the paper reports queries well under a millisecond on one processor core of 2008. It also reports that the data structure for computing distances needed less space than the input graph. The cost is the preprocessing, which has to be redone, or patched, when travel times change.</p>
+<p>Two search methods matter here. <strong>A*</strong> is Dijkstra's shortest-path search with a hint. It tries roads that head toward the destination first, using the straight-line distance as a guide. <strong>Contraction hierarchies</strong>, presented by Robert Geisberger, Peter Sanders, Dominik Schultes and Daniel Delling at the 7th International Workshop on Experimental Algorithms (WEA), do the hierarchy automatically. Before any query, they rank every junction by importance and remove the least important one at a time. Each time a junction is removed, they add a <strong>shortcut edge</strong> between its neighbours wherever the shortest path ran through it. The graph keeps every original road and gains shortcuts. A query then searches from both ends at once and only ever climbs toward more important junctions, so it touches a tiny part of the map. On a Western Europe road network of about 18 million junctions, the paper reports queries well under a millisecond on one core of a 2.0 GHz Opteron processor. It also reports that the data structure for computing distances needed less space than the input graph. The cost is the preprocessing, which has to be redone, or patched, when travel times change.</p>
 <h3 id="phones-send-location-in-batches">Phones send location in batches</h3>
 <p>A phone's Global Positioning System (GPS) receiver can give a fix every second in this design, but sending each one would drain the battery and waste data. So the client collects readings and sends a batch every 15 to 30 seconds, or sooner when the phone has moved a lot. Each reading keeps its own timestamp, so the server can rebuild the path. These intervals are the design's settings.</p>
 <h3 id="arrival-times-from-everyones-speeds">Arrival times from everyone's speeds</h3>
@@ -641,14 +662,14 @@
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Robert Geisberger, Peter Sanders, Dominik Schultes and Daniel Delling, <a href="https://ae.iti.kit.edu/1536.php"><em>Contraction Hierarchies: Faster and Simpler Hierarchical Routing in Road Networks</em></a>, 7th International Workshop on Experimental Algorithms (WEA), 2008, as of 2026-12-17. It covers nodes contracted in order of importance, with shortcut edges replacing paths through them, and bidirectional queries that only climb. It also gives the Western Europe network of 18,029,721 nodes, query times in microseconds in Table 1, and the negative space overhead. The venue is from the authors' <a href="https://ae.iti.kit.edu/1537.php">talk slides</a>.</li>
+<li>Robert Geisberger, Peter Sanders, Dominik Schultes and Daniel Delling, <a href="https://ae.iti.kit.edu/1536.php"><em>Contraction Hierarchies: Faster and Simpler Hierarchical Routing in Road Networks</em></a>, 7th International Workshop on Experimental Algorithms (WEA), as of 2026-12-17. No opened page states the year, so none is given here. It covers nodes contracted in order of importance, with shortcut edges replacing paths through them, and bidirectional queries that only climb. It also gives the Western Europe network of 18,029,721 nodes, query times in microseconds in Table 1, and the negative space overhead. The venue is from the authors' <a href="https://ae.iti.kit.edu/1537.php">talk slides</a>.</li>
 <li>Uber Technologies, <a href="https://h3geo.org/docs/">H3 documentation</a>, as of 2026-12-17: "developed to address the challenges of Uber's data science needs". The <a href="https://h3geo.org/docs/highlights/aggregation">aggregation page</a> compares neighbour counts and distances for triangles, squares and hexagons. The <a href="https://h3geo.org/docs/highlights/indexing">indexing page</a> notes that hexagons do not cleanly subdivide.</li>
 <li>Google, <a href="https://s2geometry.io/devguide/s2cell_hierarchy">S2 cell hierarchy</a> and <a href="https://s2geometry.io/about/overview">S2 overview</a>, as of 2026-12-17: the six cube faces projected onto the sphere, the Hilbert-curve ordering, levels 0 to 30, spherical projections, and geodesic edges with no special cases near the poles or the 180° meridian.</li>
 <li>Redis, <a href="https://redis.io/docs/latest/develop/pubsub/">Redis Pub/sub</a>, as of 2026-12-17: at-most-once delivery, messages lost when a subscriber cannot handle them, and sharded pub/sub from Redis 7.0.</li>
 <li>WhatsApp, <a href="https://blog.whatsapp.com/1-million-is-so-2011"><em>1 million is so 2011</em></a>, 6 January 2012, as of 2026-12-17: "over 2 million tcp connections", and machine output showing 2,277,845 open sockets on a host with 24 processor cores running FreeBSD 8.2 and Erlang R14B03.</li>
 <li>US government, <a href="https://archive.gps.gov/systems/gps/performance/accuracy/">GPS accuracy</a>, archived gps.gov page, as of 2026-12-17: smartphones typically within 4.9 m under open sky, worse near buildings, bridges and trees. The site says its contents have not been updated since February 2025.</li>
 <li>Geohash cell sizes, the tile counts (4^N) and the San Francisco geohash are derived by arithmetic, and <code>system-design/code/geo_grid.py</code> checks them.</li>
-<li>Alex Xu, <em>System Design Interview</em>, volume 2: the proximity service, nearby friends and Google Maps chapters, whose topics the three reference designs are modelled on. They could not be opened for this revision, and the lesson takes no facts from them. The scale figures and settings are the designs' assumptions.</li>
+<li>Alex Xu, <em>System Design Interview</em> books: the proximity service, nearby friends and Google Maps chapters, whose topics the three reference designs are modelled on. They could not be opened for this revision, and the lesson takes no facts from them. The scale figures and settings are the designs' assumptions.</li>
 <li>Quotes from The Growth Podcast with Aakash Gupta (<a href="https://www.news.aakashg.com">news.aakashg.com</a>), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.</li>
 <li>The opening is an illustration, not a real event. The worked example's results are script output from <code>system-design/code/geo_grid.py</code>, and the routing figures are script output from <code>system-design/code/vrp.py</code>.</li>
 </ul></div>

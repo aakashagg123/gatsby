@@ -4,7 +4,7 @@ Two ways to split a file:
   fixed_blocks   cuts every 4 KB, so inserting one byte at the start shifts every boundary.
   content_chunks cuts where a rolling hash of the last 48 bytes hits a chosen value, so the
                  boundaries move with the content and an insert only disturbs the chunk it lands in.
-The input is seeded random bytes, so every run gives the same numbers.
+The input is seeded random bytes, so every run gives the same numbers. The demo skips compression and encryption.
 """
 import hashlib
 import random
@@ -13,7 +13,7 @@ BLOCK = 4096                 # fixed block size for the demo (real clients use l
 
 # Content-defined chunking settings, chosen for the demo (illustrative).
 WINDOW = 48                  # bytes in the rolling window
-MASK = 4095                  # cut when hash % 4096 == 0, so chunks average about 4 KB
+MASK = 4095                  # cut when hash % 4096 == 0: about 4 KB past the 1 KB minimum, so chunks average about 5 KB
 MIN_CHUNK = 1024             # no cut in the first 1 KB of a chunk
 MAX_CHUNK = 16384            # force a cut after 16 KB
 BASE = 257
