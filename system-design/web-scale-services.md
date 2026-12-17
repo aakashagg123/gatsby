@@ -166,7 +166,7 @@ flowchart TD
   end
 ```
 
-When a user posts, the post is saved and the fan-out service asks the social graph who follows the author. The post ID then goes into each follower's feed cache, often a sorted set ordered by time or score. If the author is over the threshold, that step is skipped. When a user opens the feed, the system reads their cached list of post IDs and fetches recent posts from the celebrities they follow. It merges and ranks the two, then fills in each post's text, images and author details from other caches.
+When a user posts, the post is saved and the fan-out service asks the social graph who follows the author. The post ID then goes into each follower's feed cache. If the author is over the threshold, that step is skipped. When a user opens the feed, the system reads their cached list of post IDs and fetches recent posts from the celebrities they follow. It merges and ranks the two, then fills in each post's text, images and author details from other caches.
 
 Xu's design splits that caching into five layers and says what each one stores. The reasons for keeping them apart in the table are this lesson's design reasoning, and running each layer with its own cluster, eviction rule and expiry time is one way to act on them. Treat it as one sensible layout, not a description of how any particular company runs its feed.
 
