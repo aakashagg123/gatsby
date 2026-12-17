@@ -12,7 +12,7 @@
 .sd-geo-grid-label .tag{font-size:9px;font-weight:700;border-radius:20px;
   padding:2px 10px;color:var(--white);background:var(--color-background-discovery-solid);letter-spacing:.6px}
 .sd-geo-grid-container{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
-.sd-geo-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;width:fit-content}
+.sd-geo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;width:fit-content}
 .sd-geo-cell{width:56px;height:42px;border-radius:4px;display:flex;flex-direction:column;
   align-items:center;justify-content:center;font-size:9.5px;font-weight:600;
   transition:background .15s}
@@ -79,30 +79,22 @@
   <div class="sd-geo-grid-wrap">
     <div class="sd-geo-grid-label">
       <span class="tag">Geohash</span>
-      Recursive subdivision of the map into grid cells
+      The real 3 x 3 block of six-character cells around one point
     </div>
     <div class="sd-geo-grid-container">
       <div>
         <div class="sd-geo-grid">
-          <div class="sd-geo-cell sd-geo-cell-far">9q8w<small>far</small></div>
-          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8x<small>neighbor</small></div>
-          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8y<small>neighbor</small></div>
-          <div class="sd-geo-cell sd-geo-cell-far">9q8z<small>far</small></div>
+          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8yyh<small>neighbor</small></div>
+          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8yyk<small>neighbor</small></div>
+          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8yys<small>neighbor</small></div>
 
-          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8t<small>neighbor</small></div>
-          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8v<small>neighbor</small></div>
-          <div class="sd-geo-cell sd-geo-cell-center">9q8s<small>you are here</small></div>
-          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8u<small>neighbor</small></div>
+          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8yy5<small>neighbor</small></div>
+          <div class="sd-geo-cell sd-geo-cell-center">9q8yy7<small>you are here</small></div>
+          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8yye<small>neighbor</small></div>
 
-          <div class="sd-geo-cell sd-geo-cell-far">9q8e<small>far</small></div>
-          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8g<small>neighbor</small></div>
-          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8f<small>neighbor</small></div>
-          <div class="sd-geo-cell sd-geo-cell-far">9q8d<small>far</small></div>
-
-          <div class="sd-geo-cell sd-geo-cell-far">9q87<small></small></div>
-          <div class="sd-geo-cell sd-geo-cell-far">9q86<small></small></div>
-          <div class="sd-geo-cell sd-geo-cell-far">9q85<small></small></div>
-          <div class="sd-geo-cell sd-geo-cell-far">9q84<small></small></div>
+          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8yy4<small>neighbor</small></div>
+          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8yy6<small>neighbor</small></div>
+          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8yyd<small>neighbor</small></div>
         </div>
       </div>
       <div>
@@ -115,14 +107,10 @@
             <div class="sd-geo-legend-swatch sd-geo-legend-swatch-neighbor"></div>
             <span>8 neighbors (always queried)</span>
           </div>
-          <div class="sd-geo-legend-item">
-            <div class="sd-geo-legend-swatch sd-geo-legend-swatch-far"></div>
-            <span>Outside search radius</span>
-          </div>
         </div>
         <div class="sd-geo-precision">
           <strong>Precision vs. area:</strong><br>
-          4 chars = ~39km &middot; 5 chars = ~5km &middot; 6 chars = ~1.2km<br>
+          4 chars &asymp; 39 &times; 19 km &middot; 5 chars &asymp; 4.9 &times; 4.9 km &middot; 6 chars &asymp; 1.2 &times; 0.6 km (at the equator)<br>
           More chars = smaller cell = finer search
         </div>
       </div>
@@ -138,19 +126,19 @@
     <div class="sd-geo-pipe">
       <div class="sd-geo-step sd-geo-s-input">lat, lng<small>37.77, -122.42</small></div>
       <div class="sd-geo-arr-wrap"><span class="sd-geo-arr">→</span></div>
-      <div class="sd-geo-step sd-geo-s-compute">Compute<small>geohash(lat,lng,6)</small></div>
+      <div class="sd-geo-step sd-geo-s-compute">Compute<small>geohash(lat, lng, 6)</small></div>
       <div class="sd-geo-arr-wrap">
         <span class="sd-geo-arr">→</span>
-        <span class="sd-geo-arr-lbl">"9q8s"</span>
+        <span class="sd-geo-arr-lbl">"9q8yy7"</span>
       </div>
       <div class="sd-geo-step sd-geo-s-expand">Expand<small>cell + 8 neighbors</small></div>
       <div class="sd-geo-arr-wrap">
         <span class="sd-geo-arr">→</span>
         <span class="sd-geo-arr-lbl">9 keys</span>
       </div>
-      <div class="sd-geo-step sd-geo-s-store">Redis<small>ZRANGEBYSCORE</small></div>
+      <div class="sd-geo-step sd-geo-s-store">Redis<small>9 cache reads</small></div>
       <div class="sd-geo-arr-wrap"><span class="sd-geo-arr">→</span></div>
-      <div class="sd-geo-step sd-geo-s-result">Sort<small>by distance</small></div>
+      <div class="sd-geo-step sd-geo-s-result">Filter<small>exact distance</small></div>
     </div>
   </div>
 
@@ -159,11 +147,11 @@
     <div class="sd-geo-compare-card">
       <div class="sd-geo-compare-name">
         Geohash
-        <span class="badge badge-rec">Recommended</span>
+        <span class="badge badge-rec">Simple start</span>
       </div>
       <div class="sd-geo-compare-pts">
         <span>+ Simple string prefix matching</span>
-        <span>+ Easy to store in Redis sorted sets</span>
+        <span>+ Works on any index that sorts strings</span>
         <span>+ Incrementally refine precision</span>
         <span>- Edge cases at cell boundaries</span>
       </div>
@@ -173,7 +161,7 @@
       <div class="sd-geo-compare-pts">
         <span>+ Dynamic subdivision by density</span>
         <span>+ Natural spatial indexing</span>
-        <span>- Must rebuild on updates</span>
+        <span>- Usually held in memory; changes reshape it</span>
         <span>- Harder to distribute</span>
       </div>
     </div>

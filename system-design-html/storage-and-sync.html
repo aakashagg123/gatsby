@@ -14,28 +14,15 @@
     <h1>Storage &amp; sync</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: stable</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>Cloud storage systems solve two distinct problems. <strong>File sync</strong> (Google Drive) keeps user files consistent across devices. It splits them into content-addressed blocks, syncs only deltas, and resolves conflicts. <strong>Object storage</strong> (S3) stores immutable blobs at planetary scale, with extreme durability guarantees through replication or erasure coding. Both split metadata from data, but for different reasons: file sync needs fast tree traversal and conflict detection, while object storage needs petabyte-scale durability at minimal overhead. Understanding the boundary between these two models determines whether your product stores files that users edit or objects that services consume.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — Every product stores something. Choosing between file-sync semantics and object-store semantics shapes your upload UX, your consistency model, and your infrastructure cost. Pick wrong and you build conflict resolution for data that never conflicts, or skip it for data that does.</p>
-<p><strong>What it changes in your decisions</strong> — You evaluate whether your product needs mutable, version-tracked files (documents, collaborative assets) or immutable write-once blobs (media, logs, backups). You size storage tiers — hot vs. cold — and budget for durability overhead (50% for erasure coding vs. 200% for replication).</p>
-<p><strong>Ask your eng team</strong> — <em>"Are we storing mutable files or immutable objects, and what durability guarantee do we actually need — six nines or eleven?"</em></p>
-<p><strong>Risk if ignored</strong> — You promise "Google Drive-like sync" but deliver a dumb upload/download API, or you replicate 3x when erasure coding would halve your storage bill at higher durability.</p>
-</blockquote>
-<hr />
-<h2 id="google-drive-cloud-file-storage">Google Drive: cloud file storage</h2>
-<h3 id="scale-and-requirements">Scale and requirements</h3>
-<ul>
-<li>50M registered users, 10M DAU</li>
-<li>10 GB free space per user</li>
-<li>Average file size ~500 KB, heavy on documents and images</li>
-<li>Files must sync across all devices within seconds</li>
-<li>File history and conflict resolution required</li>
-<li>Mobile and desktop clients, web interface</li>
-</ul>
-<h3 id="the-block-server-splitting-files-into-blocks">The block server: splitting files into blocks</h3>
-<p>The core insight: don't upload entire files — split them into <strong>blocks</strong> (typically 4 MB), then hash, compress, and encrypt each block independently.</p>
+<!-- voice: human -->
+
+<p>A designer adds a one-line title to the top of a large file and saves it on hotel Wi-Fi (an invented example). The sync icon spins for minutes, because the app is uploading the whole file again for one new line. Fix a typo in the middle instead, swapping one letter for another, and it finishes at once. Nothing is broken. The sync client cuts files into blocks at fixed positions, and an insert near the start moves every boundary after it.</p>
+<p>This lesson covers the two storage shapes most products end up with. A <strong>file sync service</strong> keeps files that people edit consistent across their devices. An <strong>object store</strong> keeps large blobs that are written once and read many times, such as photos, backups and logs. Both keep the facts about the data apart from the data itself, for different reasons. By the end you should know which shape your product needs, what decides the upload speed users feel, and which durability and cost figures to ask your team to defend.</p>
+<p>Both designs are reference designs drawn from chapters of Alex Xu's <em>System Design Interview</em>. Those chapters could not be opened for this revision, so every scale figure and setting below is an assumption for teaching, not a fact about any real company's service.</p>
+<h2 id="google-drive-cloud-file-storage">A Drive-like sync service (reference design)</h2>
+<p>Assume 50 million registered users and 10 million daily active users. Each gets 10 gigabytes (GB) of free space, and the average file is about 500 kilobytes (KB), mostly documents and images. A change should reach the user's other devices within seconds, old versions should be kept, and two people editing the same file must not silently overwrite each other. Desktop, phone and web clients all need to work. Every number here is invented.</p>
+<h3 id="splitting-files-into-blocks">Splitting files into blocks</h3>
+<p>The design does not upload whole files. The client cuts each file into <strong>blocks</strong>, 4 megabytes (MB) each in this design, then hashes, compresses and encrypts every block on its own. The hash is a SHA-256 fingerprint, from the Secure Hash Algorithm (SHA) family, of the block's bytes, so two identical blocks always get the same name.</p>
 <style>
 .sd-drive{background:var(--color-surface);border:1px solid var(--color-border);
   border-radius:16px;padding:28px 24px 24px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04);
@@ -96,7 +83,7 @@
 }
 </style>
 <div class="sd-drive">
-  <div class="sd-drive-title">Google Drive - block-level sync architecture</div>
+  <div class="sd-drive-title">Drive-like sync service (reference design) - block-level sync</div>
 
   <!-- Upload pipeline -->
   <div class="sd-drive-pipeline">
@@ -174,15 +161,13 @@
   </div>
 </div>
 
-<p>Why blocks matter:</p>
-<ul>
-<li><strong>Delta sync</strong> — when a user modifies a file, only the changed blocks are re-uploaded. Edit one paragraph of a 100 MB document and you upload 4 MB, not 100 MB.</li>
-<li><strong>Deduplication</strong> — identical blocks (across files, across users) are stored once. Content-addressed by hash (SHA-256).</li>
-<li><strong>Resumable uploads</strong> — if the connection drops mid-upload, resume from the last unfinished block, not from the beginning.</li>
-<li><strong>Bandwidth optimization</strong> — compress before encrypt, because encrypted data is incompressible. Typical savings: 30-50% on text-heavy files.</li>
-</ul>
-<h3 id="metadata-vs-data-the-separation-principle">Metadata vs. data: the separation principle</h3>
-<p>The system separates <strong>metadata</strong> (file names, versions, block lists, sharing permissions, user info) from <strong>data</strong> (the actual block bytes). They live in different stores with different consistency requirements:</p>
+<p>Blocks pay off in four ways. When a user overwrites a few bytes in place, only the blocks holding them change, so an edit inside one block of a 100 MB file uploads 4 MB, not 100 MB. Identical blocks are stored once, because a block is named by its hash. A dropped connection resumes from the last unfinished block instead of the start. And each block is compressed before it is encrypted, because encrypted bytes look random and no longer compress. How much compression saves depends on the file type. Text shrinks well, while photos in the Joint Photographic Experts Group (JPEG) format and video are already compressed and barely shrink. This lesson's rough guess for text-heavy files is a 30 to 50% saving, which you should check against your own files.</p>
+<h3 id="when-an-insert-moves-every-block">When an insert moves every block</h3>
+<p>Fixed blocks have a blind spot, and it is the one in the opening. Insert one byte at the start of a file and every byte after it moves one place, so every block now holds different bytes and gets a different hash. The authors of the Low-Bandwidth Network File System (LBFS) named this problem in their 2001 paper. A single byte at the start of a large file shifts all the block boundaries and changes every block's hash.</p>
+<p>There are two well-known fixes. The rsync algorithm, described by Andrew Tridgell and Paul Mackerras, compares two copies of a file. The receiver sends a cheap "rolling" checksum and a strong checksum for each of its fixed blocks. The sender then slides a window through its own copy and checks every byte offset, not only multiples of the block size. The rolling checksum makes that affordable, because moving the window by one byte updates it with a little arithmetic instead of a full recount. That works well between two known copies. It fits a store full of blocks from many files less well.</p>
+<p><strong>Content-defined chunking</strong> is the fix LBFS used, and it suits a block store. Instead of cutting every 4 MB, the client slides a small window over the file, 48 bytes in LBFS, and computes a rolling hash of the window at every position. It cuts wherever the hash's low bits match a chosen value. LBFS used Rabin fingerprints and the low-order 13 bits, which gives chunks of about 8 KB on average. It also set a 2 KB minimum and a 64 KB maximum, to stop very small or very large chunks. Because the cut points depend on the content and not on the position, an insert only changes the chunk it lands in. The boundaries after it move along with the bytes. The cost is more work on the client, chunks of uneven size, and a few odd cases, such as long runs of zeros that never produce a cut.</p>
+<h3 id="keeping-the-facts-apart-from-the-bytes">Keeping the facts apart from the bytes</h3>
+<p>The design separates <strong>metadata</strong> from <strong>data</strong>. Metadata is file names, versions, block lists, sharing permissions and user records. Data is the block bytes. They live in different stores, because they need different promises.</p>
 <table>
 <thead>
 <tr>
@@ -219,8 +204,9 @@
 </tr>
 </tbody>
 </table>
-<p>The metadata database schema centers on a <strong>file_versions</strong> table that maps each file version to an ordered list of block hashes, plus a <strong>blocks</strong> table that maps hashes to storage locations.</p>
-<h3 id="upload-flow">Upload flow</h3>
+<p>At the centre of the metadata database is a <code>file_versions</code> table, which maps each version of a file to an ordered list of block hashes. A <code>blocks</code> table maps each hash to where its bytes are stored. Losing either store hurts in a different way, as the last row of the table shows.</p>
+<h3 id="uploading-a-pending-flag-then-the-switch">Uploading: a pending flag, then the switch</h3>
+<p>An upload in this design runs like this.</p>
 <style>
 .dgm-ul{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -246,7 +232,7 @@
 <div class="dgm-ul">
   <span class="dgm-ul-chip">Upload flow</span>
   <h4>Pre-signed URLs keep block data off the API servers</h4>
-  <p class="dgm-ul-sub">Two-phase commit: pending until all blocks land, then uploaded.</p>
+  <p class="dgm-ul-sub">A status flag on one row, not two-phase commit: pending until all blocks land, then uploaded.</p>
 
   <div class="dgm-ul-actors">
     <div class="dgm-ul-actor c">Client</div>
@@ -267,43 +253,14 @@
   </div>
 </div>
 
-<p>Key design decisions in the upload path:</p>
-<ul>
-<li><strong>Pre-signed URLs</strong> — the API server generates time-limited, signed URLs for direct client-to-storage upload, keeping block data off the API servers.</li>
-<li><strong>Two-phase commit</strong> — the file entry is created as "pending" before upload begins, then flipped to "uploaded" after all blocks land. If the client disappears mid-upload, a background job cleans up orphaned pending entries.</li>
-</ul>
-<h3 id="download-and-sync-flow">Download and sync flow</h3>
-<p>When a client comes online (or receives a push notification), it:</p>
-<ol>
-<li>Asks the metadata service: "What's changed since my last sync checkpoint?"</li>
-<li>Receives a list of file changes (new, modified, deleted) with their block lists.</li>
-<li>Compares each file's block list against its local cache.</li>
-<li>Downloads only the blocks it doesn't already have.</li>
-<li>Reassembles files locally: decrypt, decompress, concatenate blocks in order.</li>
-</ol>
-<h3 id="conflict-resolution">Conflict resolution</h3>
-<p>When two users (or two devices) edit the same file concurrently:</p>
-<ul>
-<li><strong>First-processed wins</strong> — the first upload to reach the metadata service becomes the canonical version.</li>
-<li><strong>Second upload becomes a conflict copy</strong> — the system creates a separate file (e.g., "report (conflict copy - Alice - Jan 5).docx") rather than silently overwriting.</li>
-<li>The user resolves the conflict manually.</li>
-</ul>
-<p>This is deliberately simple. More sophisticated strategies (operational transforms for Google Docs, CRDTs for collaborative editing) are layered on top for specific file types but not built into the storage layer.</p>
-<h3 id="notification-service-long-polling">Notification service: long polling</h3>
-<p>Devices need to know when files change. The notification service uses <strong>long polling</strong> rather than WebSockets:</p>
-<ul>
-<li>Client opens a connection and holds it open.</li>
-<li>Server responds only when there's a change (or after a timeout, typically 30-60 seconds).</li>
-<li>Client immediately opens a new long-poll connection.</li>
-</ul>
-<p>Why long polling over WebSockets here:</p>
-<ul>
-<li>File sync events are infrequent (seconds to minutes apart, not milliseconds).</li>
-<li>Long polling works through corporate proxies and firewalls that block WebSockets.</li>
-<li>Lower server resource consumption — no persistent connection state for millions of idle clients.</li>
-</ul>
-<h3 id="storage-tiering">Storage tiering</h3>
-<p>Not all data is equally hot:</p>
+<p>The API server hands the client signed, time-limited upload links, so block bytes never pass through the API servers. The <a href="real-time-systems.html">real-time systems lesson</a> covers how such links behave, including the fact that S3's pre-signed links can be reused until they expire. The file's row is written first with status "pending" and switched to "uploaded" only after every block has landed. A background job deletes rows that stay pending too long, because the client vanished halfway. This is a status flag on one row in one database, not two-phase commit, which is a protocol for making several databases agree to commit together. Calling it two-phase commit in a design review invites the wrong questions.</p>
+<h3 id="catching-up-and-resolving-conflicts">Catching up and resolving conflicts</h3>
+<p>When a device comes online or gets a change notice, it asks the metadata service what has changed since its last checkpoint. It gets back a list of new, changed and deleted files with their block lists. It compares each list with the blocks it already holds, downloads only the missing ones, then decrypts, decompresses and joins them in order.</p>
+<p>Two devices can edit the same file at the same time. In this design the first upload the metadata service processes becomes the new version. The second is saved as a separate file, with a name like "report (conflict copy - Alice - Jan 5).docx", and the user sorts it out. That is deliberately plain. Live co-editing, such as operational transforms or CRDTs (conflict-free replicated data types), belongs in the editor of a particular file type, not in the storage layer. The cost of the plain approach is friction: users meet conflict copies, and some never notice them.</p>
+<h3 id="telling-devices-something-changed">Telling devices something changed</h3>
+<p>This design uses <strong>long polling</strong> for change notices. The client sends a request, and the server holds it open until something changes or a timeout passes, 30 to 60 seconds in this design. Then the client asks again at once. Long polling fits here because change events are rare, seconds or minutes apart, and flow only from server to client. It also uses plain HTTP requests, which tend to pass through corporate proxies that block other connection types. A held request still ties up a connection on the server, so the saving over a WebSocket is simplicity, not fewer open connections. The <a href="real-time-systems.html">real-time systems lesson</a> compares the options in more depth.</p>
+<h3 id="hot-warm-and-cold-storage">Hot, warm and cold storage</h3>
+<p>Most files go quiet soon after they are written. This design moves a file to cheaper storage after 30 days without access, and to archival storage after 90. It brings the file back when someone opens it. Those thresholds are the design's own settings.</p>
 <style>
 .dgm-tier{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -329,13 +286,13 @@
 </style>
 <div class="dgm-tier">
   <span class="dgm-tier-chip">Storage tiering</span>
-  <h4>Cold storage is 5–10x cheaper per GB than hot</h4>
-  <p class="dgm-tier-sub">Not all data is equally hot — auto-tier by inactivity.</p>
+  <h4>Colder classes cost less to store and more to read back</h4>
+  <p class="dgm-tier-sub">Thresholds are this design's settings. Example list prices, S3 us-east-1, December 2026: Standard $0.023 per GB-month; Glacier Instant Retrieval $0.004 per GB-month plus $0.03 per GB read back.</p>
 
   <div class="dgm-tier-row">
-    <div class="dgm-tier-n hot"><h6>Hot — SSD</h6><p>Recently modified files</p></div>
+    <div class="dgm-tier-n hot"><h6>Hot — SSD</h6><p>Opened or changed in the last 30 days</p></div>
     <span class="dgm-tier-arr">→ 30d inactive →</span>
-    <div class="dgm-tier-n warm"><h6>Warm — HDD</h6><p>Accessed in last 30 days</p></div>
+    <div class="dgm-tier-n warm"><h6>Warm — HDD</h6><p>Idle for 30 to 90 days</p></div>
     <span class="dgm-tier-arr">→ 90d inactive →</span>
     <div class="dgm-tier-n cold"><h6>Cold — archival</h6><p>Untouched 90+ days</p></div>
   </div>
@@ -343,31 +300,20 @@
   <div class="dgm-tier-back">↩ User accesses a cold file → promoted back to hot</div>
 </div>
 
-<p>Cold storage is 5-10x cheaper per GB than hot storage. For a system with 50M users and 10 GB each, the difference between storing everything hot (500 PB at hot prices) vs. tiering (with 80% of data cold) is enormous.</p>
-<hr />
-<h2 id="s3-like-object-storage">S3-like object storage</h2>
-<h3 id="scale-and-requirements_1">Scale and requirements</h3>
-<ul>
-<li><strong>100 PB</strong> of data</li>
-<li><strong>6 nines durability</strong> (99.9999%) — lose at most 1 object per million per year</li>
-<li><strong>4 nines availability</strong> (99.99%) — ~52 minutes of downtime per year</li>
-<li>Billions of objects, each 1 KB to 5 GB</li>
-<li>Immutable: write-once, read-many (no in-place updates)</li>
-<li>Support for versioning and lifecycle policies</li>
-</ul>
-<h3 id="core-data-model-buckets-and-objects">Core data model: buckets and objects</h3>
-<p>An object store is flat — no directories, no hierarchy. The "path" is just a key string:</p>
+<p>How much cheaper is cold storage? Real list prices give a feel. In Amazon S3's US East (N. Virginia) region, the price list published on 14 December 2026 charges $0.023 per GB-month for S3 Standard on the first 50 terabytes (TB), $0.0125 for Standard-Infrequent Access and $0.004 for Glacier Instant Retrieval. Standard is about 1.8 times the price of Standard-Infrequent Access (0.023 ÷ 0.0125 = 1.84) and about 5.75 times the price of Glacier Instant Retrieval (0.023 ÷ 0.004). The colder classes charge in other ways, though. Glacier Instant Retrieval costs $0.03 per GB read back, and an object deleted within 90 days is still billed for 90 days.</p>
+<p>Here is an invented example with those prices. Say the service stores 40,000 GB, all in S3 Standard, which costs 40,000 × $0.023 = $920 a month. Move the 80% nobody has opened in 90 days to Glacier Instant Retrieval. The bill becomes 8,000 × $0.023 + 32,000 × $0.004 = $184 + $128 = $312 a month. If users open 5% of the cold data each month, retrieval adds 1,600 GB × $0.03 = $48, for $360 in total, still about 61% less than $920. The move saves $920 − $312 = $608 a month in storage, and retrieval fees eat all of it once users read back about 20,000 GB a month (608 ÷ 0.03 ≈ 20,267), which is roughly 63% of the cold data. The sketch ignores request and transition fees. Tiering pays only when cold data really stays cold.</p>
+<h3 id="deduplication-against-privacy">Deduplication against privacy</h3>
+<p>Storing identical blocks once is cheapest when it works across all users. If a million people store the same popular PDF, the service keeps one copy. That only works if the server can tell that two users' blocks are identical. Then the server, or anyone who can read its metadata, also knows that both users hold the same file. The upload itself can leak it, too. In the worked example below, a second user uploading a file the server already holds sends zero blocks, and an upload that finishes instantly tells that user someone else already stored it. Encrypting each user's blocks with that user's own key closes the leak, because the same file then looks different for every user. The cost is that deduplication only works within one account. This lesson's judgment is to deduplicate within an account and not across accounts for private files such as documents and photos. Cross-account deduplication makes more sense for public content such as shared software packages, where knowing who holds a copy reveals little.</p>
+<h2 id="s3-like-object-storage">An S3-like object store (reference design)</h2>
+<p>Now the other shape. Assume the store holds 100 petabytes (PB), has billions of objects from 1 KB to 5 GB, and never edits an object in place. It also supports versions and lifecycle rules. The design targets six nines of durability (99.9999%), which means losing at most about 1 object in a million in a year. It targets four nines of availability (99.99%), which is about 52.6 minutes of downtime a year over a 365.25-day year. All of these are the design's own targets, not measurements.</p>
+<h3 id="buckets-and-objects">Buckets and objects</h3>
+<p>An object store is flat. It has no real folders, and the "path" is just part of a key string.</p>
 <pre><code>s3://my-bucket/photos/2024/vacation/IMG_0042.jpg
         ^           ^
       bucket      object key (opaque string)
 </code></pre>
-<p>Each object consists of:</p>
-<ul>
-<li><strong>Key</strong> — the unique identifier within its bucket</li>
-<li><strong>Data</strong> — the byte payload (immutable once written)</li>
-<li><strong>Metadata</strong> — system metadata (size, content-type, creation time) plus user-defined key-value pairs</li>
-</ul>
-<h3 id="architecture-metadata-store-data-store">Architecture: metadata store + data store</h3>
+<p>Each object has a <strong>key</strong> that is unique within its bucket, the <strong>data</strong> bytes, which never change once written, and <strong>metadata</strong>. The metadata holds system fields, such as size, content type and creation time, plus any key-value pairs the user adds.</p>
+<h3 id="control-plane-and-data-plane">Control plane and data plane</h3>
 <style>
 .dgm-cp{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -409,21 +355,9 @@
   </div>
 </div>
 
-<p><strong>Metadata store</strong> — a sharded relational database (sharded by bucket + object key hash). Stores:</p>
-<ul>
-<li>Bucket information (owner, ACLs, region, versioning config)</li>
-<li>Object metadata (key, version_id, size, checksum, storage class, data node locations)</li>
-<li>Does NOT store object data — only pointers to data nodes</li>
-</ul>
-<p><strong>Data store</strong> — a distributed cluster of storage nodes that hold the actual bytes. Each node manages local disks and reports health/capacity to a placement service.</p>
-<h3 id="the-small-file-problem-and-wal-style-merging">The small-file problem and WAL-style merging</h3>
-<p>Object storage is optimized for large objects, but real workloads include many small files (1-100 KB). Writing each small object as a separate file on the data node wastes:</p>
-<ul>
-<li>Disk seeks (one per file)</li>
-<li>Inode table entries</li>
-<li>Space due to filesystem block alignment</li>
-</ul>
-<p>The solution: <strong>WAL-style file merging</strong> (write-ahead log). Small objects are appended sequentially to a large "WAL file" on each data node:</p>
+<p>The metadata store is a relational database, sharded by a hash of the bucket and object key. It keeps bucket settings, such as owner, access control lists (ACLs), region and versioning. It also keeps each object's key, version ID, size, checksum, storage class and the nodes that hold its bytes. It never holds the bytes themselves. The data store is a cluster of storage nodes that manage local disks and report their health and free space to a placement service.</p>
+<h3 id="many-small-objects-in-one-big-file">Many small objects in one big file</h3>
+<p>Real workloads include many small objects of 1 to 100 KB. Writing each one as its own file on a storage node wastes a disk seek per file, a filesystem entry per file, and the slack left when a small file fills a whole filesystem block. So the design appends small objects one after another into a large file on each node, the way a write-ahead log (WAL) is written.</p>
 <style>
 .dgm-walm{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -460,26 +394,11 @@
   </div>
 </div>
 
-<p>The metadata store records (WAL_file_id, offset, length) for each object. Reads seek to the exact offset in the WAL file. This converts random writes to sequential appends — the fastest I/O pattern on both HDD and SSD.</p>
-<h3 id="durability-replication-vs-erasure-coding">Durability: replication vs. erasure coding</h3>
-<p>The two approaches to surviving disk and node failures:</p>
-<p><strong>3x Replication:</strong></p>
-<ul>
-<li>Store three copies of every object on different nodes (ideally in different failure zones).</li>
-<li><strong>Overhead:</strong> 200% (store 3 bytes for every 1 byte of data).</li>
-<li><strong>Durability:</strong> ~6 nines (99.9999%).</li>
-<li><strong>Recovery:</strong> fast — any surviving copy is a complete object.</li>
-<li><strong>Best for:</strong> hot data that needs low-latency reads.</li>
-</ul>
-<p><strong>Erasure coding (8+4):</strong></p>
-<ul>
-<li>Split the object into 8 data shards, compute 4 parity shards using Reed-Solomon coding.</li>
-<li>Any 8 of the 12 shards can reconstruct the original object.</li>
-<li><strong>Overhead:</strong> 50% (store 12 shards for 8 shards of data).</li>
-<li><strong>Durability:</strong> ~11 nines (99.999999999%).</li>
-<li><strong>Recovery:</strong> slower — must read 8 shards and compute reconstruction.</li>
-<li><strong>Best for:</strong> warm/cold data where storage cost matters more than read latency.</li>
-</ul>
+<p>The metadata store records the file, the offset and the length for each object, and a read jumps straight to that offset. Random small writes become one stream of appends, which disks handle well. Facebook's Haystack photo store, described at the Operating Systems Design and Implementation (OSDI) conference in 2010, used the same idea. It appended photos as "needles" to large volume files and kept a map of each photo's offset and size in memory, so a read needed no disk lookups for metadata.</p>
+<h3 id="copies-or-erasure-codes">Copies or erasure codes</h3>
+<p>The design can survive failed disks and nodes in two ways, and the choice is mostly a cost decision.</p>
+<p>With <strong>three-way replication</strong>, every object is stored three times on different nodes, ideally in different failure zones. That is 200% extra storage. Recovery is fast, because any surviving copy is the whole object, and reads are simple. It suits hot data.</p>
+<p>With <strong>erasure coding (8+4)</strong>, the object is cut into 8 data pieces, and 4 parity pieces are computed with Reed-Solomon coding. Any 8 of the 12 pieces can rebuild the object, so it survives the loss of any 4. That is 50% extra storage. Reads and repairs are slower, because a rebuild must read 8 pieces and compute. It suits warm and cold data.</p>
 <table>
 <thead>
 <tr>
@@ -496,8 +415,8 @@
 </tr>
 <tr>
 <td>Durability</td>
-<td>~6 nines</td>
-<td>~11 nines</td>
+<td>~6 nines (design assumption)</td>
+<td>~11 nines (design assumption)</td>
 </tr>
 <tr>
 <td>Read latency</td>
@@ -521,102 +440,90 @@
 </tr>
 </tbody>
 </table>
-<p>At 100 PB scale, the storage cost difference is staggering: replication needs 300 PB of raw storage, erasure coding needs 150 PB. That difference is millions of dollars annually.</p>
-<h3 id="multipart-upload">Multipart upload</h3>
-<p>Large objects (&gt;100 MB) are uploaded in parts:</p>
-<ol>
-<li>Client initiates a multipart upload, receives an upload_id.</li>
-<li>Client uploads parts in parallel (each part 5 MB to 5 GB), receiving an ETag per part.</li>
-<li>Client sends a "complete" request listing all part ETags.</li>
-<li>Server assembles the parts into a single object atomically.</li>
-</ol>
-<p>Benefits:</p>
+<p>The durability row holds the reference design's assumptions, not results. Real durability depends on how often disks fail, how fast a repair finishes, and whether failures arrive together, as when a whole rack loses power. For comparison, Amazon Web Services (AWS) says S3 is designed to exceed eleven nines (99.999999999%) of durability. It says S3 stores data across at least three Availability Zones by default, and that page does not say whether that means copies, codes or both. Facebook's f4 paper, presented at OSDI 2014, is a published example of the move to codes. f4 used Reed-Solomon(10,4) coding within a datacenter. To survive the loss of a region, it paired each volume with a buddy in another region and stored the exclusive-or (XOR) of the two in a third. It cut the effective replication factor of its warm binary large object (BLOB) data, such as photos, from 3.6 to 2.8 or 2.1.</p>
+<p>At 100 PB, the storage gap is concrete: replication needs 300 PB of raw disk and 8+4 coding needs 150 PB. That is 150 PB of disks, power and floor space you either buy or don't.</p>
+<h3 id="large-uploads-in-parts">Large uploads in parts</h3>
+<p>Large objects go up in parts. The client starts a multipart upload and gets an upload ID. It sends parts in parallel and gets back an ETag (entity tag) for each. Then it asks the server to finish, listing the ETags, and the server joins the parts into one object. Parallel parts use the full bandwidth, a failed part can be retried alone, each finished part is a progress event, and neither side has to hold the whole object in memory. If the client never finishes, a lifecycle rule deletes the orphaned parts after a set time. S3's own limits make a useful reference. As of December 2026, its documentation suggests multipart uploads from about 100 MB, and allows up to 10,000 parts of 5 MiB to 5 GiB each, with no minimum for the last part. It allows objects up to 48.8 TiB.</p>
+<h3 id="deletes-compaction-and-versions">Deletes, compaction and versions</h3>
+<p>Because object bytes never change, a delete only writes a marker, called a tombstone, in the metadata store. A background <strong>compaction</strong> job later scans the big append files, copies the live objects into new files and frees the old ones once nothing points at them. Log-structured merge-tree (LSM) databases such as LevelDB and RocksDB reclaim space the same way, and so does almost any system that favours fast writes.</p>
+<p>With versioning on, every write makes a new version with its own ID. A read without an ID returns the latest version, and a read with one returns that version. A delete adds a zero-byte "delete marker", so the object looks deleted while its old versions remain. Lifecycle rules then move objects to cheaper classes after a number of days, remove old versions, and clean up unfinished multipart uploads.</p>
+<h2 id="worked-example-a-one-byte-edit-and-a-one-byte-insert">Worked example: a one-byte edit and a one-byte insert</h2>
+<p><em>An invented example: the file is seeded random bytes, and every result is script output from <code>block_sync.py</code> in <code>system-design/code/</code>. The script uses 4 KB blocks to keep the demo small.</em></p>
+<p>A 400 KB file (409,600 bytes) is 100 fixed blocks of 4 KB, and the first upload sends all 100. The user then changes one byte inside block 51, and the second upload sends 1 block and skips 99. Another user uploads an identical copy of the original, which sends 0 blocks and skips 100. That instant upload is the privacy leak described above.</p>
+<p>Now insert one byte at the very start instead. Every boundary moves, so all 100 blocks change, and the file gains a 101st block holding its last byte. The upload sends 101 blocks and skips none, which is more than the first upload sent. With content-defined chunking, the same 400 KB file splits into 76 chunks, about 5.4 KB each on average (409,600 ÷ 76 ≈ 5,390 bytes). The script's settings, a 48-byte window, a 1 KB minimum and a 16 KB maximum, are its own choices. After the same one-byte insert, only the first chunk changes, so the upload sends 1 chunk and skips 75. For the designer in the opening, that is the difference between re-sending the whole file and re-sending one small piece.</p>
+<h2 id="the-tradeoffs-with-their-costs">The tradeoffs, with their costs</h2>
 <ul>
-<li><strong>Parallelism</strong> — upload parts concurrently, saturating available bandwidth.</li>
-<li><strong>Resumability</strong> — retry individual failed parts, not the whole object.</li>
-<li><strong>Progress tracking</strong> — each part completion is a progress event.</li>
-<li><strong>Memory efficiency</strong> — the client and server never need to hold the entire object in memory.</li>
+<li><strong>Fixed blocks against content-defined chunks:</strong> Fixed blocks are simple and cheap to compute, and you pay with a full re-upload after an insert near the start. Content-defined chunks survive inserts, and you pay with more client work for the central processing unit (CPU) and uneven chunk sizes.</li>
+<li><strong>Large blocks against small ones:</strong> Large blocks mean fewer hashes and smaller metadata, and you pay with bigger uploads for small edits. Small blocks make edits cheap, and you pay with more metadata rows and more lookups.</li>
+<li><strong>Cross-user deduplication against per-user keys:</strong> Sharing blocks across users saves the most storage, and you pay with a leak about who holds which file. Per-user keys keep files private, and you pay with storage for every user's copy.</li>
+<li><strong>Conflict copies against merging:</strong> Conflict copies never lose data, and you pay with confused users. Live merging feels better, and you pay with per-format editor logic.</li>
+<li><strong>Long polling against WebSocket:</strong> Long polling is plain HTTP that passes most proxies, and you pay with a new request after every event or timeout.</li>
+<li><strong>Tiering against keeping everything hot:</strong> Tiering cuts the storage bill, and you pay with retrieval fees, minimum storage periods and slower first opens.</li>
+<li><strong>Replication against erasure coding:</strong> Replication gives fast reads and repairs, and you pay with three times the disk. Erasure coding needs half as much, and you pay with slower reads and heavier repairs.</li>
 </ul>
-<p>If the client never sends "complete" (crashed, abandoned), a lifecycle policy garbage-collects the orphaned parts after a configurable timeout.</p>
-<h3 id="garbage-collection-and-compaction">Garbage collection and compaction</h3>
-<p>Objects are never truly deleted in place (the data is immutable). Instead:</p>
-<ol>
-<li>A delete request marks the object as deleted in the metadata store (tombstone).</li>
-<li>Versioned buckets keep the old version accessible; non-versioned buckets hide it.</li>
-<li>A background <strong>compaction</strong> process periodically scans WAL files, identifies space occupied by deleted/overwritten objects, and rewrites live objects into new WAL files.</li>
-<li>The old WAL file is reclaimed only after all references to it are updated in the metadata store.</li>
-</ol>
-<p>This is the same compaction model used by LSM-tree databases (LevelDB, RocksDB) — a pattern that appears repeatedly in systems that favor write throughput.</p>
-<h3 id="object-versioning-and-lifecycle">Object versioning and lifecycle</h3>
-<p>Versioning stores every version of every object:</p>
-<ul>
-<li>Each PUT creates a new version with a unique version_id.</li>
-<li>GET without version_id returns the latest; GET with version_id returns that specific version.</li>
-<li>DELETE adds a "delete marker" (a zero-byte version) — the object appears deleted but previous versions remain.</li>
-</ul>
-<p>Lifecycle policies automate storage management:</p>
-<ul>
-<li>Transition objects to cheaper storage classes after N days.</li>
-<li>Permanently delete non-current versions after N days.</li>
-<li>Abort incomplete multipart uploads after N days.</li>
-</ul>
-<hr />
 <h2 id="under-the-hood">Under the hood</h2>
-<p>The file is <code>system-design/code/block_sync.py</code>. It splits a file into 4 KB blocks, hashes each block, and uploads only the blocks the server does not already hold.</p>
-<pre><code class="language-python">def upload(self, data):
-    sent = skipped = 0
-    for b in blocks(data):
-        d = digest(b)
-        if d in self.store:
-            skipped += 1
-        else:
-            self.store[d] = b
-            sent += 1
-    return sent, skipped
+<p>The file is <code>system-design/code/block_sync.py</code>. Its <code>content_chunks</code> function keeps a rolling hash of the last 48 bytes. Adding a byte and dropping the oldest one updates the hash without rereading the window. It cuts a chunk where the hash is divisible by 4,096, unless the chunk is still under the minimum or has reached the maximum.</p>
+<pre><code class="language-python">def content_chunks(data):
+    chunks, start, h = [], 0, 0
+    for i, byte in enumerate(data):
+        if i &gt;= WINDOW:
+            h = (h - data[i - WINDOW] * OUT) % MOD       # drop the oldest byte
+        h = (h * BASE + byte) % MOD                       # add the newest byte
+        size = i - start + 1
+        if (size &gt;= MIN_CHUNK and h &amp; MASK == 0) or size &gt;= MAX_CHUNK:
+            chunks.append(data[start:i + 1])
+            start = i + 1
+    if start &lt; len(data):
+        chunks.append(data[start:])
+    return chunks
 </code></pre>
-<h2 id="worked-example-a-one-byte-edit">Worked example: a one-byte edit</h2>
-<p><em>The file is random bytes. The numbers come from <code>block_sync.py</code>.</em></p>
-<p>A 400 KB file is 100 blocks. The first upload sends all 100. The user then changes one byte in block 51. The second upload sends 1 block and skips 99. Another user uploads an identical copy of the original file. It sends 0 blocks and skips 100.</p>
-<p>This is why sync clients feel fast, and why storage providers can deduplicate across users. It also shows the cost: the server must hash and look up every block.</p>
-<h2 id="failure-modes">Failure modes</h2>
+<p>The server side is the same for both splitters. It hashes each block with SHA-256, stores the blocks it has not seen, and counts the ones it skipped.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li><strong>Split-brain in file sync</strong> — two devices both believe they have the latest version, producing irreconcilable changes. The conflict-copy approach is safe but creates user friction.</li>
-<li><strong>Block server hash collision</strong> — astronomically unlikely with SHA-256 but catastrophic if it happens (two different blocks treated as identical). Mitigation: verify on read, use strong hash functions.</li>
-<li><strong>Metadata store unavailability</strong> — the metadata DB is the single most critical component in both systems. If it goes down, no new reads or writes are possible even though the data is intact. Mitigation: multi-region replication, read replicas.</li>
-<li><strong>Erasure coding reconstruction storms</strong> — when a node dies, reconstruction reads amplify traffic to surviving nodes. If they're already near capacity, cascading failures begin. Mitigation: throttle reconstruction, maintain headroom.</li>
-<li><strong>Cold storage retrieval latency surprise</strong> — a product that auto-tiers to cold storage must surface retrieval delay to users. Promising "instant access" and delivering minutes-long waits breaks trust.</li>
-<li><strong>WAL file corruption</strong> — a corrupted WAL file affects multiple objects. Mitigation: per-object checksums verified on every read, plus replication/erasure coding of the WAL files themselves.</li>
-<li><strong>Notification service overload</strong> — a bulk operation (e.g., restoring 10,000 files) can flood the notification service and delay sync for all users. Mitigation: batch notifications, rate-limit per-user event generation.</li>
+<li><strong>An insert re-uploads the whole file.</strong> Fixed blocks plus an edit near the start of a large file means a full upload, which users feel as sync that is slow for no visible reason.</li>
+<li><strong>Two devices both think they hold the latest version.</strong> The conflict copy keeps both edits, and users find a strangely named file weeks later, or never.</li>
+<li><strong>Two different blocks get the same hash.</strong> With SHA-256 this is not expected to happen in practice, but the system would then treat two different blocks as one. Verifying checksums on read limits the damage.</li>
+<li><strong>The metadata store goes down.</strong> Every byte is safe, yet nobody can list, open or save files, because nothing knows where the blocks are. It needs replicas and a tested failover.</li>
+<li><strong>A node dies and repairs swamp the rest.</strong> Rebuilding erasure-coded data reads from many surviving nodes at once. If those are already busy, user reads slow down or fail. Throttle repairs and keep headroom.</li>
+<li><strong>A cold file takes a long time to open.</strong> A product that promises instant access and then archives quietly breaks trust. Show the delay, or choose a class with fast retrieval.</li>
+<li><strong>One corrupt append file hits many objects.</strong> Every object in that file is affected. Per-object checksums checked on every read, plus coding or copies of the file itself, contain it.</li>
+<li><strong>A bulk restore floods the change notices.</strong> Restoring 10,000 files at once can delay sync for everyone. Batch the notices and limit each user's event rate.</li>
+<li><strong>Deduplication leaks.</strong> An upload that finishes instantly tells a user that someone else already stored that file.</li>
 </ul>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<h2 id="what-to-do-next">What to do next</h2>
 <ul>
-<li class="task todo">Have you determined whether your workload needs mutable file semantics or immutable object semantics?</li>
-<li class="task todo">Is the metadata store sharded and replicated independently from the data store?</li>
-<li class="task todo">For file sync: does the client compute block-level deltas to minimize upload bandwidth?</li>
-<li class="task todo">For file sync: is the conflict resolution strategy defined and surfaced to users?</li>
-<li class="task todo">For object storage: have you chosen between replication and erasure coding based on your durability/cost tradeoff?</li>
-<li class="task todo">Are large uploads handled via multipart with resumability?</li>
-<li class="task todo">Is there a garbage collection / compaction process for deleted objects?</li>
-<li class="task todo">Have you defined storage tiering policies and tested cold-to-hot retrieval latency?</li>
-<li class="task todo">Are checksums verified on both write and read paths?</li>
+<li class="task todo">Decide whether your data is files people edit or objects written once, and say so in the design doc.</li>
+<li class="task todo">Ask your team: "If a user inserts a line at the top of a large file, how many bytes do we upload?" A fixed-block answer of "the whole file" is your cue to ask about content-defined chunking.</li>
+<li class="task todo">Ask whether blocks are deduplicated across users. If they are, ask what an instant upload reveals and who signed off on that.</li>
+<li class="task todo">Ask for the durability target as a number, and for the assumptions behind it: disk failure rate, repair time and correlated failures.</li>
+<li class="task todo">Price your tiering plan with real retrieval fees and minimum storage periods, and with how often cold data really gets opened.</li>
+<li class="task todo">Check that pending uploads are cleaned up and that unfinished multipart uploads expire.</li>
+<li class="task todo">Check that checksums are verified on both write and read.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="core-building-blocks.html">Core building blocks</a> — consistent hashing for shard distribution, which both the metadata store and data node placement use</li>
-<li><a href="foundations-and-framework.html">Foundations &amp; framework</a> — back-of-envelope estimation for storage at petabyte scale</li>
-<li><a href="data-infrastructure.html">Data infrastructure</a> — the WAL-based append model reappears in distributed message queues</li>
-<li><a href="web-scale-services.html">Web-scale services</a> — notification patterns (long polling, push) from the notification system design</li>
+<li><a href="core-building-blocks.html">Core building blocks</a> covers consistent hashing, which places metadata shards and data nodes.</li>
+<li><a href="real-time-systems.html">Real-time systems</a> covers pre-signed upload links and compares long polling with WebSocket.</li>
+<li><a href="social-and-media-systems.html">Social and media systems</a> works through f4's tiered photo storage in numbers.</li>
+<li><a href="data-infrastructure.html">Data infrastructure</a> shows the same append-only log idea in message queues.</li>
+<li><a href="../technical-product-sense/economics-of-infrastructure.html">Economics of infrastructure</a> explains storage and egress costs from the product side.</li>
+<li><a href="../technical-product-sense/data-and-the-data-model.html">Data and the data model</a> covers why metadata needs stronger promises than the bytes.</li>
+<li><a href="foundations-and-framework.html">Foundations and framework</a> has the estimation method for sizing storage.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Doug Beaver et al., <em>Finding a Needle in Haystack: Facebook's Photo Storage</em>, OSDI 2010.</li>
-<li>Subramanian Muralidhar et al., <em>f4: Facebook's Warm BLOB Storage System</em>, OSDI 2014: erasure coding for warm data.</li>
-<li>Sanjay Ghemawat, Howard Gobioff and Shun-Tak Leung, <em>The Google File System</em>, SOSP 2003.</li>
-<li>Alex Xu, <em>System Design Interview</em>, volume 2: Google Drive and S3-like object storage chapters.</li>
-<li>These sources were not re-opened during this revision, and the lesson's fact-check is pending. Numbers in the worked examples are invented or estimated, and come from the code in <code>system-design/code/</code>.</li>
+<li>Athicha Muthitacharoen, Benjie Chen and David Mazières, <a href="https://pdos.csail.mit.edu/papers/lbfs:sosp01/lbfs.pdf"><em>A Low-bandwidth Network File System</em></a>, Proc. 18th Symposium on Operating Systems Principles (SOSP), Banff, October 2001, as of 2026-12-17. Section 3.1 covers the single-byte insert that shifts every aligned block, the 48-byte window, Rabin fingerprints and the low-order 13 bits, the 8 KB expected chunk, and the 2K minimum and 64K maximum. The citation is from the <a href="https://pdos.csail.mit.edu/archive/lbfs/pubs.html">LBFS publications page</a>.</li>
+<li>Andrew Tridgell and Paul Mackerras, <a href="https://rsync.samba.org/tech_report/"><em>The rsync algorithm</em></a>, technical report, Australian National University, as of 2026-12-17. The <a href="https://rsync.samba.org/tech_report/node2.html">algorithm</a> and <a href="https://rsync.samba.org/tech_report/node3.html">rolling checksum</a> sections cover the fixed blocks with weak and strong checksums, the search at any offset, and the cheap update of the rolling checksum.</li>
+<li>Amazon Web Services, <a href="https://aws.amazon.com/s3/pricing/">Amazon S3 pricing</a>. The storage table did not render, so the prices come from AWS's own <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/us-east-1/index.json">price list file for S3 in us-east-1</a>, publication date 2026-12-14, read on 2026-12-17. It gives Standard at $0.023 per GB-month for the first 50 TB, Standard-Infrequent Access at $0.0125, Glacier Instant Retrieval at $0.004, a Glacier Instant Retrieval read fee of $0.03 per GB, and prorated charges for objects deleted before 90 days.</li>
+<li>Amazon Web Services, <a href="https://aws.amazon.com/s3/storage-classes/">Amazon S3 storage classes</a>, as of 2026-12-17: "designed to exceed 99.999999999% (11 nines) data durability", and data stored across a minimum of 3 Availability Zones by default.</li>
+<li>Amazon Web Services, <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/qfacts.html">Amazon S3 multipart upload limits</a>, Amazon S3 User Guide, as of 2026-12-17: the 100 MB suggestion, 10,000 parts, 5 MiB to 5 GiB per part, and the 48.8 TiB maximum object size.</li>
+<li>Doug Beaver, Sanjeev Kumar, Harry C. Li, Jason Sobel and Peter Vajgel, <a href="https://www.usenix.org/legacy/event/osdi10/tech/full_papers/Beaver.pdf"><em>Finding a Needle in Haystack: Facebook's Photo Storage</em></a>, OSDI 2010, as of 2026-12-17: needles appended to large volume files, and an in-memory map of offsets and sizes.</li>
+<li>Subramanian Muralidhar et al., <a href="https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-muralidhar.pdf"><em>f4: Facebook's Warm BLOB Storage System</em></a>, OSDI 2014, as of 2026-12-17: Reed-Solomon(10,4), XOR across regions, and the effective replication factor cut from 3.6 to 2.8 or 2.1.</li>
+<li>Alex Xu, <em>System Design Interview</em>, volumes 1 and 2: the Google Drive and S3-like object storage chapters that the two reference designs are drawn from. They were not reachable online for this revision, and the lesson takes no facts from them. The scale figures, block size, tier thresholds and durability rows are the designs' assumptions.</li>
+<li>The opening and the storage bill are illustrations, not real events. The worked example's results are script output from <code>system-design/code/block_sync.py</code>.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="real-time-systems.html"><span class="lbl">← Previous</span><span class="ttl">Real-time systems</span></a><a class="navcard next" href="location-and-geo-services.html"><span class="lbl">→ Next</span><span class="ttl">Location &amp; geo services</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#google-drive-cloud-file-storage">Google Drive: cloud file storage</a><a class="h3" href="#scale-and-requirements">Scale and requirements</a><a class="h3" href="#the-block-server-splitting-files-into-blocks">The block server: splitting files into blocks</a><a class="h3" href="#metadata-vs-data-the-separation-principle">Metadata vs. data: the separation principle</a><a class="h3" href="#upload-flow">Upload flow</a><a class="h3" href="#download-and-sync-flow">Download and sync flow</a><a class="h3" href="#conflict-resolution">Conflict resolution</a><a class="h3" href="#notification-service-long-polling">Notification service: long polling</a><a class="h3" href="#storage-tiering">Storage tiering</a><a class="h2" href="#s3-like-object-storage">S3-like object storage</a><a class="h3" href="#scale-and-requirements_1">Scale and requirements</a><a class="h3" href="#core-data-model-buckets-and-objects">Core data model: buckets and objects</a><a class="h3" href="#architecture-metadata-store-data-store">Architecture: metadata store + data store</a><a class="h3" href="#the-small-file-problem-and-wal-style-merging">The small-file problem and WAL-style merging</a><a class="h3" href="#durability-replication-vs-erasure-coding">Durability: replication vs. erasure coding</a><a class="h3" href="#multipart-upload">Multipart upload</a><a class="h3" href="#garbage-collection-and-compaction">Garbage collection and compaction</a><a class="h3" href="#object-versioning-and-lifecycle">Object versioning and lifecycle</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-a-one-byte-edit">Worked example: a one-byte edit</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#google-drive-cloud-file-storage">A Drive-like sync service (reference design)</a><a class="h3" href="#splitting-files-into-blocks">Splitting files into blocks</a><a class="h3" href="#when-an-insert-moves-every-block">When an insert moves every block</a><a class="h3" href="#keeping-the-facts-apart-from-the-bytes">Keeping the facts apart from the bytes</a><a class="h3" href="#uploading-a-pending-flag-then-the-switch">Uploading: a pending flag, then the switch</a><a class="h3" href="#catching-up-and-resolving-conflicts">Catching up and resolving conflicts</a><a class="h3" href="#telling-devices-something-changed">Telling devices something changed</a><a class="h3" href="#hot-warm-and-cold-storage">Hot, warm and cold storage</a><a class="h3" href="#deduplication-against-privacy">Deduplication against privacy</a><a class="h2" href="#s3-like-object-storage">An S3-like object store (reference design)</a><a class="h3" href="#buckets-and-objects">Buckets and objects</a><a class="h3" href="#control-plane-and-data-plane">Control plane and data plane</a><a class="h3" href="#many-small-objects-in-one-big-file">Many small objects in one big file</a><a class="h3" href="#copies-or-erasure-codes">Copies or erasure codes</a><a class="h3" href="#large-uploads-in-parts">Large uploads in parts</a><a class="h3" href="#deletes-compaction-and-versions">Deletes, compaction and versions</a><a class="h2" href="#worked-example-a-one-byte-edit-and-a-one-byte-insert">Worked example: a one-byte edit and a one-byte insert</a><a class="h2" href="#the-tradeoffs-with-their-costs">The tradeoffs, with their costs</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');
