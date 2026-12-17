@@ -125,7 +125,7 @@ A weekly rebuild is a cost choice, and it means a breaking news term can be miss
 
 ### Most of the speed comes from the browser
 
-The cheapest request is the one never sent. **Debouncing** means the browser waits a moment after the last keystroke before asking, so a fast typist doesn't send a request for every letter. Results for a prefix change slowly, so the browser can cache them with a header such as `Cache-Control: max-age=3600`, an illustrative one hour. And when the user types "di" before the answer for "d" comes back, the page cancels the older request. Browsers support this with the `AbortController` interface, which can abort a `fetch` request. This lesson's rule of thumb is a wait of 50 to 100 milliseconds. Its judgment is that together these steps can cut server requests by 80% or more, compared with one request per keystroke. Treat that as a rough figure and measure your own.
+The cheapest request is the one never sent. **Debouncing** means the browser waits a moment after the last keystroke before asking, so a fast typist doesn't send a request for every letter. Results for a prefix change slowly, so the browser can cache them with a header such as `Cache-Control: max-age=3600`, an illustrative one hour. And when the user types "di" before the answer for "d" comes back, the page cancels the older request. Browsers support this with the `AbortController` interface, which can abort a `fetch` request. This lesson's assumed rule of thumb is a wait of 50 to 100 milliseconds. As an illustrative, assumed figure, these steps together might cut server requests by 80% or more, compared with one request per keystroke. Nothing here measures that, so measure your own.
 
 ## A video platform (reference design)
 

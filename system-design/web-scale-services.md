@@ -8,7 +8,7 @@
 
 Say your growth team puts short links in a campaign email to two million customers (an invented example). On day one the click dashboard looks healthy. By day three it has nearly flatlined, yet orders from the campaign keep arriving. Nothing broke. The link shortener answered every click with a 301 redirect, which tells the browser the move is permanent and allows it to cache the answer. Repeat clicks went straight to the shop without touching your server. The analytics team was counting requests that never came.
 
-This lesson walks through four designs that come up whenever people talk about internet scale: a URL shortener, a web crawler, a notification system and a news feed. They are reference designs, drawn from the chapters of Alex Xu's *System Design Interview*. Every scale figure here is an assumption for teaching, not a measurement of a real company. Each design hides a product decision that looks like an engineering detail. Which redirect code do you send, how hard may you hit other sites, how many messages may one user get in an hour, and who pays when a celebrity posts? By the end you should be able to make each of those calls on purpose and say what it costs.
+This lesson walks through four designs that come up whenever people talk about internet scale: a URL shortener, a web crawler, a notification system and a news feed. The shortener, the crawler and the feed are reference designs drawn from the chapters of Alex Xu's *System Design Interview*. The notification design is this lesson's own, in the same style, built from Apple's and Google's documentation. Every scale figure here is an assumption for teaching, not a measurement of a real company. Each design hides a product decision that looks like an engineering detail. Which redirect code do you send, how hard may you hit other sites, how many messages may one user get in an hour, and who pays when a celebrity posts? By the end you should be able to make each of those calls on purpose and say what it costs.
 
 ## A URL shortener (reference design)
 
@@ -87,7 +87,7 @@ flowchart TD
   Seen -->|Yes| Discard[Discard]
 ```
 
-The second job is politeness. Every URL for one host goes into that host's own queue, one worker drains it, and the worker waits between requests. How long to wait is a judgment call. This lesson's rule of thumb is one to two seconds between requests to the same host, and longer if the site slows down. The crawler also reads each site's robots.txt file, which says what it may fetch. Since September 2022 the format has been written down in RFC 9309, a Standards Track RFC. It says a crawler should not rely on a cached copy for more than 24 hours unless the file can't be reached. A crawler that caps how much of the file it reads must still read at least 500 kibibytes.
+The second job is politeness. Every URL for one host goes into that host's own queue, one worker drains it, and the worker waits between requests. How long to wait is a judgment call. This lesson's assumed rule of thumb, not a sourced figure, is one to two seconds between requests to the same host, and longer if the site slows down. The crawler also reads each site's robots.txt file, which says what it may fetch. Since September 2022 the format has been written down in RFC 9309, a Standards Track RFC. It says a crawler should not rely on a cached copy for more than 24 hours unless the file can't be reached. A crawler that caps how much of the file it reads must still read at least 500 kibibytes.
 
 ### Not doing the same work twice
 
@@ -97,7 +97,7 @@ The crawler checks for duplicates at two levels. Before a URL joins the frontier
 
 Some sites generate pages forever, such as a calendar where every month links to the next. These are **spider traps**. Xu's fix is a maximum URL length, and he notes that no single rule catches every trap. This lesson adds its own advice: cap the crawl depth per site and watch for URL patterns that repeat. Lookups in the Domain Name System (DNS), which turns a host name into an address, are slow, so the crawler caches them. Short timeouts keep one slow server from holding a worker for long. And when many crawler machines share the work, a hash of each host's name assigns it to one machine. That avoids duplicate fetches and keeps each host's politeness rules in one place.
 
-## A notification system (reference design)
+## A notification system (example design)
 
 Say your product sends 10 million push notifications, 1 million text messages over the Short Message Service (SMS) and 5 million emails a day, 16 million in all (invented figures). Each channel has its own providers, speed, cost and ways to fail, and the push channels have both changed under teams that weren't watching. In the table, the push rows come from Apple's and Google's documentation, while the SMS and email rows are general descriptions, not claims about any one vendor.
 
@@ -112,7 +112,7 @@ The Android row is the one to ask about. Google deprecated sending through the l
 
 ### One queue per channel
 
-The core idea of the design is that each channel gets its own message queue and its own pool of workers. A text message waits on carrier networks, while a push request usually returns much faster. In one shared queue, a slow SMS provider would hold up every push behind it. With separate queues, the SMS backlog grows on its own and push keeps flowing.
+The core idea of this example design is that each channel gets its own message queue and its own pool of workers. A text message waits on carrier networks, while a push request usually returns much faster. In one shared queue, a slow SMS provider would hold up every push behind it. With separate queues, the SMS backlog grows on its own and push keeps flowing.
 
 ```mermaid
 flowchart TD
@@ -223,7 +223,7 @@ def hybrid_cost(accounts, users, threshold=1_000_000):
 
 ## Where it goes wrong
 
-- **Collisions pile up.** With hashed codes, a busy shortener spends more and more writes on retries. This lesson's rule of thumb is to switch to ID-based codes once retries pass about 1% of writes.
+- **Collisions pile up.** With hashed codes, a busy shortener spends more and more writes on retries. This lesson's assumed rule of thumb is to switch to ID-based codes once retries pass about 1% of writes.
 - **A hot link expires.** Thousands of redirects miss the cache at once and land on the database. Coalesce the refills and add jitter to expiry times.
 - **The crawler gets blocked.** A bug in the per-host delay sends a burst of requests, and sites block your address range. Watch requests per host and stop a host's queue when it crosses a hard limit.
 - **The crawler loops forever.** A calendar or session-ID URL generates endless pages. Set a maximum URL length, and, as this lesson's own advice, cap depth per site and detect repeating URL patterns.
