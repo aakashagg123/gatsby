@@ -79,7 +79,7 @@ flowchart TD
 
   Frontier --> DL[Downloader<br/>DNS cache, timeouts]
   DL --> Parser[HTML Parser]
-  Parser --> Dedup[Content Dedup<br/>Checksums/simhash]
+  Parser --> Dedup[Content Dedup<br/>Checksums]
   Dedup --> Extract[URL Extractor]
   Extract --> Filter[URL Filter<br/>robots.txt, blocklist]
   Filter --> Seen{URL seen?}
@@ -91,7 +91,7 @@ The second job is politeness. Every URL for one host goes into that host's own q
 
 ### Not doing the same work twice
 
-The crawler checks for duplicates at two levels. Before a URL joins the frontier, a "URL seen?" check looks it up in a set, and Xu names a Bloom filter or a hash table as the usual tools. A **Bloom filter** is a compact bit array that can say "seen" for a URL it has never seen, though never the reverse. So its cost is that a small share of new pages get skipped, while no page gets fetched twice. After download, a content check catches different URLs that serve the same page. A checksum finds exact copies, and a simhash, a fingerprint where similar pages get similar values, finds near copies.
+The crawler checks for duplicates at two levels. Before a URL joins the frontier, a "URL seen?" check looks it up in a set, and Xu names a Bloom filter or a hash table as the usual tools. A **Bloom filter** is a compact bit array that can say "seen" for a URL it has never seen, though never the reverse. So its cost is that a small share of new pages get skipped, while no page gets fetched twice. After download, a content check catches different URLs that serve the same page. Xu says hashes or checksums help detect these copies. This lesson adds one more option that is not from Xu: for near copies, a fingerprint where similar pages get similar values, such as a simhash.
 
 ### Traps and slow spots
 
@@ -99,16 +99,16 @@ Some sites generate pages forever, such as a calendar where every month links to
 
 ## A notification system (reference design)
 
-Say your product sends 10 million push notifications, 1 million text messages over the Short Message Service (SMS) and 5 million emails a day, 16 million in all (invented figures). Each channel has its own providers, speed, cost and ways to fail, and two of them changed under teams that weren't watching. In the table, the push rows come from Apple's and Google's documentation, while the SMS and email rows are general descriptions, not claims about any one vendor.
+Say your product sends 10 million push notifications, 1 million text messages over the Short Message Service (SMS) and 5 million emails a day, 16 million in all (invented figures). Each channel has its own providers, speed, cost and ways to fail, and the push channels have both changed under teams that weren't watching. In the table, the push rows come from Apple's and Google's documentation, while the SMS and email rows are general descriptions, not claims about any one vendor.
 
 | Channel | Example provider | How you send | Details that shape the design |
 | --- | --- | --- | --- |
 | iOS push | Apple Push Notification service (APNs) | HTTP/2 request, authenticated with a signed token or with a provider certificate | Payload up to 4 KB (4,096 bytes), or 5 KB for Voice over Internet Protocol (VoIP) calls. Status 410 means the device token is no longer active |
 | Android push | Firebase Cloud Messaging (FCM) | HTTP v1 API, authorized with an OAuth 2.0 access token | Error `UNREGISTERED` means the token is no longer valid and a new one is needed |
-| SMS | Twilio, Vonage | Web API | In general, each message costs money and delivery depends on the carrier |
-| Email | SendGrid, Amazon Simple Email Service (SES) | Mail protocol or web API | In general, sender reputation and bounce handling decide whether mail reaches the inbox |
+| SMS | Vonage, or another SMS provider | Web API | In general, each message costs money and delivery depends on the carrier |
+| Email | An email provider | Mail protocol or web API | In general, sender reputation and bounce handling decide whether mail reaches the inbox |
 
-The Android row is the one to ask about. Google deprecated sending through the legacy FCM APIs on 20 June 2023, and their shutdown began on 22 July 2024. The newer HTTP v1 API replaces the old server key with an OAuth 2.0 access token. A push service built years ago and never touched since may still depend on the old path, so it is worth asking which API yours uses. Apple's service gives you two ways in: a signed token, where one token can serve all of your apps, or a separate certificate for each app.
+The Android row is the one to ask about. Google deprecated sending through the legacy FCM APIs on 20 June 2023, and their shutdown began on 22 July 2024. The newer HTTP v1 API replaces the old server key with an OAuth 2.0 access token. A push service built years ago and never touched since may still depend on the old path, so it is worth asking which API yours uses. Apple made an earlier change: its documentation says APNs doesn't support the legacy binary protocol as of 31 March 2021, so senders must use the HTTP/2 interface. Apple's service gives you two ways in: a signed token, where one token can serve all of your apps, or a separate certificate for each app.
 
 ### One queue per channel
 
@@ -123,8 +123,8 @@ flowchart TD
   Cache --> MQ2[SMS Queue]
   Cache --> MQ3[Email Queue]
   MQ1 --> PW[Push Workers<br/>APNS / FCM]
-  MQ2 --> SW[SMS Workers<br/>Twilio]
-  MQ3 --> EW[Email Workers<br/>SendGrid]
+  MQ2 --> SW[SMS Workers<br/>SMS provider]
+  MQ3 --> EW[Email Workers<br/>email provider]
   PW --> Track[Event Tracking]
   SW --> Track
   EW --> Track
@@ -262,7 +262,7 @@ def hybrid_cost(accounts, users, threshold=1_000_000):
 - Alex Xu, [*Design a news feed system*](https://bytebytego.com/courses/system-design-interview/design-a-news-feed-system), same book: the hybrid fan-out and the five cache layers, as of 2026-12-16. The notification chapter was not reachable online, and this lesson takes no figures from it.
 - Roy Fielding, Mark Nottingham and Julian Reschke, [*HTTP Semantics*](https://www.rfc-editor.org/rfc/rfc9110.html), RFC 9110, June 2022, sections 15.4.2 and 15.4.3: what 301 and 302 mean, and 301 being heuristically cacheable, as of 2026-12-16.
 - Martijn Koster, Gary Illyes, Henner Zeller and Lizzi Sassman, [*Robots Exclusion Protocol*](https://www.rfc-editor.org/rfc/rfc9309.html), RFC 9309, September 2022: the 24-hour cache rule and the 500-kibibyte parsing minimum, as of 2026-12-16.
-- Apple Developer, [*Sending notification requests to APNs*](https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns): HTTP/2, token or certificate authentication, and the payload limits, as of 2026-12-16.
+- Apple Developer, [*Sending notification requests to APNs*](https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns): HTTP/2, token or certificate authentication, and the payload limits, as of 2026-12-16; no legacy binary protocol support as of 31 March 2021, as of 2026-12-17.
 - Apple Developer, [*Establishing a token-based connection to APNs*](https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns) and [*Establishing a certificate-based connection to APNs*](https://developer.apple.com/documentation/usernotifications/establishing-a-certificate-based-connection-to-apns): one token across apps, or a certificate per app, as of 2026-12-16.
 - Apple Developer, [*Handling notification responses from APNs*](https://developer.apple.com/documentation/usernotifications/handling-notification-responses-from-apns): status 410 and 429, as of 2026-12-16.
 - Firebase, [*Migrate from legacy FCM APIs to HTTP v1*](https://firebase.google.com/docs/cloud-messaging/migrate-v1): deprecation on 20 June 2023, shutdown from 22 July 2024, and OAuth 2.0 access tokens in place of the server key. The web page returned an error, and the facts were read from Firebase's own plain-text copy at [migrate-v1.md.txt](https://firebase.google.com/docs/cloud-messaging/migrate-v1.md.txt), as of 2026-12-16.

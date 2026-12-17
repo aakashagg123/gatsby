@@ -211,7 +211,7 @@
     <div class="dgm-crawl-arr">↓</div>
     <div class="dgm-crawl-node">HTML Parser</div>
     <div class="dgm-crawl-arr">↓</div>
-    <div class="dgm-crawl-node">Content Dedup — checksums/simhash</div>
+    <div class="dgm-crawl-node">Content Dedup — checksums</div>
     <div class="dgm-crawl-arr">↓</div>
     <div class="dgm-crawl-node">URL Extractor → URL Filter (robots.txt, blocklist)</div>
   </div>
@@ -221,11 +221,11 @@
 
 <p>The second job is politeness. Every URL for one host goes into that host's own queue, one worker drains it, and the worker waits between requests. How long to wait is a judgment call. This lesson's rule of thumb is one to two seconds between requests to the same host, and longer if the site slows down. The crawler also reads each site's robots.txt file, which says what it may fetch. Since September 2022 the format has been written down in RFC 9309, a Standards Track RFC. It says a crawler should not rely on a cached copy for more than 24 hours unless the file can't be reached. A crawler that caps how much of the file it reads must still read at least 500 kibibytes.</p>
 <h3 id="not-doing-the-same-work-twice">Not doing the same work twice</h3>
-<p>The crawler checks for duplicates at two levels. Before a URL joins the frontier, a "URL seen?" check looks it up in a set, and Xu names a Bloom filter or a hash table as the usual tools. A <strong>Bloom filter</strong> is a compact bit array that can say "seen" for a URL it has never seen, though never the reverse. So its cost is that a small share of new pages get skipped, while no page gets fetched twice. After download, a content check catches different URLs that serve the same page. A checksum finds exact copies, and a simhash, a fingerprint where similar pages get similar values, finds near copies.</p>
+<p>The crawler checks for duplicates at two levels. Before a URL joins the frontier, a "URL seen?" check looks it up in a set, and Xu names a Bloom filter or a hash table as the usual tools. A <strong>Bloom filter</strong> is a compact bit array that can say "seen" for a URL it has never seen, though never the reverse. So its cost is that a small share of new pages get skipped, while no page gets fetched twice. After download, a content check catches different URLs that serve the same page. Xu says hashes or checksums help detect these copies. This lesson adds one more option that is not from Xu: for near copies, a fingerprint where similar pages get similar values, such as a simhash.</p>
 <h3 id="traps-and-slow-spots">Traps and slow spots</h3>
 <p>Some sites generate pages forever, such as a calendar where every month links to the next. These are <strong>spider traps</strong>. Xu's fix is a maximum URL length, and he notes that no single rule catches every trap. This lesson adds its own advice: cap the crawl depth per site and watch for URL patterns that repeat. Lookups in the Domain Name System (DNS), which turns a host name into an address, are slow, so the crawler caches them. Short timeouts keep one slow server from holding a worker for long. And when many crawler machines share the work, a hash of each host's name assigns it to one machine. That avoids duplicate fetches and keeps each host's politeness rules in one place.</p>
 <h2 id="a-notification-system-reference-design">A notification system (reference design)</h2>
-<p>Say your product sends 10 million push notifications, 1 million text messages over the Short Message Service (SMS) and 5 million emails a day, 16 million in all (invented figures). Each channel has its own providers, speed, cost and ways to fail, and two of them changed under teams that weren't watching. In the table, the push rows come from Apple's and Google's documentation, while the SMS and email rows are general descriptions, not claims about any one vendor.</p>
+<p>Say your product sends 10 million push notifications, 1 million text messages over the Short Message Service (SMS) and 5 million emails a day, 16 million in all (invented figures). Each channel has its own providers, speed, cost and ways to fail, and the push channels have both changed under teams that weren't watching. In the table, the push rows come from Apple's and Google's documentation, while the SMS and email rows are general descriptions, not claims about any one vendor.</p>
 <table>
 <thead>
 <tr>
@@ -250,19 +250,19 @@
 </tr>
 <tr>
 <td>SMS</td>
-<td>Twilio, Vonage</td>
+<td>Vonage, or another SMS provider</td>
 <td>Web API</td>
 <td>In general, each message costs money and delivery depends on the carrier</td>
 </tr>
 <tr>
 <td>Email</td>
-<td>SendGrid, Amazon Simple Email Service (SES)</td>
+<td>An email provider</td>
 <td>Mail protocol or web API</td>
 <td>In general, sender reputation and bounce handling decide whether mail reaches the inbox</td>
 </tr>
 </tbody>
 </table>
-<p>The Android row is the one to ask about. Google deprecated sending through the legacy FCM APIs on 20 June 2023, and their shutdown began on 22 July 2024. The newer HTTP v1 API replaces the old server key with an OAuth 2.0 access token. A push service built years ago and never touched since may still depend on the old path, so it is worth asking which API yours uses. Apple's service gives you two ways in: a signed token, where one token can serve all of your apps, or a separate certificate for each app.</p>
+<p>The Android row is the one to ask about. Google deprecated sending through the legacy FCM APIs on 20 June 2023, and their shutdown began on 22 July 2024. The newer HTTP v1 API replaces the old server key with an OAuth 2.0 access token. A push service built years ago and never touched since may still depend on the old path, so it is worth asking which API yours uses. Apple made an earlier change: its documentation says APNs doesn't support the legacy binary protocol as of 31 March 2021, so senders must use the HTTP/2 interface. Apple's service gives you two ways in: a signed token, where one token can serve all of your apps, or a separate certificate for each app.</p>
 <h3 id="one-queue-per-channel">One queue per channel</h3>
 <p>The core idea of the design is that each channel gets its own message queue and its own pool of workers. A text message waits on carrier networks, while a push request usually returns much faster. In one shared queue, a slow SMS provider would hold up every push behind it. With separate queues, the SMS backlog grows on its own and push keeps flowing.</p>
 <style>
@@ -300,8 +300,8 @@
 
   <div class="dgm-notif-channels">
     <div class="dgm-notif-ch"><div class="q">Push Queue</div><div class="w">Push Workers — APNS / FCM</div></div>
-    <div class="dgm-notif-ch"><div class="q">SMS Queue</div><div class="w">SMS Workers — e.g. Twilio</div></div>
-    <div class="dgm-notif-ch"><div class="q">Email Queue</div><div class="w">Email Workers — e.g. SendGrid</div></div>
+    <div class="dgm-notif-ch"><div class="q">SMS Queue</div><div class="w">SMS Workers — SMS provider</div></div>
+    <div class="dgm-notif-ch"><div class="q">Email Queue</div><div class="w">Email Workers — email provider</div></div>
   </div>
 
   <div class="dgm-notif-track">All three workers → Event Tracking</div>
@@ -503,7 +503,7 @@
 <li>Alex Xu, <a href="https://bytebytego.com/courses/system-design-interview/design-a-news-feed-system"><em>Design a news feed system</em></a>, same book: the hybrid fan-out and the five cache layers, as of 2026-12-16. The notification chapter was not reachable online, and this lesson takes no figures from it.</li>
 <li>Roy Fielding, Mark Nottingham and Julian Reschke, <a href="https://www.rfc-editor.org/rfc/rfc9110.html"><em>HTTP Semantics</em></a>, RFC 9110, June 2022, sections 15.4.2 and 15.4.3: what 301 and 302 mean, and 301 being heuristically cacheable, as of 2026-12-16.</li>
 <li>Martijn Koster, Gary Illyes, Henner Zeller and Lizzi Sassman, <a href="https://www.rfc-editor.org/rfc/rfc9309.html"><em>Robots Exclusion Protocol</em></a>, RFC 9309, September 2022: the 24-hour cache rule and the 500-kibibyte parsing minimum, as of 2026-12-16.</li>
-<li>Apple Developer, <a href="https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns"><em>Sending notification requests to APNs</em></a>: HTTP/2, token or certificate authentication, and the payload limits, as of 2026-12-16.</li>
+<li>Apple Developer, <a href="https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns"><em>Sending notification requests to APNs</em></a>: HTTP/2, token or certificate authentication, and the payload limits, as of 2026-12-16; no legacy binary protocol support as of 31 March 2021, as of 2026-12-17.</li>
 <li>Apple Developer, <a href="https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns"><em>Establishing a token-based connection to APNs</em></a> and <a href="https://developer.apple.com/documentation/usernotifications/establishing-a-certificate-based-connection-to-apns"><em>Establishing a certificate-based connection to APNs</em></a>: one token across apps, or a certificate per app, as of 2026-12-16.</li>
 <li>Apple Developer, <a href="https://developer.apple.com/documentation/usernotifications/handling-notification-responses-from-apns"><em>Handling notification responses from APNs</em></a>: status 410 and 429, as of 2026-12-16.</li>
 <li>Firebase, <a href="https://firebase.google.com/docs/cloud-messaging/migrate-v1"><em>Migrate from legacy FCM APIs to HTTP v1</em></a>: deprecation on 20 June 2023, shutdown from 22 July 2024, and OAuth 2.0 access tokens in place of the server key. The web page returned an error, and the facts were read from Firebase's own plain-text copy at <a href="https://firebase.google.com/docs/cloud-messaging/migrate-v1.md.txt">migrate-v1.md.txt</a>, as of 2026-12-16.</li>
