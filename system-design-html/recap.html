@@ -424,9 +424,9 @@
 <details><summary>Answer</summary>Refuse to issue IDs, or wait, until time passes the last timestamp. Issuing IDs would risk duplicates. (<a href="core-building-blocks.html">Core building blocks</a>)</details></p>
 </li>
 <li>
-<p><strong>A feed has 100 celebrity accounts with 20 million followers each. Why is pure fan-out on write a poor fit?</strong>
+<p><strong>A feed has 100 celebrity accounts with 5 million followers each. Why is pure fan-out on write a poor fit?</strong>
  <br />
-<details><summary>Answer</summary>The celebrities alone caused 98% of about 10.2 billion daily feed writes. A hybrid, which pulls celebrity posts at read time, cost about 1.7 billion operations. (<a href="web-scale-services.html">Web-scale services</a>)</details></p>
+<details><summary>Answer</summary>In the lesson's invented example the daily totals are close: about 4.25 billion writes for pure push against about 3.25 billion operations for the hybrid. The bigger problem is the burst. One celebrity post means 5,000,000 feed writes at once, while under the hybrid no single post causes more than 50,000. (<a href="web-scale-services.html">Web-scale services</a>)</details></p>
 </li>
 <li>
 <p><strong>1,000 requests arrive at the moment a hot cache key expires. How do you keep the database safe?</strong>

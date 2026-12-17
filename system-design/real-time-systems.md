@@ -133,14 +133,14 @@ Say your platform takes 500,000 uploads and serves 200 million views a day (inve
 
 ### Uploads go straight to storage
 
-An upload splits into two paths. The title, description and tags go to a metadata service and are saved quickly, so the video page can show "processing" right away. The video file goes to storage and then into the slow, compute-heavy conversion pipeline.
+An upload splits into two paths. The metadata goes to a metadata service and is saved quickly, so the video page can show "processing" right away. Xu's example metadata is the file name, size and format, and this lesson adds title, description and tags as its own example. The video file goes to storage and then into the slow, compute-heavy conversion pipeline.
 
 ```mermaid
 flowchart TD
   User[Creator uploads] --> UP[Upload Service]
   UP --> VS[Video Storage<br/>original file]
   UP --> MD[Metadata Service]
-  MD --> MDB[(Metadata DB<br/>title, description, tags)]
+  MD --> MDB[(Metadata DB<br/>e.g. file name, size, format)]
   MD --> MDC[Metadata Cache]
   VS --> TC[Transcoding Pipeline]
   TC --> TS[Transcoded Storage<br/>multiple resolutions]

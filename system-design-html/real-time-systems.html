@@ -372,7 +372,7 @@
 <h2 id="a-video-platform-reference-design">A video platform (reference design)</h2>
 <p>Say your platform takes 500,000 uploads and serves 200 million views a day (invented figures). Four jobs have to scale separately: taking uploads, converting video into many formats, storing it, and streaming it.</p>
 <h3 id="uploads-go-straight-to-storage">Uploads go straight to storage</h3>
-<p>An upload splits into two paths. The title, description and tags go to a metadata service and are saved quickly, so the video page can show "processing" right away. The video file goes to storage and then into the slow, compute-heavy conversion pipeline.</p>
+<p>An upload splits into two paths. The metadata goes to a metadata service and is saved quickly, so the video page can show "processing" right away. Xu's example metadata is the file name, size and format, and this lesson adds title, description and tags as its own example. The video file goes to storage and then into the slow, compute-heavy conversion pipeline.</p>
 <style>
 .dgm-up2{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -410,7 +410,7 @@
     <div class="dgm-up2-col meta">
       <span class="tag">Metadata path — quick (illustrative)</span>
       <div class="dgm-up2-n">Metadata Service</div>
-      <div class="dgm-up2-n">Metadata DB — title, description, tags</div>
+      <div class="dgm-up2-n">Metadata DB — e.g. file name, size, format</div>
       <div class="dgm-up2-n">Metadata Cache</div>
     </div>
     <div class="dgm-up2-col vid">

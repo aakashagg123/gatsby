@@ -108,7 +108,7 @@ Say your product sends 10 million push notifications, 1 million text messages ov
 | SMS | Vonage, or another SMS provider | Web API | In general, each message costs money and delivery depends on the carrier |
 | Email | An email provider | Mail protocol or web API | In general, sender reputation and bounce handling decide whether mail reaches the inbox |
 
-The Android row is the one to ask about. Google deprecated sending through the legacy FCM APIs on 20 June 2023, and their shutdown began on 22 July 2024. The newer HTTP v1 API replaces the old server key with an OAuth 2.0 access token. A push service built years ago and never touched since may still depend on the old path, so it is worth asking which API yours uses. Apple made an earlier change: its documentation says APNs doesn't support the legacy binary protocol as of 31 March 2021, so senders must use the HTTP/2 interface. Apple's service gives you two ways in: a signed token, where one token can serve all of your apps, or a separate certificate for each app.
+The Android row is the one to ask about. Firebase's migration guide says sending through the legacy FCM APIs was deprecated on 20 June 2023, and that shutdown begins on 22 July 2024. The newer HTTP v1 API replaces the old server key with an OAuth 2.0 access token. A push service built years ago and never touched since may still depend on the old path, so it is worth asking which API yours uses. Apple made an earlier change: its documentation says APNs doesn't support the legacy binary protocol as of 31 March 2021, so senders must use the HTTP/2 interface. Apple's service gives you two ways in: a signed token, where one token can serve all of your apps, or a separate certificate for each app.
 
 ### One queue per channel
 
@@ -142,11 +142,11 @@ The system records each message as it moves from created to queued, sent, delive
 
 ## A news feed (reference design)
 
-Each user sees a timeline of posts from the accounts they follow. The hard case is an account with 10 million followers that posts during the evening peak. How do you get that post into 10 million feeds quickly, without the rest of the system grinding to a halt?
+Each user sees a timeline of posts from the accounts they follow. The hard case is an account with 5 million followers that posts during the evening peak. How do you get that post into 5 million feeds quickly, without the rest of the system grinding to a halt?
 
 There are two basic answers, and each one pays in a different place. **Fan-out on write** copies the post's ID into every follower's feed cache the moment it is posted. Reading a feed is then one cache lookup, which is fast. Writing costs one copy per follower, though, and you also build feeds for followers who never open the app. **Fan-out on read** does nothing at post time. When a user opens the app, the system fetches recent posts from everyone they follow, merges them and ranks them. Writing is cheap, and reading is slow for someone who follows thousands of accounts.
 
-Xu's design mixes the two. Most accounts use fan-out on write. Accounts above a follower threshold, the celebrities, skip it, and their posts are pulled and merged in when a follower opens the feed. The threshold is a setting your team chooses, and the worked example shows why the mix wins on the numbers in that example. The price of the hybrid is two code paths and a merge step on every read. What the work costs in money is covered in [Economics of infrastructure](../technical-product-sense/economics-of-infrastructure.md).
+Xu's design mixes the two. Most accounts use fan-out on write. Accounts above a follower threshold, the celebrities, skip it, and their posts are pulled and merged in when a follower opens the feed. The threshold is a setting your team chooses, and the worked example shows what the mix saves with its invented numbers: mostly the size of write bursts and the width of each read, more than the daily total. The price of the hybrid is two code paths and a merge step on every read. What the work costs in money is covered in [Economics of infrastructure](../technical-product-sense/economics-of-infrastructure.md).
 
 ```mermaid
 flowchart TD
@@ -180,19 +180,19 @@ Xu's design splits that caching into five layers and says what each one stores. 
 
 Mixing them in one cache lets the busiest data push out the data that changes least, and hit rates fall for everything.
 
-## Worked example: why the reference feed is hybrid
+## Worked example: what the hybrid feed actually saves
 
 *An invented example: the accounts, rates and keys are invented, and the results are script output from `fanout.py`, `stampede.py` and `estimator.py` in `system-design/code/`.*
 
-**Feed fan-out.** Take 10 million users. 99,000 regular accounts have 200 followers and post twice a day. 900 popular accounts have 50,000 followers and post three times a day. 100 celebrities have 20 million followers and post five times a day. Each user opens the feed 30 times a day. A pull-based read touches 200 followed accounts, and under the hybrid a reader merges in the posts of 5 celebrities.
+**Feed fan-out.** Take 100 million accounts, of which 10 million open the feed on a given day, 30 times each. Followers here are follow edges, so one account can follow many others, and no account has more followers than there are accounts. 990,000 regular accounts have 200 followers and post twice a day. 9,000 popular accounts have 50,000 followers and post three times a day. 100 celebrities have 5 million followers and post five times a day. That is 198M + 450M + 500M = 1,148M follow edges, or 11.48 follows per account on average, 5 of them celebrities. The celebrity threshold is 1 million followers.
 
 | Strategy | How it adds up | Operations per day |
 | --- | --- | --- |
-| Fan-out on write for everyone | 99,000 × 200 × 2 + 900 × 50,000 × 3 + 100 × 20,000,000 × 5 = 39.6M + 135M + 10,000M | about 10.2 billion feed writes, and 98% of them come from the 100 celebrities |
-| Fan-out on read for everyone | 10,000,000 × 30 × 200 | 60 billion post lookups |
-| Hybrid, with celebrities pulled | 39.6M + 135M pushed, plus 10,000,000 × 30 × 5 = 1,500M pulled | about 1.7 billion |
+| Fan-out on write for everyone | 990,000 × 200 × 2 + 9,000 × 50,000 × 3 + 100 × 5,000,000 × 5 = 396M + 1,350M + 2,500M | about 4.25 billion feed writes, and 58.9% of them come from the 100 celebrities |
+| Fan-out on read for everyone | 10,000,000 readers × 30 reads × 11.48 follows | about 3.44 billion lookups |
+| Hybrid, with celebrities pulled | 396M + 1,350M pushed, plus 10,000,000 × 30 × 5 = 1,500M pulled | about 3.25 billion |
 
-The hybrid does about a sixth of the work of pure push (10.2 ÷ 1.7 ≈ 6) and about a thirty-sixth of pure pull (60 ÷ 1.67 ≈ 36). Change the inputs and the answer moves. With fewer, smaller celebrities the gap with pure push shrinks, which is why the threshold should come from your real follower counts rather than from this table.
+On total work the three are close. The hybrid does about 1.31 times less than pure push (4,246 ÷ 3,246) and about 1.06 times less than pure pull (3,444 ÷ 3,246). So with these inputs the case for the hybrid isn't the daily total. It is the shape of the work. Under pure push, one celebrity post means 5,000,000 feed writes in one burst, while under the hybrid the biggest burst from any post is 50,000. Under pure pull, every feed open merges the posts of 11.48 accounts on average, while the hybrid reads one ready-made feed plus the recent posts of about 5 celebrities. Change the inputs and the totals move, which is why the threshold should come from your real follower counts and read rates rather than from this table.
 
 **Cache stampede.** A hot key expires while 1,000 requests are waiting for it. Done naively, that is 1,000 database reads at once. With request coalescing, one request refills the cache while the others wait, so the database sees 1 read. A second trap is expiry that lines up. 5,000 keys created together with the same 600-second time to live (TTL) all expire in the same second. Add up to 20% random jitter to each TTL, and in this run, with a fixed random seed, the busiest second has 59 expiries.
 
@@ -205,19 +205,19 @@ The hybrid does about a sixth of the work of pure push (10.2 ÷ 1.7 ≈ 6) and a
 - **Politeness against freshness:** Waiting between requests keeps you from being blocked, and you pay with a slower, staler crawl.
 - **A Bloom filter against an exact set:** The filter saves memory, and you pay by never fetching a few pages it wrongly thinks it has seen.
 - **Separate channel queues against one queue:** Separate queues keep a slow channel from blocking a fast one, and you pay with more queues and workers to run.
-- **Hybrid fan-out against one strategy:** The hybrid cuts the total work, and you pay with two code paths, a merge on every read and a threshold to tune.
+- **Hybrid fan-out against one strategy:** The hybrid removes the huge write bursts and keeps reads narrow, and you pay with two code paths, a merge on every read and a threshold to tune.
 - **Separate cache layers against one cache:** Separate layers protect hit rates, and you pay with more clusters to run and watch.
 
 ## Under the hood
 
-- `fanout.py` counts the daily cost of fan-out on write, fan-out on read and a hybrid, for an invented mix of accounts.
+- `fanout.py` counts the daily cost of fan-out on write, fan-out on read and a hybrid, for an invented and consistent population of accounts, and the largest write burst from one post.
 - `stampede.py` counts database reads when a hot key expires, with and without request coalescing, and shows how random jitter on the time to live spreads expiry.
 - `estimator.py` gives the Base62 numbers for the URL shortener.
 
 ```python
-def hybrid_cost(accounts, users, threshold=1_000_000):
-    pushed = sum(f * p for _, f, p in accounts if f < threshold)        # normal accounts: copy into feeds
-    pulled = users * READS_PER_USER_PER_DAY * CELEBRITIES_FOLLOWED      # celebrities: merge at read time
+def hybrid_cost(accounts):
+    pushed = sum(f * p for _, f, p in accounts if f < THRESHOLD)                       # copy into feeds
+    pulled = DAILY_READERS * READS_PER_READER_PER_DAY * follows_per_account(accounts, True)  # merge at read time
     return pushed + pulled
 ```
 
@@ -230,7 +230,7 @@ def hybrid_cost(accounts, users, threshold=1_000_000):
 - **Everyone gets notified at once.** A "service restored" message goes to every user in the same minute and overwhelms the provider. Spread the sends over a window.
 - **A user gets the same message twice.** A retry without an idempotency key sends again after a lost acknowledgement.
 - **Dead tokens pile up.** The system keeps sending to device tokens that APNs or FCM has already rejected, which wastes quota and invites throttling.
-- **Android push stops.** A sender still on the legacy FCM API fails after the shutdown. Check which API your service calls.
+- **Android push rests on a retired API.** A sender still on the legacy FCM API depends on APIs that Firebase deprecated in 2023, with shutdown beginning in July 2024. Check which API your service calls, and check Firebase's current status before relying on the legacy API.
 - **A celebrity post slows feeds.** Even with the hybrid, merging celebrity posts at read time can push feed latency up at peak. Some designs cache each celebrity's recent posts so the merge reads one hot list.
 - **Unfollowed posts keep appearing.** The social graph cache still lists the follow, so the posts show until the entry expires.
 

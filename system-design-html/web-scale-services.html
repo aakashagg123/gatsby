@@ -262,7 +262,7 @@
 </tr>
 </tbody>
 </table>
-<p>The Android row is the one to ask about. Google deprecated sending through the legacy FCM APIs on 20 June 2023, and their shutdown began on 22 July 2024. The newer HTTP v1 API replaces the old server key with an OAuth 2.0 access token. A push service built years ago and never touched since may still depend on the old path, so it is worth asking which API yours uses. Apple made an earlier change: its documentation says APNs doesn't support the legacy binary protocol as of 31 March 2021, so senders must use the HTTP/2 interface. Apple's service gives you two ways in: a signed token, where one token can serve all of your apps, or a separate certificate for each app.</p>
+<p>The Android row is the one to ask about. Firebase's migration guide says sending through the legacy FCM APIs was deprecated on 20 June 2023, and that shutdown begins on 22 July 2024. The newer HTTP v1 API replaces the old server key with an OAuth 2.0 access token. A push service built years ago and never touched since may still depend on the old path, so it is worth asking which API yours uses. Apple made an earlier change: its documentation says APNs doesn't support the legacy binary protocol as of 31 March 2021, so senders must use the HTTP/2 interface. Apple's service gives you two ways in: a signed token, where one token can serve all of your apps, or a separate certificate for each app.</p>
 <h3 id="one-queue-per-channel">One queue per channel</h3>
 <p>The core idea of this example design is that each channel gets its own message queue and its own pool of workers. A text message waits on carrier networks, while a push request usually returns much faster. In one shared queue, a slow SMS provider would hold up every push behind it. With separate queues, the SMS backlog grows on its own and push keeps flowing.</p>
 <style>
@@ -313,9 +313,9 @@
 <p>Sends fail all the time, so the retry plan matters as much as the happy path. Retry with exponential backoff, for example after 1, 2, 4 and 8 seconds, up to a ceiling. After a set number of tries, move the message to a <strong>dead-letter queue</strong>, a holding queue where failed messages wait for a person or a repair job. When APNs answers 410 or FCM answers <code>UNREGISTERED</code>, delete that device token, because every later send to it is wasted. A hard email bounce, such as an address that doesn't exist, should suppress the address for good, while a soft bounce, such as a full mailbox, can be retried. And give every notification an idempotency key, so a retry after a lost acknowledgement doesn't reach the user twice. <a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a> covers how idempotency keys work.</p>
 <p>The system records each message as it moves from created to queued, sent, delivered, opened and clicked. "Delivered" exists only where the provider reports it, so don't compare delivery rates across channels as if they meant the same thing.</p>
 <h2 id="a-news-feed-reference-design">A news feed (reference design)</h2>
-<p>Each user sees a timeline of posts from the accounts they follow. The hard case is an account with 10 million followers that posts during the evening peak. How do you get that post into 10 million feeds quickly, without the rest of the system grinding to a halt?</p>
+<p>Each user sees a timeline of posts from the accounts they follow. The hard case is an account with 5 million followers that posts during the evening peak. How do you get that post into 5 million feeds quickly, without the rest of the system grinding to a halt?</p>
 <p>There are two basic answers, and each one pays in a different place. <strong>Fan-out on write</strong> copies the post's ID into every follower's feed cache the moment it is posted. Reading a feed is then one cache lookup, which is fast. Writing costs one copy per follower, though, and you also build feeds for followers who never open the app. <strong>Fan-out on read</strong> does nothing at post time. When a user opens the app, the system fetches recent posts from everyone they follow, merges them and ranks them. Writing is cheap, and reading is slow for someone who follows thousands of accounts.</p>
-<p>Xu's design mixes the two. Most accounts use fan-out on write. Accounts above a follower threshold, the celebrities, skip it, and their posts are pulled and merged in when a follower opens the feed. The threshold is a setting your team chooses, and the worked example shows why the mix wins on the numbers in that example. The price of the hybrid is two code paths and a merge step on every read. What the work costs in money is covered in <a href="../technical-product-sense/economics-of-infrastructure.html">Economics of infrastructure</a>.</p>
+<p>Xu's design mixes the two. Most accounts use fan-out on write. Accounts above a follower threshold, the celebrities, skip it, and their posts are pulled and merged in when a follower opens the feed. The threshold is a setting your team chooses, and the worked example shows what the mix saves with its invented numbers: mostly the size of write bursts and the width of each read, more than the daily total. The price of the hybrid is two code paths and a merge step on every read. What the work costs in money is covered in <a href="../technical-product-sense/economics-of-infrastructure.html">Economics of infrastructure</a>.</p>
 <style>
 .dgm-fan{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -342,7 +342,7 @@
 <div class="dgm-fan">
   <span class="dgm-fan-chip">Fanout on write vs. fanout on read</span>
   <h4>Hybrid: push for normal users, pull for celebrities</h4>
-  <p class="dgm-fan-sub">A reference design: an account with 10M followers would otherwise cost 10M cache writes per post.</p>
+  <p class="dgm-fan-sub">A reference design: an account with 5M followers would otherwise cost 5M cache writes per post.</p>
 
   <div class="dgm-fan-col write">
     <span class="tag">Fanout on write — normal users</span>
@@ -409,9 +409,9 @@
 </tbody>
 </table>
 <p>Mixing them in one cache lets the busiest data push out the data that changes least, and hit rates fall for everything.</p>
-<h2 id="worked-example-why-the-reference-feed-is-hybrid">Worked example: why the reference feed is hybrid</h2>
+<h2 id="worked-example-what-the-hybrid-feed-actually-saves">Worked example: what the hybrid feed actually saves</h2>
 <p><em>An invented example: the accounts, rates and keys are invented, and the results are script output from <code>fanout.py</code>, <code>stampede.py</code> and <code>estimator.py</code> in <code>system-design/code/</code>.</em></p>
-<p><strong>Feed fan-out.</strong> Take 10 million users. 99,000 regular accounts have 200 followers and post twice a day. 900 popular accounts have 50,000 followers and post three times a day. 100 celebrities have 20 million followers and post five times a day. Each user opens the feed 30 times a day. A pull-based read touches 200 followed accounts, and under the hybrid a reader merges in the posts of 5 celebrities.</p>
+<p><strong>Feed fan-out.</strong> Take 100 million accounts, of which 10 million open the feed on a given day, 30 times each. Followers here are follow edges, so one account can follow many others, and no account has more followers than there are accounts. 990,000 regular accounts have 200 followers and post twice a day. 9,000 popular accounts have 50,000 followers and post three times a day. 100 celebrities have 5 million followers and post five times a day. That is 198M + 450M + 500M = 1,148M follow edges, or 11.48 follows per account on average, 5 of them celebrities. The celebrity threshold is 1 million followers.</p>
 <table>
 <thead>
 <tr>
@@ -423,22 +423,22 @@
 <tbody>
 <tr>
 <td>Fan-out on write for everyone</td>
-<td>99,000 × 200 × 2 + 900 × 50,000 × 3 + 100 × 20,000,000 × 5 = 39.6M + 135M + 10,000M</td>
-<td>about 10.2 billion feed writes, and 98% of them come from the 100 celebrities</td>
+<td>990,000 × 200 × 2 + 9,000 × 50,000 × 3 + 100 × 5,000,000 × 5 = 396M + 1,350M + 2,500M</td>
+<td>about 4.25 billion feed writes, and 58.9% of them come from the 100 celebrities</td>
 </tr>
 <tr>
 <td>Fan-out on read for everyone</td>
-<td>10,000,000 × 30 × 200</td>
-<td>60 billion post lookups</td>
+<td>10,000,000 readers × 30 reads × 11.48 follows</td>
+<td>about 3.44 billion lookups</td>
 </tr>
 <tr>
 <td>Hybrid, with celebrities pulled</td>
-<td>39.6M + 135M pushed, plus 10,000,000 × 30 × 5 = 1,500M pulled</td>
-<td>about 1.7 billion</td>
+<td>396M + 1,350M pushed, plus 10,000,000 × 30 × 5 = 1,500M pulled</td>
+<td>about 3.25 billion</td>
 </tr>
 </tbody>
 </table>
-<p>The hybrid does about a sixth of the work of pure push (10.2 ÷ 1.7 ≈ 6) and about a thirty-sixth of pure pull (60 ÷ 1.67 ≈ 36). Change the inputs and the answer moves. With fewer, smaller celebrities the gap with pure push shrinks, which is why the threshold should come from your real follower counts rather than from this table.</p>
+<p>On total work the three are close. The hybrid does about 1.31 times less than pure push (4,246 ÷ 3,246) and about 1.06 times less than pure pull (3,444 ÷ 3,246). So with these inputs the case for the hybrid isn't the daily total. It is the shape of the work. Under pure push, one celebrity post means 5,000,000 feed writes in one burst, while under the hybrid the biggest burst from any post is 50,000. Under pure pull, every feed open merges the posts of 11.48 accounts on average, while the hybrid reads one ready-made feed plus the recent posts of about 5 celebrities. Change the inputs and the totals move, which is why the threshold should come from your real follower counts and read rates rather than from this table.</p>
 <p><strong>Cache stampede.</strong> A hot key expires while 1,000 requests are waiting for it. Done naively, that is 1,000 database reads at once. With request coalescing, one request refills the cache while the others wait, so the database sees 1 read. A second trap is expiry that lines up. 5,000 keys created together with the same 600-second time to live (TTL) all expire in the same second. Add up to 20% random jitter to each TTL, and in this run, with a fixed random seed, the busiest second has 59 expiries.</p>
 <p><strong>Short codes.</strong> Seven Base62 characters give 62^7 = 3,521,614,606,208 codes. At 100 million new links a day, that is 3,521,614,606,208 ÷ 100,000,000 ≈ 35,216 days, and 35,216 ÷ 365.25 ≈ 96.4 years.</p>
 <h2 id="the-tradeoffs-with-their-costs">The tradeoffs, with their costs</h2>
@@ -448,18 +448,18 @@
 <li><strong>Politeness against freshness:</strong> Waiting between requests keeps you from being blocked, and you pay with a slower, staler crawl.</li>
 <li><strong>A Bloom filter against an exact set:</strong> The filter saves memory, and you pay by never fetching a few pages it wrongly thinks it has seen.</li>
 <li><strong>Separate channel queues against one queue:</strong> Separate queues keep a slow channel from blocking a fast one, and you pay with more queues and workers to run.</li>
-<li><strong>Hybrid fan-out against one strategy:</strong> The hybrid cuts the total work, and you pay with two code paths, a merge on every read and a threshold to tune.</li>
+<li><strong>Hybrid fan-out against one strategy:</strong> The hybrid removes the huge write bursts and keeps reads narrow, and you pay with two code paths, a merge on every read and a threshold to tune.</li>
 <li><strong>Separate cache layers against one cache:</strong> Separate layers protect hit rates, and you pay with more clusters to run and watch.</li>
 </ul>
 <h2 id="under-the-hood">Under the hood</h2>
 <ul>
-<li><code>fanout.py</code> counts the daily cost of fan-out on write, fan-out on read and a hybrid, for an invented mix of accounts.</li>
+<li><code>fanout.py</code> counts the daily cost of fan-out on write, fan-out on read and a hybrid, for an invented and consistent population of accounts, and the largest write burst from one post.</li>
 <li><code>stampede.py</code> counts database reads when a hot key expires, with and without request coalescing, and shows how random jitter on the time to live spreads expiry.</li>
 <li><code>estimator.py</code> gives the Base62 numbers for the URL shortener.</li>
 </ul>
-<pre><code class="language-python">def hybrid_cost(accounts, users, threshold=1_000_000):
-    pushed = sum(f * p for _, f, p in accounts if f &lt; threshold)        # normal accounts: copy into feeds
-    pulled = users * READS_PER_USER_PER_DAY * CELEBRITIES_FOLLOWED      # celebrities: merge at read time
+<pre><code class="language-python">def hybrid_cost(accounts):
+    pushed = sum(f * p for _, f, p in accounts if f &lt; THRESHOLD)                       # copy into feeds
+    pulled = DAILY_READERS * READS_PER_READER_PER_DAY * follows_per_account(accounts, True)  # merge at read time
     return pushed + pulled
 </code></pre>
 <h2 id="where-it-goes-wrong">Where it goes wrong</h2>
@@ -471,7 +471,7 @@
 <li><strong>Everyone gets notified at once.</strong> A "service restored" message goes to every user in the same minute and overwhelms the provider. Spread the sends over a window.</li>
 <li><strong>A user gets the same message twice.</strong> A retry without an idempotency key sends again after a lost acknowledgement.</li>
 <li><strong>Dead tokens pile up.</strong> The system keeps sending to device tokens that APNs or FCM has already rejected, which wastes quota and invites throttling.</li>
-<li><strong>Android push stops.</strong> A sender still on the legacy FCM API fails after the shutdown. Check which API your service calls.</li>
+<li><strong>Android push rests on a retired API.</strong> A sender still on the legacy FCM API depends on APIs that Firebase deprecated in 2023, with shutdown beginning in July 2024. Check which API your service calls, and check Firebase's current status before relying on the legacy API.</li>
 <li><strong>A celebrity post slows feeds.</strong> Even with the hybrid, merging celebrity posts at read time can push feed latency up at peak. Some designs cache each celebrity's recent posts so the merge reads one hot list.</li>
 <li><strong>Unfollowed posts keep appearing.</strong> The social graph cache still lists the follow, so the posts show until the entry expires.</li>
 </ul>
@@ -512,7 +512,7 @@
 <li>The opening is an illustration, not a real event. The worked example's inputs are invented, and its results are script output from <code>system-design/code/</code>. The short-code day and year counts are arithmetic with a 365.25-day year.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="distributed-data-and-consistency.html"><span class="lbl">← Previous</span><span class="ttl">Distributed data and consistency</span></a><a class="navcard next" href="real-time-systems.html"><span class="lbl">→ Next</span><span class="ttl">Real-time systems</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#a-url-shortener-reference-design">A URL shortener (reference design)</a><a class="h3" href="#making-the-short-code">Making the short code</a><a class="h3" href="#the-redirect-code-is-a-product-decision">The redirect code is a product decision</a><a class="h2" href="#a-web-crawler-reference-design">A web crawler (reference design)</a><a class="h3" href="#the-url-frontier">The URL frontier</a><a class="h3" href="#not-doing-the-same-work-twice">Not doing the same work twice</a><a class="h3" href="#traps-and-slow-spots">Traps and slow spots</a><a class="h2" href="#a-notification-system-example-design">A notification system (example design)</a><a class="h3" href="#one-queue-per-channel">One queue per channel</a><a class="h3" href="#limits-retries-and-clean-up">Limits, retries and clean-up</a><a class="h2" href="#a-news-feed-reference-design">A news feed (reference design)</a><a class="h2" href="#worked-example-why-the-reference-feed-is-hybrid">Worked example: why the reference feed is hybrid</a><a class="h2" href="#the-tradeoffs-with-their-costs">The tradeoffs, with their costs</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#a-url-shortener-reference-design">A URL shortener (reference design)</a><a class="h3" href="#making-the-short-code">Making the short code</a><a class="h3" href="#the-redirect-code-is-a-product-decision">The redirect code is a product decision</a><a class="h2" href="#a-web-crawler-reference-design">A web crawler (reference design)</a><a class="h3" href="#the-url-frontier">The URL frontier</a><a class="h3" href="#not-doing-the-same-work-twice">Not doing the same work twice</a><a class="h3" href="#traps-and-slow-spots">Traps and slow spots</a><a class="h2" href="#a-notification-system-example-design">A notification system (example design)</a><a class="h3" href="#one-queue-per-channel">One queue per channel</a><a class="h3" href="#limits-retries-and-clean-up">Limits, retries and clean-up</a><a class="h2" href="#a-news-feed-reference-design">A news feed (reference design)</a><a class="h2" href="#worked-example-what-the-hybrid-feed-actually-saves">Worked example: what the hybrid feed actually saves</a><a class="h2" href="#the-tradeoffs-with-their-costs">The tradeoffs, with their costs</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

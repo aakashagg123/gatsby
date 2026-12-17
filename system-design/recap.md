@@ -205,8 +205,8 @@ A URL shortener, a chat system, or a payment flow can be built in a weekend hack
    <details><summary>Answer</summary>W = 2 R = 2 and W = 3 R = 1. Both satisfy R + W > N, so every read set overlaps every write set. W = 1 R = 1 does not. (<a href="./core-building-blocks.md">Core building blocks</a>)</details>
 5. **What should a Snowflake-style ID generator do if its clock moves back?**
    <details><summary>Answer</summary>Refuse to issue IDs, or wait, until time passes the last timestamp. Issuing IDs would risk duplicates. (<a href="./core-building-blocks.md">Core building blocks</a>)</details>
-6. **A feed has 100 celebrity accounts with 20 million followers each. Why is pure fan-out on write a poor fit?**
-   <details><summary>Answer</summary>The celebrities alone caused 98% of about 10.2 billion daily feed writes. A hybrid, which pulls celebrity posts at read time, cost about 1.7 billion operations. (<a href="./web-scale-services.md">Web-scale services</a>)</details>
+6. **A feed has 100 celebrity accounts with 5 million followers each. Why is pure fan-out on write a poor fit?**
+   <details><summary>Answer</summary>In the lesson's invented example the daily totals are close: about 4.25 billion writes for pure push against about 3.25 billion operations for the hybrid. The bigger problem is the burst. One celebrity post means 5,000,000 feed writes at once, while under the hybrid no single post causes more than 50,000. (<a href="./web-scale-services.md">Web-scale services</a>)</details>
 7. **1,000 requests arrive at the moment a hot cache key expires. How do you keep the database safe?**
    <details><summary>Answer</summary>Coalesce requests so one request refills the cache and the rest wait: 1 read instead of 1,000. Add jitter to expiry times so keys do not expire together. (<a href="./web-scale-services.md">Web-scale services</a>)</details>
 8. **At 100 million new links a day, how long do 7 Base62 characters last?**
