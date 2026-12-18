@@ -13,7 +13,7 @@ BLOCK = 4096                 # fixed block size for the demo (real clients use l
 
 # Content-defined chunking settings, chosen for the demo (illustrative).
 WINDOW = 48                  # bytes in the rolling window
-MASK = 4095                  # cut when hash % 4096 == 0: about 4 KB past the 1 KB minimum, so chunks average about 5 KB
+MASK = 4095                  # cut when hash % 4096 == 0: about 4 KB past the 1 KB minimum, so chunks average about 5.3 KB
 MIN_CHUNK = 1024             # no cut in the first 1 KB of a chunk
 MAX_CHUNK = 16384            # force a cut after 16 KB
 BASE = 257
@@ -91,5 +91,5 @@ if __name__ == "__main__":
     print(f"content-defined: {n} chunks; first upload {c_first}; after a one-byte insert at the start {c_insert}")
     assert c_first == (n, 0)
     assert c_insert == (1, n - 1)          # only the first chunk changed
-    assert n == 76                         # pinned for the lesson (about 5.4 KB per chunk on average)
+    assert n == 76                         # pinned for the lesson (about 5.3 KB per chunk on average: 409,600 / 76 = 5,390 bytes)
     print("block sync ok")

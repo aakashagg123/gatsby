@@ -8,7 +8,7 @@
 
 Your food delivery app launches "restaurants near you" in a dense city (an invented example). In testing it was instant. On launch night it takes four seconds, because for every search the database measures the distance from the user to every restaurant it holds, then throws almost all of them away. The fix is not a faster database. It is an index that knows which restaurants are near each other before anyone asks.
 
-Every feature that says "nearby", "around me" or "arriving in 6 minutes" rests on that kind of index. This lesson walks through three designs that use one. A proximity search finds places near a point. A nearby-friends feature streams live locations between people. A maps-like service draws the map, finds routes and estimates arrival times. All three are reference designs modelled on the topics of chapters in Alex Xu's *System Design Interview* books: proximity service, nearby friends and Google Maps. This lesson could not open those chapters, so it attributes nothing to Xu. Every scale figure below is an assumption for teaching, not a fact about any real company. By the end you should be able to ask how your team finds nearby things, what radius it searches, and what happens at the edges of its grid.
+Every feature that says "nearby", "around me" or "arriving in 6 minutes" rests on that kind of index. This lesson walks through three designs that use one. A proximity search finds places near a point. A nearby-friends feature streams live locations between people. A maps-like service draws the map, finds routes and estimates arrival times. All three are reference designs modelled on the topics of chapters in Alex Xu's *System Design Interview* books, "Proximity Service", "Nearby Friends" and "Google Maps", as [ByteByteGo's listing of the chapters](https://blog.bytebytego.com/p/system-design-interview-books-volume) names them. This lesson could not open the chapters themselves, so it attributes nothing in them to Xu. Every scale figure below is an assumption for teaching, not a fact about any real company. By the end you should be able to ask how your team finds nearby things, what radius it searches, and what happens at the edges of its grid.
 
 ## Proximity service
 
@@ -140,7 +140,7 @@ sequenceDiagram
   A->>A: Compute distance, push to User A if nearby
 ```
 
-The subscriptions add up quickly. With 10 million sharing users each subscribed to 400 friends' channels, that is 10,000,000 × 400 = 4 billion subscriptions, far more than one Redis server should hold. The design spreads channels over a cluster of Redis servers with consistent hashing. A hash of the user ID picks the server for that user's channel, and adding a server moves only about 1/N of the channels. Since Redis 7.0, Redis also offers sharded pub/sub, which assigns channels to cluster slots the same way it assigns keys.
+The subscriptions add up quickly. With 10 million sharing users each subscribed to 400 friends' channels, that is 10,000,000 × 400 = 4 billion subscriptions, far more than one Redis server should hold. The design spreads channels over a cluster of Redis servers with consistent hashing. A hash of the user ID picks the server for that user's channel, and adding a server moves only a small share of the channels. The [Core building blocks](./core-building-blocks.md) lesson gives the ideal share from Karger and colleagues' 1997 paper. Since Redis 7.0, Redis also offers sharded pub/sub, which assigns channels to cluster slots the same way it assigns keys.
 
 Redis pub/sub keeps nothing. Its documentation describes at-most-once delivery: a message reaches a subscriber once or not at all, and a subscriber that is disconnected at that moment loses it for good. So the design also keeps the last known position of each active user in a separate cache, under `loc:{user_id}`, with a 10-minute expiry (the design's setting). A phone that comes online reads its friends' last positions from there instead of waiting for each friend's next update, and a lost message is corrected by the next report.
 
@@ -154,7 +154,7 @@ The third design draws the map, finds routes and predicts arrival times. Assume 
 
 ### Flattening the planet
 
-A screen is flat and the Earth is not. Web maps commonly use the **Web Mercator** projection, which many map tools label EPSG:3857 (not checked against the registry in this lesson). It wraps the sphere onto a cylinder and unrolls it, so the world becomes a square at zoom level 0. Each zoom level splits every tile into 4, so zoom N has 4^N tiles. Zoom 0 is 1 tile, and zoom 21 is 4²¹, about 4.4 trillion tiles. The projection stretches areas near the poles, which is why Greenland looks huge, but shapes stay recognisable at street scale, which is what navigation needs.
+A screen is flat and the Earth is not. Many web maps use the **Web Mercator** projection. It wraps the sphere onto a cylinder and unrolls it, so the world becomes a square at zoom level 0. Each zoom level splits every tile into 4, so zoom N has 4^N tiles. Zoom 0 is 1 tile, and zoom 21 is 4²¹, about 4.4 trillion tiles. The projection stretches areas near the poles, which is why Greenland looks huge, but shapes stay recognisable at street scale, which is what navigation needs.
 
 ### Tiles drawn ahead of time
 
@@ -216,7 +216,7 @@ A square grid has one quirk worth knowing. A cell's corner neighbours are farthe
 
 ## Delivery routing
 
-A delivery company must plan routes for many vans from a list of addresses. That is the **vehicle routing problem**. It belongs to the class computer science calls NP-hard, after nondeterministic polynomial time (NP), which means no known method finds the best answer quickly for large cases. So real systems use heuristics and optimisation solvers, under constraints such as delivery windows, van capacity, driver hours and traffic. Planning happens in batch before the vans leave, using predicted travel times. During the day, a driver app shows the stops, live tracking and proof of delivery, and the plan is adjusted for failed deliveries, traffic and new orders. On the customer side, models estimate the promised delivery time.
+A delivery company must plan routes for many vans from a list of addresses. That is the **vehicle routing problem**. Speaking generally, it is a hard optimisation problem with no known fast exact method for large cases, so real systems use heuristics and optimisation solvers, under constraints such as delivery windows, van capacity, driver hours and traffic. Planning happens in batch before the vans leave, using predicted travel times. During the day, a driver app shows the stops, live tracking and proof of delivery, and the plan is adjusted for failed deliveries, traffic and new orders. On the customer side, models estimate the promised delivery time.
 
 The script `vrp.py` in `system-design/code/` shows why heuristics help (script output, invented stops). It places 40 stops in a 20 km square. A nearest-neighbour tour, which always drives to the closest unvisited stop, is 116.0 km. Repeated 2-opt passes, which reverse a stretch of the tour whenever that makes it shorter and stop when no reversal helps, bring it to 103.0 km, 11.2% shorter. Real solvers add constraints and much stronger search, and the pattern is the same: build a quick plan, then improve it.
 
@@ -253,7 +253,7 @@ def near(index, lat, lon, ring=1):
     return found
 ```
 
-The same file has a short geohash encoder. It halves the longitude range, then the latitude range, and turns every five bits into a character. It checks the result against the widely published test point (57.64911, 10.40744), whose 11-character geohash is `u4pruydqqvj`. It also computes the cell sizes in the table above and the nine cells around `9q8yy7`.
+The same file has a short geohash encoder. It halves the longitude range, then the latitude range, and turns every five bits into a character. It checks the result against the example on the [Wikipedia geohash page](https://en.wikipedia.org/wiki/Geohash), a secondary source: the point (57.64911, 10.40744) gives the 11-character geohash `u4pruydqqvj`, and the script asserts that it does. It also computes the cell sizes in the table above and the nine cells around `9q8yy7`.
 
 ## Where it goes wrong
 
@@ -293,7 +293,8 @@ The same file has a short geohash encoder. It halves the longitude range, then t
 - Redis, [Redis Pub/sub](https://redis.io/docs/latest/develop/pubsub/), as of 2026-12-17: at-most-once delivery, messages lost when a subscriber cannot handle them, and sharded pub/sub from Redis 7.0.
 - WhatsApp, [*1 million is so 2011*](https://blog.whatsapp.com/1-million-is-so-2011), 6 January 2012, as of 2026-12-17: "over 2 million tcp connections", and machine output showing 2,277,845 open sockets on a host with 24 processor cores running FreeBSD 8.2 and Erlang R14B03.
 - US government, [GPS accuracy](https://archive.gps.gov/systems/gps/performance/accuracy/), archived gps.gov page, as of 2026-12-17: smartphones typically within 4.9 m under open sky, worse near buildings, bridges and trees. The site says its contents have not been updated since February 2025.
+- Wikipedia, [*Geohash*](https://en.wikipedia.org/wiki/Geohash), secondary source, as of 2026-12-18: the example point 57.64911, 10.40744 and its hash `u4pruydqqvj`, used only as a test value.
 - Geohash cell sizes, the tile counts (4^N) and the San Francisco geohash are derived by arithmetic, and `system-design/code/geo_grid.py` checks them.
-- Alex Xu, *System Design Interview* books: the proximity service, nearby friends and Google Maps chapters, whose topics the three reference designs are modelled on. They could not be opened for this revision, and the lesson takes no facts from them. The scale figures and settings are the designs' assumptions.
+- Alex Xu, *System Design Interview* books: the "Proximity Service", "Nearby Friends" and "Google Maps" chapters, whose topics the three reference designs are modelled on. The chapter titles are from ByteByteGo's [listing of the books' chapters](https://blog.bytebytego.com/p/system-design-interview-books-volume), as of 2026-12-18. The chapters themselves could not be opened for this revision, and the lesson takes no facts from them. The scale figures and settings are the designs' assumptions.
 - Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.
 - The opening is an illustration, not a real event. The worked example's results are script output from `system-design/code/geo_grid.py`, and the routing figures are script output from `system-design/code/vrp.py`.

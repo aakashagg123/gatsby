@@ -10,7 +10,7 @@ A designer adds a one-line title to the top of a large file and saves it on hote
 
 This lesson covers the two storage shapes most products end up with. A **file sync service** keeps files that people edit consistent across their devices. An **object store** keeps large blobs that are written once and read many times, such as photos, backups and logs. Both keep the facts about the data apart from the data itself, for different reasons. By the end you should know which shape your product needs, what decides the upload speed users feel, and which durability and cost figures to ask your team to defend.
 
-Both designs are reference designs modelled on the topics of two chapters in Alex Xu's *System Design Interview* books, Google Drive and S3-like object storage. This lesson could not open those chapters, so it attributes nothing to Xu. Every scale figure and setting below is an assumption for teaching, not a fact about any real company's service.
+Both designs are reference designs modelled on the topics of two chapters in Alex Xu's *System Design Interview* books, "Design Google Drive" and "S3-like Object Storage", as [ByteByteGo's listing of the chapters](https://blog.bytebytego.com/p/system-design-interview-books-volume) names them. This lesson could not open the chapters themselves, so it attributes nothing in them to Xu. Every scale figure and setting below is an assumption for teaching, not a fact about any real company's service.
 
 ## A Drive-like sync service (reference design) {#google-drive-cloud-file-storage}
 
@@ -23,9 +23,9 @@ The design does not upload whole files. The client cuts each file into **blocks*
 ```mermaid
 flowchart LR
   F[Original file] --> SP[Block splitter]
-  SP --> B1["Block 1<br/>hash: a3f7..."]
-  SP --> B2["Block 2<br/>hash: 9c2b..."]
-  SP --> B3["Block 3<br/>hash: e81d..."]
+  SP --> B1["Block 1"]
+  SP --> B2["Block 2"]
+  SP --> B3["Block 3"]
   B1 --> COMP[Compress<br/>gzip/lz4]
   B2 --> COMP
   B3 --> COMP
@@ -52,7 +52,7 @@ The design separates **metadata** from **data**. Metadata is file names, version
 | Concern | Metadata store | Data store |
 |---|---|---|
 | Storage | Relational DB (MySQL/PostgreSQL) | Cloud/object storage (S3) |
-| Consistency | Strong (ACID transactions) | Eventual |
+| Consistency | Strong (ACID transactions) | S3: strong read-after-write for object `PUT`, `DELETE` and `LIST`; bucket settings eventual |
 | Scale strategy | Sharding by user_id | Content-addressed, replicated |
 | Access pattern | Small reads, frequent updates | Large reads/writes, append-mostly |
 | Failure impact | Users can't see their files | Users can't open their files |
@@ -98,13 +98,13 @@ This design uses **long polling** for change notices. The client sends a request
 
 ### Hot, warm and cold storage
 
-Most files go quiet soon after they are written. This design moves a file to cheaper storage after 30 days without access, and to archival storage after 90. It brings the file back when someone opens it. Those thresholds are the design's own settings.
+Most files go quiet soon after they are written. This design moves a file to cheaper storage after 30 days without access, and to cold storage after 90. It brings the file back when someone opens it. Those thresholds are the design's own settings.
 
 ```mermaid
 flowchart TD
   HOT["Hot storage<br/>(SSD, fast access)<br/>Recently modified files"]
   WARM["Warm storage<br/>(HDD, moderate access)<br/>Files idle 30 to 90 days"]
-  COLD["Cold storage<br/>(archival, slow retrieval)<br/>Files untouched 90+ days"]
+  COLD["Cold storage<br/>(cheaper per GB, costs more to read back)<br/>Files untouched 90+ days"]
   HOT -->|"Auto-tier after 30d inactivity"| WARM
   WARM -->|"Auto-tier after 90d inactivity"| COLD
   COLD -->|"User accesses file"| HOT
@@ -203,7 +203,7 @@ Large objects go up in parts. The client starts a multipart upload and gets an u
 
 ### Deletes, compaction and versions
 
-Because object bytes never change, a delete only writes a marker, called a tombstone, in the metadata store. A background **compaction** job later scans the big append files, copies the live objects into new files and frees the old ones once nothing points at them. Log-structured merge-tree (LSM) databases work in a similar way. LevelDB's design notes say its compactions drop overwritten values, and drop deletion markers once no deeper level holds an older copy of the key.
+Because object bytes never change, a delete only writes a marker, called a tombstone, in the metadata store. A background **compaction** job later scans the big append files, copies the live objects into new files and frees the old ones once nothing points at them. Log-structured merge-tree (LSM) databases work in a similar way. LevelDB's design notes say its compactions drop overwritten values, and drop deletion markers once no deeper level has a file whose key range overlaps the key.
 
 With versioning on, every write makes a new version with its own ID. A read without an ID returns the latest version, and a read with one returns that version. A delete adds a zero-byte "delete marker", so the object looks deleted while its old versions remain. Lifecycle rules then move objects to cheaper classes after a number of days, remove old versions, and clean up unfinished multipart uploads.
 
@@ -213,7 +213,7 @@ With versioning on, every write makes a new version with its own ID. A read with
 
 A 400 KB file (409,600 bytes) is 100 fixed blocks of 4 KB, and the first upload sends all 100. The user then changes one byte inside block 51, and the second upload sends 1 block and skips 99. Another user uploads an identical copy of the original, which sends 0 blocks and skips 100. That instant upload is the privacy leak described above.
 
-Now insert one byte at the very start instead. Every boundary moves, so all 100 blocks change, and the file gains a 101st block holding its last byte. The upload sends 101 blocks and skips none, which is more than the first upload sent. With content-defined chunking, the same 400 KB file splits into 76 chunks, about 5.4 KB each on average (409,600 ÷ 76 ≈ 5,390 bytes). The script's settings, a 48-byte window, a 1 KB minimum and a 16 KB maximum, are its own choices. After the same one-byte insert, only the first chunk changes, so the upload sends 1 chunk and skips 75. For the designer in the opening, that is the difference between re-sending the whole file and re-sending one small piece.
+Now insert one byte at the very start instead. Every boundary moves, so all 100 blocks change, and the file gains a 101st block holding its last byte. The upload sends 101 blocks and skips none, which is more than the first upload sent. With content-defined chunking, the same 400 KB file splits into 76 chunks, about 5.3 KB each on average (409,600 ÷ 76 ≈ 5,390 bytes, with 1 KB = 1,024 bytes). The script's settings, a 48-byte window, a 1 KB minimum and a 16 KB maximum, are its own choices. After the same one-byte insert, only the first chunk changes, so the upload sends 1 chunk and skips 75. For the designer in the opening, that is the difference between re-sending the whole file and re-sending one small piece.
 
 ## The tradeoffs, with their costs
 
@@ -286,8 +286,9 @@ The server side is the same for both splitters. It hashes each block with SHA-25
 - Amazon Web Services, [Amazon S3 pricing](https://aws.amazon.com/s3/pricing/). The storage table did not render, so the prices come from AWS's own [price list file for S3 in us-east-1](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/us-east-1/index.json), publication date 2026-12-14, read on 2026-12-17. It gives Standard at $0.023 per GB-month for the first 50 TB, Standard-Infrequent Access at $0.0125, Glacier Instant Retrieval at $0.004, a Glacier Instant Retrieval read fee of $0.03 per GB, and prorated charges for objects deleted before 90 days.
 - Amazon Web Services, [Amazon S3 storage classes](https://aws.amazon.com/s3/storage-classes/), as of 2026-12-17: "designed to exceed 99.999999999% (11 nines) data durability", and data stored across a minimum of 3 Availability Zones by default.
 - Amazon Web Services, [Amazon S3 multipart upload limits](https://docs.aws.amazon.com/AmazonS3/latest/userguide/qfacts.html), Amazon S3 User Guide, as of 2026-12-17: the 100 MB suggestion, 10,000 parts, 5 MiB to 5 GiB per part, and the 48.8 TiB maximum object size.
+- Amazon Web Services, [*What is Amazon S3?*](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html), Amazon S3 User Guide, data consistency model section, as of 2026-12-18: strong read-after-write consistency for `PUT` and `DELETE` of objects in all Regions, `LIST` reflecting a successful `PUT` or `DELETE`, and eventual consistency for bucket configurations.
 - Google, [*LevelDB implementation notes*](https://github.com/google/leveldb/blob/main/doc/impl.md), as of 2026-12-17: "Compactions drop overwritten values", and deletion markers are dropped when no higher-numbered level holds an overlapping file.
 - Doug Beaver, Sanjeev Kumar, Harry C. Li, Jason Sobel and Peter Vajgel, [*Finding a Needle in Haystack: Facebook's Photo Storage*](https://www.usenix.org/legacy/event/osdi10/tech/full_papers/Beaver.pdf), OSDI 2010, as of 2026-12-17: needles appended to large volume files, and an in-memory map of offsets and sizes.
 - Subramanian Muralidhar et al., [*f4: Facebook's Warm BLOB Storage System*](https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-muralidhar.pdf), OSDI 2014, as of 2026-12-17: Reed-Solomon(10,4), XOR of buddy volumes stored in a third datacenter, and the effective replication factor cut from 3.6 to 2.8 or 2.1.
-- Alex Xu, *System Design Interview*, books: the Google Drive and S3-like object storage chapters, whose topics the two reference designs are modelled on. They could not be opened for this revision, and the lesson takes no facts from them. The scale figures, block size, tier thresholds and durability rows are the designs' assumptions.
+- Alex Xu, *System Design Interview* books: the "Design Google Drive" and "S3-like Object Storage" chapters, whose topics the two reference designs are modelled on. The chapter titles are from ByteByteGo's [listing of the books' chapters](https://blog.bytebytego.com/p/system-design-interview-books-volume), as of 2026-12-18. The chapters themselves could not be opened for this revision, and the lesson takes no facts from them. The scale figures, block size, tier thresholds and durability rows are the designs' assumptions.
 - The opening and the storage bill are illustrations, not real events. The worked example's results are script output from `system-design/code/block_sync.py`.
