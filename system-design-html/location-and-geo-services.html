@@ -65,8 +65,8 @@
 </tr>
 <tr>
 <td><strong>H3</strong></td>
-<td>Cover the sphere with hexagons in a hierarchy of resolutions</td>
-<td>All six neighbours equally far away</td>
+<td>Cover the sphere with mostly hexagons (plus 12 pentagons at each resolution) in a hierarchy of resolutions</td>
+<td>Hexagons have six neighbours at the same distance; the 12 five-sided pentagons have five</td>
 <td>Hexagons do not split exactly into smaller hexagons</td>
 </tr>
 </tbody>
@@ -258,8 +258,7 @@
       <div class="sd-geo-compare-pts">
         <span>+ Dynamic subdivision by density</span>
         <span>+ Natural spatial indexing</span>
-        <span>- Usually held in memory; changes reshape it</span>
-        <span>- Harder to distribute</span>
+        <span>- Usually built in memory; changes reshape the tree</span>
       </div>
     </div>
   </div>
@@ -664,6 +663,7 @@
 <ul>
 <li>Robert Geisberger, Peter Sanders, Dominik Schultes and Daniel Delling, <a href="https://ae.iti.kit.edu/1536.php"><em>Contraction Hierarchies: Faster and Simpler Hierarchical Routing in Road Networks</em></a>, 7th International Workshop on Experimental Algorithms (WEA), as of 2026-12-17. No opened page states the year, so none is given here. It covers nodes contracted in order of importance, with shortcut edges replacing paths through them, and bidirectional queries that only climb. It also gives the Western Europe network of 18,029,721 nodes, query times in microseconds in Table 1, and the negative space overhead. The venue is from the authors' <a href="https://ae.iti.kit.edu/1537.php">talk slides</a>.</li>
 <li>Uber Technologies, <a href="https://h3geo.org/docs/">H3 documentation</a>, as of 2026-12-17: "developed to address the challenges of Uber's data science needs". The <a href="https://h3geo.org/docs/highlights/aggregation">aggregation page</a> compares neighbour counts and distances for triangles, squares and hexagons. The <a href="https://h3geo.org/docs/highlights/indexing">indexing page</a> notes that hexagons do not cleanly subdivide.</li>
+<li>Uber Technologies, <a href="https://h3geo.org/docs/core-library/overview">H3 core library overview</a>, as of 2026-12-18: every resolution contains exactly 12 pentagons, one centred on each icosahedron vertex. That a five-sided cell has five neighbours is this lesson's geometry, not a quote from the page.</li>
 <li>Google, <a href="https://s2geometry.io/devguide/s2cell_hierarchy">S2 cell hierarchy</a> and <a href="https://s2geometry.io/about/overview">S2 overview</a>, as of 2026-12-17: the six cube faces projected onto the sphere, the Hilbert-curve ordering, levels 0 to 30, spherical projections, and geodesic edges with no special cases near the poles or the 180° meridian.</li>
 <li>Redis, <a href="https://redis.io/docs/latest/develop/pubsub/">Redis Pub/sub</a>, as of 2026-12-17: at-most-once delivery, messages lost when a subscriber cannot handle them, and sharded pub/sub from Redis 7.0.</li>
 <li>WhatsApp, <a href="https://blog.whatsapp.com/1-million-is-so-2011"><em>1 million is so 2011</em></a>, 6 January 2012, as of 2026-12-17: "over 2 million tcp connections", and machine output showing 2,277,845 open sockets on a host with 24 processor cores running FreeBSD 8.2 and Erlang R14B03.</li>

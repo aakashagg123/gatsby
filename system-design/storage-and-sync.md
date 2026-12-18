@@ -102,8 +102,8 @@ Most files go quiet soon after they are written. This design moves a file to che
 
 ```mermaid
 flowchart TD
-  HOT["Hot storage<br/>(SSD, fast access)<br/>Recently modified files"]
-  WARM["Warm storage<br/>(HDD, moderate access)<br/>Files idle 30 to 90 days"]
+  HOT["Hot storage<br/>(SSD, fast access)<br/>Files accessed in the last 30 days"]
+  WARM["Warm storage<br/>(HDD, moderate access)<br/>Files not accessed for 30 to 90 days"]
   COLD["Cold storage<br/>(cheaper per GB, costs more to read back)<br/>Files untouched 90+ days"]
   HOT -->|"Auto-tier after 30d inactivity"| WARM
   WARM -->|"Auto-tier after 90d inactivity"| COLD
