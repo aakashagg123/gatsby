@@ -112,10 +112,10 @@ So each phone keeps a **WebSocket** open, a connection that stays up so the serv
 flowchart TD
   subgraph "WebSocket server 1"
     U1[User A connection]
-    U2[User B connection]
     U3[User C connection]
   end
   subgraph "WebSocket server 2"
+    U2[User B connection]
     U4[User D connection]
     U5[User E connection]
   end
@@ -140,7 +140,7 @@ sequenceDiagram
   A->>A: Compute distance, push to User A if nearby
 ```
 
-The subscriptions add up quickly. With 10 million sharing users each subscribed to 400 friends' channels, that is 10,000,000 × 400 = 4 billion subscriptions, far more than one Redis server should hold. The design spreads channels over a cluster of Redis servers with consistent hashing. A hash of the user ID picks the server for that user's channel, and adding a server moves only a small share of the channels. The [Core building blocks](./core-building-blocks.md) lesson gives the ideal share from Karger and colleagues' 1997 paper. Since Redis 7.0, Redis also offers sharded pub/sub, which assigns channels to cluster slots the same way it assigns keys.
+The subscriptions add up quickly. With 10 million sharing users each subscribed to 400 friends' channels, that is 10,000,000 × 400 = 4 billion subscriptions, far more than one Redis server should hold. The design spreads channels over a cluster of Redis servers with consistent hashing. A hash of the user ID picks the server for that user's channel, and adding a server moves only a small share of the channels. The [Core building blocks](./core-building-blocks.md) lesson gives the ideal share from Karger and colleagues' paper. Since Redis 7.0, Redis also offers sharded pub/sub, which assigns channels to cluster slots the same way it assigns keys.
 
 Redis pub/sub keeps nothing. Its documentation describes at-most-once delivery: a message reaches a subscriber once or not at all, and a subscriber that is disconnected at that moment loses it for good. So the design also keeps the last known position of each active user in a separate cache, under `loc:{user_id}`, with a 10-minute expiry (the design's setting). A phone that comes online reads its friends' last positions from there instead of waiting for each friend's next update, and a lost message is corrected by the next report.
 
@@ -154,11 +154,11 @@ The third design draws the map, finds routes and predicts arrival times. Assume 
 
 ### Flattening the planet
 
-A screen is flat and the Earth is not. Many web maps use the **Web Mercator** projection. It wraps the sphere onto a cylinder and unrolls it, so the world becomes a square at zoom level 0. Each zoom level splits every tile into 4, so zoom N has 4^N tiles. Zoom 0 is 1 tile, and zoom 21 is 4²¹, about 4.4 trillion tiles. The projection stretches areas near the poles, which is why Greenland looks huge, but shapes stay recognisable at street scale, which is what navigation needs.
+A screen is flat and the Earth is not. Many web maps use the **Web Mercator** projection. It wraps the sphere onto a cylinder and unrolls it. In the common zoom/x/y tile convention, which OpenStreetMap's [slippy map tilenames page](https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames) describes, one square tile covers the world at zoom level 0. Each zoom level splits every tile into 4, so zoom N has 2^N × 2^N = 4^N tiles. Zoom 0 is 1 tile, and zoom 21 is 4²¹, about 4.4 trillion tiles. The projection stretches areas near the poles, which is why Greenland looks huge, but shapes stay recognisable at street scale, which is what navigation needs.
 
 ### Tiles drawn ahead of time
 
-Each tile has an address of zoom, x and y, and the four tiles under (x, y) at the next zoom are (2x, 2y), (2x+1, 2y), (2x, 2y+1) and (2x+1, 2y+1). The tile set is a quadtree, so a tile's address tells you its parent and children with simple arithmetic. In this design the tiles are drawn in advance and served as static images from a CDN (content delivery network).
+In that convention each tile has an address of zoom, x and y, and the four tiles under (x, y) at the next zoom are (2x, 2y), (2x+1, 2y), (2x, 2y+1) and (2x+1, 2y+1). The tile set is a quadtree, so a tile's address tells you its parent and children with simple arithmetic. In this design the tiles are drawn in advance and served as static images from a CDN (content delivery network).
 
 ```mermaid
 flowchart LR
@@ -270,7 +270,7 @@ The same file has a short geohash encoder. It halves the longitude range, then t
 
 - [ ] Ask your team: "Which spatial index do we use, what cell size, and what is the largest radius it covers without missing results?"
 - [ ] Check that every search covers the 8 neighbouring cells, and that the hash length follows the radius.
-- [ ] Decide who owns the search radius. If it is a product lever, as Rathi describes it, make sure it can change at runtime.
+- [ ] Decide who owns the search radius. If it is a product lever, as Rathi's list of options suggests, make sure it can change at runtime.
 - [ ] For live locations, ask how lost pub/sub messages are corrected, and how long a friend's position can be stale.
 - [ ] Ask how often tiles are re-rendered after a map data change, and how users see the delay.
 - [ ] Ask what happens to arrival times when the traffic pipeline falls behind.
@@ -294,6 +294,7 @@ The same file has a short geohash encoder. It halves the longitude range, then t
 - WhatsApp, [*1 million is so 2011*](https://blog.whatsapp.com/1-million-is-so-2011), 6 January 2012, as of 2026-12-17: "over 2 million tcp connections", and machine output showing 2,277,845 open sockets on a host with 24 processor cores running FreeBSD 8.2 and Erlang R14B03.
 - US government, [GPS accuracy](https://archive.gps.gov/systems/gps/performance/accuracy/), archived gps.gov page, as of 2026-12-17: smartphones typically within 4.9 m under open sky, worse near buildings, bridges and trees. The site says its contents have not been updated since February 2025.
 - Wikipedia, [*Geohash*](https://en.wikipedia.org/wiki/Geohash), secondary source, as of 2026-12-18: the example point 57.64911, 10.40744 and its hash `u4pruydqqvj`, used only as a test value.
+- OpenStreetMap Wiki, [*Slippy map tilenames*](https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames), as of 2026-12-18: one tile for the world at zoom 0, 2^n × 2^n tiles at zoom n, and the subtiles 2x,2y; 2x+1,2y; 2x,2y+1; 2x+1,2y+1. It describes a common convention, not a formal standard.
 - Geohash cell sizes, the tile counts (4^N) and the San Francisco geohash are derived by arithmetic, and `system-design/code/geo_grid.py` checks them.
 - Alex Xu, *System Design Interview* books: the "Proximity Service", "Nearby Friends" and "Google Maps" chapters, whose topics the three reference designs are modelled on. The chapter titles are from ByteByteGo's [listing of the books' chapters](https://blog.bytebytego.com/p/system-design-interview-books-volume), as of 2026-12-18. The chapters themselves could not be opened for this revision, and the lesson takes no facts from them. The scale figures and settings are the designs' assumptions.
 - Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.
