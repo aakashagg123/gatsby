@@ -146,7 +146,7 @@ Redis pub/sub keeps nothing. Its documentation describes at-most-once delivery: 
 
 ### Another way: one process per user
 
-Erlang and Elixir offer a different shape. Each user is a lightweight process that holds its own state, and processes send messages to each other directly, even across machines. That replaces the Redis layer, at the cost of tying the team to that ecosystem. WhatsApp's engineering blog reported in January 2012 that it could push its systems past 2 million simultaneous Transmission Control Protocol (TCP) connections. It showed one 24-core FreeBSD machine running Erlang with about 2.28 million open sockets. That is what one well-tuned machine handled in 2012, not what yours will.
+Erlang and Elixir offer a different shape. Each user is a lightweight process that holds its own state, and processes send messages to each other directly, even across machines. That replaces the Redis layer, at the cost of tying the team to that ecosystem. WhatsApp's engineering blog reported in January 2012 that it could push its systems past 2 million simultaneous Transmission Control Protocol (TCP) connections. It showed one FreeBSD machine with 24 logical central processing units (CPUs), reported as hw.ncpu 24, running Erlang with about 2.28 million open sockets. That is what one well-tuned machine handled in 2012, not what yours will.
 
 ## A maps-like service (reference design) {#google-maps}
 
@@ -253,7 +253,7 @@ def near(index, lat, lon, ring=1):
     return found
 ```
 
-The same file has a short geohash encoder. It halves the longitude range, then the latitude range, and turns every five bits into a character. It checks the result against the example on the [Wikipedia geohash page](https://en.wikipedia.org/wiki/Geohash), a secondary source: the point (57.64911, 10.40744) gives the 11-character geohash `u4pruydqqvj`, and the script asserts that it does. It also computes the cell sizes in the table above and the nine cells around `9q8yy7`.
+The same file has a short geohash encoder. It halves the longitude range, then the latitude range, and turns every five bits into a character. It checks the result against a commonly quoted test value, taken from the [Wikipedia geohash page](https://en.wikipedia.org/wiki/Geohash), a secondary source: the point (57.64911, 10.40744) gives the 11-character geohash `u4pruydqqvj`, which the script asserts. It also computes the cell sizes in the table above and the nine cells around `9q8yy7`.
 
 ## Where it goes wrong
 
@@ -292,7 +292,7 @@ The same file has a short geohash encoder. It halves the longitude range, then t
 - Uber Technologies, [H3 core library overview](https://h3geo.org/docs/core-library/overview), as of 2026-12-18: every resolution contains exactly 12 pentagons, one centred on each icosahedron vertex. That a five-sided cell has five neighbours is this lesson's geometry, not a quote from the page.
 - Google, [S2 cell hierarchy](https://s2geometry.io/devguide/s2cell_hierarchy) and [S2 overview](https://s2geometry.io/about/overview), as of 2026-12-17: the six cube faces projected onto the sphere, the Hilbert-curve ordering, levels 0 to 30, spherical projections, and geodesic edges with no special cases near the poles or the 180° meridian.
 - Redis, [Redis Pub/sub](https://redis.io/docs/latest/develop/pubsub/), as of 2026-12-17: at-most-once delivery, messages lost when a subscriber cannot handle them, and sharded pub/sub from Redis 7.0.
-- WhatsApp, [*1 million is so 2011*](https://blog.whatsapp.com/1-million-is-so-2011), 6 January 2012, as of 2026-12-17: "over 2 million tcp connections", and machine output showing 2,277,845 open sockets on a host with 24 processor cores running FreeBSD 8.2 and Erlang R14B03.
+- WhatsApp, [*1 million is so 2011*](https://blog.whatsapp.com/1-million-is-so-2011), 6 January 2012, as of 2026-12-17: "over 2 million tcp connections", and machine output showing 2,277,845 open sockets on a host with 24 logical CPUs (hw.ncpu 24) running FreeBSD 8.2 and Erlang R14B03.
 - US government, [GPS accuracy](https://archive.gps.gov/systems/gps/performance/accuracy/), archived gps.gov page, as of 2026-12-17: smartphones typically within 4.9 m under open sky, worse near buildings, bridges and trees. The site says its contents have not been updated since February 2025.
 - Wikipedia, [*Geohash*](https://en.wikipedia.org/wiki/Geohash), secondary source, as of 2026-12-18: the example point 57.64911, 10.40744 and its hash `u4pruydqqvj`, used only as a test value.
 - OpenStreetMap Wiki, [*Slippy map tilenames*](https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames), as of 2026-12-18: one tile for the world at zoom 0, 2^n × 2^n tiles at zoom n, and the subtiles 2x,2y; 2x+1,2y; 2x,2y+1; 2x+1,2y+1. It describes a common convention, not a formal standard.
