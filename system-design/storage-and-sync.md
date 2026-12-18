@@ -256,7 +256,7 @@ The server side is the same for both splitters. It hashes each block with SHA-25
 - **A node dies and repairs swamp the rest.** Rebuilding erasure-coded data reads from many surviving nodes at once. If those are already busy, user reads slow down or fail. Throttle repairs and keep headroom.
 - **A cold file takes a long time to open.** A product that promises instant access and then archives quietly breaks trust. Show the delay, or choose a class with fast retrieval.
 - **One corrupt append file hits many objects.** Every object in that file is affected. Per-object checksums checked on every read, plus coding or copies of the file itself, contain it.
-- **A bulk restore floods the change notices.** Restoring 10,000 files at once can delay sync for everyone. Batch the notices and limit each user's event rate.
+- **A bulk restore floods the change notices.** Restoring a large batch of files at once, say 10,000 as an illustrative number, can delay sync for everyone. Batch the notices and limit each user's event rate.
 - **Deduplication leaks.** An upload that finishes instantly tells a user that someone else already stored that file.
 
 ## What to do next

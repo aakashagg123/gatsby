@@ -487,7 +487,7 @@
 <li><strong>A node dies and repairs swamp the rest.</strong> Rebuilding erasure-coded data reads from many surviving nodes at once. If those are already busy, user reads slow down or fail. Throttle repairs and keep headroom.</li>
 <li><strong>A cold file takes a long time to open.</strong> A product that promises instant access and then archives quietly breaks trust. Show the delay, or choose a class with fast retrieval.</li>
 <li><strong>One corrupt append file hits many objects.</strong> Every object in that file is affected. Per-object checksums checked on every read, plus coding or copies of the file itself, contain it.</li>
-<li><strong>A bulk restore floods the change notices.</strong> Restoring 10,000 files at once can delay sync for everyone. Batch the notices and limit each user's event rate.</li>
+<li><strong>A bulk restore floods the change notices.</strong> Restoring a large batch of files at once, say 10,000 as an illustrative number, can delay sync for everyone. Batch the notices and limit each user's event rate.</li>
 <li><strong>Deduplication leaks.</strong> An upload that finishes instantly tells a user that someone else already stored that file.</li>
 </ul>
 <h2 id="what-to-do-next">What to do next</h2>
