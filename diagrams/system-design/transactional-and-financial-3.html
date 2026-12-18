@@ -22,7 +22,7 @@
 <div class="dgm-rq">
   <span class="dgm-rq-chip">Retry queue &amp; dead-letter queue</span>
   <h4>Transient vs. permanent failures get different treatment</h4>
-  <p class="dgm-rq-sub">Card declined never retries. A timeout retries with exponential backoff.</p>
+  <p class="dgm-rq-sub">Some declines are final, such as an expired card. A timeout retries with exponential backoff.</p>
 
   <div class="dgm-rq-src">Payment request → Execute via PSP</div>
   <div class="dgm-rq-arr">↓</div>
@@ -30,7 +30,7 @@
   <div class="dgm-rq-branches">
     <div class="dgm-rq-b ok">Success → Record in ledger</div>
     <div class="dgm-rq-b retry">Transient failure (timeout, 500) → Retry queue, backoff</div>
-    <div class="dgm-rq-b fail">Permanent failure (declined) → Mark failed</div>
+    <div class="dgm-rq-b fail">Final decline (e.g. expired card) → Mark failed</div>
   </div>
 
   <div class="dgm-rq-dlq">Retry queue → max retries exceeded → Dead-letter queue (manual investigation)</div>

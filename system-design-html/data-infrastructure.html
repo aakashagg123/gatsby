@@ -402,7 +402,7 @@
   </div>
 
   <div class="dgm-kb-branches">
-    <div class="dgm-kb-b">→ TSDB writer pool → Time-series DB (InfluxDB, Thanos)</div>
+    <div class="dgm-kb-b">→ TSDB writer pool → Time-series DB (InfluxDB, Prometheus)</div>
     <div class="dgm-kb-b">→ Alert evaluator</div>
   </div>
 
@@ -663,7 +663,7 @@
 </table>
 <p>All of one user's mail sits in one partition, sorted newest first within each folder, so opening the inbox reads one partition in order. Attachments go to blob storage, with only a reference in the metadata row. Full-text search runs on a separate Elasticsearch index, split by user, which is updated after the message is stored. So a message that just arrived may take a few seconds to show up in search, and the index can be rebuilt from the metadata store if it breaks.</p>
 <h3 id="getting-into-the-inbox">Getting into the inbox</h3>
-<p>Sending mail is easy. Being trusted by the mailbox providers is harder, and since February 2024 Gmail and Yahoo have published firm requirements for senders.</p>
+<p>Sending mail is easy. Being trusted by the mailbox providers is harder, and since February 2024 Gmail and Yahoo have enforced requirements for senders.</p>
 <ul>
 <li><strong>Sender Policy Framework (SPF)</strong> is a DNS record that lists which servers may send mail for your domain.</li>
 <li><strong>DomainKeys Identified Mail (DKIM)</strong> signs each message, and receivers check the signature with a public key published in DNS.</li>
@@ -696,7 +696,7 @@
 <h2 id="the-tradeoffs-with-their-costs">The tradeoffs, with their costs</h2>
 <ul>
 <li><strong><code>acks=all</code> against <code>acks=1</code>:</strong> waiting for every in-sync copy means a leader crash loses nothing, and you pay with the latency of the slowest copy.</li>
-<li><strong>Exactly-once against at-least-once with idempotent writes:</strong> Kafka transactions cover reading and writing inside Kafka, and you pay with more configuration and the work of a transaction coordinator on the brokers. Idempotent writes cover the world outside Kafka, and you pay by designing a key for every effect.</li>
+<li><strong>Exactly-once against at-least-once with idempotent writes:</strong> Kafka transactions cover reading and writing inside Kafka, and you pay with extra configuration and the overhead of transactions. Idempotent writes cover the world outside Kafka, and you pay by designing a key for every effect.</li>
 <li><strong>A short watermark against a long one:</strong> a short wait shows advertisers numbers sooner, and you pay with more late clicks to correct or drop.</li>
 <li><strong>A Bloom filter against an exact set:</strong> the filter saves memory, and you pay with real clicks thrown away on every false positive.</li>
 <li><strong>Pull against push for metrics:</strong> pull tells you when a target dies, and you pay with discovery and missed short jobs. Push catches short jobs, and you pay with guessing whether silence means a dead host.</li>
@@ -771,7 +771,7 @@ enable.idempotence=true
 <li>Apache Kafka, <a href="https://kafka.apache.org/blog/2026/10/22/apache-kafka-4.4.0-release-announcement/"><em>Apache Kafka 4.4.0 release announcement</em></a>, 22 October 2026, as of 2026-12-18: dead-letter queues for share groups. The <a href="https://kafka.apache.org/community/downloads/">downloads page</a>, as of 2026-12-18, lists 4.4.0, released 22 October 2026, as the latest release.</li>
 <li>Apache Kafka 4.4, <a href="https://kafka.apache.org/44/configuration/producer-configs/">producer configs</a> and <a href="https://kafka.apache.org/44/configuration/consumer-configs/">consumer configs</a>, as of 2026-12-18: the meaning of <code>acks=0</code>, <code>1</code> and <code>all</code>, default <code>all</code>, idempotence requires <code>all</code>; <code>group.protocol</code> default <code>classic</code>.</li>
 <li>Apache Kafka 4.4, <a href="https://kafka.apache.org/44/design/design/">design documentation</a>, as of 2026-12-18: idempotent producer with sequence numbers, transactions, exactly-once for Kafka-to-Kafka processing with <code>read_committed</code>, other systems need cooperation, at-least-once by default.</li>
-<li>Prometheus, <a href="https://prometheus.io/docs/introduction/overview/">overview</a>, <a href="https://prometheus.io/docs/practices/pushing/">when to use the Pushgateway</a> and <a href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/">alerting rules</a>, as of 2026-12-18: pull over HTTP, the Pushgateway's single valid use and its pitfalls, and the <code>for</code> clause.</li>
+<li>Prometheus, <a href="https://prometheus.io/docs/introduction/overview/">overview</a>, <a href="https://prometheus.io/docs/practices/pushing/">when to use the Pushgateway</a> and <a href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/">alerting rules</a>, as of 2026-12-18: Prometheus "collects and stores its metrics as time series data", pull over HTTP, the Pushgateway's single valid use and its pitfalls, and the <code>for</code> clause.</li>
 <li>Tuomas Pelkonen and colleagues at Facebook, <a href="https://www.vldb.org/pvldb/vol8/p1816-teller.pdf"><em>Gorilla: A Fast, Scalable, In-Memory Time Series Database</em></a>, Proceedings of the VLDB Endowment, volume 8, number 12, 2015, as of 2026-12-18: 16 bytes to an average of 1.37 bytes per point, "a 12x reduction"; about 96% of timestamps and about 51% of values compressed to a single bit.</li>
 <li>Redis, <a href="https://redis.io/docs/latest/commands/expire/">expire command page</a>, as of 2026-12-18: "Set a timeout on key. After the timeout has expired, the key will automatically be deleted."</li>
 <li>Google, <a href="https://support.google.com/a/answer/81126"><em>Email sender guidelines</em></a>, as of 2026-12-18: requirements for all senders from 1 February 2024, and the added requirements for senders of 5,000 or more messages a day.</li>

@@ -275,7 +275,7 @@ ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N +
 <div class="dgm-rq">
   <span class="dgm-rq-chip">Retry queue &amp; dead-letter queue</span>
   <h4>Transient vs. permanent failures get different treatment</h4>
-  <p class="dgm-rq-sub">Card declined never retries. A timeout retries with exponential backoff.</p>
+  <p class="dgm-rq-sub">Some declines are final, such as an expired card. A timeout retries with exponential backoff.</p>
 
   <div class="dgm-rq-src">Payment request → Execute via PSP</div>
   <div class="dgm-rq-arr">↓</div>
@@ -283,13 +283,13 @@ ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N +
   <div class="dgm-rq-branches">
     <div class="dgm-rq-b ok">Success → Record in ledger</div>
     <div class="dgm-rq-b retry">Transient failure (timeout, 500) → Retry queue, backoff</div>
-    <div class="dgm-rq-b fail">Permanent failure (declined) → Mark failed</div>
+    <div class="dgm-rq-b fail">Final decline (e.g. expired card) → Mark failed</div>
   </div>
 
   <div class="dgm-rq-dlq">Retry queue → max retries exceeded → Dead-letter queue (manual investigation)</div>
 </div>
 
-<p>A timeout or a server error is worth retrying, with waits that double each time, such as 1, 2, 4 and 8 seconds. In this design, after 3 to 5 tries the payment goes to a <strong>dead-letter queue</strong>, where a person looks at it. A declined card or insufficient funds is final, and retrying it only annoys the customer and the bank.</p>
+<p>A timeout or a server error is worth retrying, with waits that double each time, such as 1, 2, 4 and 8 seconds. In this design, after 3 to 5 tries the payment goes to a <strong>dead-letter queue</strong>, where a person looks at it. Declines need more care, because some are final and some are not. Stripe's decline-codes page says to attempt the payment again for codes such as <code>issuer_not_available</code>, <code>processing_error</code> and <code>reenter_transaction</code>. For <code>insufficient_funds</code> or <code>expired_card</code>, it says the customer needs another payment method or card. In this lesson's judgment, an automatic retry of that second kind of decline is unlikely to help, so the design marks it failed and asks the customer.</p>
 <h3 id="checking-the-books-every-night">Checking the books every night</h3>
 <p>Your ledger, the PSP and the bank each keep their own record of every payment. <strong>Reconciliation</strong> is the nightly job that compares them. It downloads the PSP's settlement report and the bank statement, matches them line by line against the ledger, and flags anything that does not match. Mismatches come from time zones, currency rounding, PSP delays and partial refunds, among other things. A team that skips reconciliation does not have fewer mismatches. It finds them later, when they are harder to explain.</p>
 <h2 id="digital-wallet">Digital wallet (reference design)</h2>
@@ -492,7 +492,7 @@ ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N +
 <ul>
 <li><strong>A retry charges twice.</strong> The idempotency key was created on the server after the PSP call, or not stored, so a retry looks like a new payment.</li>
 <li><strong>The constraint is not enforced.</strong> A check constraint on MySQL older than 8.0.16 is parsed and ignored, and the hotel double-books with no error.</li>
-<li><strong>An idempotency key is reused.</strong> A short or predictable key collides, and the PSP returns an old result for a new payment. Use random keys.</li>
+<li><strong>An idempotency key is reused.</strong> Two different payments share a key. Stripe compares the parameters with the original request and returns an error if they differ, so the second payment fails instead of going through. Stripe suggests V4 UUIDs or another random string with enough entropy to avoid collisions.</li>
 <li><strong>Webhooks are processed twice or out of order.</strong> The order ships twice, or a "failed" event lands after "succeeded" and overwrites it. Record event IDs and check the current state before acting.</li>
 <li><strong>The 2PC coordinator crashes.</strong> Shards hold their locks, and transfers for those users stall until it recovers.</li>
 <li><strong>Reconciliation is skipped.</strong> Mismatches pile up for weeks and become hard to trace. Treat a failed reconciliation run as an incident.</li>
@@ -527,7 +527,8 @@ ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N +
 <li>Redis, <a href="https://redis.io/docs/latest/commands/zincrby/">ZINCRBY</a>, <a href="https://redis.io/docs/latest/commands/zrevrank/">ZREVRANK</a>, <a href="https://redis.io/docs/latest/commands/zrange/">ZRANGE</a> and <a href="https://redis.io/docs/latest/commands/zrevrange/">ZREVRANGE</a> command pages, as of 2026-12-18: O(log(N)) for ZINCRBY and ZREVRANK, O(log(N)+M) for ZRANGE and ZREVRANGE, ZRANGE's reverse option from 6.2.0, and ZREVRANGE "Deprecated as of Redis v6.2.0".</li>
 <li>Stripe, <a href="https://docs.stripe.com/payments/payment-intents"><em>The Payment Intents API</em></a>, as of 2026-12-18: create on the server, pass the client secret to the client, confirm with Stripe.js, and monitor webhooks after the client confirms. The page also recommends Stripe's Checkout Sessions API for most integrations.</li>
 <li>Stripe, <a href="https://docs.stripe.com/webhooks"><em>Receive Stripe events in your webhook endpoint</em></a>, as of 2026-12-18: endpoints may receive the same event more than once, so log processed event IDs; no guaranteed order; retries for up to three days in live mode.</li>
-<li>Stripe, <a href="https://docs.stripe.com/api/idempotent_requests"><em>Idempotent requests</em></a>, as of 2026-12-18: for API v1, the first response for a key is saved and returned for retries, including 500 errors; keys removed after they are at least 24 hours old; V4 UUIDs suggested; keys up to 255 characters.</li>
+<li>Stripe, <a href="https://docs.stripe.com/api/idempotent_requests"><em>Idempotent requests</em></a>, as of 2026-12-18: for API v1, the first response for a key is saved and returned for retries, including 500 errors; keys removed after they are at least 24 hours old; V4 UUIDs or another random string with enough entropy suggested; keys up to 255 characters; parameters compared with the original request, with an error if they differ.</li>
+<li>Stripe, <a href="https://docs.stripe.com/declines/codes"><em>Stripe decline codes</em></a>, as of 2026-12-18: "Attempt the payment again" for <code>issuer_not_available</code> and <code>approve_with_id</code>, similar advice for <code>processing_error</code> and <code>reenter_transaction</code>; another payment method for <code>insufficient_funds</code>; another card for <code>expired_card</code>.</li>
 <li>PCI Security Standards Council, <a href="https://www.pcisecuritystandards.org/faqs/1438/">FAQ 1438: <em>How is the payment page determined for SAQ A merchants using iframe?</em></a> and <a href="https://www.pcisecuritystandards.org/faqs/1604">FAQ 1604 on ASV scans in SAQ A</a>, as of 2026-12-18: all elements of the payment page must originate only and directly from a PCI DSS validated third-party service provider; SAQ A for PCI DSS v4.x includes external vulnerability scans by an ASV even where payment processing is fully outsourced.</li>
 <li>PCI Security Standards Council, <a href="https://blog.pcisecuritystandards.org/faq-clarifies-new-saq-a-eligibility-criteria-for-e-commerce-merchants"><em>FAQ Clarifies New SAQ A Eligibility Criteria for E-Commerce Merchants</em></a>, 28 February 2025, as of 2026-12-18: the criterion "not susceptible to attacks from scripts", taking effect 1 April 2025, for merchants whose page embeds a provider's payment form. No opened PCI page compares the questionnaires with each other, so this lesson does not rank SAQ A against them.</li>
 <li>Diego Ongaro and John Ousterhout, <a href="https://raft.github.io/raft.pdf"><em>In Search of an Understandable Consensus Algorithm (Extended Version)</em></a>, 2014, as of 2026-12-18: "We recommend using a conservative election timeout such as 150–300ms"; the leader proceeds once a majority of the cluster has responded.</li>

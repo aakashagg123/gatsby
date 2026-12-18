@@ -168,10 +168,10 @@ flowchart LR
   EXEC -->|"Transient failure<br/>(timeout, 500)"| RETRY["Retry queue<br/>(exponential backoff)"]
   RETRY -->|"Retry attempt"| EXEC
   RETRY -->|"Max retries<br/>exceeded"| DLQ["Dead-letter queue<br/>(manual investigation)"]
-  EXEC -->|"Permanent failure<br/>(card declined)"| FAIL[Mark failed]
+  EXEC -->|"Final decline<br/>(e.g. expired card)"| FAIL[Mark failed]
 ```
 
-A timeout or a server error is worth retrying, with waits that double each time, such as 1, 2, 4 and 8 seconds. In this design, after 3 to 5 tries the payment goes to a **dead-letter queue**, where a person looks at it. A declined card or insufficient funds is final, and retrying it only annoys the customer and the bank.
+A timeout or a server error is worth retrying, with waits that double each time, such as 1, 2, 4 and 8 seconds. In this design, after 3 to 5 tries the payment goes to a **dead-letter queue**, where a person looks at it. Declines need more care, because some are final and some are not. Stripe's decline-codes page says to attempt the payment again for codes such as `issuer_not_available`, `processing_error` and `reenter_transaction`. For `insufficient_funds` or `expired_card`, it says the customer needs another payment method or card. In this lesson's judgment, an automatic retry of that second kind of decline is unlikely to help, so the design marks it failed and asks the customer.
 
 ### Checking the books every night
 
@@ -318,7 +318,7 @@ while qty and self.asks and self.asks[0][0] <= price:   # best ask crosses the b
 
 - **A retry charges twice.** The idempotency key was created on the server after the PSP call, or not stored, so a retry looks like a new payment.
 - **The constraint is not enforced.** A check constraint on MySQL older than 8.0.16 is parsed and ignored, and the hotel double-books with no error.
-- **An idempotency key is reused.** A short or predictable key collides, and the PSP returns an old result for a new payment. Use random keys.
+- **An idempotency key is reused.** Two different payments share a key. Stripe compares the parameters with the original request and returns an error if they differ, so the second payment fails instead of going through. Stripe suggests V4 UUIDs or another random string with enough entropy to avoid collisions.
 - **Webhooks are processed twice or out of order.** The order ships twice, or a "failed" event lands after "succeeded" and overwrites it. Record event IDs and check the current state before acting.
 - **The 2PC coordinator crashes.** Shards hold their locks, and transfers for those users stall until it recovers.
 - **Reconciliation is skipped.** Mismatches pile up for weeks and become hard to trace. Treat a failed reconciliation run as an incident.
@@ -353,7 +353,8 @@ while qty and self.asks and self.asks[0][0] <= price:   # best ask crosses the b
 - Redis, [ZINCRBY](https://redis.io/docs/latest/commands/zincrby/), [ZREVRANK](https://redis.io/docs/latest/commands/zrevrank/), [ZRANGE](https://redis.io/docs/latest/commands/zrange/) and [ZREVRANGE](https://redis.io/docs/latest/commands/zrevrange/) command pages, as of 2026-12-18: O(log(N)) for ZINCRBY and ZREVRANK, O(log(N)+M) for ZRANGE and ZREVRANGE, ZRANGE's reverse option from 6.2.0, and ZREVRANGE "Deprecated as of Redis v6.2.0".
 - Stripe, [*The Payment Intents API*](https://docs.stripe.com/payments/payment-intents), as of 2026-12-18: create on the server, pass the client secret to the client, confirm with Stripe.js, and monitor webhooks after the client confirms. The page also recommends Stripe's Checkout Sessions API for most integrations.
 - Stripe, [*Receive Stripe events in your webhook endpoint*](https://docs.stripe.com/webhooks), as of 2026-12-18: endpoints may receive the same event more than once, so log processed event IDs; no guaranteed order; retries for up to three days in live mode.
-- Stripe, [*Idempotent requests*](https://docs.stripe.com/api/idempotent_requests), as of 2026-12-18: for API v1, the first response for a key is saved and returned for retries, including 500 errors; keys removed after they are at least 24 hours old; V4 UUIDs suggested; keys up to 255 characters.
+- Stripe, [*Idempotent requests*](https://docs.stripe.com/api/idempotent_requests), as of 2026-12-18: for API v1, the first response for a key is saved and returned for retries, including 500 errors; keys removed after they are at least 24 hours old; V4 UUIDs or another random string with enough entropy suggested; keys up to 255 characters; parameters compared with the original request, with an error if they differ.
+- Stripe, [*Stripe decline codes*](https://docs.stripe.com/declines/codes), as of 2026-12-18: "Attempt the payment again" for `issuer_not_available` and `approve_with_id`, similar advice for `processing_error` and `reenter_transaction`; another payment method for `insufficient_funds`; another card for `expired_card`.
 - PCI Security Standards Council, [FAQ 1438: *How is the payment page determined for SAQ A merchants using iframe?*](https://www.pcisecuritystandards.org/faqs/1438/) and [FAQ 1604 on ASV scans in SAQ A](https://www.pcisecuritystandards.org/faqs/1604), as of 2026-12-18: all elements of the payment page must originate only and directly from a PCI DSS validated third-party service provider; SAQ A for PCI DSS v4.x includes external vulnerability scans by an ASV even where payment processing is fully outsourced.
 - PCI Security Standards Council, [*FAQ Clarifies New SAQ A Eligibility Criteria for E-Commerce Merchants*](https://blog.pcisecuritystandards.org/faq-clarifies-new-saq-a-eligibility-criteria-for-e-commerce-merchants), 28 February 2025, as of 2026-12-18: the criterion "not susceptible to attacks from scripts", taking effect 1 April 2025, for merchants whose page embeds a provider's payment form. No opened PCI page compares the questionnaires with each other, so this lesson does not rank SAQ A against them.
 - Diego Ongaro and John Ousterhout, [*In Search of an Understandable Consensus Algorithm (Extended Version)*](https://raft.github.io/raft.pdf), 2014, as of 2026-12-18: "We recommend using a conservative election timeout such as 150–300ms"; the leader proceeds once a majority of the cluster has responded.

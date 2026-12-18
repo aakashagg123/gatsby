@@ -129,7 +129,7 @@ The numbers land in a **time-series database (TSDB)**, a store built for values 
 flowchart LR
   COLLECT[Metric collectors] --> KAFKA[Kafka<br/>metrics topic]
   KAFKA --> WRITE[TSDB writer pool]
-  WRITE --> TSDB[(Time-series DB<br/>e.g., InfluxDB, Thanos)]
+  WRITE --> TSDB[(Time-series DB<br/>e.g., InfluxDB, Prometheus)]
   KAFKA --> ALERT[Alert evaluator]
 ```
 
@@ -269,7 +269,7 @@ All of one user's mail sits in one partition, sorted newest first within each fo
 
 ### Getting into the inbox
 
-Sending mail is easy. Being trusted by the mailbox providers is harder, and since February 2024 Gmail and Yahoo have published firm requirements for senders.
+Sending mail is easy. Being trusted by the mailbox providers is harder, and since February 2024 Gmail and Yahoo have enforced requirements for senders.
 
 - **Sender Policy Framework (SPF)** is a DNS record that lists which servers may send mail for your domain.
 - **DomainKeys Identified Mail (DKIM)** signs each message, and receivers check the signature with a public key published in DNS.
@@ -295,7 +295,7 @@ The arithmetic is 10 + 20 + 20 + 30 = 80 against 10 + 20 + 30 = 60. This is the 
 ## The tradeoffs, with their costs
 
 - **`acks=all` against `acks=1`:** waiting for every in-sync copy means a leader crash loses nothing, and you pay with the latency of the slowest copy.
-- **Exactly-once against at-least-once with idempotent writes:** Kafka transactions cover reading and writing inside Kafka, and you pay with more configuration and the work of a transaction coordinator on the brokers. Idempotent writes cover the world outside Kafka, and you pay by designing a key for every effect.
+- **Exactly-once against at-least-once with idempotent writes:** Kafka transactions cover reading and writing inside Kafka, and you pay with extra configuration and the overhead of transactions. Idempotent writes cover the world outside Kafka, and you pay by designing a key for every effect.
 - **A short watermark against a long one:** a short wait shows advertisers numbers sooner, and you pay with more late clicks to correct or drop.
 - **A Bloom filter against an exact set:** the filter saves memory, and you pay with real clicks thrown away on every false positive.
 - **Pull against push for metrics:** pull tells you when a target dies, and you pay with discovery and missed short jobs. Push catches short jobs, and you pay with guessing whether silence means a dead host.
@@ -382,7 +382,7 @@ Kafka's producer documentation notes that idempotence requires `acks=all`.
 - Apache Kafka, [*Apache Kafka 4.4.0 release announcement*](https://kafka.apache.org/blog/2026/10/22/apache-kafka-4.4.0-release-announcement/), 22 October 2026, as of 2026-12-18: dead-letter queues for share groups. The [downloads page](https://kafka.apache.org/community/downloads/), as of 2026-12-18, lists 4.4.0, released 22 October 2026, as the latest release.
 - Apache Kafka 4.4, [producer configs](https://kafka.apache.org/44/configuration/producer-configs/) and [consumer configs](https://kafka.apache.org/44/configuration/consumer-configs/), as of 2026-12-18: the meaning of `acks=0`, `1` and `all`, default `all`, idempotence requires `all`; `group.protocol` default `classic`.
 - Apache Kafka 4.4, [design documentation](https://kafka.apache.org/44/design/design/), as of 2026-12-18: idempotent producer with sequence numbers, transactions, exactly-once for Kafka-to-Kafka processing with `read_committed`, other systems need cooperation, at-least-once by default.
-- Prometheus, [overview](https://prometheus.io/docs/introduction/overview/), [when to use the Pushgateway](https://prometheus.io/docs/practices/pushing/) and [alerting rules](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/), as of 2026-12-18: pull over HTTP, the Pushgateway's single valid use and its pitfalls, and the `for` clause.
+- Prometheus, [overview](https://prometheus.io/docs/introduction/overview/), [when to use the Pushgateway](https://prometheus.io/docs/practices/pushing/) and [alerting rules](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/), as of 2026-12-18: Prometheus "collects and stores its metrics as time series data", pull over HTTP, the Pushgateway's single valid use and its pitfalls, and the `for` clause.
 - Tuomas Pelkonen and colleagues at Facebook, [*Gorilla: A Fast, Scalable, In-Memory Time Series Database*](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf), Proceedings of the VLDB Endowment, volume 8, number 12, 2015, as of 2026-12-18: 16 bytes to an average of 1.37 bytes per point, "a 12x reduction"; about 96% of timestamps and about 51% of values compressed to a single bit.
 - Redis, [expire command page](https://redis.io/docs/latest/commands/expire/), as of 2026-12-18: "Set a timeout on key. After the timeout has expired, the key will automatically be deleted."
 - Google, [*Email sender guidelines*](https://support.google.com/a/answer/81126), as of 2026-12-18: requirements for all senders from 1 February 2024, and the added requirements for senders of 5,000 or more messages a day.
