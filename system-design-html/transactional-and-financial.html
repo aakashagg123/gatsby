@@ -21,7 +21,7 @@
 <h2 id="hotel-reservation-system">Hotel reservation system (reference design)</h2>
 <p>Assume 5,000 hotels with 1 million rooms between them, and about 3 bookings a second on average. People browse far more than they book, so the system is read-heavy. Double-booking is not acceptable, and many people will try to book the same kind of room on the same night.</p>
 <h3 id="book-a-room-type-not-a-room">Book a room type, not a room</h3>
-<p>The design's key move is that a guest books a <strong>room type</strong>, such as "king room", and the hotel picks the actual room at check-in. That turns "is room 412 free?" into a counter: how many king rooms are left on 15 October? Each night is one row in an inventory table, and a three-night stay changes three rows in one transaction.</p>
+<p>The design's key move is that a guest books a <strong>room type</strong>, such as "king room", and the hotel picks the actual room at check-in. That turns "is room 412 free?" into a counter: how many king rooms are left on the night of 15 October? Each night is one row in an inventory table. A stay for the nights of 15, 16 and 17 October, checking out on the 18th, changes three rows in one transaction, and it can only be booked if every one of those rows has a room left.</p>
 <style>
 .dgm-ht{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -53,13 +53,13 @@
   <div class="dgm-ht-lane book">
     <span class="tag">Booking flow</span>
     <div class="dgm-ht-row">
-      <div class="dgm-ht-n">Guest<small>Hotel X, king room, Oct 15–17</small></div>
+      <div class="dgm-ht-n">Guest<small>Hotel X, king room, nights of Oct 15, 16, 17</small></div>
       <span class="dgm-ht-arr">→</span>
       <div class="dgm-ht-n">Reservation API</div>
       <span class="dgm-ht-arr">→</span>
-      <div class="dgm-ht-n">MySQL<small>check room type KNG, each night: 3 left</small></div>
+      <div class="dgm-ht-n">MySQL<small>room type KNG: at least 3 free on each of the 3 nights</small></div>
       <span class="dgm-ht-arr">→</span>
-      <div class="dgm-ht-n">Reserve 1 unit<small>one row per night, one transaction</small></div>
+      <div class="dgm-ht-n">Reserve 1 unit<small>3 rows, one per night, one transaction</small></div>
     </div>
   </div>
 
@@ -137,7 +137,7 @@ ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N +
 <div class="dgm-lb">
   <span class="dgm-lb-chip">Redis sorted sets</span>
   <h4>Increment and rank cost O(log N); top 10 costs O(log N + M)</h4>
-  <p class="dgm-lb-sub">At 25M members, that's ~25 comparisons — sub-millisecond on Redis.</p>
+  <p class="dgm-lb-sub">At 25M members, log₂ is about 24.6, so about 25 steps.</p>
 
   <div class="dgm-lb-row">
     <div class="dgm-lb-n">Game server</div>
@@ -216,7 +216,7 @@ ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N +
 
 <p>This shrinks the merchant's compliance work under the <strong>Payment Card Industry (PCI) Data Security Standard (DSS)</strong>, usually written PCI DSS, but it does not remove it. Card data never passes through the merchant's own systems, so fewer of them are in scope, and merchants that qualify can use the <strong>self-assessment questionnaire (SAQ)</strong> called SAQ A. The PCI Security Standards Council's answers to common questions set conditions. Every element of the payment page must come only and directly from a PCI DSS validated provider. For a form embedded in the merchant's page, from 1 April 2025 the merchant must also confirm that its site is not open to attacks from scripts. And SAQ A for PCI DSS version 4.x still requires outside vulnerability scans of the merchant's web pages by an <strong>Approved Scanning Vendor (ASV)</strong>. So "we use a hosted payment form" is the start of the compliance answer, not the end of it.</p>
 <h3 id="every-movement-written-twice">Every movement written twice</h3>
-<p>A <strong>double-entry ledger</strong> records each movement of money as entries that sum to zero: money leaves one account and arrives in another. The amounts in this table are illustrative.</p>
+<p>A <strong>double-entry ledger</strong> records each movement of money as entries that sum to zero: money leaves one account and arrives in another. The amounts in this table are illustrative, and the $2.90 fee on $100 is a different invented example from the 60-cent fee on $20 in the worked example below. Both show the same idea.</p>
 <table>
 <thead>
 <tr>
@@ -249,7 +249,7 @@ ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N +
 </table>
 <p>The rule is that total debits equal total credits, always. If they ever differ, something is broken, and the team stops to find out why before more money moves. The method earns its keep in three ways. Every entry says where money came from and where it went. An error shows up as books that do not balance. And an auditor can follow the chain of entries from any balance back to its causes.</p>
 <h3 id="the-charge-that-happened-twice">The charge that happened twice</h3>
-<p>The most expensive failure in payments is the opening story: the PSP charges the card, the reply is lost, and the merchant retries. The fix is to create a <code>payment_order_id</code> before calling the PSP, send it as the PSP's idempotency key, and store it under a unique constraint in your own database. Stripe's documentation, as of December 2026, says that for its version 1 API it saves the result of the first request with a given key and returns that same result for retries, including 500 errors, and removes keys once they are at least 24 hours old. It suggests random version 4 universally unique identifiers (UUIDs) as keys. Webhooks need the same care, because Stripe says an endpoint may receive the same event more than once, and events may arrive out of order. So record the IDs of events you have processed, and skip any you have seen.</p>
+<p>A costly failure in payments is the opening story: the PSP charges the card, the reply is lost, and the merchant retries. The fix is to create a <code>payment_order_id</code> before calling the PSP, send it as the PSP's idempotency key, and store it under a unique constraint in your own database. Stripe's documentation, as of December 2026, says that for its version 1 API it saves the result of the first request with a given key and returns that same result for retries, including 500 errors, and removes keys once they are at least 24 hours old. It suggests random version 4 universally unique identifiers (UUIDs) as keys. Webhooks need the same care, because Stripe says an endpoint may receive the same event more than once, and events may arrive out of order. So record the IDs of events you have processed, and skip any you have seen.</p>
 <h3 id="retry-queue-and-dead-letter-queue">Retry queue and dead-letter queue</h3>
 <style>
 .dgm-rq{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
@@ -337,7 +337,7 @@ ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N +
   </div>
 </div>
 
-<p><strong>Stage 4: Raft replication.</strong> At the assumed peak, the design replaces the database with its own storage built on <strong>Raft</strong>, a consensus algorithm. Each shard is a group of three servers, one leader and two followers. The leader replicates every event to the followers before it confirms the write, and the event log is the Raft log, so there is no second replication system. If the leader fails, the followers elect a new one. The Raft paper recommends election timeouts such as 150 to 300 milliseconds, so expect a failover pause measured in hundreds of milliseconds, not microseconds.</p>
+<p><strong>Stage 4: Raft replication.</strong> At the assumed peak, the design replaces the database with its own storage built on <strong>Raft</strong>, a consensus algorithm. Each shard is a group of three servers, one leader and two followers. The leader replicates every event to the followers before it confirms the write, and the event log is the Raft log, so there is no second replication system. If the leader fails, the followers elect a new one. The Raft paper recommends election timeouts such as 150 to 300 milliseconds, so with the recommended 150 to 300 ms election timeouts, expect a failover pause of at least that order, not microseconds. That figure is derived from the timeout, not measured.</p>
 <h3 id="why-event-sourcing-suits-a-wallet">Why event sourcing suits a wallet</h3>
 <p>Regulators and auditors expect complete records of money movements, and event sourcing is one way to keep them. It is not the only way: an ordinary ledger table with an audit log can also satisfy them. What the event log gives you is history by construction. You can rebuild any balance at any past moment by replaying events up to that point. You fix a mistake by appending a reversal, never by editing the past. And you can replay the same events through a new projection to answer a question nobody thought of when the events were written. The cost is replay time, which grows with history until you add periodic snapshots.</p>
 <h2 id="from-the-show">From the show</h2>
@@ -453,7 +453,7 @@ ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N +
 <p>How fast it runs depends on the data structure. The teaching script <code>order_book.py</code> keeps the book in two <strong>heaps</strong>, one for buys and one for sells, with the best price and earliest arrival on top. Adding a resting order costs O(log n), and each fill pops the top order, which also costs O(log n), so an order that fills against K resting orders costs about K × log n. The script has no cancel. In a heap, removing an order from the middle means finding it first, which is slow.</p>
 <p>A production engine needs fast cancels too. One layout keeps each price level as a queue in arrival order, plus a hash map from order ID to its place in that queue, so a cancel is O(1) once the map finds the order. Finding the best price then depends on how the price levels are stored. A balanced tree costs O(log P) for P price levels, and an array indexed by price step makes each level a direct lookup, at the cost of memory for prices nobody uses. Each choice trades speed in one operation for cost in another. Ask which operation your team optimised for, and why.</p>
 <h3 id="durability-without-slowing-the-main-path">Durability without slowing the main path</h3>
-<p>The exchange records every order, cancel and trade as an event in an append-only log, and the order book is a deterministic result of that log. For recovery, the log is copied to standby servers with Raft. If the primary fails, a standby that has replayed the same log has the same book at the same sequence number and can take over. The failover pause depends on Raft's election timeout, as in the wallet.</p>
+<p>The exchange records every order, cancel and trade as an event in an append-only log, and the order book is a deterministic result of that log. For recovery, the log is copied to standby servers with Raft. If the primary fails, a standby that has replayed the same log has the same book at the same sequence number and can take over. The failover pause depends on Raft's election timeout, as in the wallet: with the recommended 150 to 300 ms timeouts, it is derived to be at least that order, not microseconds.</p>
 <h3 id="sending-prices-to-everyone-at-once">Sending prices to everyone at once</h3>
 <p>Market data must reach thousands of subscribers together. With one Transmission Control Protocol (TCP) connection each, the exchange sends every update thousands of times, and slow readers hold things up. The design uses <strong>multicast</strong> over the User Datagram Protocol (UDP) instead. One packet sent to a multicast group reaches every subscriber in the network. Each packet carries a sequence number, a subscriber that sees a gap asks for the missing packets on a side channel, and the exchange keeps recent packets ready to resend. The cost is that multicast needs network support, such as switches that handle the Internet Group Management Protocol (IGMP), so it works inside a data centre or between connected trading networks, not across the public internet.</p>
 <h2 id="worked-example-a-charge-a-retry-and-a-match">Worked example: a charge, a retry and a match</h2>

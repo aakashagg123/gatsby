@@ -19,8 +19,8 @@
 </style>
 <div class="dgm-mr">
   <span class="dgm-mr-chip">MapReduce aggregation</span>
-  <h4>Billions of raw events become millions of counts, then final totals</h4>
-  <p class="dgm-mr-sub">The click stream flows through a MapReduce-style pipeline.</p>
+  <h4>Raw click events become per-ad, per-window counts, then final totals</h4>
+  <p class="dgm-mr-sub">The click stream flows through a MapReduce-style pipeline. Illustration: 100,000 ads × 1,440 one-minute windows = at most 144 million rows a day, against 1 billion clicks.</p>
 
   <div class="dgm-mr-pipe">
     <div class="dgm-mr-node kafka">Raw click events — Kafka</div>

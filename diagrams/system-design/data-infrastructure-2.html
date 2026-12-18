@@ -31,13 +31,13 @@
     <div class="dgm-pp-col pull">
       <span class="tag">Pull — Prometheus</span>
       <div class="dgm-pp-node">Prometheus server</div>
-      <div class="dgm-pp-arr">↓ HTTP scrape every 15–60s</div>
+      <div class="dgm-pp-arr">↓ HTTP scrape every 10s (this design)</div>
       <div class="dgm-pp-node">Target /metrics ×N</div>
     </div>
     <div class="dgm-pp-col push">
       <span class="tag">Push — agents</span>
       <div class="dgm-pp-node">Agents ×N</div>
-      <div class="dgm-pp-arr">↓ push every 60s</div>
+      <div class="dgm-pp-arr">↓ push every 10s (this design)</div>
       <div class="dgm-pp-node">Gateway / aggregator</div>
       <div class="dgm-pp-arr">↓</div>
       <div class="dgm-pp-node">Metrics backend</div>

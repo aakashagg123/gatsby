@@ -16,14 +16,14 @@ Assume 5,000 hotels with 1 million rooms between them, and about 3 bookings a se
 
 ### Book a room type, not a room
 
-The design's key move is that a guest books a **room type**, such as "king room", and the hotel picks the actual room at check-in. That turns "is room 412 free?" into a counter: how many king rooms are left on 15 October? Each night is one row in an inventory table, and a three-night stay changes three rows in one transaction.
+The design's key move is that a guest books a **room type**, such as "king room", and the hotel picks the actual room at check-in. That turns "is room 412 free?" into a counter: how many king rooms are left on the night of 15 October? Each night is one row in an inventory table. A stay for the nights of 15, 16 and 17 October, checking out on the 18th, changes three rows in one transaction, and it can only be booked if every one of those rows has a room left.
 
 ```mermaid
 flowchart LR
   subgraph "Booking flow"
-    USER[Guest] -->|"Book: Hotel X,<br/>King Room,<br/>Oct 15-17"| API[Reservation API]
+    USER[Guest] -->|"Book: Hotel X,<br/>King Room,<br/>nights of Oct 15, 16, 17"| API[Reservation API]
     API -->|"Check availability:<br/>roomTypeID=KNG,<br/>date range"| DB[(MySQL)]
-    DB -->|"3 King rooms<br/>available"| API
+    DB -->|"At least 3 King rooms<br/>free on each night"| API
     API -->|"Reserve 1 unit"| DB
   end
   subgraph "Check-in flow"
@@ -145,7 +145,7 @@ This shrinks the merchant's compliance work under the **Payment Card Industry (P
 
 ### Every movement written twice
 
-A **double-entry ledger** records each movement of money as entries that sum to zero: money leaves one account and arrives in another. The amounts in this table are illustrative.
+A **double-entry ledger** records each movement of money as entries that sum to zero: money leaves one account and arrives in another. The amounts in this table are illustrative, and the $2.90 fee on $100 is a different invented example from the 60-cent fee on $20 in the worked example below. Both show the same idea.
 
 | Event | Debit (from) | Credit (to) | Amount |
 |---|---|---|---|
@@ -157,7 +157,7 @@ The rule is that total debits equal total credits, always. If they ever differ, 
 
 ### The charge that happened twice
 
-The most expensive failure in payments is the opening story: the PSP charges the card, the reply is lost, and the merchant retries. The fix is to create a `payment_order_id` before calling the PSP, send it as the PSP's idempotency key, and store it under a unique constraint in your own database. Stripe's documentation, as of December 2026, says that for its version 1 API it saves the result of the first request with a given key and returns that same result for retries, including 500 errors, and removes keys once they are at least 24 hours old. It suggests random version 4 universally unique identifiers (UUIDs) as keys. Webhooks need the same care, because Stripe says an endpoint may receive the same event more than once, and events may arrive out of order. So record the IDs of events you have processed, and skip any you have seen.
+A costly failure in payments is the opening story: the PSP charges the card, the reply is lost, and the merchant retries. The fix is to create a `payment_order_id` before calling the PSP, send it as the PSP's idempotency key, and store it under a unique constraint in your own database. Stripe's documentation, as of December 2026, says that for its version 1 API it saves the result of the first request with a given key and returns that same result for retries, including 500 errors, and removes keys once they are at least 24 hours old. It suggests random version 4 universally unique identifiers (UUIDs) as keys. Webhooks need the same care, because Stripe says an endpoint may receive the same event more than once, and events may arrive out of order. So record the IDs of events you have processed, and skip any you have seen.
 
 ### Retry queue and dead-letter queue
 
@@ -195,7 +195,7 @@ flowchart LR
   ES --> AUDIT["Audit log<br/>(complete history)"]
 ```
 
-**Stage 4: Raft replication.** At the assumed peak, the design replaces the database with its own storage built on **Raft**, a consensus algorithm. Each shard is a group of three servers, one leader and two followers. The leader replicates every event to the followers before it confirms the write, and the event log is the Raft log, so there is no second replication system. If the leader fails, the followers elect a new one. The Raft paper recommends election timeouts such as 150 to 300 milliseconds, so expect a failover pause measured in hundreds of milliseconds, not microseconds.
+**Stage 4: Raft replication.** At the assumed peak, the design replaces the database with its own storage built on **Raft**, a consensus algorithm. Each shard is a group of three servers, one leader and two followers. The leader replicates every event to the followers before it confirms the write, and the event log is the Raft log, so there is no second replication system. If the leader fails, the followers elect a new one. The Raft paper recommends election timeouts such as 150 to 300 milliseconds, so with the recommended 150 to 300 ms election timeouts, expect a failover pause of at least that order, not microseconds. That figure is derived from the timeout, not measured.
 
 ### Why event sourcing suits a wallet
 
@@ -265,7 +265,7 @@ A production engine needs fast cancels too. One layout keeps each price level as
 
 ### Durability without slowing the main path
 
-The exchange records every order, cancel and trade as an event in an append-only log, and the order book is a deterministic result of that log. For recovery, the log is copied to standby servers with Raft. If the primary fails, a standby that has replayed the same log has the same book at the same sequence number and can take over. The failover pause depends on Raft's election timeout, as in the wallet.
+The exchange records every order, cancel and trade as an event in an append-only log, and the order book is a deterministic result of that log. For recovery, the log is copied to standby servers with Raft. If the primary fails, a standby that has replayed the same log has the same book at the same sequence number and can take over. The failover pause depends on Raft's election timeout, as in the wallet: with the recommended 150 to 300 ms timeouts, it is derived to be at least that order, not microseconds.
 
 ### Sending prices to everyone at once
 
