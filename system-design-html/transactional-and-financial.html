@@ -57,7 +57,7 @@
       <span class="dgm-ht-arr">→</span>
       <div class="dgm-ht-n">Reservation API</div>
       <span class="dgm-ht-arr">→</span>
-      <div class="dgm-ht-n">MySQL<small>room type KNG: at least 3 free on each of the 3 nights</small></div>
+      <div class="dgm-ht-n">MySQL<small>room type KNG: at least 1 free on each of the 3 nights</small></div>
       <span class="dgm-ht-arr">→</span>
       <div class="dgm-ht-n">Reserve 1 unit<small>3 rows, one per night, one transaction</small></div>
     </div>
@@ -114,7 +114,7 @@ UPDATE inventory SET available_count = available_count - 1
 ZREVRANK leaderboard:2026-10 player_123          # rank, highest score first, 0-based; O(log N)
 ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N + M)
 </code></pre>
-<p>N is the number of players in the set and M is the number returned. The Redis documentation gives those costs. It marks the older top-N command, ZREVRANGE, as deprecated as of Redis 6.2.0, and the third command above, a range query (ZRANGE) with the reverse option, replaces it. With 25 million players, log₂ of 25,000,000 is about 24.6, so a lookup takes about 25 steps.</p>
+<p>N is the number of players in the set and M is the number returned. The Redis documentation gives those costs. It marks the older top-N command, ZREVRANGE, as deprecated as of Redis 6.2.0, and the third command above, a range query (ZRANGE) with the reverse option, replaces it. With 25 million players, log₂ of 25,000,000 is about 24.6, a rough sense of how slowly the cost grows, not an exact count of steps.</p>
 <style>
 .dgm-lb{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -137,7 +137,7 @@ ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N +
 <div class="dgm-lb">
   <span class="dgm-lb-chip">Redis sorted sets</span>
   <h4>Increment and rank cost O(log N); top 10 costs O(log N + M)</h4>
-  <p class="dgm-lb-sub">At 25M members, log₂ is about 24.6, so about 25 steps.</p>
+  <p class="dgm-lb-sub">At 25M members, log₂ is about 24.6: the cost grows slowly with the number of players.</p>
 
   <div class="dgm-lb-row">
     <div class="dgm-lb-n">Game server</div>
@@ -337,7 +337,7 @@ ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N +
   </div>
 </div>
 
-<p><strong>Stage 4: Raft replication.</strong> At the assumed peak, the design replaces the database with its own storage built on <strong>Raft</strong>, a consensus algorithm. Each shard is a group of three servers, one leader and two followers. The leader replicates every event to the followers before it confirms the write, and the event log is the Raft log, so there is no second replication system. If the leader fails, the followers elect a new one. The Raft paper recommends election timeouts such as 150 to 300 milliseconds, so with the recommended 150 to 300 ms election timeouts, expect a failover pause of at least that order, not microseconds. That figure is derived from the timeout, not measured.</p>
+<p><strong>Stage 4: Raft replication.</strong> At the assumed peak, the design replaces the database with its own storage built on <strong>Raft</strong>, a consensus algorithm. Each shard is a group of three servers, one leader and two followers. The leader confirms a write once a majority of the group, itself and at least one follower, has stored the event, and the event log is the Raft log, so there is no second replication system. If the leader fails, the followers elect a new one. The Raft paper recommends election timeouts such as 150 to 300 ms, so with those timeouts, expect a failover pause of at least that order, not microseconds. That figure is derived from the timeout, not measured.</p>
 <h3 id="why-event-sourcing-suits-a-wallet">Why event sourcing suits a wallet</h3>
 <p>Regulators and auditors expect complete records of money movements, and event sourcing is one way to keep them. It is not the only way: an ordinary ledger table with an audit log can also satisfy them. What the event log gives you is history by construction. You can rebuild any balance at any past moment by replaying events up to that point. You fix a mistake by appending a reversal, never by editing the past. And you can replay the same events through a new projection to answer a question nobody thought of when the events were written. The cost is replay time, which grows with history until you add periodic snapshots.</p>
 <h2 id="from-the-show">From the show</h2>
@@ -530,7 +530,7 @@ ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N +
 <li>Stripe, <a href="https://docs.stripe.com/api/idempotent_requests"><em>Idempotent requests</em></a>, as of 2026-12-18: for API v1, the first response for a key is saved and returned for retries, including 500 errors; keys removed after they are at least 24 hours old; V4 UUIDs suggested; keys up to 255 characters.</li>
 <li>PCI Security Standards Council, <a href="https://www.pcisecuritystandards.org/faqs/1438/">FAQ 1438: <em>How is the payment page determined for SAQ A merchants using iframe?</em></a> and <a href="https://www.pcisecuritystandards.org/faqs/1604">FAQ 1604 on ASV scans in SAQ A</a>, as of 2026-12-18: all elements of the payment page must originate only and directly from a PCI DSS validated third-party service provider; SAQ A for PCI DSS v4.x includes external vulnerability scans by an ASV even where payment processing is fully outsourced.</li>
 <li>PCI Security Standards Council, <a href="https://blog.pcisecuritystandards.org/faq-clarifies-new-saq-a-eligibility-criteria-for-e-commerce-merchants"><em>FAQ Clarifies New SAQ A Eligibility Criteria for E-Commerce Merchants</em></a>, 28 February 2025, as of 2026-12-18: the criterion "not susceptible to attacks from scripts", taking effect 1 April 2025, for merchants whose page embeds a provider's payment form. No opened PCI page compares the questionnaires with each other, so this lesson does not rank SAQ A against them.</li>
-<li>Diego Ongaro and John Ousterhout, <a href="https://raft.github.io/raft.pdf"><em>In Search of an Understandable Consensus Algorithm (Extended Version)</em></a>, 2014, as of 2026-12-18: "We recommend using a conservative election timeout such as 150–300ms".</li>
+<li>Diego Ongaro and John Ousterhout, <a href="https://raft.github.io/raft.pdf"><em>In Search of an Understandable Consensus Algorithm (Extended Version)</em></a>, 2014, as of 2026-12-18: "We recommend using a conservative election timeout such as 150–300ms"; the leader proceeds once a majority of the cluster has responded.</li>
 <li>Alex Xu, <em>System Design Interview</em> books: the "Hotel Reservation", "Real-time Gaming Leaderboard", "Payment System", "Digital Wallet" and "Stock Exchange" chapters, whose topics the reference designs are modelled on. The chapter titles are from ByteByteGo's <a href="https://blog.bytebytego.com/p/system-design-interview-books-volume">listing of the books' chapters</a>, as of 2026-12-18. The chapters themselves could not be opened, and the lesson takes no facts from them.</li>
 <li>Quotes from The Growth Podcast with Aakash Gupta (<a href="https://www.news.aakashg.com">news.aakashg.com</a>), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.</li>
 <li>The opening is an illustration, not a real event. The scale figures, retry counts, timeouts and the 100-million-player line are the designs' assumptions or this lesson's judgment. The worked example's results are script output from <code>system-design/code/ledger.py</code> and <code>system-design/code/order_book.py</code>.</li>

@@ -23,7 +23,7 @@ flowchart LR
   subgraph "Booking flow"
     USER[Guest] -->|"Book: Hotel X,<br/>King Room,<br/>nights of Oct 15, 16, 17"| API[Reservation API]
     API -->|"Check availability:<br/>roomTypeID=KNG,<br/>date range"| DB[(MySQL)]
-    DB -->|"At least 3 King rooms<br/>free on each night"| API
+    DB -->|"At least 1 King room<br/>free on each of the 3 nights"| API
     API -->|"Reserve 1 unit"| DB
   end
   subgraph "Check-in flow"
@@ -94,7 +94,7 @@ ZREVRANK leaderboard:2026-10 player_123          # rank, highest score first, 0-
 ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N + M)
 ```
 
-N is the number of players in the set and M is the number returned. The Redis documentation gives those costs. It marks the older top-N command, ZREVRANGE, as deprecated as of Redis 6.2.0, and the third command above, a range query (ZRANGE) with the reverse option, replaces it. With 25 million players, log₂ of 25,000,000 is about 24.6, so a lookup takes about 25 steps.
+N is the number of players in the set and M is the number returned. The Redis documentation gives those costs. It marks the older top-N command, ZREVRANGE, as deprecated as of Redis 6.2.0, and the third command above, a range query (ZRANGE) with the reverse option, replaces it. With 25 million players, log₂ of 25,000,000 is about 24.6, a rough sense of how slowly the cost grows, not an exact count of steps.
 
 ```mermaid
 flowchart LR
@@ -195,7 +195,7 @@ flowchart LR
   ES --> AUDIT["Audit log<br/>(complete history)"]
 ```
 
-**Stage 4: Raft replication.** At the assumed peak, the design replaces the database with its own storage built on **Raft**, a consensus algorithm. Each shard is a group of three servers, one leader and two followers. The leader replicates every event to the followers before it confirms the write, and the event log is the Raft log, so there is no second replication system. If the leader fails, the followers elect a new one. The Raft paper recommends election timeouts such as 150 to 300 milliseconds, so with the recommended 150 to 300 ms election timeouts, expect a failover pause of at least that order, not microseconds. That figure is derived from the timeout, not measured.
+**Stage 4: Raft replication.** At the assumed peak, the design replaces the database with its own storage built on **Raft**, a consensus algorithm. Each shard is a group of three servers, one leader and two followers. The leader confirms a write once a majority of the group, itself and at least one follower, has stored the event, and the event log is the Raft log, so there is no second replication system. If the leader fails, the followers elect a new one. The Raft paper recommends election timeouts such as 150 to 300 ms, so with those timeouts, expect a failover pause of at least that order, not microseconds. That figure is derived from the timeout, not measured.
 
 ### Why event sourcing suits a wallet
 
@@ -356,7 +356,7 @@ while qty and self.asks and self.asks[0][0] <= price:   # best ask crosses the b
 - Stripe, [*Idempotent requests*](https://docs.stripe.com/api/idempotent_requests), as of 2026-12-18: for API v1, the first response for a key is saved and returned for retries, including 500 errors; keys removed after they are at least 24 hours old; V4 UUIDs suggested; keys up to 255 characters.
 - PCI Security Standards Council, [FAQ 1438: *How is the payment page determined for SAQ A merchants using iframe?*](https://www.pcisecuritystandards.org/faqs/1438/) and [FAQ 1604 on ASV scans in SAQ A](https://www.pcisecuritystandards.org/faqs/1604), as of 2026-12-18: all elements of the payment page must originate only and directly from a PCI DSS validated third-party service provider; SAQ A for PCI DSS v4.x includes external vulnerability scans by an ASV even where payment processing is fully outsourced.
 - PCI Security Standards Council, [*FAQ Clarifies New SAQ A Eligibility Criteria for E-Commerce Merchants*](https://blog.pcisecuritystandards.org/faq-clarifies-new-saq-a-eligibility-criteria-for-e-commerce-merchants), 28 February 2025, as of 2026-12-18: the criterion "not susceptible to attacks from scripts", taking effect 1 April 2025, for merchants whose page embeds a provider's payment form. No opened PCI page compares the questionnaires with each other, so this lesson does not rank SAQ A against them.
-- Diego Ongaro and John Ousterhout, [*In Search of an Understandable Consensus Algorithm (Extended Version)*](https://raft.github.io/raft.pdf), 2014, as of 2026-12-18: "We recommend using a conservative election timeout such as 150–300ms".
+- Diego Ongaro and John Ousterhout, [*In Search of an Understandable Consensus Algorithm (Extended Version)*](https://raft.github.io/raft.pdf), 2014, as of 2026-12-18: "We recommend using a conservative election timeout such as 150–300ms"; the leader proceeds once a majority of the cluster has responded.
 - Alex Xu, *System Design Interview* books: the "Hotel Reservation", "Real-time Gaming Leaderboard", "Payment System", "Digital Wallet" and "Stock Exchange" chapters, whose topics the reference designs are modelled on. The chapter titles are from ByteByteGo's [listing of the books' chapters](https://blog.bytebytego.com/p/system-design-interview-books-volume), as of 2026-12-18. The chapters themselves could not be opened, and the lesson takes no facts from them.
 - Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.
 - The opening is an illustration, not a real event. The scale figures, retry counts, timeouts and the 100-million-player line are the designs' assumptions or this lesson's judgment. The worked example's results are script output from `system-design/code/ledger.py` and `system-design/code/order_book.py`.

@@ -45,7 +45,7 @@ A **consumer group** is a set of workers that share the reading. Each partition 
 
 ### The log underneath
 
-Each partition is an append-only log on disk. New messages go to the end of the newest file, and older files never change. The original Kafka paper, by Jay Kreps, Neha Narkhede and Jun Rao in 2011, describes the log as a set of segment files of about the same size, giving 1 gigabyte (GB) as an example. Writing only at the end keeps disk writes sequential, which disks handle well. Deleting old data is cheap too, because the system drops whole files once they pass the retention period.
+Each partition is an append-only log on disk. New messages go to the end of the newest file, and older files never change. The original Kafka paper, by Jay Kreps, Neha Narkhede and Jun Rao in 2011, describes the log as a set of segment files of about the same size, giving 1 gigabyte (GB) as an example. Writing only at the end keeps disk writes sequential, which disks handle well. Old data is discarded once it passes the retention period.
 
 ```mermaid
 flowchart LR
@@ -187,7 +187,7 @@ The pipeline works in the style of MapReduce. The map step pulls out the fields 
 
 ### One pipeline, replayed when the logic changes
 
-An older pattern, the Lambda architecture, runs two pipelines: a batch one for accurate numbers and a streaming one for fast numbers, and someone has to reconcile them. The design here uses a single streaming pipeline, often called the Kappa architecture. Every event goes through Kafka, a stream processor such as Apache Flink counts in near real time, and if the counting logic changes, you replay the topic from the start. The cost is that replay has to finish in a sensible time, which depends on how long you keep the raw events and how fast you can reprocess them.
+One way to build this is two pipelines: a batch one for accurate numbers and a streaming one for fast numbers, and someone has to reconcile them. The design here uses a single streaming pipeline instead. Every event goes through Kafka, a stream processor such as Apache Flink counts in near real time, and if the counting logic changes, you replay the topic from the start. The cost is that replay has to finish in a sensible time, which depends on how long you keep the raw events and how fast you can reprocess them.
 
 ### Which clock counts
 
@@ -213,7 +213,7 @@ Three different things can make a count too high, and each needs its own fix.
 2. **A result is written twice.** The same keyed write handles it, as long as each write carries the full count for the window rather than an increment.
 3. **A person clicks the same ad twice in a minute.** That is not a system fault. It is a billing rule, and the design removes such repeats with a key of (ad, user, minute).
 
-How you store those keys matters. A **Bloom filter** is a compact structure that answers "have I seen this key?" It never misses a key it has seen, but it sometimes says yes for a key it has not seen, which is called a false positive. Used for click removal, each false positive throws away a real click, so the bill comes out too low and the advertiser is undercharged. An exact set, such as a Redis set with an expiry, has no false positives and costs more memory. Choose knowingly, and if you use the filter, measure its false-positive rate against what an undercount costs you.
+How you store those keys matters. A **Bloom filter** is a compact structure that answers "have I seen this key?" It never misses a key it has seen, but it sometimes says yes for a key it has not seen, which is called a false positive. Used for click removal, each false positive throws away a real click, so the bill comes out too low and the advertiser is undercharged. An exact set has no false positives and costs more memory. In Redis that could be one set per minute, each with an expiry, since Redis expires whole keys rather than single members. Choose knowingly, and if you use the filter, measure its false-positive rate against what an undercount costs you.
 
 ### Answering analysts quickly
 
@@ -295,7 +295,7 @@ The arithmetic is 10 + 20 + 20 + 30 = 80 against 10 + 20 + 30 = 60. This is the 
 ## The tradeoffs, with their costs
 
 - **`acks=all` against `acks=1`:** waiting for every in-sync copy means a leader crash loses nothing, and you pay with the latency of the slowest copy.
-- **Exactly-once against at-least-once with idempotent writes:** Kafka transactions cover reading and writing inside Kafka, and you pay with more configuration and a coordinator to run. Idempotent writes cover the world outside Kafka, and you pay by designing a key for every effect.
+- **Exactly-once against at-least-once with idempotent writes:** Kafka transactions cover reading and writing inside Kafka, and you pay with more configuration and the work of a transaction coordinator on the brokers. Idempotent writes cover the world outside Kafka, and you pay by designing a key for every effect.
 - **A short watermark against a long one:** a short wait shows advertisers numbers sooner, and you pay with more late clicks to correct or drop.
 - **A Bloom filter against an exact set:** the filter saves memory, and you pay with real clicks thrown away on every false positive.
 - **Pull against push for metrics:** pull tells you when a target dies, and you pay with discovery and missed short jobs. Push catches short jobs, and you pay with guessing whether silence means a dead host.
