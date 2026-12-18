@@ -24,8 +24,8 @@
 </style>
 <div class="dgm-ob">
   <span class="dgm-ob-chip">Order book: price-time priority</span>
-  <h4>Doubly-linked list of price levels + hash map by order_id</h4>
-  <p class="dgm-ob-sub">Add, cancel, and match are all O(1) — the constant factor beats tree traversal at microsecond latency.</p>
+  <h4>Best price first, then earliest arrival</h4>
+  <p class="dgm-ob-sub">The teaching script keeps each side in a heap: adding an order or taking the best one costs O(log n). Fast cancels need another layout, such as queues per price plus a hash map by order ID.</p>
 
   <div class="dgm-ob-title">Order book for AAPL</div>
   <div class="dgm-ob-cols">

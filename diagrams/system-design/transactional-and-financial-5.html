@@ -21,8 +21,8 @@
 </style>
 <div class="dgm-mmap">
   <span class="dgm-mmap-chip">Single-server mmap architecture</span>
-  <h4>In-process nanoseconds beat network microseconds</h4>
-  <p class="dgm-mmap-sub">Shared memory means zero-copy handoffs between components.</p>
+  <h4>No network hop between the parts</h4>
+  <p class="dgm-mmap-sub">The parts share memory-mapped regions, so an order passes from one to the next without copying.</p>
 
   <div class="dgm-mmap-io">
     <div class="dgm-mmap-n2">Gateway — network I/O</div>

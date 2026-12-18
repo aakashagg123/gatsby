@@ -42,4 +42,5 @@ if __name__ == "__main__":
     assert fills == [(100, 30), (100, 20), (101, 10)]
     rest = b.submit("buy", 99, 10)
     assert rest == [] and b.bids[0][2] == 10 and b.asks[0][0] == 101
+    assert b.asks[0][2] == 40 and len(b.asks) == 1 and sum(q for _, q in fills) == 60
     print("order book ok")

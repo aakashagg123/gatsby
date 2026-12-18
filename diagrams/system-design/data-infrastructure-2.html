@@ -24,8 +24,8 @@
 </style>
 <div class="dgm-pp">
   <span class="dgm-pp-chip">Collection: pull vs. push</span>
-  <h4>Most production systems use a hybrid of both</h4>
-  <p class="dgm-pp-sub">Prometheus pull for long-lived services, push gateways for batch jobs and lambdas.</p>
+  <h4>Each covers the other's weak spot, so designs can mix them</h4>
+  <p class="dgm-pp-sub">Pull tells you when a target dies. Push catches short jobs that finish between scrapes. Prometheus's own guidance limits its Pushgateway to service-level batch jobs.</p>
 
   <div class="dgm-pp-cols">
     <div class="dgm-pp-col pull">
@@ -35,12 +35,12 @@
       <div class="dgm-pp-node">Target /metrics ×N</div>
     </div>
     <div class="dgm-pp-col push">
-      <span class="tag">Push — CloudWatch</span>
+      <span class="tag">Push — agents</span>
       <div class="dgm-pp-node">Agents ×N</div>
       <div class="dgm-pp-arr">↓ push every 60s</div>
       <div class="dgm-pp-node">Gateway / aggregator</div>
       <div class="dgm-pp-arr">↓</div>
-      <div class="dgm-pp-node">CloudWatch backend</div>
+      <div class="dgm-pp-node">Metrics backend</div>
     </div>
   </div>
 </div>

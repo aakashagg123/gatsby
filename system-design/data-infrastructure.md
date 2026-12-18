@@ -4,33 +4,19 @@
 
 *Last reviewed: 2026-10 · Volatility: stable*
 
-## TL;DR
+<!-- voice: human -->
 
-Data infrastructure is the plumbing beneath every system in this track. **Distributed message queues** (Kafka) decouple producers from consumers, using append-only logs, partitioned topics, and consumer groups. This same pattern appears as a building block in metrics, ad aggregation, email, and a dozen other designs. **Metrics monitoring** combines pull-based collection (Prometheus) with time-series databases and down-sampling, to track 10M metrics without drowning in data. **Ad click aggregation** applies MapReduce and stream processing (Kappa architecture) to produce billing-accurate counts under exactly-once semantics. **Distributed email** handles 100K messages per second by separating SMTP processing from metadata storage, search indexing, and deliverability infrastructure. These four systems share a throughput-first, eventual-consistency design philosophy.
+An advertiser emails on Monday morning (an invented example). Your invoice charges them for 1,000 more clicks than their own logs show, out of about 50,000. Nobody on your team changed the billing code. What changed is that a click-counting worker crashed twice last week, and each time it restarted, it counted some clicks again. The pipeline did exactly what it was built to do, and the bill is still wrong.
 
-> 🎯 **For the technical PM**
->
-> **Why it matters** — Message queues, metrics pipelines, and event aggregation are invisible to users but determine whether your system can absorb traffic spikes, detect problems before users do, and produce accurate billing. They are the foundations your visible features rest on.
->
-> **What it changes in your decisions** — You design for throughput and acceptable delay (seconds to minutes), not for sub-millisecond latency. You accept eventual consistency in exchange for fault tolerance. You budget for data retention and down-sampling rather than keeping everything forever.
->
-> **Ask your eng team** — *"What's our exactly-once guarantee for billing-critical events, and where in the pipeline can we lose or double-count?"*
->
-> **Risk if ignored** — You double-bill advertisers because the click pipeline has at-least-once semantics, or you miss a production outage because your metrics pipeline silently dropped data during a traffic spike.
+This lesson is about the plumbing under products like that one. It walks through four reference designs. A **message queue** moves events from the systems that produce them to the systems that use them. A **metrics pipeline** watches your servers. An **ad click pipeline** counts events that someone pays for. An **email service** sends and receives mail at scale. All four are modelled on the topics of chapters in Alex Xu's *System Design Interview* books, "Distributed Message Queue", "Metrics Monitoring", "Ad Click Event Aggregation" and "Distributed Email Service", as [ByteByteGo's listing of the chapters](https://blog.bytebytego.com/p/system-design-interview-books-volume) names them. This lesson could not open the chapters, so it attributes nothing in them to Xu. Every scale figure and setting below is an assumption for teaching. By the end you should be able to ask where your pipeline can lose an event or count it twice, and what that costs.
 
----
+## A distributed message queue (reference design) {#distributed-message-queue}
 
-## Distributed message queue
+Assume a queue in the style of Apache Kafka that carries millions of messages a second. Messages are written to disk and copied to other machines, so a crash does not lose them. They are kept for days or weeks, not deleted as soon as someone reads them. Order matters, but only within a stream of related events, not across the whole system.
 
-### Scale and requirements
+### Topics, partitions and consumer groups
 
-- Kafka-like system handling millions of messages per second
-- Messages are durable (persisted to disk, replicated)
-- Ordered within a partition, not globally
-- Consumer groups for parallel processing
-- Retention: days to weeks, not ephemeral
-
-### Core concepts
+A **topic** is a named stream of messages, such as `user-events`. Each topic is split into **partitions**, and the partition is the unit of parallel work. Inside a partition, messages sit in the order they arrived, and each gets a number called its **offset**. There is no order across partitions. So if all the events for one user must stay in order, the producer gives them the same key, and the same key always lands in the same partition.
 
 ```mermaid
 flowchart LR
@@ -55,15 +41,11 @@ flowchart LR
   PC --> C2
 ```
 
-**Topics** — named streams of messages (e.g., "user-events", "order-updates"). Each topic is divided into **partitions**.
+A **consumer group** is a set of workers that share the reading. Each partition goes to exactly one worker in the group, so the group reads every message once between them. In the picture, the analytics group has two workers and three partitions, so one worker reads two partitions. A second group, say for search, would read the same messages again on its own, because each group keeps its own offsets.
 
-**Partitions** — the unit of parallelism. Each partition is an ordered, append-only log. Messages within a partition are assigned a monotonically increasing **offset**. Ordering is guaranteed within a partition but not across partitions.
+### The log underneath
 
-**Consumer groups** — a set of consumers that cooperate to consume a topic. Each partition is assigned to exactly one consumer in the group. This guarantees that each message is processed once per group, enabling parallel consumption.
-
-### WAL: the append-only log
-
-Each partition is backed by a **write-ahead log** on disk:
+Each partition is an append-only log on disk. New messages go to the end of the newest file, and older files never change. The original Kafka paper, by Jay Kreps, Neha Narkhede and Jun Rao in 2011, describes the log as a set of segment files of about the same size, giving 1 gigabyte (GB) as an example. Writing only at the end keeps disk writes sequential, which disks handle well. Deleting old data is cheap too, because the system drops whole files once they pass the retention period.
 
 ```mermaid
 flowchart LR
@@ -76,69 +58,45 @@ flowchart LR
   W["New message"] --> S3
 ```
 
-- Messages are **appended** to the active segment — sequential writes, the fastest disk I/O pattern.
-- Old segments are immutable and can be served from page cache.
-- The log is segmented into files (e.g., 1 GB each) for easier retention management.
-- Disk throughput matters more than disk latency — Kafka is designed around sequential I/O, achieving hundreds of MB/s on commodity disks.
+### Readers pull at their own pace
 
-### Pull model vs. push model
+In Kafka the consumer asks the broker for messages, rather than the broker pushing them out. The 2011 paper gives two reasons. Each consumer can read at the fastest rate it can sustain without being flooded, and it is easy to **rewind** a consumer to an older offset. Rewinding is what lets you fix a bug and then reprocess last Tuesday's events, or fill a new feature with history. The cost is that an idle consumer has to keep asking, which designs handle with requests that wait a while for data before returning.
 
-Kafka uses a **pull model**: consumers request messages from brokers at their own pace.
+### Copies and acknowledgements
 
-| Property | Pull (Kafka) | Push (traditional MQ) |
+Each partition has one leader and some followers that copy it. The leader and the followers that are up to date form the **in-sync replica (ISR)** set. When a producer sends a message, its `acks` setting says how long it waits before treating the write as done. The Kafka 4.4 producer documentation, as of December 2026, lists three values:
+
+| Setting | The producer waits for | What can go wrong |
 |---|---|---|
-| Backpressure | Consumer controls rate | Broker must handle slow consumers |
-| Batching | Consumer batches reads | Push granularity set by broker |
-| Reprocessing | Consumer resets offset | Not possible without replay |
-| Empty queue | Consumer polls (long-poll to avoid busy-wait) | No wasted requests |
+| `acks=0` | nothing | The message may never have arrived, and the producer will not know |
+| `acks=1` | the leader to write it | If the leader fails before a follower copies it, the message is lost |
+| `acks=all` | every in-sync replica | The documentation says no loss while at least one in-sync replica stays alive |
 
-The pull model's killer feature is **offset replay**: a consumer can reset its offset to any point in the log and reprocess messages. This enables recovery from bugs, backfilling new features, and exactly-once semantics via idempotent reprocessing.
+`acks=all` is the default in those docs. It is also the slowest, because the slowest in-sync copy sets the pace.
 
-### ISR replication
+### When consumers join or leave
 
-Each partition has one **leader** and N-1 **followers**. The **In-Sync Replica set (ISR)** is the set of followers that have caught up to the leader within a configurable lag threshold:
+When a worker joins or leaves a group, the group's partitions are moved around, which is called a **rebalance**. During the move, some partitions are not being read, so a group whose workers keep restarting can spend much of its time rebalancing. Apache Kafka 4.0, announced on 18 March 2025, made two changes worth knowing. It was the first major release to run entirely without Apache ZooKeeper, a separate coordination service that older Kafka clusters needed. It also made a new rebalance protocol, from Kafka Improvement Proposal (KIP) 848, generally available, saying it is designed to cut the downtime and delay of rebalances. Clients opt in by setting `group.protocol=consumer`, and the Kafka 4.4 consumer documentation still lists `classic` as the default. So if your team reports rebalance pauses, ask which protocol the consumers use before anyone tunes timeouts.
 
-- **ACK=all** — the producer waits for all ISR replicas to confirm. Strongest durability, highest latency.
-- **ACK=1** — the producer waits only for the leader. Risk: leader crashes before replicating, message lost.
-- **ACK=0** — fire and forget. Fastest, least durable.
+The same release offered early access to **share groups** (KIP-932), a way for many workers to share one topic more like a classic work queue. The Kafka 4.2.0 announcement, on 17 February 2026, called them production-ready. The newest release as of December 2026 is Kafka 4.4.0, announced on 22 October 2026, which adds dead-letter queues for share groups.
 
-If a follower falls too far behind, it's removed from the ISR. If the leader fails, a new leader is elected from the ISR.
+### Delivery guarantees
 
-### Consumer rebalancing
-
-When consumers join or leave a group, partitions are **rebalanced** — reassigned across the remaining consumers. This is necessary but disruptive:
-
-- During rebalancing, the affected partitions are paused (no messages processed).
-- **Eager rebalancing** revokes all partitions and reassigns from scratch — simple but causes a full processing stop.
-- **Cooperative rebalancing** (incremental) only revokes the partitions that need to move — less disruption, more complexity.
-- Frequent rebalancing (e.g., flapping consumers) degrades throughput. Configure health check intervals and session timeouts carefully.
-
-### Delivery semantics
-
-| Guarantee | How | Cost |
+| Guarantee | How | What you give up |
 |---|---|---|
-| **At-most-once** | Commit offset before processing | Messages may be lost |
-| **At-least-once** | Commit offset after processing | Messages may be duplicated |
-| **Exactly-once** | Idempotent producer + transactional consumer | Highest complexity, ~10-20% throughput reduction |
+| **At most once** | Save the offset, then process | A crash after saving loses the message |
+| **At least once** | Process, then save the offset | A crash before saving processes the message again |
+| **Exactly once** | Kafka transactions, plus care outside Kafka | More setup, and it only covers what the transaction covers |
 
-**Exactly-once** in Kafka requires:
-1. The producer assigns a sequence number to each message; the broker deduplicates.
-2. The consumer reads, processes, and commits the offset in a single atomic transaction (Kafka transactions).
-3. Downstream systems must be idempotent — if the consumer crashes and retries, the side effect must be safe to repeat.
+The words "exactly once" promise less than they sound. Kafka's design documentation says its transactions give exactly-once delivery when you read from Kafka topics, process, and write back to Kafka topics, with consumers set to read only committed data. For any other system, such as a database or a payment provider, it says exactly-once "generally requires cooperation" from that system. In practice that means storing the offset in the same place as the output, or making the effect safe to repeat. Otherwise Kafka gives at-least-once delivery by default. The worked example below shows what that means for money.
 
----
+## Metrics monitoring (reference design) {#metrics-monitoring}
 
-## Metrics monitoring
+Assume 10 million metrics, such as central processing unit (CPU) use, memory, request counts and error rates. If each reports every 10 seconds, that is 1 million data points a second, or 60 million a minute, and the design plans for peaks of 100 million a minute. Dashboards look back hours or months, and alerts should fire within a minute or two of a problem.
 
-### Scale and requirements
+### Pull or push
 
-- 10M active metrics (CPU, memory, request count, error rate, custom business metrics)
-- 100M data points per minute at peak
-- Dashboard queries spanning hours to months
-- Alert latency: detect anomalies within 1-2 minutes
-- Data retention: full resolution for 7 days, down-sampled for years
-
-### Collection: pull vs. push
+There are two ways to collect the numbers. In the **pull** model, a server scrapes each target on a timer. Prometheus's documentation says it collects time series "via a pull model over HTTP". In the **push** model, an agent on each machine sends its numbers to a gateway.
 
 ```mermaid
 flowchart LR
@@ -147,26 +105,25 @@ flowchart LR
     PROM --> T2[Target /metrics]
     PROM --> T3[Target /metrics]
   end
-  subgraph "Push model (CloudWatch)"
+  subgraph "Push model (agents)"
     A1[Agent] -->|"Push metrics<br/>every 60s"| GW[Gateway / aggregator]
     A2[Agent] --> GW
-    GW --> CW[CloudWatch backend]
+    GW --> CW[Metrics backend]
   end
 ```
 
-| Property | Pull (Prometheus) | Push (CloudWatch/StatsD) |
+| Question | Pull | Push |
 |---|---|---|
-| Discovery | Service discovery required | Targets self-register |
-| Firewall | Scraper must reach targets | Agents push outbound (easier) |
-| Short-lived jobs | Misses jobs that finish between scrapes | Captures all events |
-| Health detection | Scrape failure = target down | Must infer from missing data |
-| Scale | Single scraper bottleneck | Horizontally scalable gateways |
+| How are targets found? | The scraper must discover them | Targets announce themselves by sending |
+| What about firewalls? | The scraper must reach every target | Agents only send outward |
+| Short jobs? | A job can finish between two scrapes and never be seen | The job sends before it exits |
+| Is the target alive? | A failed scrape says so | You infer it from missing data |
 
-Most production systems use a **hybrid**: Prometheus pull for long-lived services, push gateways for batch jobs and lambdas.
+Each model covers the other's weak spot, so a design can mix them. Prometheus offers a Pushgateway for that, though its own guidance says the only valid use is usually the outcome of a service-level batch job. It also warns that a shared Pushgateway becomes a single point of failure, and that it keeps every series pushed to it until someone deletes it.
 
-### Kafka as a buffer
+### A queue in front of the database
 
-Between collectors and the time-series database, a **Kafka buffer** absorbs traffic spikes:
+The numbers land in a **time-series database (TSDB)**, a store built for values stamped with times. This design puts a Kafka topic between the collectors and the database.
 
 ```mermaid
 flowchart LR
@@ -176,25 +133,22 @@ flowchart LR
   KAFKA --> ALERT[Alert evaluator]
 ```
 
-Without the buffer, a traffic spike (deployment, incident, Black Friday) overwhelms the TSDB write path, causing data loss exactly when you need metrics most. Kafka absorbs the burst. The TSDB writer pool processes at a sustainable rate.
+The reason is timing. Metric volume jumps during a deploy, an incident or a sales peak, which are the moments you most need the data. Without the queue, the spike hits the database directly and points get dropped. With it, the queue absorbs the burst and the writers catch up at a steady rate. You pay with another system to run and a short delay before points show up.
 
-### Time-series storage: down-sampling and encoding
+### Keeping years of points without keeping all of them
 
-Raw metrics at 10-second intervals generate enormous data volumes. **Down-sampling** reduces older data:
+Raw points pile up fast, so the design keeps less detail as data ages. These settings are the design's, not a rule:
 
-| Age | Resolution | Aggregation |
+| Age | Resolution | Kept as |
 |---|---|---|
-| 0-7 days | 10 seconds | Raw |
-| 7-30 days | 1 minute | Average, min, max |
-| 30-365 days | 1 hour | Average, min, max |
-| 1+ year | 1 day | Average, min, max |
+| 0 to 7 days | 10 seconds | Raw points |
+| 7 to 30 days | 1 minute | Average, minimum, maximum |
+| 30 to 365 days | 1 hour | Average, minimum, maximum |
+| Over a year | 1 day | Average, minimum, maximum |
 
-**Double-delta encoding** compresses time-series data efficiently:
-- Timestamps are regular (every 10s), so the delta between consecutive timestamps is nearly constant. Store the delta-of-deltas (often 0 or very small).
-- Values often change slowly. Store the XOR of consecutive values (leading/trailing zeros compress well).
-- Result: 16 bytes per data point compressed to ~1.37 bits on average (Facebook's Gorilla paper).
+Compression does the rest. Facebook's Gorilla paper, presented at the Very Large Data Bases (VLDB) conference in 2015, describes two tricks. Timestamps usually arrive at a fixed interval, so it stores the change in the gap between them, the "delta of deltas", which is usually zero. Values usually change slowly, so it stores each value combined with the previous one by an exclusive-or (XOR), which leaves mostly zero bits. The paper reports that about 96% of timestamps compress to a single bit, and about 51% of values do too, because they equal the previous value. Together that took a point from 16 bytes to an average of 1.37 bytes, which the paper calls a 12x reduction.
 
-### Alert system
+### Alerts
 
 ```mermaid
 flowchart LR
@@ -210,26 +164,15 @@ flowchart LR
   NOTIFY --> SLACK[Slack]
 ```
 
-Alert rules are evaluated continuously (every 30-60 seconds):
-- `avg(cpu_usage{service="api"}) > 0.85 for 5m` — sustained high CPU.
-- `rate(http_5xx_total[5m]) > 0.01` — error rate spike.
+A rule evaluator runs on a timer and checks each rule against recent data. A rule has two parts that people often mix up. The **query** asks a question of the data, for example "is the share of 5xx errors over the last five minutes above 1%?" The **hold time** says how long that must stay true before anyone is paged. In Prometheus the hold time is the `for` field of the alerting rule, not part of the query language, and the Under the hood section shows both. The design sends fired alerts through Kafka, so a slow paging service cannot hold up evaluation.
 
-Fired alerts go through Kafka (decoupling evaluation from notification) and fan out to configured channels. **Alert fatigue** is the biggest operational risk — too many alerts train teams to ignore them.
+The design problem that hurts most teams here is not technical. When alerts fire too often, people learn to ignore them, and then they miss the real one. The [incidents and postmortems](../technical-product-management/incidents-and-postmortems.md) lesson covers the human side.
 
----
+## Ad click aggregation (reference design) {#ad-click-aggregation}
 
-## Ad click aggregation
+Assume 1 billion ad clicks a day. That is 1,000,000,000 ÷ 86,400 seconds ≈ 11,574 clicks a second on average, and the design plans for peaks of about 30,000 a second. The counts feed **billing**, so a wrong number is a wrong invoice. Advertisers also want a dashboard that is no more than a minute or two behind, and analysts want history.
 
-### Scale and requirements
-
-- 1 billion ad clicks per day (~11,600 clicks/sec average, ~30K peak)
-- Aggregated counts used for **billing** — accuracy is non-negotiable
-- Real-time dashboard for advertisers (counts within 1-2 minutes of click)
-- Historical analytics queries (trends, A/B testing)
-
-### MapReduce aggregation
-
-The click stream flows through a MapReduce-style pipeline:
+### Counting in stages
 
 ```mermaid
 flowchart LR
@@ -240,76 +183,45 @@ flowchart LR
   REDUCE --> OLAP["OLAP warehouse<br/>(historical analytics)"]
 ```
 
-**Map** — extract the relevant fields from raw click events: ad_id, timestamp, user_id, device_id.
+The pipeline works in the style of MapReduce. The map step pulls out the fields that matter: the ad, the time, the user and the device. The aggregate step counts clicks for each ad in each time window, so billions of raw events become millions of small (ad, window, count) rows. The reduce step merges partial counts from many workers into the final ones. Results go to a fast store for the dashboard and to an online analytical processing (OLAP) warehouse for history.
 
-**Aggregate** — count clicks per ad_id per time window (e.g., per minute). This is the first reduction: billions of raw events become millions of (ad_id, window, count) tuples.
+### One pipeline, replayed when the logic changes
 
-**Reduce** — merge partial counts from multiple aggregation nodes into final counts.
+An older pattern, the Lambda architecture, runs two pipelines: a batch one for accurate numbers and a streaming one for fast numbers, and someone has to reconcile them. The design here uses a single streaming pipeline, often called the Kappa architecture. Every event goes through Kafka, a stream processor such as Apache Flink counts in near real time, and if the counting logic changes, you replay the topic from the start. The cost is that replay has to finish in a sensible time, which depends on how long you keep the raw events and how fast you can reprocess them.
 
-### Kappa architecture
+### Which clock counts
 
-Traditional Lambda architecture maintains two pipelines: a batch layer for accuracy and a speed layer for latency. **Kappa architecture** simplifies this to a single stream-processing pipeline:
+A click at 14:00:03 can reach the server at 14:00:07, or minutes later from a phone that was offline. **Processing time** is when the server saw the click. It is simple, but a burst of delayed events lands in the wrong minute. **Event time** is when the click happened. It puts clicks in the right minute, but the system has to decide how long to wait for stragglers.
 
-- All data flows through Kafka.
-- A stream processor (Flink, Spark Streaming) performs real-time aggregation.
-- If the logic changes, replay Kafka from the beginning to recompute.
-- No separate batch layer to maintain and reconcile.
+That decision is a **watermark**: a moving point in event time that says "we do not expect anything older than this". When the watermark passes the end of a window, the window is closed and counted. A click that arrives later goes to a side output for correction, or is dropped. The wait, say five minutes, is a product decision dressed up as a setting, because it trades how fast advertisers see numbers against how many late clicks are missed.
 
-The tradeoff: replay for recomputation can be slow for large windows, but for click aggregation (daily/weekly windows), it's manageable.
+### Windows
 
-### Event time vs. processing time
-
-Clicks don't arrive in order. A click at 14:00:03 might arrive at the server at 14:00:07 due to network delays. Which timestamp matters?
-
-- **Processing time** — when the server receives the event. Simpler but inaccurate during traffic bursts or network issues.
-- **Event time** — when the click actually happened (client-side timestamp). Accurate but requires handling late arrivals.
-
-**Watermarking** handles late events:
-- The system tracks a **watermark**: the timestamp beyond which no more events are expected.
-- Events arriving after the watermark are either dropped or sent to a late-event side output.
-- The watermark advances as events arrive, with a configurable lag tolerance (e.g., "wait 5 minutes for stragglers").
-
-### Windowing strategies
-
-| Window type | How it works | Use case |
+| Window | How it works | Typical use |
 |---|---|---|
-| **Tumbling** | Fixed, non-overlapping intervals (e.g., every 1 minute) | Per-minute click counts |
-| **Sliding** | Fixed size, advances by a slide interval (e.g., 5-min window, 1-min slide) | Moving averages |
-| **Session** | Dynamic, grouped by activity gaps | User session analysis |
+| **Tumbling** | Fixed slots that do not overlap, such as every minute | Per-minute counts |
+| **Sliding** | A fixed length that moves by a step, such as five minutes every minute | Moving averages |
+| **Session** | Grouped by gaps in a user's activity | Session analysis |
 
-For billing, **tumbling windows** are the standard: each click falls into exactly one window, guaranteeing no double-counting.
+This design bills from tumbling windows, because each click falls into exactly one of them, so no click can be counted in two windows.
 
-### Exactly-once for billing
+### Counting each click once
 
-Billing demands exactly-once semantics. The pipeline achieves this through:
+Three different things can make a count too high, and each needs its own fix.
 
-1. **Kafka transactions** — consume input, produce output, and commit offsets atomically.
-2. **Idempotent writes** — each aggregation result carries a unique (ad_id, window_start) key. Duplicate writes overwrite with the same value.
-3. **Click deduplication** — same user clicking the same ad within a short window (1 minute) is deduplicated using a Bloom filter or Redis set keyed on (ad_id, user_id, minute).
+1. **A worker crashes and re-reads events.** Inside Kafka, transactions cover this, as above. Where results leave Kafka, the design writes each result under a key of (ad, window start), so writing the same result twice leaves one row.
+2. **A result is written twice.** The same keyed write handles it, as long as each write carries the full count for the window rather than an increment.
+3. **A person clicks the same ad twice in a minute.** That is not a system fault. It is a billing rule, and the design removes such repeats with a key of (ad, user, minute).
 
-### Star schema pre-aggregation
+How you store those keys matters. A **Bloom filter** is a compact structure that answers "have I seen this key?" It never misses a key it has seen, but it sometimes says yes for a key it has not seen, which is called a false positive. Used for click removal, each false positive throws away a real click, so the bill comes out too low and the advertiser is undercharged. An exact set, such as a Redis set with an expiry, has no false positives and costs more memory. Choose knowingly, and if you use the filter, measure its false-positive rate against what an undercount costs you.
 
-For analytics queries ("show me clicks by country, by device, by hour for campaign X"), raw events are pre-aggregated into a **star schema**:
+### Answering analysts quickly
 
-- **Fact table:** aggregated clicks (ad_id, timestamp_minute, count, click_cost)
-- **Dimension tables:** ad details, campaign details, advertiser details, geography, device type
+For questions like "clicks by country, by device, by hour for campaign X", the design stores pre-counted rows in a **star schema**. One central fact table holds the counts, keyed by ad and minute, and small dimension tables hold the details of ads, campaigns, advertisers, places and devices. The warehouse then scans millions of rows instead of billions.
 
-Pre-aggregation reduces query-time computation: instead of scanning billions of raw events, the OLAP engine scans millions of pre-aggregated rows.
+## A distributed email service (reference design) {#distributed-email-service}
 
----
-
-## Distributed email service
-
-### Scale and requirements
-
-- 1 billion users
-- 100,000 emails sent/received per second
-- Average email: 50 KB text + metadata; attachments stored separately
-- Search across a user's entire mailbox within 1 second
-- 99.99% availability — email is mission-critical infrastructure
-- Deliverability: emails must reach recipients' inboxes, not spam folders
-
-### Architecture overview
+Assume 1 billion users and 100,000 emails sent or received a second, which is 100,000 × 86,400 ≈ 8.64 billion a day. An average message is 50 kilobytes of text and metadata, with attachments stored separately. Search over a whole mailbox should answer within a second, and mail should land in the inbox, not the spam folder.
 
 ```mermaid
 flowchart TB
@@ -341,58 +253,58 @@ flowchart TB
   IMAP --> META
 ```
 
-### SMTP workers + message queues
+### Queues between every stage
 
-Email processing is inherently asynchronous — the sender doesn't wait for the recipient to read it. Message queues decouple each stage:
+Mail is asynchronous by nature: the sender does not wait for the reader. So the design puts a queue between each stage. Inbound workers speak the Simple Mail Transfer Protocol (SMTP), parse each message and queue it. Processors take it from there for spam and virus checks and routing rules. On the way out, sending workers look up the recipient domain's mail exchanger (MX) record in the Domain Name System (DNS), connect over Transport Layer Security (TLS) and deliver. Failures go to a retry queue with growing delays. The queues matter because mail traffic is spiky, with newsletters and holiday greetings arriving in bursts.
 
-- **Inbound:** SMTP workers accept connections, parse MIME messages, and enqueue for processing. The queue absorbs bursts (email traffic is extremely spiky — marketing blasts, newsletters, holiday greetings).
-- **Processing:** spam filtering, virus scanning, routing rules, auto-reply triggers. Each is a consumer of the inbound queue.
-- **Outbound:** compose requests go to an outbound queue. SMTP workers dequeue, resolve MX records, establish TLS connections, and deliver. Failures go to a retry queue with exponential backoff.
+### One user's mail in one place
 
-### Metadata storage: Cassandra-like store
-
-Email metadata (sender, recipients, subject, timestamp, folder, read/unread status, labels) is stored in a wide-column store (Cassandra, HBase) **partitioned by user_id**:
+The design stores message metadata (sender, subject, time, folder, read flag, labels) in a wide-column store in the style of Apache Cassandra, keyed by user:
 
 | Partition key | Clustering key | Data |
 |---|---|---|
 | user_id | (folder, timestamp DESC) | subject, from, snippet, is_read, labels |
 
-This partitioning guarantees:
-- **All of one user's email on one partition** — folder listing is a single-partition scan, no cross-partition queries.
-- **Time-ordered within folders** — newest first, matching inbox UX.
-- **Horizontally scalable** — add nodes as user count grows, with consistent hashing for partition assignment.
+All of one user's mail sits in one partition, sorted newest first within each folder, so opening the inbox reads one partition in order. Attachments go to blob storage, with only a reference in the metadata row. Full-text search runs on a separate Elasticsearch index, split by user, which is updated after the message is stored. So a message that just arrived may take a few seconds to show up in search, and the index can be rebuilt from the metadata store if it breaks.
 
-Attachments are stored separately in blob storage (S3 or equivalent), with only a reference (blob_id, size, content_type) in the metadata row.
+### Getting into the inbox
 
-### Elasticsearch for search
+Sending mail is easy. Being trusted by the mailbox providers is harder, and since February 2024 Gmail and Yahoo have published firm requirements for senders.
 
-Full-text search across email bodies, subjects, and metadata is powered by Elasticsearch:
+- **Sender Policy Framework (SPF)** is a DNS record that lists which servers may send mail for your domain.
+- **DomainKeys Identified Mail (DKIM)** signs each message, and receivers check the signature with a public key published in DNS.
+- **Domain-based Message Authentication, Reporting and Conformance (DMARC)** adds the missing link to the address people actually see. A message passes only if SPF or DKIM passes **for a domain that aligns with the From address**. RFC 9989, the standards-track DMARC specification published in May 2026, says a message passes when one or more authenticated identifiers align with that domain. The domain owner's policy then tells receivers what to do with mail that fails.
 
-- **Indexing:** when an email is stored, an async job indexes its text content, metadata, and attachment text (extracted via Tika or similar) into an Elasticsearch index sharded by user_id.
-- **Querying:** search queries are routed to the user's shard, supporting boolean queries, phrase matching, date ranges, and label filters.
-- **Consistency:** the search index is eventually consistent with the metadata store. A just-received email may take 1-5 seconds to appear in search results.
+Google's email sender guidelines, as of December 2026, set two tiers. Since 1 February 2024, everyone sending to personal Gmail accounts must set up SPF or DKIM, have valid forward and reverse DNS (PTR) records, use TLS, and keep the spam rate in Google's Postmaster Tools below 0.3%. Senders of 5,000 or more messages a day must also set up both SPF and DKIM, publish a DMARC record (a policy of `none` is allowed), align the From domain with the SPF or DKIM domain, and support one-click unsubscribe in marketing mail. Yahoo's sender best practices set the same 0.3% spam line and similar rules for bulk senders, and add that unsubscribes must be honoured within 2 days. Microsoft said that from 5 May 2025, Outlook.com would send mail from domains sending more than 5,000 messages a day to Junk if they failed its SPF, DKIM and DMARC requirements.
 
-### Deliverability: SPF, DKIM, and IP warm-up
+A new sending address has no reputation, so a large first send looks like spam. Teams **warm up** a new internet protocol (IP) address by starting small and growing slowly while they watch bounces and complaints. This lesson's judgment is that a start of 50 to 100 messages a day to engaged recipients, rising over four to six weeks, is a reasonable plan. The providers above do not publish a schedule.
 
-Sending email is easy. Getting it delivered to inboxes (not spam folders) is hard:
+## Worked example: one crash, two outcomes
 
-**SPF (Sender Policy Framework):** a DNS TXT record listing the IP addresses authorized to send email for a domain. Receiving servers check the sending IP against this list.
+*The amounts are invented. Both totals are script output from `delivery_semantics.py` in `system-design/code/`, which asserts them.*
 
-**DKIM (DomainKeys Identified Mail):** the sending server signs each email with a private key. The receiving server verifies the signature using a public key published in DNS. This proves the email wasn't tampered with in transit.
+Three messages carry charges of 10, 20 and 30, so the right total is 60. The consumer processes a message, then saves its offset. It crashes once, after charging the second message and before saving that offset. When it restarts, it reads from the last saved offset, so it sees the second message again.
 
-**IP warm-up:** a new sending IP has no reputation. Sending a million emails from a cold IP triggers spam filters. The warm-up process:
-1. Start with 50-100 emails/day to engaged recipients.
-2. Gradually increase volume over 4-6 weeks.
-3. Monitor bounce rates, spam complaints, and inbox placement.
-4. Maintain consistent volume — sudden spikes damage reputation.
+| Consumer | Total charged |
+|---|---|
+| Not idempotent | 80, because the charge of 20 is applied twice |
+| Idempotent: it keeps the IDs of messages it has already charged | 60 |
 
-**DMARC** ties SPF and DKIM together with a policy: "if an email fails both SPF and DKIM, reject it / quarantine it / let it through." This protects the domain from spoofing.
+The arithmetic is 10 + 20 + 20 + 30 = 80 against 10 + 20 + 30 = 60. This is the opening story in miniature. At-least-once delivery is the normal setting, and it is safe only when the effect can be repeated without harm. One catch hides in the idempotent row. The set of processed IDs must be saved together with the charge, in the same transaction. If the charge is saved and the ID is lost in the crash, you are back to 80.
 
----
+## The tradeoffs, with their costs
+
+- **`acks=all` against `acks=1`:** waiting for every in-sync copy means a leader crash loses nothing, and you pay with the latency of the slowest copy.
+- **Exactly-once against at-least-once with idempotent writes:** Kafka transactions cover reading and writing inside Kafka, and you pay with more configuration and a coordinator to run. Idempotent writes cover the world outside Kafka, and you pay by designing a key for every effect.
+- **A short watermark against a long one:** a short wait shows advertisers numbers sooner, and you pay with more late clicks to correct or drop.
+- **A Bloom filter against an exact set:** the filter saves memory, and you pay with real clicks thrown away on every false positive.
+- **Pull against push for metrics:** pull tells you when a target dies, and you pay with discovery and missed short jobs. Push catches short jobs, and you pay with guessing whether silence means a dead host.
+- **Downsampling:** you keep years of history cheaply, and you lose the detail of a ten-second spike after the first week.
+- **A Kafka buffer in front of the time-series database:** points survive spikes, and you pay with one more system to run and a short delay.
 
 ## Under the hood
 
-The file is `system-design/code/delivery_semantics.py`. It reads three payment messages from a log. The consumer crashes after it processes the second message but before it commits the offset. On restart it reads that message again.
+The file is `system-design/code/delivery_semantics.py`. It reads three payment messages from a log. The consumer crashes after it processes the second message but before it commits the offset, so on restart it reads that message again.
 
 ```python
 if not (idempotent and msg_id in done_ids):
@@ -404,55 +316,77 @@ if crash_after_processing_at == committed and not crashed:
 committed += 1
 ```
 
-## Worked example: one crash, two outcomes
+The script keeps `done_ids` in memory, which survives its simulated crash. A real consumer must store those IDs durably, alongside the effect.
 
-*The amounts are invented. The numbers come from `delivery_semantics.py`.*
+An alerting rule in Prometheus keeps the query and the hold time apart. The query is in `expr`, written in the PromQL query language. The hold time is the separate `for` field, which makes Prometheus wait that long before the alert fires. The rule names and thresholds here are illustrative.
 
-Three messages carry charges of 10, 20 and 30. The correct total is 60. The consumer crashes once, after processing the second message and before committing its offset.
+```yaml
+groups:
+- name: api
+  rules:
+  - alert: HighCPU
+    expr: avg(cpu_usage{service="api"}) > 0.85
+    for: 5m
+  - alert: High5xxRate
+    expr: sum(rate(http_requests_total{code=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > 0.01
+    for: 2m
+```
 
-| Consumer | Total charged |
-| --- | --- |
-| Not idempotent | 80, because the second message is processed twice |
-| Idempotent, keeps a set of processed message IDs | 60 |
+A producer that must not lose messages, as a client config:
 
-"At-least-once" delivery is the normal default. It is safe only when the consumer's effect is idempotent.
+```properties
+acks=all
+enable.idempotence=true
+```
 
-## Failure modes
+Kafka's producer documentation notes that idempotence requires `acks=all`.
 
-- **Consumer lag in Kafka** — if consumers can't keep up with producers, the lag grows until retention expires and messages are lost. Monitor consumer lag as a first-class metric.
-- **Alert storm** — a widespread failure triggers thousands of alerts simultaneously, overwhelming the notification system and the on-call engineer. Mitigation: alert aggregation, deduplication, and escalation policies.
-- **Click double-counting** — at-least-once semantics without deduplication means the same click is counted twice. For billing, this means overcharging advertisers. Mitigation: idempotent writes with (ad_id, window) keys.
-- **Watermark too aggressive** — setting the late-event tolerance too tight drops legitimate late clicks. Setting it too loose delays final aggregation. There is no correct value, only a tradeoff.
-- **Email backpressure cascade** — a downstream mail server (Gmail, Outlook) rate-limits your sending IP. The outbound queue grows, retry storms amplify load, and all outbound email is delayed. Mitigation: per-destination rate limiting, separate queues per destination domain.
-- **Elasticsearch index corruption** — a corrupted search index makes a user's email unsearchable. The metadata store is the source of truth; the search index can be rebuilt from it, but rebuilding for a heavy user takes minutes.
-- **TSDB write amplification** — down-sampling creates write amplification as data is rewritten at coarser granularities. During a spike, the TSDB may struggle with both ingestion and down-sampling simultaneously.
-- **Kafka partition hotspot** — if the partition key has skewed distribution (one ad_id gets 90% of clicks), one partition bears disproportionate load. Mitigation: add a random suffix to the key (sub-partitioning) and reaggregate downstream.
+## Where it goes wrong
 
-## Practitioner checklist
+- **Consumer lag grows past retention.** If workers cannot keep up, the backlog grows until the oldest messages expire unread, and those events are gone. Watch lag as a product metric, not only an ops one.
+- **Rebalance storms.** Workers that restart in a loop keep the group rebalancing, and throughput drops with no errors in the logs.
+- **The idempotency key is lost in the crash.** The charge is saved, the record of it is not, and the retry charges again.
+- **Silent undercounting.** A Bloom filter removing "repeat" clicks drops real ones, and nobody complains, because the advertiser is the one who benefits.
+- **The watermark is too tight.** Late clicks from phones on poor connections are dropped, and counts for mobile campaigns run low.
+- **Alert storms.** One failure fires thousands of alerts at once, the paging system slows, and the on-call engineer cannot see the cause. Group and deduplicate alerts, and alert on what users feel.
+- **A hot partition.** If one ad gets most of the clicks, the partition keyed on it takes most of the load. Add a random suffix to the key and merge the counts afterwards.
+- **Mail goes to spam.** A new domain sends a big campaign without DMARC alignment or a warm-up, and the providers' filters bury it. Your sends look successful because the receiving servers accepted the mail.
+- **The search index drifts.** The metadata store is the truth. If search breaks, rebuild the index from it, and expect a delay for heavy users.
 
-- [ ] Is your message queue configured for the right delivery guarantee (at-most/at-least/exactly-once) for each use case?
-- [ ] Are consumer group rebalancing events monitored and minimized?
-- [ ] For metrics: is there a Kafka buffer between collection and storage to absorb spikes?
-- [ ] Are metrics down-sampled with appropriate retention policies?
-- [ ] For click aggregation: is deduplication in place before aggregation?
-- [ ] Is the pipeline using event time (not processing time) with watermarking for late events?
-- [ ] For email: is metadata partitioned by user_id for single-partition reads?
-- [ ] Are SPF, DKIM, and DMARC configured, and is IP warm-up planned for new sending infrastructure?
-- [ ] Is the search index eventually consistent with the source of truth, and can it be rebuilt from it?
-- [ ] Are alert rules tuned to avoid fatigue (alert on symptoms, not causes)?
+## What to do next
+
+- [ ] Ask your team: "For each event that touches money, where can it be lost, and where can it be counted twice?"
+- [ ] Check which delivery guarantee each topic needs, and which `acks` setting its producers use.
+- [ ] Ask whether the consumers use Kafka's new rebalance protocol (`group.protocol=consumer`) or the classic one, and how often groups rebalance.
+- [ ] For billing, check that every write outside Kafka is keyed so a repeat changes nothing, and that the key is saved with the effect.
+- [ ] If clicks are deduplicated with a Bloom filter, ask for its false-positive rate and what that costs in revenue.
+- [ ] Decide who owns the watermark. It sets how quickly advertisers see numbers and how many late clicks are missed.
+- [ ] For email, check SPF, DKIM and DMARC alignment against the Gmail, Yahoo and Outlook.com rules, and plan a warm-up for any new sending address.
+- [ ] Review the alert list with on-call engineers and delete what nobody acts on.
 
 ## Related lessons
 
-- [Storage & sync](./storage-and-sync.md) — WAL-style append model that underpins both Kafka and object storage
-- [Core building blocks](./core-building-blocks.md) — consistent hashing for Kafka partition assignment and Cassandra ring membership
-- [Location & geo services](./location-and-geo-services.md) — Kafka-based stream processing for the traffic aggregation pipeline
-- [Transactional & financial systems](./transactional-and-financial.md) — exactly-once semantics reappears in payment processing and double-entry ledgers
-
-← [Location & geo services](./location-and-geo-services.md) · → [Transactional & financial systems](./transactional-and-financial.md)
+- [Transactional and financial systems](./transactional-and-financial.md) applies the same retry safety to payments and ledgers.
+- [Distributed data and consistency](./distributed-data-and-consistency.md) covers replication and consensus behind leaders and in-sync replicas.
+- [Location and geo services](./location-and-geo-services.md) uses a stream processor for live traffic speeds.
+- [Core building blocks](./core-building-blocks.md) covers partitioning with consistent hashing.
+- [APIs and contracts](../technical-product-sense/apis-and-contracts.md) explains idempotency keys from the product side.
+- [Data and the data model](../technical-product-sense/data-and-the-data-model.md) covers where data lives and why it matters to a PM.
+- [Incidents and postmortems](../technical-product-management/incidents-and-postmortems.md) covers paging and on-call from the PM's seat.
 
 ## Sources
 
-- Jay Kreps, Neha Narkhede and Jun Rao, *Kafka: a Distributed Messaging System for Log Processing*, NetDB 2011.
-- Tuomas Pelkonen et al., *Gorilla: A Fast, Scalable, In-Memory Time Series Database*, VLDB 2015: time-series compression.
-- Alex Xu, *System Design Interview*, volume 2: message queue, metrics monitoring, ad click aggregation and email service chapters.
-- These sources were not re-opened during this revision, and the lesson's fact-check is pending. Numbers in the worked examples are invented or estimated, and come from the code in `system-design/code/`.
+- Jay Kreps, Neha Narkhede and Jun Rao, [*Kafka: a Distributed Messaging System for Log Processing*](https://www.microsoft.com/en-us/research/wp-content/uploads/2017/09/Kafka.pdf), NetDB 2011, as of 2026-12-18: segment files of about the same size (e.g. 1 GB), the pull model and its two reasons, and rewinding consumers.
+- Apache Kafka, [*Apache Kafka 4.0.0 release announcement*](https://kafka.apache.org/blog/2025/03/18/apache-kafka-4.0.0-release-announcement/), 18 March 2025, as of 2026-12-18: first major release without ZooKeeper, KIP-848 generally available with `group.protocol=consumer`, early access to share groups (KIP-932).
+- Apache Kafka, [*Apache Kafka 4.2.0 release announcement*](https://kafka.apache.org/blog/2026/02/17/apache-kafka-4.2.0-release-announcement/), 17 February 2026, as of 2026-12-18: share groups "production-ready".
+- Apache Kafka, [*Apache Kafka 4.4.0 release announcement*](https://kafka.apache.org/blog/2026/10/22/apache-kafka-4.4.0-release-announcement/), 22 October 2026, and the [blog index](https://kafka.apache.org/blog), as of 2026-12-18: 4.4.0 is the newest version listed; dead-letter queues for share groups.
+- Apache Kafka 4.4, [producer configs](https://kafka.apache.org/44/configuration/producer-configs/) and [consumer configs](https://kafka.apache.org/44/configuration/consumer-configs/), as of 2026-12-18: the meaning of `acks=0`, `1` and `all`, default `all`, idempotence requires `all`; `group.protocol` default `classic`.
+- Apache Kafka 4.4, [design documentation](https://kafka.apache.org/44/design/design/), as of 2026-12-18: idempotent producer with sequence numbers, transactions, exactly-once for Kafka-to-Kafka processing with `read_committed`, other systems need cooperation, at-least-once by default.
+- Prometheus, [overview](https://prometheus.io/docs/introduction/overview/), [when to use the Pushgateway](https://prometheus.io/docs/practices/pushing/) and [alerting rules](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/), as of 2026-12-18: pull over HTTP, the Pushgateway's single valid use and its pitfalls, and the `for` clause.
+- Tuomas Pelkonen and colleagues at Facebook, [*Gorilla: A Fast, Scalable, In-Memory Time Series Database*](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf), Proceedings of the VLDB Endowment, volume 8, number 12, 2015, as of 2026-12-18: 16 bytes to an average of 1.37 bytes per point, "a 12x reduction"; about 96% of timestamps and about 51% of values compressed to a single bit.
+- Google, [*Email sender guidelines*](https://support.google.com/a/answer/81126), as of 2026-12-18: requirements for all senders from 1 February 2024, and the added requirements for senders of 5,000 or more messages a day.
+- Yahoo, [*Sender best practices*](https://senders.yahooinc.com/best-practices/), as of 2026-12-18: SPF or DKIM for all senders, spam rate below 0.3%, and for bulk senders SPF and DKIM, DMARC of at least `p=none`, From alignment, one-click unsubscribe honoured within 2 days, enforcement from February 2024.
+- Microsoft, [*Strengthening Email Ecosystem: Outlook's New Requirements for High-Volume Senders*](https://techcommunity.microsoft.com/blog/microsoftdefenderforoffice365blog/strengthening-email-ecosystem-outlook%E2%80%99s-new-requirements-for-high%E2%80%90volume-senders/4399730), published 2 April 2025 and updated 30 April 2025, as of 2026-12-18: domains sending more than 5,000 emails a day, SPF, DKIM, DMARC of at least `p=none` aligned with SPF or DKIM, routing to Junk after 5 May 2025.
+- T. Herr and J. Levine (editors), [RFC 9989: *Domain-Based Message Authentication, Reporting, and Conformance (DMARC)*](https://www.rfc-editor.org/rfc/rfc9989.html), Internet Engineering Task Force, May 2026, as of 2026-12-18: section 5.3.5, pass when an authenticated identifier aligns with the Author Domain; obsoletes RFC 7489.
+- Alex Xu, *System Design Interview* books: the "Distributed Message Queue", "Metrics Monitoring", "Ad Click Event Aggregation" and "Distributed Email Service" chapters, whose topics the reference designs are modelled on. The chapter titles are from ByteByteGo's [listing of the books' chapters](https://blog.bytebytego.com/p/system-design-interview-books-volume), as of 2026-12-18. The chapters themselves could not be opened, and the lesson takes no facts from them.
+- The opening is an illustration, not a real event. The scale figures, settings, retention table and warm-up plan are the designs' assumptions or this lesson's judgment. The worked example's totals are script output from `system-design/code/delivery_semantics.py`.

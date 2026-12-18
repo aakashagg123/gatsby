@@ -14,291 +14,107 @@
     <h1>Transactional &amp; financial systems</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: stable</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>Financial and transactional systems are where distributed systems meet zero tolerance for error. A <strong>hotel reservation</strong> system prevents double-booking through database constraints and idempotency keys on a modest 3 TPS write load. A <strong>gaming leaderboard</strong> exploits Redis sorted sets for O(log N) rank operations across 5M daily players. A <strong>payment system</strong> orchestrates PSP integration, double-entry ledgers, and nightly reconciliation to ensure every cent is accounted for. A <strong>digital wallet</strong> evolves from naive Redis to event-sourced Raft replication as TPS demands grow from thousands to millions. A <strong>stock exchange</strong> pushes latency to microseconds with single-server mmap'd memory, custom sequencers, and reliable UDP multicast. The common theme: correctness is more important than availability. The cost of a bug is measured in dollars, not just user frustration.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — These systems handle money, reservations, and competitive rankings — domains where a bug is a financial loss, a legal liability, or a PR disaster. The engineering tradeoffs are dominated by correctness constraints that don't exist in social media or content systems.</p>
-<p><strong>What it changes in your decisions</strong> — You accept higher latency for stronger consistency. You insist on idempotency for every write operation. You budget for reconciliation infrastructure and audit trails. You question every "eventually consistent" proposal when money is involved.</p>
-<p><strong>Ask your eng team</strong> — <em>"What happens if this operation is executed twice — do we double-charge, double-book, or is it safely idempotent?"</em></p>
-<p><strong>Risk if ignored</strong> — You double-book hotel rooms during peak season, double-charge customers during payment retries, or discover that your ledger is off by $2M during the quarterly audit.</p>
-</blockquote>
-<hr />
-<h2 id="hotel-reservation-system">Hotel reservation system</h2>
-<h3 id="scale-and-requirements">Scale and requirements</h3>
-<ul>
-<li>5,000 hotels, 1 million rooms total</li>
-<li>~3 TPS average reservation rate (modest write load)</li>
-<li>Read-heavy: users browse availability far more than they book</li>
-<li>Zero tolerance for double-booking</li>
-<li>Support for concurrent booking of the same room type</li>
-</ul>
-<h3 id="data-model-reserve-roomtypeid-not-roomid">Data model: reserve roomTypeID, not roomID</h3>
-<p>A critical design insight: <strong>guests reserve a room type, not a specific room</strong>. Room assignment happens at check-in, not at booking time.</p>
+<!-- voice: human -->
+
+<p>A customer taps "Pay" on a train, the signal drops, and the app shows a spinner (an invented example). They tap again. Behind the scenes the first request reached your server, your server reached the card processor, and the card was charged. Only the reply got lost. Whether the second tap charges the card a second time depends on a design decision someone made months ago, probably without a product manager in the room.</p>
+<p>In the systems this lesson covers, a bug is measured in money, and that changes the design rules. You accept slower answers for correct ones, you make every write safe to repeat, and you budget for checking your own books. The lesson walks through five reference designs: a hotel booking system, a game leaderboard, a payment system, a digital wallet and a stock exchange. They are modelled on the topics of chapters in Alex Xu's <em>System Design Interview</em> books, "Hotel Reservation", "Real-time Gaming Leaderboard", "Payment System", "Digital Wallet" and "Stock Exchange", as <a href="https://blog.bytebytego.com/p/system-design-interview-books-volume">ByteByteGo's listing of the chapters</a> names them. This lesson could not open the chapters, so it attributes nothing in them to Xu. Every scale figure is an assumption for teaching. By the end you should be able to ask, for any operation that moves money or stock, what happens when it runs twice.</p>
+<h2 id="hotel-reservation-system">Hotel reservation system (reference design)</h2>
+<p>Assume 5,000 hotels with 1 million rooms between them, and about 3 bookings a second on average. People browse far more than they book, so the system is read-heavy. Double-booking is not acceptable, and many people will try to book the same kind of room on the same night.</p>
+<h3 id="book-a-room-type-not-a-room">Book a room type, not a room</h3>
+<p>The design's key move is that a guest books a <strong>room type</strong>, such as "king room", and the hotel picks the actual room at check-in. That turns "is room 412 free?" into a counter: how many king rooms are left on 15 October? Each night is one row in an inventory table, and a three-night stay changes three rows in one transaction.</p>
 <style>
-.sd-fin{background:var(--color-surface);border:1px solid var(--color-border);
-  border-radius:16px;padding:28px 24px 24px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04);
-  margin:26px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
-.sd-fin-title{font-size:10.5px;letter-spacing:1.1px;text-transform:uppercase;
-  color:var(--color-text-secondary);font-weight:700;margin:0 0 6px}
-.sd-fin-subtitle{font-size:11.5px;color:var(--color-text-secondary);margin:0 0 18px;line-height:1.4}
-/* Shared patterns bar */
-.sd-fin-patterns{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
-.sd-fin-pattern{font-size:10.5px;font-weight:600;border-radius:8px;padding:6px 12px;
-  display:inline-flex;align-items:center;gap:5px}
-.sd-fin-p-acid{background:var(--color-background-info-surface);border:1px solid var(--color-border-info-surface);color:var(--color-text-info)}
-.sd-fin-p-idemp{background:var(--color-background-success-surface);border:1px solid var(--color-border-success-surface);color:var(--color-text-success)}
-.sd-fin-p-event{background:var(--color-background-discovery-surface);border:1px solid var(--color-border-discovery-surface);color:var(--color-text-discovery)}
-.sd-fin-p-recon{background:var(--color-surface-tertiary);border:1px solid var(--color-border);color:var(--color-text)}
-.sd-fin-pattern small{font-size:9px;font-weight:450;color:var(--color-text-secondary)}
-/* System grid */
-.sd-fin-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.sd-fin-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:12px;padding:14px;
-  position:relative;display:flex;flex-direction:column}
-.sd-fin-card-head{display:flex;align-items:center;gap:8px;margin:0 0 10px}
-.sd-fin-card-num{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;
-  justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;
-  box-shadow:0 1px 4px color-mix(in oklab, var(--color-background-info-solid) 15%, transparent)}
-.sd-fin-card:nth-child(1) .sd-fin-card-num{background:var(--color-background-info-solid);color:var(--white)}
-.sd-fin-card:nth-child(2) .sd-fin-card-num{background:var(--color-background-success-solid);color:var(--white)}
-.sd-fin-card:nth-child(3) .sd-fin-card-num{background:var(--color-background-discovery-solid);color:var(--white)}
-.sd-fin-card:nth-child(4) .sd-fin-card-num{background:var(--color-background-caution-solid);color:var(--white)}
-.sd-fin-card:nth-child(5) .sd-fin-card-num{background:var(--color-background-discovery-solid);color:var(--white)}
-.sd-fin-card-name{font-size:12.5px;font-weight:650;color:var(--color-text);line-height:1.2}
-.sd-fin-card-sub{font-size:9.5px;color:var(--color-text-secondary);font-weight:450}
-/* Key mechanism highlight */
-.sd-fin-mechanism{background:var(--color-background-info-surface);border:1px solid var(--color-border-info-surface);border-radius:8px;
-  padding:8px 10px;margin:0 0 8px;flex:1}
-.sd-fin-mech-label{font-size:8.5px;font-weight:700;text-transform:uppercase;
-  letter-spacing:.7px;color:var(--color-text-secondary);margin:0 0 4px}
-.sd-fin-mech-content{font-size:10.5px;color:var(--color-text-info);line-height:1.5;font-weight:500}
-.sd-fin-mech-content code{font-family:'SF Mono',Menlo,Consolas,monospace;font-size:9.5px;
-  background:var(--color-background-info-surface);border:1px solid var(--color-border-info-surface);border-radius:3px;padding:0 4px;color:var(--color-text-info)}
-/* Tags */
-.sd-fin-tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:auto;padding-top:6px}
-.sd-fin-tag{font-size:9px;font-weight:600;border-radius:5px;padding:2px 6px}
-.sd-fin-tag-acid{background:var(--color-background-info-surface);border:1px solid var(--color-border-info-surface);color:var(--color-text-info)}
-.sd-fin-tag-idemp{background:var(--color-background-success-surface);border:1px solid var(--color-border-success-surface);color:var(--color-text-success)}
-.sd-fin-tag-event{background:var(--color-background-discovery-surface);border:1px solid var(--color-border-discovery-surface);color:var(--color-text-discovery)}
-.sd-fin-tag-recon{background:var(--color-surface-tertiary);border:1px solid var(--color-border);color:var(--color-text)}
-/* Connector bar at bottom */
-.sd-fin-connector{margin:14px 0 0;padding:12px 14px;background:var(--color-surface);
-  border:1px solid var(--color-border);border-radius:10px}
-.sd-fin-conn-title{font-size:10px;font-weight:700;text-transform:uppercase;
-  letter-spacing:.8px;color:var(--color-text-secondary);margin:0 0 8px}
-.sd-fin-conn-flow{font-size:10.5px;color:var(--color-text-secondary);line-height:1.7}
-.sd-fin-conn-flow strong{color:var(--color-text);font-weight:600}
-.sd-fin-conn-flow .arr{color:var(--color-text-tertiary);font-weight:700;margin:0 2px}
-.sd-fin-conn-flow .chip{display:inline-block;font-size:9.5px;font-weight:600;
-  border-radius:5px;padding:1px 6px;margin:1px 0}
-.sd-fin-conn-flow .chip-w{background:var(--color-background-info-surface);border:1px solid var(--color-border-info-surface);color:var(--color-text-info)}
-.sd-fin-conn-flow .chip-g{background:var(--color-background-success-surface);border:1px solid var(--color-border-success-surface);color:var(--color-text-success)}
-@media (max-width:640px){
-  .sd-fin{padding:18px 14px 16px}
-  .sd-fin-grid{grid-template-columns:1fr}
-  .sd-fin-patterns{gap:4px}
-}
+.dgm-ht{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
+  border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
+  margin:26px 0;max-width:100%;font-family:inherit;text-align:left;position:relative}
+.dgm-ht-chip{position:absolute;top:-11px;left:24px;background:var(--color-background-warning-solid);color:var(--white);
+  font-size:10.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  border-radius:20px;padding:3px 12px;box-shadow:0 2px 6px color-mix(in oklab, var(--color-background-warning-solid) 28%, transparent)}
+.dgm-ht h4{margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--color-text-secondary)}
+.dgm-ht-sub{font-size:12px;color:var(--color-text-secondary);margin:0 0 16px}
+.dgm-ht-lane{border-radius:11px;padding:11px 13px;margin-bottom:8px;position:relative}
+.dgm-ht-lane.book{background:var(--color-background-warning-surface);border:1.5px solid var(--color-border-warning-outline)}
+.dgm-ht-lane.checkin{background:var(--color-background-info-surface);border:1.5px solid var(--color-border-info-surface)}
+.dgm-ht-lane .tag{position:absolute;top:-9px;left:13px;background:var(--color-surface);border:1px solid var(--color-border);
+  font-size:9px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:2px 7px;border-radius:5px;color:var(--color-text-secondary)}
+.dgm-ht-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.dgm-ht-n{background:var(--color-surface);border:1px solid var(--color-border);border-radius:9px;padding:8px 10px;text-align:center;
+  font-size:10px;font-weight:700;color:var(--color-text);line-height:1.3}
+.dgm-ht-n small{display:block;font-size:9px;font-weight:500;color:var(--color-text-secondary)}
+.dgm-ht-arr{color:var(--color-text-tertiary);font-size:12px}
+.dgm-ht-note{margin-top:8px;padding:9px 14px;background:var(--color-surface-tertiary);border-radius:10px;
+  font-size:10px;color:var(--color-text-secondary);line-height:1.4;text-align:center}
+@media (max-width:640px){.dgm-ht{padding:20px 16px 18px}.dgm-ht-row{flex-direction:column}.dgm-ht-arr{transform:rotate(90deg)}}
 </style>
-<div class="sd-fin">
-  <div class="sd-fin-title">Transactional and financial systems</div>
-  <div class="sd-fin-subtitle">Five systems, four shared patterns that make money safe</div>
+<div class="dgm-ht">
+  <span class="dgm-ht-chip">Hotel reservation</span>
+  <h4>Book a room type, assign a room at check-in</h4>
+  <p class="dgm-ht-sub">Availability becomes a counter per hotel, room type and night, not a scan of individual rooms.</p>
 
-  <!-- Shared patterns -->
-  <div class="sd-fin-patterns">
-    <span class="sd-fin-pattern sd-fin-p-acid">ACID Transactions<small>correctness</small></span>
-    <span class="sd-fin-pattern sd-fin-p-idemp">Idempotency<small>safe retries</small></span>
-    <span class="sd-fin-pattern sd-fin-p-event">Event Sourcing<small>audit trail</small></span>
-    <span class="sd-fin-pattern sd-fin-p-recon">Reconciliation<small>consistency check</small></span>
-  </div>
-
-  <!-- System cards -->
-  <div class="sd-fin-grid">
-    <!-- Payment System -->
-    <div class="sd-fin-card">
-      <div class="sd-fin-card-head">
-        <div class="sd-fin-card-num">1</div>
-        <div>
-          <div class="sd-fin-card-name">Payment System</div>
-          <div class="sd-fin-card-sub">PSP integration, ledger</div>
-        </div>
-      </div>
-      <div class="sd-fin-mechanism">
-        <div class="sd-fin-mech-label">Key mechanism</div>
-        <div class="sd-fin-mech-content">
-          Double-entry ledger: every payment creates a <code>debit</code> + <code>credit</code> row that must sum to zero. Idempotency key prevents duplicate charges on retry.
-        </div>
-      </div>
-      <div class="sd-fin-tags">
-        <span class="sd-fin-tag sd-fin-tag-acid">ACID</span>
-        <span class="sd-fin-tag sd-fin-tag-idemp">Idempotency</span>
-        <span class="sd-fin-tag sd-fin-tag-event">Events</span>
-        <span class="sd-fin-tag sd-fin-tag-recon">Reconcile</span>
-      </div>
-    </div>
-
-    <!-- Digital Wallet -->
-    <div class="sd-fin-card">
-      <div class="sd-fin-card-head">
-        <div class="sd-fin-card-num">2</div>
-        <div>
-          <div class="sd-fin-card-name">Digital Wallet</div>
-          <div class="sd-fin-card-sub">Balance management</div>
-        </div>
-      </div>
-      <div class="sd-fin-mechanism">
-        <div class="sd-fin-mech-label">Key mechanism</div>
-        <div class="sd-fin-mech-content">
-          Event-sourced balance: current balance is <code>SUM(events)</code>, never stored directly. Transfer = atomic debit from wallet A + credit to wallet B in one transaction.
-        </div>
-      </div>
-      <div class="sd-fin-tags">
-        <span class="sd-fin-tag sd-fin-tag-acid">ACID</span>
-        <span class="sd-fin-tag sd-fin-tag-event">Events</span>
-        <span class="sd-fin-tag sd-fin-tag-recon">Reconcile</span>
-      </div>
-    </div>
-
-    <!-- Stock Exchange -->
-    <div class="sd-fin-card">
-      <div class="sd-fin-card-head">
-        <div class="sd-fin-card-num">3</div>
-        <div>
-          <div class="sd-fin-card-name">Stock Exchange</div>
-          <div class="sd-fin-card-sub">Matching engine</div>
-        </div>
-      </div>
-      <div class="sd-fin-mechanism">
-        <div class="sd-fin-mech-label">Key mechanism</div>
-        <div class="sd-fin-mech-content">
-          Order book with price-time priority. Matching engine processes orders sequentially on a single thread for determinism. Sequencer assigns global order IDs.
-        </div>
-      </div>
-      <div class="sd-fin-tags">
-        <span class="sd-fin-tag sd-fin-tag-acid">ACID</span>
-        <span class="sd-fin-tag sd-fin-tag-event">Events</span>
-      </div>
-    </div>
-
-    <!-- Auction System -->
-    <div class="sd-fin-card">
-      <div class="sd-fin-card-head">
-        <div class="sd-fin-card-num">4</div>
-        <div>
-          <div class="sd-fin-card-name">Auction System</div>
-          <div class="sd-fin-card-sub">Real-time bidding</div>
-        </div>
-      </div>
-      <div class="sd-fin-mechanism">
-        <div class="sd-fin-mech-label">Key mechanism</div>
-        <div class="sd-fin-mech-content">
-          Optimistic locking on <code>current_price</code>: bid accepted only if <code>bid > version_price</code>. WebSocket push for live price updates. Escrow holds funds until auction closes.
-        </div>
-      </div>
-      <div class="sd-fin-tags">
-        <span class="sd-fin-tag sd-fin-tag-acid">ACID</span>
-        <span class="sd-fin-tag sd-fin-tag-idemp">Idempotency</span>
-      </div>
-    </div>
-
-    <!-- Ticket System -->
-    <div class="sd-fin-card">
-      <div class="sd-fin-card-head">
-        <div class="sd-fin-card-num">5</div>
-        <div>
-          <div class="sd-fin-card-name">Ticket Booking</div>
-          <div class="sd-fin-card-sub">Inventory + reservations</div>
-        </div>
-      </div>
-      <div class="sd-fin-mechanism">
-        <div class="sd-fin-mech-label">Key mechanism</div>
-        <div class="sd-fin-mech-content">
-          Two-phase reservation: <code>HOLD</code> (TTL) then <code>CONFIRM</code> or expire. <code>SELECT ... FOR UPDATE</code> prevents double-booking the same seat.
-        </div>
-      </div>
-      <div class="sd-fin-tags">
-        <span class="sd-fin-tag sd-fin-tag-acid">ACID</span>
-        <span class="sd-fin-tag sd-fin-tag-idemp">Idempotency</span>
-        <span class="sd-fin-tag sd-fin-tag-recon">Reconcile</span>
-      </div>
+  <div class="dgm-ht-lane book">
+    <span class="tag">Booking flow</span>
+    <div class="dgm-ht-row">
+      <div class="dgm-ht-n">Guest<small>Hotel X, king room, Oct 15–17</small></div>
+      <span class="dgm-ht-arr">→</span>
+      <div class="dgm-ht-n">Reservation API</div>
+      <span class="dgm-ht-arr">→</span>
+      <div class="dgm-ht-n">MySQL<small>check room type KNG, each night: 3 left</small></div>
+      <span class="dgm-ht-arr">→</span>
+      <div class="dgm-ht-n">Reserve 1 unit<small>one row per night, one transaction</small></div>
     </div>
   </div>
 
-  <!-- Shared connector -->
-  <div class="sd-fin-connector">
-    <div class="sd-fin-conn-title">The universal safety net</div>
-    <div class="sd-fin-conn-flow">
-      Every request carries an <span class="chip chip-w">idempotency_key</span>
-      <span class="arr">→</span> checked before processing
-      <span class="arr">→</span> if seen, return cached result<br>
-      Every state change emits an <span class="chip chip-g">event</span>
-      <span class="arr">→</span> append to immutable log
-      <span class="arr">→</span> nightly reconciliation job diffs events vs. balances
-      <span class="arr">→</span> alerts on mismatch
+  <div class="dgm-ht-lane checkin">
+    <span class="tag">Check-in flow</span>
+    <div class="dgm-ht-row">
+      <div class="dgm-ht-n">Front desk</div>
+      <span class="dgm-ht-arr">→</span>
+      <div class="dgm-ht-n">Room assignment<small>room 412 for reservation R-1234</small></div>
     </div>
   </div>
+
+  <div class="dgm-ht-note">The counter must never go below zero. Guard it with a lock, a version check or a database constraint.</div>
 </div>
 
-<p>This simplification means the availability check is a count query (<code>SELECT available_count FROM inventory WHERE hotel_id=X AND room_type='KNG' AND date BETWEEN ...</code>), not a scan of individual room status.</p>
-<h3 id="double-booking-prevention">Double-booking prevention</h3>
-<p>Three approaches, with increasing sophistication:</p>
-<p><strong>Pessimistic locking:</strong></p>
-<pre><code>SELECT ... FOR UPDATE WHERE hotel_id=X AND room_type='KNG' AND date='2024-10-15'
--- Check availability
--- If available: UPDATE SET available_count = available_count - 1
-COMMIT
-</code></pre>
-<p>The <code>FOR UPDATE</code> lock blocks all other transactions trying to book the same room type on the same date. Safe but serializes all bookings — a bottleneck at high concurrency.</p>
-<p><strong>Optimistic locking (version column):</strong></p>
-<pre><code>SELECT available_count, version FROM inventory WHERE ...
--- Check availability (application side)
-UPDATE inventory SET available_count = available_count - 1, version = version + 1
-  WHERE ... AND version = {read_version}
--- If 0 rows updated: conflict, retry
-</code></pre>
-<p>No locks held during the check. If two transactions read the same version, only one succeeds. The other retries. Better concurrency, but retries add latency under contention.</p>
-<p><strong>Database constraints (preferred):</strong></p>
-<pre><code>ALTER TABLE inventory ADD CONSTRAINT chk_availability
-  CHECK (available_count &gt;= 0);
-
+<h3 id="three-ways-to-stop-a-double-booking">Three ways to stop a double booking</h3>
+<p>Two guests ask for the last king room at the same moment. Both read "1 left". Unless something stops it, both bookings succeed. The design considers three ways to stop it.</p>
+<p><strong>Lock the row while you decide.</strong> The transaction reads the counter with a locking read, so any other booking for that room type and night waits until this one commits.</p>
+<pre><code class="language-sql">START TRANSACTION;
+SELECT available_count FROM inventory
+  WHERE hotel_id = 42 AND room_type = 'KNG' AND date = '2026-10-15'
+  FOR UPDATE;
+-- the application checks available_count &gt; 0, then:
 UPDATE inventory SET available_count = available_count - 1
-  WHERE hotel_id=X AND room_type='KNG' AND date='2024-10-15';
--- DB rejects if available_count would go negative
+  WHERE hotel_id = 42 AND room_type = 'KNG' AND date = '2026-10-15';
+COMMIT;
 </code></pre>
-<p>The database enforces the invariant. No application-level locking logic. The simplest correct solution for this scale.</p>
-<h3 id="idempotency-via-reservationid">Idempotency via reservationID</h3>
-<p>Network failures cause retries. Without idempotency, a retry creates a duplicate reservation:</p>
-<ol>
-<li>Client generates a unique <code>reservation_id</code> (UUID) before sending the request.</li>
-<li>Server uses <code>reservation_id</code> as the primary key (or a unique constraint).</li>
-<li>If the same <code>reservation_id</code> arrives twice, the second INSERT is rejected (duplicate key) and the server returns the existing reservation.</li>
-</ol>
-<p>This pattern is universal in financial systems — it appears in every design in this lesson.</p>
-<h3 id="why-mysql-acid-at-this-scale">Why MySQL (ACID) at this scale</h3>
-<p>At ~3 TPS, there is no need for distributed databases. A single MySQL instance with replication handles this comfortably:</p>
-<ul>
-<li><strong>ACID transactions</strong> guarantee that availability checks and reservation writes are atomic.</li>
-<li><strong>Relational constraints</strong> enforce business rules (no negative availability) in the database layer.</li>
-<li><strong>Read replicas</strong> handle the read-heavy browse/search traffic.</li>
-<li><strong>Failover</strong> to a hot standby for availability.</li>
-</ul>
-<p>The lesson: don't reach for distributed databases when a well-tuned RDBMS solves the problem.</p>
-<hr />
-<h2 id="gaming-leaderboard">Gaming leaderboard</h2>
-<h3 id="scale-and-requirements_1">Scale and requirements</h3>
-<ul>
-<li>5M daily active users, 25M total registered</li>
-<li>Real-time leaderboard: show a player's rank and the top N players</li>
-<li>Updated on every game completion (score increment)</li>
-<li>Monthly/weekly/all-time leaderboards</li>
-<li>Latency: rank lookup in under 50ms</li>
-</ul>
+<p>It is safe, and it makes every booking for that night wait in line, which hurts when a popular hotel opens its dates.</p>
+<p><strong>Check a version number when you write.</strong> The transaction reads the counter and a version number without locking. Its update only applies if the version is still the same, and if no row changed, someone else got there first, so it retries.</p>
+<pre><code class="language-sql">SELECT available_count, version FROM inventory WHERE ...;
+UPDATE inventory SET available_count = available_count - 1, version = version + 1
+  WHERE ... AND version = 7;   -- the version read above
+-- 0 rows changed: conflict, read again and retry
+</code></pre>
+<p>Nobody waits on a lock, but under heavy contention many requests retry, and each retry adds delay.</p>
+<p><strong>Let the database refuse.</strong> A constraint says the counter can never go below zero, and the database rejects any update that would break it.</p>
+<pre><code class="language-sql">ALTER TABLE inventory ADD CONSTRAINT chk_availability CHECK (available_count &gt;= 0);
+UPDATE inventory SET available_count = available_count - 1
+  WHERE hotel_id = 42 AND room_type = 'KNG' AND date = '2026-10-15';
+-- the update fails if available_count would drop below zero
+</code></pre>
+<p>This lesson's preference at 3 bookings a second is to let the database hold the rule, because no application code can forget it. There is a trap, though. MySQL's manual says that before version 8.0.16, check constraints were parsed and ignored, and that from 8.0.16 they are supported for all storage engines. On an older server, the constraint above is accepted without complaint and protects nothing. A guard that works on any version is a conditional update, one that only subtracts while the count is above zero, followed by a check that exactly one row changed.</p>
+<h3 id="retrying-without-booking-twice">Retrying without booking twice</h3>
+<p>The opening story applies here too. The client creates a unique <code>reservation_id</code> before it sends the request, and the server stores it under a unique constraint. If the same ID arrives again, the second insert fails and the server returns the booking it already made. The <a href="../technical-product-sense/apis-and-contracts.html">APIs and contracts</a> lesson covers idempotency keys from the product side. This lesson uses the same idea in every design below.</p>
+<h3 id="why-one-ordinary-database-is-enough">Why one ordinary database is enough</h3>
+<p>At about 3 writes a second, there is no case for a distributed database. One MySQL primary with read replicas handles it. Transactions make the check and the booking happen together, constraints enforce the business rule, replicas serve the browsing, and a standby takes over if the primary fails. The lesson for a PM is to be suspicious of a proposal for a distributed store when the write rate fits on one machine.</p>
+<h2 id="gaming-leaderboard">Gaming leaderboard (reference design)</h2>
+<p>Assume 5 million daily players and 25 million registered ones. Every finished game adds to a player's score, players want their rank and the top 10 at once, and there are weekly, monthly and all-time boards. A rank lookup should take under 50 milliseconds.</p>
 <h3 id="redis-sorted-sets">Redis sorted sets</h3>
-<p>Redis sorted sets are purpose-built for this:</p>
-<ul>
-<li><strong>ZINCRBY</strong> <code>leaderboard:2024-10</code> <code>player_123</code> <code>50</code> — increment player_123's score by 50. O(log N).</li>
-<li><strong>ZREVRANK</strong> <code>leaderboard:2024-10</code> <code>player_123</code> — get player_123's rank (0-indexed, highest score first). O(log N).</li>
-<li><strong>ZREVRANGE</strong> <code>leaderboard:2024-10</code> <code>0</code> <code>9</code> <code>WITHSCORES</code> — get the top 10 players with scores. O(log N + K).</li>
-</ul>
+<p>Redis, an in-memory data store, has a <strong>sorted set</strong> type that keeps members ordered by score, which is exactly what a leaderboard needs. Three commands do most of the work:</p>
+<pre><code class="language-text">ZINCRBY  leaderboard:2026-10 50 player_123       # add 50 to the score; O(log N)
+ZREVRANK leaderboard:2026-10 player_123          # rank, highest score first, 0-based; O(log N)
+ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N + M)
+</code></pre>
+<p>N is the number of players in the set and M is the number returned. The Redis documentation gives those costs. It marks the older top-N command, ZREVRANGE, as deprecated as of Redis 6.2.0, and the third command above, a range query (ZRANGE) with the reverse option, replaces it. With 25 million players, log₂ of 25,000,000 is about 24.6, so a lookup takes about 25 steps.</p>
 <style>
 .dgm-lb{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -320,13 +136,13 @@ UPDATE inventory SET available_count = available_count - 1
 </style>
 <div class="dgm-lb">
   <span class="dgm-lb-chip">Redis sorted sets</span>
-  <h4>Increment, rank, and top-N — all O(log N)</h4>
+  <h4>Increment and rank cost O(log N); top 10 costs O(log N + M)</h4>
   <p class="dgm-lb-sub">At 25M members, that's ~25 comparisons — sub-millisecond on Redis.</p>
 
   <div class="dgm-lb-row">
     <div class="dgm-lb-n">Game server</div>
     <span class="dgm-lb-arr">→</span>
-    <div class="dgm-lb-n redis">Redis sorted set — leaderboard:2024-10</div>
+    <div class="dgm-lb-n redis">Redis sorted set — leaderboard:2026-10</div>
     <span class="dgm-lb-arr">←</span>
     <div class="dgm-lb-n">Client</div>
   </div>
@@ -334,55 +150,23 @@ UPDATE inventory SET available_count = available_count - 1
   <div class="dgm-lb-ops">
     <div class="dgm-lb-op">ZINCRBY +50 points</div>
     <div class="dgm-lb-op">ZREVRANK — my rank?</div>
-    <div class="dgm-lb-op">ZREVRANGE 0 9 — top 10?</div>
+    <div class="dgm-lb-op">ZRANGE 0 9 REV — top 10?</div>
   </div>
 </div>
 
-<p>All three core operations — increment, rank lookup, and top-N — are O(log N). At 25M members, that means about 25 comparisons — sub-millisecond on Redis.</p>
-<h3 id="monthly-keys-and-ttl">Monthly keys and TTL</h3>
-<p>Each time period gets its own sorted set key:</p>
+<p>Each period gets its own key, such as <code>leaderboard:2026-10</code> for a month or <code>leaderboard:alltime</code>. Period keys get an expiry, say 90 days after the period ends, so old boards do not pile up in memory.</p>
+<h3 id="when-one-redis-server-is-not-enough">When one Redis server is not enough</h3>
+<p>The raw data for 25 million players, at 8 bytes of score and about 20 bytes of player name each, is 25,000,000 × 28 = 700,000,000 bytes, or 700 megabytes. Redis adds its own bookkeeping for every entry on top of that, so the real figure is higher, and the team should measure it on a test set. Either way it fits on one server.</p>
+<p>If the player base grows into the hundreds of millions, or there are thousands of boards, the design has two ways to split.</p>
 <ul>
-<li><code>leaderboard:2024-10</code> — October 2024</li>
-<li><code>leaderboard:2024-W43</code> — week 43</li>
-<li><code>leaderboard:alltime</code> — never expires</li>
+<li><strong>Split by score range.</strong> Server 1 holds scores 0 to 999, server 2 holds 1,000 to 9,999, and so on. Ranks are easy to compute across servers, but players bunch up in the middle ranges, so one server gets most of the load.</li>
+<li><strong>Split by player.</strong> A hash of the player ID picks the server. Writes spread evenly, but every rank and every top 10 must ask all the servers and merge the answers.</li>
 </ul>
-<p>Monthly keys get a TTL (e.g., 90 days after the month ends). This avoids unbounded memory growth.</p>
-<h3 id="scaling-beyond-a-single-redis-instance">Scaling beyond a single Redis instance</h3>
-<p>A single Redis instance holds the sorted set in memory. For 25M members with 8-byte scores and ~20-byte member names, that's ~700 MB — well within a single instance's capacity.</p>
-<p>But if the player base grows to hundreds of millions, or if there are thousands of concurrent leaderboards:</p>
-<p><strong>Range partitioning</strong> — split the score range across Redis instances:</p>
-<ul>
-<li>Instance 1: scores 0-999</li>
-<li>Instance 2: scores 1000-9999</li>
-<li>Instance 3: scores 10000+</li>
-</ul>
-<p>Problem: score distributions are skewed (most players cluster in the middle), so partitions are uneven.</p>
-<p><strong>Hash partitioning</strong> — hash player_id to a shard. Each shard holds a partial leaderboard.</p>
-<ul>
-<li>Getting a player's rank requires querying all shards and merging.</li>
-<li>Top-N requires querying all shards for their top-N and merging.</li>
-<li>Trade-off: write distribution is even, but reads are scatter-gather.</li>
-</ul>
-<p>For most games (under 100M players), a single beefy Redis instance is sufficient and simpler.</p>
-<hr />
-<h2 id="payment-system">Payment system</h2>
-<h3 id="scale-and-requirements_2">Scale and requirements</h3>
-<ul>
-<li>Millions of transactions per day</li>
-<li>Integration with Payment Service Providers (PSPs): Stripe, Braintree, Adyen</li>
-<li>Double-entry ledger for every money movement</li>
-<li>Exactly-once payment execution</li>
-<li>Nightly reconciliation against PSP and bank records</li>
-</ul>
-<h3 id="psp-integration-and-hosted-payment-page">PSP integration and hosted payment page</h3>
-<p>The payment system does <strong>not</strong> handle raw credit card numbers. Instead:</p>
-<ol>
-<li>The client loads a <strong>hosted payment page</strong> from the PSP (Stripe Checkout, Braintree Drop-in).</li>
-<li>The user enters card details directly into the PSP's iframe.</li>
-<li>The PSP returns a payment token to the client.</li>
-<li>The client sends the token to the merchant's backend.</li>
-<li>The backend calls the PSP API with the token to execute the charge.</li>
-</ol>
+<p>This lesson's judgment is that a game with fewer than about 100 million players is usually simpler on one large Redis server than on either split. Check that against your own memory measurement before you rely on it.</p>
+<h2 id="payment-system">Payment system (reference design)</h2>
+<p>Assume millions of payments a day, taken through a <strong>payment service provider (PSP)</strong>, such as Stripe, Braintree or Adyen. Every money movement goes into a double-entry ledger, each payment must run exactly once, and the books are checked against the PSP and the bank every night.</p>
+<h3 id="keep-card-numbers-off-your-servers">Keep card numbers off your servers</h3>
+<p>The design never lets raw card numbers touch the merchant's systems. Stripe's Payment Intents API, as its documentation describes it as of December 2026, is one example of the pattern. The server creates a payment for an amount and currency, and passes its <strong>client secret</strong> to the app. The customer types card details into the PSP's own form inside the app, and the PSP's code confirms the payment. Stripe's guide then calls it best practice for the server to learn the result from <strong>webhooks</strong>, messages the PSP sends to the merchant's server, rather than trusting the app to report it.</p>
 <style>
 .dgm-psp{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -409,7 +193,7 @@ UPDATE inventory SET available_count = available_count - 1
 <div class="dgm-psp">
   <span class="dgm-psp-chip">PSP integration</span>
   <h4>The merchant never sees a card number</h4>
-  <p class="dgm-psp-sub">The hosted payment page keeps you out of PCI scope entirely.</p>
+  <p class="dgm-psp-sub">The card details go into the PSP's own form. The merchant's server learns the result from a webhook.</p>
 
   <div class="dgm-psp-actors">
     <div class="dgm-psp-actor u">User</div>
@@ -419,24 +203,24 @@ UPDATE inventory SET available_count = available_count - 1
   </div>
 
   <div class="dgm-psp-msgs">
-    <div class="dgm-psp-msg"><span class="tag">1</span><span>Client → PSP: load hosted payment page</span></div>
-    <div class="dgm-psp-msg"><span class="tag">2</span><span>User → PSP: enter card details</span></div>
-    <div class="dgm-psp-msg"><span class="tag">3</span><span>PSP → Client: payment token (tok_xxx)</span></div>
-    <div class="dgm-psp-msg"><span class="tag">4</span><span>Client → Merchant: submit order + token</span></div>
-    <div class="dgm-psp-msg"><span class="tag">5</span><span>Merchant → PSP: charge token (amount, idempotency_key)</span></div>
-    <div class="dgm-psp-msg"><span class="tag">6</span><span>PSP → Merchant → Client: payment result, order confirmation</span></div>
+    <div class="dgm-psp-msg"><span class="tag">1</span><span>Client → Merchant: start checkout</span></div>
+    <div class="dgm-psp-msg"><span class="tag">2</span><span>Merchant → PSP: create payment (amount, currency, idempotency key)</span></div>
+    <div class="dgm-psp-msg"><span class="tag">3</span><span>PSP → Merchant → Client: client secret</span></div>
+    <div class="dgm-psp-msg"><span class="tag">4</span><span>User → PSP: enter card details in the PSP's form</span></div>
+    <div class="dgm-psp-msg"><span class="tag">5</span><span>Client → PSP: confirm payment</span></div>
+    <div class="dgm-psp-msg"><span class="tag">6</span><span>PSP → Merchant: webhook, payment succeeded or failed; Merchant → Client: order confirmation</span></div>
   </div>
 
-  <div class="dgm-psp-note">This keeps the merchant out of PCI scope — they never see, store, or transmit card numbers.</div>
+  <div class="dgm-psp-note">Fewer of the merchant's systems are in PCI DSS scope, and merchants who qualify can use the SAQ A self-assessment. It does not remove it: scans and script protection on the merchant's own pages still apply.</div>
 </div>
 
-<p>This keeps the merchant out of PCI scope — they never see, store, or transmit card numbers.</p>
-<h3 id="double-entry-ledger">Double-entry ledger</h3>
-<p>Every money movement is recorded as <strong>two entries</strong> that sum to zero:</p>
+<p>This shrinks the merchant's compliance work under the <strong>Payment Card Industry (PCI) Data Security Standard (DSS)</strong>, usually written PCI DSS, but it does not remove it. Card data never passes through the merchant's own systems, so fewer of them are in scope, and merchants that qualify can use the <strong>self-assessment questionnaire (SAQ)</strong> called SAQ A. The PCI Security Standards Council's answers to common questions set conditions. Every element of the payment page must come only and directly from a PCI DSS validated provider. For a form embedded in the merchant's page, from 1 April 2025 the merchant must also confirm that its site is not open to attacks from scripts. And SAQ A for PCI DSS version 4.x still requires outside vulnerability scans of the merchant's web pages by an <strong>Approved Scanning Vendor (ASV)</strong>. So "we use a hosted payment form" is the start of the compliance answer, not the end of it.</p>
+<h3 id="every-movement-written-twice">Every movement written twice</h3>
+<p>A <strong>double-entry ledger</strong> records each movement of money as entries that sum to zero: money leaves one account and arrives in another. The amounts in this table are illustrative.</p>
 <table>
 <thead>
 <tr>
-<th>Transaction</th>
+<th>Event</th>
 <th>Debit (from)</th>
 <th>Credit (to)</th>
 <th>Amount</th>
@@ -463,24 +247,10 @@ UPDATE inventory SET available_count = available_count - 1
 </tr>
 </tbody>
 </table>
-<p>The invariant: <strong>sum of all debits = sum of all credits</strong>, always. If they diverge, something is wrong and the discrepancy must be investigated before any more transactions process.</p>
-<p>Double-entry bookkeeping is 700 years old and remains the gold standard because:</p>
-<ul>
-<li>Every transaction is self-documenting (where the money came from, where it went).</li>
-<li>Errors are detectable (the books don't balance).</li>
-<li>Auditing is straightforward (follow the chain of entries).</li>
-</ul>
-<h3 id="idempotency-via-payment_order_id">Idempotency via payment_order_id</h3>
-<p>The most dangerous failure in payments: a network timeout after the PSP charges the card but before the merchant records the success. The merchant retries, and the customer is charged twice.</p>
-<p>Prevention:</p>
-<ol>
-<li>The merchant generates a unique <code>payment_order_id</code> before calling the PSP.</li>
-<li>This ID is sent as the PSP's <code>idempotency_key</code>.</li>
-<li>If the PSP receives the same idempotency_key twice, it returns the original result without re-executing.</li>
-<li>The merchant's own database uses <code>payment_order_id</code> as a unique key.</li>
-</ol>
+<p>The rule is that total debits equal total credits, always. If they ever differ, something is broken, and the team stops to find out why before more money moves. The method earns its keep in three ways. Every entry says where money came from and where it went. An error shows up as books that do not balance. And an auditor can follow the chain of entries from any balance back to its causes.</p>
+<h3 id="the-charge-that-happened-twice">The charge that happened twice</h3>
+<p>The most expensive failure in payments is the opening story: the PSP charges the card, the reply is lost, and the merchant retries. The fix is to create a <code>payment_order_id</code> before calling the PSP, send it as the PSP's idempotency key, and store it under a unique constraint in your own database. Stripe's documentation, as of December 2026, says that for its version 1 API it saves the result of the first request with a given key and returns that same result for retries, including 500 errors, and removes keys once they are at least 24 hours old. It suggests random version 4 universally unique identifiers (UUIDs) as keys. Webhooks need the same care, because Stripe says an endpoint may receive the same event more than once, and events may arrive out of order. So record the IDs of events you have processed, and skip any you have seen.</p>
 <h3 id="retry-queue-and-dead-letter-queue">Retry queue and dead-letter queue</h3>
-<p>Failed payment attempts follow a structured retry path:</p>
 <style>
 .dgm-rq{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -519,48 +289,14 @@ UPDATE inventory SET available_count = available_count - 1
   <div class="dgm-rq-dlq">Retry queue → max retries exceeded → Dead-letter queue (manual investigation)</div>
 </div>
 
-<ul>
-<li><strong>Transient failures</strong> (timeouts, 500 errors) go to the retry queue with exponential backoff (1s, 2s, 4s, 8s...).</li>
-<li>After max retries (typically 3-5), the payment moves to the <strong>dead-letter queue</strong> for manual investigation.</li>
-<li><strong>Permanent failures</strong> (card declined, insufficient funds) are not retried.</li>
-</ul>
-<h3 id="nightly-reconciliation">Nightly reconciliation</h3>
-<p>The payment system, PSP, and bank each have their own record of every transaction. <strong>Reconciliation</strong> verifies that all three agree:</p>
-<ol>
-<li>Download the PSP's settlement report (all charges, refunds, fees for the day).</li>
-<li>Download the bank's statement (deposits received).</li>
-<li>Compare against the internal ledger, line by line.</li>
-<li>Flag discrepancies for investigation.</li>
-</ol>
-<p>Discrepancies happen more often than you'd expect: timezone differences, currency rounding, PSP processing delays, partial refunds. A robust reconciliation pipeline is not optional — it's how you catch errors before the quarterly audit.</p>
-<hr />
-<h2 id="digital-wallet">Digital wallet</h2>
-<h3 id="scale-and-requirements_3">Scale and requirements</h3>
-<ul>
-<li>1 million transactions per second (TPS) at peak</li>
-<li>Balance correctness: no cent lost, no cent created</li>
-<li>Auditability: complete history of every balance change</li>
-<li>Low latency: balance check in under 10ms</li>
-</ul>
-<h3 id="evolution-of-the-architecture">Evolution of the architecture</h3>
-<p>The architecture evolves through four stages as TPS requirements grow:</p>
-<p><strong>Stage 1: Redis (simple but fragile)</strong></p>
-<p>Store balances in Redis as key-value pairs. INCR/DECR for transfers. Fast but no durability guarantee — a Redis crash loses uncommitted transactions.</p>
-<p><strong>Stage 2: Sharded RDBMS with 2PC</strong></p>
-<p>Move balances to MySQL, sharded by user_id. A transfer between two users on different shards requires <strong>two-phase commit (2PC)</strong>:</p>
-<ol>
-<li><strong>Prepare:</strong> both shards lock the rows and confirm they can execute.</li>
-<li><strong>Commit:</strong> the coordinator tells both shards to commit.</li>
-</ol>
-<p>If either shard fails during prepare, both abort. If the coordinator crashes after prepare but before commit, the shards remain locked until the coordinator recovers. This is the <strong>blocking problem</strong> of 2PC.</p>
-<p><strong>Try-Confirm/Cancel (TC/C)</strong> is a business-level alternative:</p>
-<ol>
-<li><strong>Try:</strong> tentatively debit the sender (hold the amount).</li>
-<li><strong>Confirm:</strong> credit the receiver and finalize the debit.</li>
-<li><strong>Cancel:</strong> if confirm fails, reverse the hold.</li>
-</ol>
-<p>TC/C avoids distributed locks but requires compensating transactions (reversal logic).</p>
-<p><strong>Stage 3: Event sourcing + CQRS</strong></p>
+<p>A timeout or a server error is worth retrying, with waits that double each time, such as 1, 2, 4 and 8 seconds. In this design, after 3 to 5 tries the payment goes to a <strong>dead-letter queue</strong>, where a person looks at it. A declined card or insufficient funds is final, and retrying it only annoys the customer and the bank.</p>
+<h3 id="checking-the-books-every-night">Checking the books every night</h3>
+<p>Your ledger, the PSP and the bank each keep their own record of every payment. <strong>Reconciliation</strong> is the nightly job that compares them. It downloads the PSP's settlement report and the bank statement, matches them line by line against the ledger, and flags anything that does not match. Mismatches come from time zones, currency rounding, PSP delays and partial refunds, among other things. A team that skips reconciliation does not have fewer mismatches. It finds them later, when they are harder to explain.</p>
+<h2 id="digital-wallet">Digital wallet (reference design)</h2>
+<p>Assume a wallet that must handle 1 million transfers a second at peak. No cent may be lost or created, every balance change must be kept for audit, and a balance check should take under 10 milliseconds. The design reaches that scale in four stages, and each stage fixes a problem of the one before.</p>
+<p><strong>Stage 1: balances in Redis.</strong> Each balance is a key, and a transfer adds to one and subtracts from another. It is fast, but a crash can lose recent changes, which rules it out for money.</p>
+<p><strong>Stage 2: a sharded relational database.</strong> Balances move to MySQL, split across servers by user. A transfer between users on two servers needs <strong>two-phase commit (2PC)</strong>. In the prepare phase, both servers lock the rows and promise they can commit. In the commit phase, a coordinator tells both to go ahead. If the coordinator crashes between the two, both servers keep their locks until it returns, which is the blocking problem of 2PC. A business-level alternative is <strong>Try-Confirm/Cancel</strong>: put a hold on the sender's money, then either credit the receiver and finalise the debit, or release the hold. It avoids holding locks across servers, at the price of writing the undo logic for every step.</p>
+<p><strong>Stage 3: event sourcing.</strong> Instead of overwriting a balance, the system appends an event, such as <code>{type: "transfer", from: A, to: B, amount: 50}</code>. The balance becomes a <strong>projection</strong>: the result of replaying a user's events, cached in a read model for fast lookups. Writes go to the event store and reads come from the read model, so the two can scale apart. That split is called command query responsibility segregation (CQRS).</p>
 <style>
 .dgm-es{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -601,44 +337,20 @@ UPDATE inventory SET available_count = available_count - 1
   </div>
 </div>
 
-<p>Instead of updating a balance column, append an event: <code>{type: "transfer", from: A, to: B, amount: 50, timestamp: ...}</code>.</p>
-<p>The current balance is a <strong>projection</strong> — computed by replaying all events for that user. This is cached in a read model (Redis or a materialized view) for fast lookups.</p>
-<p><strong>CQRS (Command Query Responsibility Segregation):</strong> writes go to the event store. Reads come from the projected read model. They can scale independently.</p>
-<p><strong>Stage 4: Raft replication</strong></p>
-<p>At 1M TPS, even sharded databases struggle. The final architecture uses a custom storage engine with <strong>Raft consensus</strong> for replication:</p>
-<ul>
-<li>Each shard is a Raft group (leader + 2 followers).</li>
-<li>Writes go to the leader, which replicates to followers before acknowledging.</li>
-<li>If the leader fails, a follower is elected within milliseconds.</li>
-<li>The event log <em>is</em> the Raft log — no separate replication mechanism.</li>
-</ul>
-<h3 id="why-event-sourcing-for-wallets">Why event sourcing for wallets</h3>
-<p>Event sourcing is not just an implementation choice — it's a regulatory requirement:</p>
-<ul>
-<li><strong>Auditability:</strong> the event log is a complete, immutable record of every transaction. Regulators can request it.</li>
-<li><strong>Debugging:</strong> reproduce any balance by replaying events up to a point in time.</li>
-<li><strong>Correction:</strong> to fix a wrong transaction, append a compensating event (a reversal), don't modify history.</li>
-<li><strong>Analytics:</strong> replay events through different projections to answer business questions.</li>
-</ul>
-<hr />
-<h2 id="stock-exchange">Stock exchange</h2>
-<h3 id="scale-and-requirements_4">Scale and requirements</h3>
-<ul>
-<li>1 billion orders per day (~30K orders/sec sustained, 100K+ peak)</li>
-<li>Matching latency: microseconds (not milliseconds)</li>
-<li>Deterministic execution: same inputs must produce same outputs</li>
-<li>Zero message loss in the critical path</li>
-<li>Market data disseminated to thousands of subscribers in real time</li>
-</ul>
-<h3 id="single-server-architecture-with-mmap">Single-server architecture with mmap</h3>
-<p>The most surprising design choice: the matching engine runs on a <strong>single server</strong>, not a distributed cluster.</p>
-<p>Why single-server:</p>
-<ul>
-<li>Eliminates network latency between components (cross-network hops are microseconds to milliseconds; in-process is nanoseconds).</li>
-<li>Deterministic execution — no distributed consensus delays.</li>
-<li>Modern servers handle 100K+ orders/sec with custom code.</li>
-</ul>
-<p><strong>mmap'd shared memory</strong> connects components within the server:</p>
+<p><strong>Stage 4: Raft replication.</strong> At the assumed peak, the design replaces the database with its own storage built on <strong>Raft</strong>, a consensus algorithm. Each shard is a group of three servers, one leader and two followers. The leader replicates every event to the followers before it confirms the write, and the event log is the Raft log, so there is no second replication system. If the leader fails, the followers elect a new one. The Raft paper recommends election timeouts such as 150 to 300 milliseconds, so expect a failover pause measured in hundreds of milliseconds, not microseconds.</p>
+<h3 id="why-event-sourcing-suits-a-wallet">Why event sourcing suits a wallet</h3>
+<p>Regulators and auditors expect complete records of money movements, and event sourcing is one way to keep them. It is not the only way: an ordinary ledger table with an audit log can also satisfy them. What the event log gives you is history by construction. You can rebuild any balance at any past moment by replaying events up to that point. You fix a mistake by appending a reversal, never by editing the past. And you can replay the same events through a new projection to answer a question nobody thought of when the events were written. The cost is replay time, which grows with history until you add periodic snapshots.</p>
+<h2 id="from-the-show">From the show</h2>
+<p>Abhishek Fatehpuria, introduced in his episode as the vice president (VP) of product behind Robinhood's growth, was asked what guardrails his team thought about when building AI products in fintech. He began with why the area is hard:</p>
+<blockquote>
+<p>"You have a lot of regulatory constraints. You're dealing with people's actual money, so you need a high degree of trust."
+— Abhishek Fatehpuria, <a href="https://www.youtube.com/watch?v=pc04_TW7Z3U"><em>How to Build AI products in FinTech | $100B Lessons from Robinhood VP PM</em></a>, The Growth Podcast, around 03:11</p>
+</blockquote>
+<p>He was talking about an AI product, not a ledger. His point still explains this lesson's designs. Trust is earned in the plumbing: in a retry that never charges twice, in books that balance every night, and in a history a regulator can read. A PM who treats idempotency and reconciliation as engineering details is spending that trust without knowing it.</p>
+<h2 id="stock-exchange">A stock exchange (reference design)</h2>
+<p>Assume 1 billion orders a day. Spread over 24 hours that is 1,000,000,000 ÷ 86,400 ≈ 11,600 orders a second, but orders arrive during trading hours. Over an assumed 6.5-hour session, 23,400 seconds, the average is 1,000,000,000 ÷ 23,400 ≈ 42,700 a second, and the design plans for bursts of 100,000 a second. Matching must take microseconds, the same inputs must always produce the same trades, no message on the main path may be lost, and price updates must reach thousands of subscribers at once.</p>
+<h3 id="one-server-on-purpose">One server on purpose</h3>
+<p>The surprising choice is that the matching engine runs on a single server. Every hop across a network costs time, and messages passed between programs in the same machine's memory avoid it. A single sequence of events on one machine also keeps the result deterministic, with no coordination between machines while orders are matched.</p>
 <style>
 .dgm-mmap{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -662,8 +374,8 @@ UPDATE inventory SET available_count = available_count - 1
 </style>
 <div class="dgm-mmap">
   <span class="dgm-mmap-chip">Single-server mmap architecture</span>
-  <h4>In-process nanoseconds beat network microseconds</h4>
-  <p class="dgm-mmap-sub">Shared memory means zero-copy handoffs between components.</p>
+  <h4>No network hop between the parts</h4>
+  <p class="dgm-mmap-sub">The parts share memory-mapped regions, so an order passes from one to the next without copying.</p>
 
   <div class="dgm-mmap-io">
     <div class="dgm-mmap-n2">Gateway — network I/O</div>
@@ -687,23 +399,11 @@ UPDATE inventory SET available_count = available_count - 1
   </div>
 </div>
 
-<p>mmap allows multiple processes to share a memory region without serialization/deserialization overhead. The sequencer writes an order to shared memory. The matching engine reads it directly — zero copy.</p>
-<h3 id="custom-sequencer-not-kafka">Custom sequencer (not Kafka)</h3>
-<p>A stock exchange cannot use Kafka as a sequencer because:</p>
-<ul>
-<li>Kafka's latency is milliseconds; the exchange needs microseconds.</li>
-<li>Kafka's ordering is per-partition; the exchange needs total order across all symbols (or per-symbol with deterministic interleaving).</li>
-<li>Kafka's consumer pull model adds latency; the exchange pushes events directly.</li>
-</ul>
-<p>The custom sequencer:</p>
-<ol>
-<li>Receives orders from the gateway.</li>
-<li>Assigns a globally monotonic sequence number.</li>
-<li>Writes the sequenced order to the mmap'd ring buffer.</li>
-<li>The matching engine consumes from the ring buffer in sequence order.</li>
-</ol>
-<h3 id="order-book-doubly-linked-list-hash-map">Order book: doubly-linked list + hash map</h3>
-<p>The <strong>order book</strong> tracks all outstanding buy and sell orders for a symbol, sorted by price-time priority:</p>
+<p>The parts talk through memory-mapped files, set up with the <code>mmap</code> system call, which let several processes share one region of memory. The sequencer writes an order into the shared region and the matching engine reads it in place, with no copying and no conversion.</p>
+<h3 id="a-custom-sequencer">A custom sequencer</h3>
+<p>The <strong>sequencer</strong> takes orders from the gateway, stamps each with the next number in one global sequence, and writes it to a ring buffer in shared memory. The matching engine reads the buffer in sequence order. The design does not use Kafka here. Kafka orders messages only within a partition, and every message crosses the network to a broker, while the exchange wants one order for all its inputs and no network hop on the main path.</p>
+<h3 id="the-order-book">The order book</h3>
+<p>The <strong>order book</strong> holds every resting buy and sell order for one stock, ordered by price and then by arrival time. The prices in this picture are illustrative.</p>
 <style>
 .dgm-ob{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -730,8 +430,8 @@ UPDATE inventory SET available_count = available_count - 1
 </style>
 <div class="dgm-ob">
   <span class="dgm-ob-chip">Order book: price-time priority</span>
-  <h4>Doubly-linked list of price levels + hash map by order_id</h4>
-  <p class="dgm-ob-sub">Add, cancel, and match are all O(1) — the constant factor beats tree traversal at microsecond latency.</p>
+  <h4>Best price first, then earliest arrival</h4>
+  <p class="dgm-ob-sub">The teaching script keeps each side in a heap: adding an order or taking the best one costs O(log n). Fast cancels need another layout, such as queues per price plus a hash map by order ID.</p>
 
   <div class="dgm-ob-title">Order book for AAPL</div>
   <div class="dgm-ob-cols">
@@ -750,37 +450,28 @@ UPDATE inventory SET available_count = available_count - 1
   </div>
 </div>
 
-<p>Data structure: a <strong>doubly-linked list</strong> of price levels, with a <strong>hash map</strong> from order_id to its node in the list:</p>
+<p>How fast it runs depends on the data structure. The teaching script <code>order_book.py</code> keeps the book in two <strong>heaps</strong>, one for buys and one for sells, with the best price and earliest arrival on top. Adding a resting order costs O(log n), and each fill pops the top order, which also costs O(log n), so an order that fills against K resting orders costs about K × log n. The script has no cancel. In a heap, removing an order from the middle means finding it first, which is slow.</p>
+<p>A production engine needs fast cancels too. One layout keeps each price level as a queue in arrival order, plus a hash map from order ID to its place in that queue, so a cancel is O(1) once the map finds the order. Finding the best price then depends on how the price levels are stored. A balanced tree costs O(log P) for P price levels, and an array indexed by price step makes each level a direct lookup, at the cost of memory for prices nobody uses. Each choice trades speed in one operation for cost in another. Ask which operation your team optimised for, and why.</p>
+<h3 id="durability-without-slowing-the-main-path">Durability without slowing the main path</h3>
+<p>The exchange records every order, cancel and trade as an event in an append-only log, and the order book is a deterministic result of that log. For recovery, the log is copied to standby servers with Raft. If the primary fails, a standby that has replayed the same log has the same book at the same sequence number and can take over. The failover pause depends on Raft's election timeout, as in the wallet.</p>
+<h3 id="sending-prices-to-everyone-at-once">Sending prices to everyone at once</h3>
+<p>Market data must reach thousands of subscribers together. With one Transmission Control Protocol (TCP) connection each, the exchange sends every update thousands of times, and slow readers hold things up. The design uses <strong>multicast</strong> over the User Datagram Protocol (UDP) instead. One packet sent to a multicast group reaches every subscriber in the network. Each packet carries a sequence number, a subscriber that sees a gap asks for the missing packets on a side channel, and the exchange keeps recent packets ready to resend. The cost is that multicast needs network support, such as switches that handle the Internet Group Management Protocol (IGMP), so it works inside a data centre or between connected trading networks, not across the public internet.</p>
+<h2 id="worked-example-a-charge-a-retry-and-a-match">Worked example: a charge, a retry and a match</h2>
+<p><em>The amounts are invented, including the 60-cent fee. Every result is script output from <code>ledger.py</code> and <code>order_book.py</code> in <code>system-design/code/</code>, which assert them. Amounts are in cents.</em></p>
+<p><strong>Ledger.</strong> A customer pays $20.00. The ledger posts −2,000 to the card account, +1,940 to the merchant and +60 to fees, a 3% fee. The check is −2,000 + 1,940 + 60 = 0. Then the client retries and the same transaction ID arrives again. The ledger posts nothing and returns false, so the merchant still holds 1,940 and fees hold 60. A malformed transaction with a debit of 100 and a credit of 90 sums to −10, and the ledger rejects it. Money is held as whole numbers of cents, never as floating point, so binary rounding error cannot creep into the sums. Splitting an amount, such as a fee shared three ways, still needs an explicit rounding rule.</p>
+<p><strong>Order book.</strong> Three sell orders rest in the book, in this order: 50 shares at 101, then 30 at 100, then 20 at 100. A buy of 60 with a limit of 101 arrives. It fills 30 at 100 first, then 20 at 100, then 10 at 101. The two orders at 100 fill in the order they arrived, which is the price-time rule. The buyer gets 30 + 20 + 10 = 60 shares, and 40 shares remain at 101. A later buy of 10 at 99 does not cross any sell order, so it rests as the best bid.</p>
+<h2 id="the-tradeoffs-with-their-costs">The tradeoffs, with their costs</h2>
 <ul>
-<li><strong>Add order:</strong> hash map insert + linked list insertion at the correct price level. O(1) amortized.</li>
-<li><strong>Cancel order:</strong> hash map lookup + linked list removal. O(1).</li>
-<li><strong>Match (execute trade):</strong> walk the best bid/ask price levels. O(1) for a simple match; O(K) for a fill across K price levels.</li>
+<li><strong>Locking against a version check against a constraint:</strong> locking is simple and makes buyers wait in line. A version check avoids waiting and pays in retries under contention. A database constraint keeps the rule in one place, and it depends on a database version that enforces it.</li>
+<li><strong>One Redis server against a split leaderboard:</strong> one server keeps every query simple, and you pay with a memory ceiling. Splitting removes the ceiling, and you pay with uneven load or scatter-gather reads.</li>
+<li><strong>A hosted payment form against your own:</strong> the hosted form shrinks your compliance work, and you pay with less control over the checkout screen and dependence on the PSP.</li>
+<li><strong>2PC against Try-Confirm/Cancel:</strong> 2PC gives one atomic step, and you pay with locks held while a coordinator may be down. Try-Confirm/Cancel avoids those locks, and you pay by writing and testing a reversal for every step.</li>
+<li><strong>Event sourcing against updating balances in place:</strong> you get full history and replays, and you pay with replay time, snapshots and a second model for reads.</li>
+<li><strong>One exchange server against a cluster:</strong> one server gives speed and determinism, and you pay with a single point of failure that Raft standbys must cover.</li>
+<li><strong>Heaps against queues and a hash map in an order book:</strong> heaps are short and correct, and you pay with slow cancels. The queue-and-map layout makes cancels fast, and you pay with more code and memory.</li>
 </ul>
-<p>Why not a tree? Trees have O(log N) operations. At microsecond latency targets, the constant factor of hash map + linked list beats tree traversal. Cache locality matters — the linked list at each price level keeps related orders contiguous in memory.</p>
-<h3 id="event-sourcing-raft-for-durability">Event sourcing + Raft for durability</h3>
-<p>The exchange uses <strong>event sourcing</strong>: every order, cancellation, and trade is an event in an append-only log. The order book state is a deterministic projection of this log.</p>
-<p>For disaster recovery, the event log is replicated via <strong>Raft consensus</strong> to standby servers:</p>
-<ul>
-<li>The primary processes events and replicates the log to followers.</li>
-<li>If the primary fails, a follower replays the log and becomes the new primary.</li>
-<li>Because the log is deterministic, the follower's order book state is identical to the primary's at any given sequence number.</li>
-</ul>
-<h3 id="reliable-udp-multicast-for-market-data">Reliable UDP multicast for market data</h3>
-<p>Market data (price updates, trade executions) must reach thousands of subscribers simultaneously. TCP unicast doesn't scale — one connection per subscriber, with TCP's congestion control adding latency.</p>
-<p><strong>Reliable UDP multicast:</strong></p>
-<ul>
-<li>The exchange publishes market data to a multicast group (one packet reaches all subscribers simultaneously).</li>
-<li>Each packet carries a sequence number.</li>
-<li>Subscribers detect gaps (missing sequence numbers) and request retransmission via a side channel.</li>
-<li>The exchange buffers recent packets for retransmission.</li>
-</ul>
-<p>The tradeoff: UDP multicast requires network infrastructure support (IGMP, switches with multicast routing). It works within a datacenter or across connected exchanges, not over the public internet.</p>
-<hr />
 <h2 id="under-the-hood">Under the hood</h2>
-<ul>
-<li><code>ledger.py</code> is a double-entry ledger. Every transaction posts debits and credits that sum to zero. A retry with the same transaction ID changes nothing. Balances are derived from entries, never stored.</li>
-<li><code>order_book.py</code> is a limit order book with price-time priority, built from two heaps.</li>
-</ul>
+<p>The ledger in <code>system-design/code/ledger.py</code> refuses a repeat before it checks anything else, and refuses an unbalanced transaction before it writes anything. Balances are always summed from entries, never stored.</p>
 <pre><code class="language-python">def post(self, txn_id, lines):
     if txn_id in self.seen:                      # idempotent: a retry changes nothing
         return False
@@ -788,50 +479,64 @@ UPDATE inventory SET available_count = available_count - 1
         raise ValueError(&quot;debits and credits must balance&quot;)
     ...
 </code></pre>
-<h2 id="worked-example-a-charge-a-retry-and-a-match">Worked example: a charge, a retry and a match</h2>
-<p><em>The amounts are in cents and are invented. The numbers come from <code>ledger.py</code> and <code>order_book.py</code>.</em></p>
-<p><strong>Ledger.</strong> A customer pays $20.00. The ledger posts −2,000 to the card account, +1,940 to the merchant and +60 to fees. The entries sum to zero. The same transaction ID arrives again, because the client retried. The ledger posts nothing. A malformed transaction with debits of 100 and credits of 90 is rejected. Money is held as integers in minor units, never as floating point.</p>
-<p><strong>Order book.</strong> Three sell orders rest in the book: 50 at 101, then 30 at 100, then 20 at 100. A buy of 60 with a limit of 101 fills 30 at 100, then 20 at 100, then 10 at 101. The two orders at the same price fill in the order they arrived. A fair exchange guarantees that rule.</p>
-<h2 id="failure-modes">Failure modes</h2>
+<p>The order book in <code>system-design/code/order_book.py</code> keeps each side in a heap of tuples. Buys are stored as <code>(-price, seq, qty)</code>, so the highest price comes out first, and sells as <code>(price, seq, qty)</code>. The sequence number <code>seq</code> breaks ties by arrival, which is what makes price-time priority work.</p>
+<pre><code class="language-python">while qty and self.asks and self.asks[0][0] &lt;= price:   # best ask crosses the buy limit
+    p, s, q = heapq.heappop(self.asks)                   # O(log n)
+    take = min(q, qty)
+    fills.append((p, take))
+    qty -= take
+    if q &gt; take:
+        heapq.heappush(self.asks, (p, s, q - take))      # the rest keeps its place in the queue
+</code></pre>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li><strong>Double-booking despite locking</strong> — optimistic locking retries can succeed if the retry window is too wide and availability changes between retries. DB constraints are the safest fallback.</li>
-<li><strong>Redis sorted set memory exhaustion</strong> — an all-time leaderboard for a game with 100M players uses significant memory. Monitor memory; archive old data.</li>
-<li><strong>Payment idempotency key collision</strong> — if the idempotency key is too short or poorly generated, collisions cause silent payment failures (the PSP returns the old result for a new, different payment). Use UUIDs.</li>
-<li><strong>2PC coordinator failure</strong> — in the digital wallet's Stage 2, a coordinator crash during the commit phase leaves shards in a locked, uncertain state. TC/C or event sourcing eliminates this class of failure.</li>
-<li><strong>Exchange sequencer failure</strong> — a single sequencer is a single point of failure. Failover to a standby sequencer must preserve the sequence number without gaps or duplicates. This requires Raft-replicated sequence state.</li>
-<li><strong>Reconciliation drift</strong> — if the payment system's nightly reconciliation is delayed or skipped, discrepancies compound and become harder to investigate. Reconciliation must be treated as a P0 operational process.</li>
-<li><strong>Event sourcing replay time</strong> — rebuilding a wallet's balance from billions of events is slow. Periodic snapshots (checkpoints) reduce replay time but add complexity.</li>
-<li><strong>Market data multicast gap storm</strong> — if many subscribers miss the same packet, they all request retransmission simultaneously, overwhelming the retransmit server. Mitigation: stagger retransmission requests with jitter.</li>
+<li><strong>A retry charges twice.</strong> The idempotency key was created on the server after the PSP call, or not stored, so a retry looks like a new payment.</li>
+<li><strong>The constraint is not enforced.</strong> A check constraint on MySQL older than 8.0.16 is parsed and ignored, and the hotel double-books with no error.</li>
+<li><strong>An idempotency key is reused.</strong> A short or predictable key collides, and the PSP returns an old result for a new payment. Use random keys.</li>
+<li><strong>Webhooks are processed twice or out of order.</strong> The order ships twice, or a "failed" event lands after "succeeded" and overwrites it. Record event IDs and check the current state before acting.</li>
+<li><strong>The 2PC coordinator crashes.</strong> Shards hold their locks, and transfers for those users stall until it recovers.</li>
+<li><strong>Reconciliation is skipped.</strong> Mismatches pile up for weeks and become hard to trace. Treat a failed reconciliation run as an incident.</li>
+<li><strong>Replay takes too long.</strong> Rebuilding a busy wallet from years of events is slow without snapshots.</li>
+<li><strong>The sequencer fails over badly.</strong> A standby that skips or repeats a sequence number corrupts the order of trades. The sequence state must be replicated, not guessed.</li>
+<li><strong>A multicast gap storm.</strong> Many subscribers miss the same packet and all ask for it at once, overloading the resend server. Add random jitter to resend requests.</li>
 </ul>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<h2 id="what-to-do-next">What to do next</h2>
 <ul>
-<li class="task todo">Is every write operation in the financial path idempotent, with a client-generated unique key?</li>
-<li class="task todo">For reservations: is double-booking prevented by a database constraint, not just application logic?</li>
-<li class="task todo">For leaderboards: have you verified that the data set fits in Redis memory, with a plan for growth?</li>
-<li class="task todo">For payments: is the ledger double-entry, and does the sum of debits always equal the sum of credits?</li>
-<li class="task todo">Is there a dead-letter queue for failed operations, with alerting and manual investigation workflow?</li>
-<li class="task todo">For wallets: is the event log the source of truth, with balances as derived projections?</li>
-<li class="task todo">For the exchange: is the matching engine deterministic — same inputs always produce same outputs?</li>
-<li class="task todo">Is nightly reconciliation automated, with discrepancy alerting?</li>
-<li class="task todo">Have you tested the failure of every component in the critical payment/trading path?</li>
-<li class="task todo">Are compensating transactions defined for every operation that can partially succeed?</li>
+<li class="task todo">Ask your team, for every operation that moves money, stock or inventory: "What happens if this runs twice?"</li>
+<li class="task todo">Check that each payment's idempotency key is created before the PSP call and stored under a unique constraint.</li>
+<li class="task todo">Check that webhook handlers record processed event IDs and do not depend on event order.</li>
+<li class="task todo">For bookings, ask which of the three guards the system uses, and confirm the database version enforces it.</li>
+<li class="task todo">Ask the payments team which PCI DSS questionnaire the company files, and what work remains under it.</li>
+<li class="task todo">Confirm that reconciliation runs every night, that someone is alerted on a mismatch, and that it has an owner.</li>
+<li class="task todo">For a leaderboard, ask for a measured memory figure, not an estimate from raw bytes.</li>
+<li class="task todo">For a matching engine, ask which operations the order book makes fast, and what a failover pause costs traders.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="data-infrastructure.html">Data infrastructure</a> — exactly-once delivery semantics in Kafka, which underpins payment event processing</li>
-<li><a href="foundations-and-framework.html">Foundations &amp; framework</a> — back-of-envelope estimation for TPS, storage, and latency budgets</li>
-<li><a href="core-building-blocks.html">Core building blocks</a> — consistent hashing for wallet shard distribution; unique ID generation for idempotency keys</li>
-<li><a href="real-time-systems.html">Real-time systems</a> — low-latency pub/sub patterns from chat and streaming that inform market data distribution</li>
+<li><a href="data-infrastructure.html">Data infrastructure</a> covers at-least-once and exactly-once delivery, and the crash that charges twice.</li>
+<li><a href="distributed-data-and-consistency.html">Distributed data and consistency</a> covers Raft, sagas and two-phase commit in more depth.</li>
+<li><a href="core-building-blocks.html">Core building blocks</a> covers unique ID generation and consistent hashing for shards.</li>
+<li><a href="real-time-systems.html">Real-time systems</a> covers pushing updates to many subscribers.</li>
+<li><a href="../technical-product-sense/apis-and-contracts.html">APIs and contracts</a> explains idempotency keys and webhooks from the product side.</li>
+<li><a href="../technical-product-sense/reliability-and-failure.html">Reliability and failure</a> covers retries, timeouts and failover from the product side.</li>
+<li><a href="../technical-product-sense/data-and-the-data-model.html">Data and the data model</a> covers transactions and where the truth lives.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Stripe API documentation, "Idempotent requests", stripe.com/docs/api/idempotent_requests.</li>
-<li>Pat Helland, <em>Life beyond Distributed Transactions: an Apostate's Opinion</em>, CIDR 2007.</li>
-<li>Alex Xu, <em>System Design Interview</em>, volume 2: payment system, digital wallet, hotel reservation, gaming leaderboard and stock exchange chapters.</li>
-<li>These sources were not re-opened during this revision, and the lesson's fact-check is pending. Numbers in the worked examples are invented or estimated, and come from the code in <code>system-design/code/</code>.</li>
+<li>MySQL, <a href="https://dev.mysql.com/doc/refman/8.0/en/create-table-check-constraints.html"><em>MySQL 8.0 Reference Manual: CHECK Constraints</em></a>, as of 2026-12-18: before 8.0.16 the limited <code>CHECK</code> syntax is parsed and ignored; from 8.0.16 the core features are supported for all storage engines; a violated constraint on an update gives an error.</li>
+<li>Redis, <a href="https://redis.io/docs/latest/commands/zincrby/">ZINCRBY</a>, <a href="https://redis.io/docs/latest/commands/zrevrank/">ZREVRANK</a>, <a href="https://redis.io/docs/latest/commands/zrange/">ZRANGE</a> and <a href="https://redis.io/docs/latest/commands/zrevrange/">ZREVRANGE</a> command pages, as of 2026-12-18: O(log(N)) for ZINCRBY and ZREVRANK, O(log(N)+M) for ZRANGE and ZREVRANGE, ZRANGE's reverse option from 6.2.0, and ZREVRANGE "Deprecated as of Redis v6.2.0".</li>
+<li>Stripe, <a href="https://docs.stripe.com/payments/payment-intents"><em>The Payment Intents API</em></a>, as of 2026-12-18: create on the server, pass the client secret to the client, confirm with Stripe.js, and monitor webhooks after the client confirms. The page also recommends Stripe's Checkout Sessions API for most integrations.</li>
+<li>Stripe, <a href="https://docs.stripe.com/webhooks"><em>Receive Stripe events in your webhook endpoint</em></a>, as of 2026-12-18: endpoints may receive the same event more than once, so log processed event IDs; no guaranteed order; retries for up to three days in live mode.</li>
+<li>Stripe, <a href="https://docs.stripe.com/api/idempotent_requests"><em>Idempotent requests</em></a>, as of 2026-12-18: for API v1, the first response for a key is saved and returned for retries, including 500 errors; keys removed after they are at least 24 hours old; V4 UUIDs suggested; keys up to 255 characters.</li>
+<li>PCI Security Standards Council, <a href="https://www.pcisecuritystandards.org/faqs/1438/">FAQ 1438: <em>How is the payment page determined for SAQ A merchants using iframe?</em></a> and <a href="https://www.pcisecuritystandards.org/faqs/1604">FAQ 1604 on ASV scans in SAQ A</a>, as of 2026-12-18: all elements of the payment page must originate only and directly from a PCI DSS validated third-party service provider; SAQ A for PCI DSS v4.x includes external vulnerability scans by an ASV even where payment processing is fully outsourced.</li>
+<li>PCI Security Standards Council, <a href="https://blog.pcisecuritystandards.org/faq-clarifies-new-saq-a-eligibility-criteria-for-e-commerce-merchants"><em>FAQ Clarifies New SAQ A Eligibility Criteria for E-Commerce Merchants</em></a>, 28 February 2025, as of 2026-12-18: the criterion "not susceptible to attacks from scripts", taking effect 1 April 2025, for merchants whose page embeds a provider's payment form. No opened PCI page compares the questionnaires with each other, so this lesson does not rank SAQ A against them.</li>
+<li>Diego Ongaro and John Ousterhout, <a href="https://raft.github.io/raft.pdf"><em>In Search of an Understandable Consensus Algorithm (Extended Version)</em></a>, 2014, as of 2026-12-18: "We recommend using a conservative election timeout such as 150–300ms".</li>
+<li>Alex Xu, <em>System Design Interview</em> books: the "Hotel Reservation", "Real-time Gaming Leaderboard", "Payment System", "Digital Wallet" and "Stock Exchange" chapters, whose topics the reference designs are modelled on. The chapter titles are from ByteByteGo's <a href="https://blog.bytebytego.com/p/system-design-interview-books-volume">listing of the books' chapters</a>, as of 2026-12-18. The chapters themselves could not be opened, and the lesson takes no facts from them.</li>
+<li>Quotes from The Growth Podcast with Aakash Gupta (<a href="https://www.news.aakashg.com">news.aakashg.com</a>), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.</li>
+<li>The opening is an illustration, not a real event. The scale figures, retry counts, timeouts and the 100-million-player line are the designs' assumptions or this lesson's judgment. The worked example's results are script output from <code>system-design/code/ledger.py</code> and <code>system-design/code/order_book.py</code>.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="data-infrastructure.html"><span class="lbl">← Previous</span><span class="ttl">Data infrastructure</span></a><a class="navcard next" href="ml-system-design.html"><span class="lbl">→ Next</span><span class="ttl">ML system design: recommendations, ads and search</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#hotel-reservation-system">Hotel reservation system</a><a class="h3" href="#scale-and-requirements">Scale and requirements</a><a class="h3" href="#data-model-reserve-roomtypeid-not-roomid">Data model: reserve roomTypeID, not roomID</a><a class="h3" href="#double-booking-prevention">Double-booking prevention</a><a class="h3" href="#idempotency-via-reservationid">Idempotency via reservationID</a><a class="h3" href="#why-mysql-acid-at-this-scale">Why MySQL (ACID) at this scale</a><a class="h2" href="#gaming-leaderboard">Gaming leaderboard</a><a class="h3" href="#scale-and-requirements_1">Scale and requirements</a><a class="h3" href="#redis-sorted-sets">Redis sorted sets</a><a class="h3" href="#monthly-keys-and-ttl">Monthly keys and TTL</a><a class="h3" href="#scaling-beyond-a-single-redis-instance">Scaling beyond a single Redis instance</a><a class="h2" href="#payment-system">Payment system</a><a class="h3" href="#scale-and-requirements_2">Scale and requirements</a><a class="h3" href="#psp-integration-and-hosted-payment-page">PSP integration and hosted payment page</a><a class="h3" href="#double-entry-ledger">Double-entry ledger</a><a class="h3" href="#idempotency-via-payment_order_id">Idempotency via payment_order_id</a><a class="h3" href="#retry-queue-and-dead-letter-queue">Retry queue and dead-letter queue</a><a class="h3" href="#nightly-reconciliation">Nightly reconciliation</a><a class="h2" href="#digital-wallet">Digital wallet</a><a class="h3" href="#scale-and-requirements_3">Scale and requirements</a><a class="h3" href="#evolution-of-the-architecture">Evolution of the architecture</a><a class="h3" href="#why-event-sourcing-for-wallets">Why event sourcing for wallets</a><a class="h2" href="#stock-exchange">Stock exchange</a><a class="h3" href="#scale-and-requirements_4">Scale and requirements</a><a class="h3" href="#single-server-architecture-with-mmap">Single-server architecture with mmap</a><a class="h3" href="#custom-sequencer-not-kafka">Custom sequencer (not Kafka)</a><a class="h3" href="#order-book-doubly-linked-list-hash-map">Order book: doubly-linked list + hash map</a><a class="h3" href="#event-sourcing-raft-for-durability">Event sourcing + Raft for durability</a><a class="h3" href="#reliable-udp-multicast-for-market-data">Reliable UDP multicast for market data</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-a-charge-a-retry-and-a-match">Worked example: a charge, a retry and a match</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#hotel-reservation-system">Hotel reservation system (reference design)</a><a class="h3" href="#book-a-room-type-not-a-room">Book a room type, not a room</a><a class="h3" href="#three-ways-to-stop-a-double-booking">Three ways to stop a double booking</a><a class="h3" href="#retrying-without-booking-twice">Retrying without booking twice</a><a class="h3" href="#why-one-ordinary-database-is-enough">Why one ordinary database is enough</a><a class="h2" href="#gaming-leaderboard">Gaming leaderboard (reference design)</a><a class="h3" href="#redis-sorted-sets">Redis sorted sets</a><a class="h3" href="#when-one-redis-server-is-not-enough">When one Redis server is not enough</a><a class="h2" href="#payment-system">Payment system (reference design)</a><a class="h3" href="#keep-card-numbers-off-your-servers">Keep card numbers off your servers</a><a class="h3" href="#every-movement-written-twice">Every movement written twice</a><a class="h3" href="#the-charge-that-happened-twice">The charge that happened twice</a><a class="h3" href="#retry-queue-and-dead-letter-queue">Retry queue and dead-letter queue</a><a class="h3" href="#checking-the-books-every-night">Checking the books every night</a><a class="h2" href="#digital-wallet">Digital wallet (reference design)</a><a class="h3" href="#why-event-sourcing-suits-a-wallet">Why event sourcing suits a wallet</a><a class="h2" href="#from-the-show">From the show</a><a class="h2" href="#stock-exchange">A stock exchange (reference design)</a><a class="h3" href="#one-server-on-purpose">One server on purpose</a><a class="h3" href="#a-custom-sequencer">A custom sequencer</a><a class="h3" href="#the-order-book">The order book</a><a class="h3" href="#durability-without-slowing-the-main-path">Durability without slowing the main path</a><a class="h3" href="#sending-prices-to-everyone-at-once">Sending prices to everyone at once</a><a class="h2" href="#worked-example-a-charge-a-retry-and-a-match">Worked example: a charge, a retry and a match</a><a class="h2" href="#the-tradeoffs-with-their-costs">The tradeoffs, with their costs</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

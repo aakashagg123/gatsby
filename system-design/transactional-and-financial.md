@@ -4,35 +4,19 @@
 
 *Last reviewed: 2026-10 · Volatility: stable*
 
-## TL;DR
+<!-- voice: human -->
 
-Financial and transactional systems are where distributed systems meet zero tolerance for error. A **hotel reservation** system prevents double-booking through database constraints and idempotency keys on a modest 3 TPS write load. A **gaming leaderboard** exploits Redis sorted sets for O(log N) rank operations across 5M daily players. A **payment system** orchestrates PSP integration, double-entry ledgers, and nightly reconciliation to ensure every cent is accounted for. A **digital wallet** evolves from naive Redis to event-sourced Raft replication as TPS demands grow from thousands to millions. A **stock exchange** pushes latency to microseconds with single-server mmap'd memory, custom sequencers, and reliable UDP multicast. The common theme: correctness is more important than availability. The cost of a bug is measured in dollars, not just user frustration.
+A customer taps "Pay" on a train, the signal drops, and the app shows a spinner (an invented example). They tap again. Behind the scenes the first request reached your server, your server reached the card processor, and the card was charged. Only the reply got lost. Whether the second tap charges the card a second time depends on a design decision someone made months ago, probably without a product manager in the room.
 
-> 🎯 **For the technical PM**
->
-> **Why it matters** — These systems handle money, reservations, and competitive rankings — domains where a bug is a financial loss, a legal liability, or a PR disaster. The engineering tradeoffs are dominated by correctness constraints that don't exist in social media or content systems.
->
-> **What it changes in your decisions** — You accept higher latency for stronger consistency. You insist on idempotency for every write operation. You budget for reconciliation infrastructure and audit trails. You question every "eventually consistent" proposal when money is involved.
->
-> **Ask your eng team** — *"What happens if this operation is executed twice — do we double-charge, double-book, or is it safely idempotent?"*
->
-> **Risk if ignored** — You double-book hotel rooms during peak season, double-charge customers during payment retries, or discover that your ledger is off by $2M during the quarterly audit.
+In the systems this lesson covers, a bug is measured in money, and that changes the design rules. You accept slower answers for correct ones, you make every write safe to repeat, and you budget for checking your own books. The lesson walks through five reference designs: a hotel booking system, a game leaderboard, a payment system, a digital wallet and a stock exchange. They are modelled on the topics of chapters in Alex Xu's *System Design Interview* books, "Hotel Reservation", "Real-time Gaming Leaderboard", "Payment System", "Digital Wallet" and "Stock Exchange", as [ByteByteGo's listing of the chapters](https://blog.bytebytego.com/p/system-design-interview-books-volume) names them. This lesson could not open the chapters, so it attributes nothing in them to Xu. Every scale figure is an assumption for teaching. By the end you should be able to ask, for any operation that moves money or stock, what happens when it runs twice.
 
----
+## Hotel reservation system (reference design) {#hotel-reservation-system}
 
-## Hotel reservation system
+Assume 5,000 hotels with 1 million rooms between them, and about 3 bookings a second on average. People browse far more than they book, so the system is read-heavy. Double-booking is not acceptable, and many people will try to book the same kind of room on the same night.
 
-### Scale and requirements
+### Book a room type, not a room
 
-- 5,000 hotels, 1 million rooms total
-- ~3 TPS average reservation rate (modest write load)
-- Read-heavy: users browse availability far more than they book
-- Zero tolerance for double-booking
-- Support for concurrent booking of the same room type
-
-### Data model: reserve roomTypeID, not roomID
-
-A critical design insight: **guests reserve a room type, not a specific room**. Room assignment happens at check-in, not at booking time.
+The design's key move is that a guest books a **room type**, such as "king room", and the hotel picks the actual room at check-in. That turns "is room 412 free?" into a counter: how many king rooms are left on 15 October? Each night is one row in an inventory table, and a three-night stay changes three rows in one transaction.
 
 ```mermaid
 flowchart LR
@@ -47,142 +31,98 @@ flowchart LR
   end
 ```
 
-This simplification means the availability check is a count query (`SELECT available_count FROM inventory WHERE hotel_id=X AND room_type='KNG' AND date BETWEEN ...`), not a scan of individual room status.
+### Three ways to stop a double booking
 
-### Double-booking prevention
+Two guests ask for the last king room at the same moment. Both read "1 left". Unless something stops it, both bookings succeed. The design considers three ways to stop it.
 
-Three approaches, with increasing sophistication:
+**Lock the row while you decide.** The transaction reads the counter with a locking read, so any other booking for that room type and night waits until this one commits.
 
-**Pessimistic locking:**
-```
-SELECT ... FOR UPDATE WHERE hotel_id=X AND room_type='KNG' AND date='2024-10-15'
--- Check availability
--- If available: UPDATE SET available_count = available_count - 1
-COMMIT
-```
-The `FOR UPDATE` lock blocks all other transactions trying to book the same room type on the same date. Safe but serializes all bookings — a bottleneck at high concurrency.
-
-**Optimistic locking (version column):**
-```
-SELECT available_count, version FROM inventory WHERE ...
--- Check availability (application side)
-UPDATE inventory SET available_count = available_count - 1, version = version + 1
-  WHERE ... AND version = {read_version}
--- If 0 rows updated: conflict, retry
-```
-No locks held during the check. If two transactions read the same version, only one succeeds. The other retries. Better concurrency, but retries add latency under contention.
-
-**Database constraints (preferred):**
-```
-ALTER TABLE inventory ADD CONSTRAINT chk_availability
-  CHECK (available_count >= 0);
-
+```sql
+START TRANSACTION;
+SELECT available_count FROM inventory
+  WHERE hotel_id = 42 AND room_type = 'KNG' AND date = '2026-10-15'
+  FOR UPDATE;
+-- the application checks available_count > 0, then:
 UPDATE inventory SET available_count = available_count - 1
-  WHERE hotel_id=X AND room_type='KNG' AND date='2024-10-15';
--- DB rejects if available_count would go negative
+  WHERE hotel_id = 42 AND room_type = 'KNG' AND date = '2026-10-15';
+COMMIT;
 ```
-The database enforces the invariant. No application-level locking logic. The simplest correct solution for this scale.
 
-### Idempotency via reservationID
+It is safe, and it makes every booking for that night wait in line, which hurts when a popular hotel opens its dates.
 
-Network failures cause retries. Without idempotency, a retry creates a duplicate reservation:
+**Check a version number when you write.** The transaction reads the counter and a version number without locking. Its update only applies if the version is still the same, and if no row changed, someone else got there first, so it retries.
 
-1. Client generates a unique `reservation_id` (UUID) before sending the request.
-2. Server uses `reservation_id` as the primary key (or a unique constraint).
-3. If the same `reservation_id` arrives twice, the second INSERT is rejected (duplicate key) and the server returns the existing reservation.
+```sql
+SELECT available_count, version FROM inventory WHERE ...;
+UPDATE inventory SET available_count = available_count - 1, version = version + 1
+  WHERE ... AND version = 7;   -- the version read above
+-- 0 rows changed: conflict, read again and retry
+```
 
-This pattern is universal in financial systems — it appears in every design in this lesson.
+Nobody waits on a lock, but under heavy contention many requests retry, and each retry adds delay.
 
-### Why MySQL (ACID) at this scale
+**Let the database refuse.** A constraint says the counter can never go below zero, and the database rejects any update that would break it.
 
-At ~3 TPS, there is no need for distributed databases. A single MySQL instance with replication handles this comfortably:
+```sql
+ALTER TABLE inventory ADD CONSTRAINT chk_availability CHECK (available_count >= 0);
+UPDATE inventory SET available_count = available_count - 1
+  WHERE hotel_id = 42 AND room_type = 'KNG' AND date = '2026-10-15';
+-- the update fails if available_count would drop below zero
+```
 
-- **ACID transactions** guarantee that availability checks and reservation writes are atomic.
-- **Relational constraints** enforce business rules (no negative availability) in the database layer.
-- **Read replicas** handle the read-heavy browse/search traffic.
-- **Failover** to a hot standby for availability.
+This lesson's preference at 3 bookings a second is to let the database hold the rule, because no application code can forget it. There is a trap, though. MySQL's manual says that before version 8.0.16, check constraints were parsed and ignored, and that from 8.0.16 they are supported for all storage engines. On an older server, the constraint above is accepted without complaint and protects nothing. A guard that works on any version is a conditional update, one that only subtracts while the count is above zero, followed by a check that exactly one row changed.
 
-The lesson: don't reach for distributed databases when a well-tuned RDBMS solves the problem.
+### Retrying without booking twice
 
----
+The opening story applies here too. The client creates a unique `reservation_id` before it sends the request, and the server stores it under a unique constraint. If the same ID arrives again, the second insert fails and the server returns the booking it already made. The [APIs and contracts](../technical-product-sense/apis-and-contracts.md) lesson covers idempotency keys from the product side. This lesson uses the same idea in every design below.
 
-## Gaming leaderboard
+### Why one ordinary database is enough
 
-### Scale and requirements
+At about 3 writes a second, there is no case for a distributed database. One MySQL primary with read replicas handles it. Transactions make the check and the booking happen together, constraints enforce the business rule, replicas serve the browsing, and a standby takes over if the primary fails. The lesson for a PM is to be suspicious of a proposal for a distributed store when the write rate fits on one machine.
 
-- 5M daily active users, 25M total registered
-- Real-time leaderboard: show a player's rank and the top N players
-- Updated on every game completion (score increment)
-- Monthly/weekly/all-time leaderboards
-- Latency: rank lookup in under 50ms
+## Gaming leaderboard (reference design) {#gaming-leaderboard}
+
+Assume 5 million daily players and 25 million registered ones. Every finished game adds to a player's score, players want their rank and the top 10 at once, and there are weekly, monthly and all-time boards. A rank lookup should take under 50 milliseconds.
 
 ### Redis sorted sets
 
-Redis sorted sets are purpose-built for this:
+Redis, an in-memory data store, has a **sorted set** type that keeps members ordered by score, which is exactly what a leaderboard needs. Three commands do most of the work:
 
-- **ZINCRBY** `leaderboard:2024-10` `player_123` `50` — increment player_123's score by 50. O(log N).
-- **ZREVRANK** `leaderboard:2024-10` `player_123` — get player_123's rank (0-indexed, highest score first). O(log N).
-- **ZREVRANGE** `leaderboard:2024-10` `0` `9` `WITHSCORES` — get the top 10 players with scores. O(log N + K).
+```text
+ZINCRBY  leaderboard:2026-10 50 player_123       # add 50 to the score; O(log N)
+ZREVRANK leaderboard:2026-10 player_123          # rank, highest score first, 0-based; O(log N)
+ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N + M)
+```
+
+N is the number of players in the set and M is the number returned. The Redis documentation gives those costs. It marks the older top-N command, ZREVRANGE, as deprecated as of Redis 6.2.0, and the third command above, a range query (ZRANGE) with the reverse option, replaces it. With 25 million players, log₂ of 25,000,000 is about 24.6, so a lookup takes about 25 steps.
 
 ```mermaid
 flowchart LR
-  GAME[Game server] -->|"ZINCRBY<br/>+50 points"| REDIS[Redis sorted set<br/>leaderboard:2024-10]
+  GAME[Game server] -->|"ZINCRBY<br/>+50 points"| REDIS[Redis sorted set<br/>leaderboard:2026-10]
   CLIENT[Client] -->|"ZREVRANK<br/>my rank?"| REDIS
-  CLIENT -->|"ZREVRANGE 0 9<br/>top 10?"| REDIS
+  CLIENT -->|"ZRANGE 0 9 REV<br/>top 10?"| REDIS
 ```
 
-All three core operations — increment, rank lookup, and top-N — are O(log N). At 25M members, that means about 25 comparisons — sub-millisecond on Redis.
+Each period gets its own key, such as `leaderboard:2026-10` for a month or `leaderboard:alltime`. Period keys get an expiry, say 90 days after the period ends, so old boards do not pile up in memory.
 
-### Monthly keys and TTL
+### When one Redis server is not enough
 
-Each time period gets its own sorted set key:
-- `leaderboard:2024-10` — October 2024
-- `leaderboard:2024-W43` — week 43
-- `leaderboard:alltime` — never expires
+The raw data for 25 million players, at 8 bytes of score and about 20 bytes of player name each, is 25,000,000 × 28 = 700,000,000 bytes, or 700 megabytes. Redis adds its own bookkeeping for every entry on top of that, so the real figure is higher, and the team should measure it on a test set. Either way it fits on one server.
 
-Monthly keys get a TTL (e.g., 90 days after the month ends). This avoids unbounded memory growth.
+If the player base grows into the hundreds of millions, or there are thousands of boards, the design has two ways to split.
 
-### Scaling beyond a single Redis instance
+- **Split by score range.** Server 1 holds scores 0 to 999, server 2 holds 1,000 to 9,999, and so on. Ranks are easy to compute across servers, but players bunch up in the middle ranges, so one server gets most of the load.
+- **Split by player.** A hash of the player ID picks the server. Writes spread evenly, but every rank and every top 10 must ask all the servers and merge the answers.
 
-A single Redis instance holds the sorted set in memory. For 25M members with 8-byte scores and ~20-byte member names, that's ~700 MB — well within a single instance's capacity.
+This lesson's judgment is that a game with fewer than about 100 million players is usually simpler on one large Redis server than on either split. Check that against your own memory measurement before you rely on it.
 
-But if the player base grows to hundreds of millions, or if there are thousands of concurrent leaderboards:
+## Payment system (reference design) {#payment-system}
 
-**Range partitioning** — split the score range across Redis instances:
-- Instance 1: scores 0-999
-- Instance 2: scores 1000-9999
-- Instance 3: scores 10000+
+Assume millions of payments a day, taken through a **payment service provider (PSP)**, such as Stripe, Braintree or Adyen. Every money movement goes into a double-entry ledger, each payment must run exactly once, and the books are checked against the PSP and the bank every night.
 
-Problem: score distributions are skewed (most players cluster in the middle), so partitions are uneven.
+### Keep card numbers off your servers
 
-**Hash partitioning** — hash player_id to a shard. Each shard holds a partial leaderboard.
-- Getting a player's rank requires querying all shards and merging.
-- Top-N requires querying all shards for their top-N and merging.
-- Trade-off: write distribution is even, but reads are scatter-gather.
-
-For most games (under 100M players), a single beefy Redis instance is sufficient and simpler.
-
----
-
-## Payment system
-
-### Scale and requirements
-
-- Millions of transactions per day
-- Integration with Payment Service Providers (PSPs): Stripe, Braintree, Adyen
-- Double-entry ledger for every money movement
-- Exactly-once payment execution
-- Nightly reconciliation against PSP and bank records
-
-### PSP integration and hosted payment page
-
-The payment system does **not** handle raw credit card numbers. Instead:
-
-1. The client loads a **hosted payment page** from the PSP (Stripe Checkout, Braintree Drop-in).
-2. The user enters card details directly into the PSP's iframe.
-3. The PSP returns a payment token to the client.
-4. The client sends the token to the merchant's backend.
-5. The backend calls the PSP API with the token to execute the charge.
+The design never lets raw card numbers touch the merchant's systems. Stripe's Payment Intents API, as its documentation describes it as of December 2026, is one example of the pattern. The server creates a payment for an amount and currency, and passes its **client secret** to the app. The customer types card details into the PSP's own form inside the app, and the PSP's code confirms the payment. Stripe's guide then calls it best practice for the server to learn the result from **webhooks**, messages the PSP sends to the merchant's server, rather than trusting the app to report it.
 
 ```mermaid
 sequenceDiagram
@@ -191,47 +131,35 @@ sequenceDiagram
   participant PSP as PSP (Stripe)
   participant M as Merchant backend
 
-  C->>PSP: Load hosted payment page
-  U->>PSP: Enter card details
-  PSP-->>C: Payment token (tok_xxx)
-  C->>M: Submit order + token
-  M->>PSP: Charge token (amount, currency, idempotency_key)
-  PSP-->>M: Payment result (success/failure)
+  C->>M: Start checkout
+  M->>PSP: Create payment (amount, currency, idempotency key)
+  PSP-->>M: Client secret
+  M-->>C: Client secret
+  U->>PSP: Enter card details in the PSP's form
+  C->>PSP: Confirm payment
+  PSP-->>M: Webhook: payment succeeded or failed
   M-->>C: Order confirmation
 ```
 
-This keeps the merchant out of PCI scope — they never see, store, or transmit card numbers.
+This shrinks the merchant's compliance work under the **Payment Card Industry (PCI) Data Security Standard (DSS)**, usually written PCI DSS, but it does not remove it. Card data never passes through the merchant's own systems, so fewer of them are in scope, and merchants that qualify can use the **self-assessment questionnaire (SAQ)** called SAQ A. The PCI Security Standards Council's answers to common questions set conditions. Every element of the payment page must come only and directly from a PCI DSS validated provider. For a form embedded in the merchant's page, from 1 April 2025 the merchant must also confirm that its site is not open to attacks from scripts. And SAQ A for PCI DSS version 4.x still requires outside vulnerability scans of the merchant's web pages by an **Approved Scanning Vendor (ASV)**. So "we use a hosted payment form" is the start of the compliance answer, not the end of it.
 
-### Double-entry ledger
+### Every movement written twice
 
-Every money movement is recorded as **two entries** that sum to zero:
+A **double-entry ledger** records each movement of money as entries that sum to zero: money leaves one account and arrives in another. The amounts in this table are illustrative.
 
-| Transaction | Debit (from) | Credit (to) | Amount |
+| Event | Debit (from) | Credit (to) | Amount |
 |---|---|---|---|
 | Customer pays | Customer wallet | Merchant revenue | $100.00 |
 | PSP fee | Merchant revenue | PSP fees payable | $2.90 |
 | Refund | Merchant revenue | Customer wallet | $100.00 |
 
-The invariant: **sum of all debits = sum of all credits**, always. If they diverge, something is wrong and the discrepancy must be investigated before any more transactions process.
+The rule is that total debits equal total credits, always. If they ever differ, something is broken, and the team stops to find out why before more money moves. The method earns its keep in three ways. Every entry says where money came from and where it went. An error shows up as books that do not balance. And an auditor can follow the chain of entries from any balance back to its causes.
 
-Double-entry bookkeeping is 700 years old and remains the gold standard because:
-- Every transaction is self-documenting (where the money came from, where it went).
-- Errors are detectable (the books don't balance).
-- Auditing is straightforward (follow the chain of entries).
+### The charge that happened twice
 
-### Idempotency via payment_order_id
-
-The most dangerous failure in payments: a network timeout after the PSP charges the card but before the merchant records the success. The merchant retries, and the customer is charged twice.
-
-Prevention:
-1. The merchant generates a unique `payment_order_id` before calling the PSP.
-2. This ID is sent as the PSP's `idempotency_key`.
-3. If the PSP receives the same idempotency_key twice, it returns the original result without re-executing.
-4. The merchant's own database uses `payment_order_id` as a unique key.
+The most expensive failure in payments is the opening story: the PSP charges the card, the reply is lost, and the merchant retries. The fix is to create a `payment_order_id` before calling the PSP, send it as the PSP's idempotency key, and store it under a unique constraint in your own database. Stripe's documentation, as of December 2026, says that for its version 1 API it saves the result of the first request with a given key and returns that same result for retries, including 500 errors, and removes keys once they are at least 24 hours old. It suggests random version 4 universally unique identifiers (UUIDs) as keys. Webhooks need the same care, because Stripe says an endpoint may receive the same event more than once, and events may arrive out of order. So record the IDs of events you have processed, and skip any you have seen.
 
 ### Retry queue and dead-letter queue
-
-Failed payment attempts follow a structured retry path:
 
 ```mermaid
 flowchart LR
@@ -243,57 +171,21 @@ flowchart LR
   EXEC -->|"Permanent failure<br/>(card declined)"| FAIL[Mark failed]
 ```
 
-- **Transient failures** (timeouts, 500 errors) go to the retry queue with exponential backoff (1s, 2s, 4s, 8s...).
-- After max retries (typically 3-5), the payment moves to the **dead-letter queue** for manual investigation.
-- **Permanent failures** (card declined, insufficient funds) are not retried.
+A timeout or a server error is worth retrying, with waits that double each time, such as 1, 2, 4 and 8 seconds. In this design, after 3 to 5 tries the payment goes to a **dead-letter queue**, where a person looks at it. A declined card or insufficient funds is final, and retrying it only annoys the customer and the bank.
 
-### Nightly reconciliation
+### Checking the books every night
 
-The payment system, PSP, and bank each have their own record of every transaction. **Reconciliation** verifies that all three agree:
+Your ledger, the PSP and the bank each keep their own record of every payment. **Reconciliation** is the nightly job that compares them. It downloads the PSP's settlement report and the bank statement, matches them line by line against the ledger, and flags anything that does not match. Mismatches come from time zones, currency rounding, PSP delays and partial refunds, among other things. A team that skips reconciliation does not have fewer mismatches. It finds them later, when they are harder to explain.
 
-1. Download the PSP's settlement report (all charges, refunds, fees for the day).
-2. Download the bank's statement (deposits received).
-3. Compare against the internal ledger, line by line.
-4. Flag discrepancies for investigation.
+## Digital wallet (reference design) {#digital-wallet}
 
-Discrepancies happen more often than you'd expect: timezone differences, currency rounding, PSP processing delays, partial refunds. A robust reconciliation pipeline is not optional — it's how you catch errors before the quarterly audit.
+Assume a wallet that must handle 1 million transfers a second at peak. No cent may be lost or created, every balance change must be kept for audit, and a balance check should take under 10 milliseconds. The design reaches that scale in four stages, and each stage fixes a problem of the one before.
 
----
+**Stage 1: balances in Redis.** Each balance is a key, and a transfer adds to one and subtracts from another. It is fast, but a crash can lose recent changes, which rules it out for money.
 
-## Digital wallet
+**Stage 2: a sharded relational database.** Balances move to MySQL, split across servers by user. A transfer between users on two servers needs **two-phase commit (2PC)**. In the prepare phase, both servers lock the rows and promise they can commit. In the commit phase, a coordinator tells both to go ahead. If the coordinator crashes between the two, both servers keep their locks until it returns, which is the blocking problem of 2PC. A business-level alternative is **Try-Confirm/Cancel**: put a hold on the sender's money, then either credit the receiver and finalise the debit, or release the hold. It avoids holding locks across servers, at the price of writing the undo logic for every step.
 
-### Scale and requirements
-
-- 1 million transactions per second (TPS) at peak
-- Balance correctness: no cent lost, no cent created
-- Auditability: complete history of every balance change
-- Low latency: balance check in under 10ms
-
-### Evolution of the architecture
-
-The architecture evolves through four stages as TPS requirements grow:
-
-**Stage 1: Redis (simple but fragile)**
-
-Store balances in Redis as key-value pairs. INCR/DECR for transfers. Fast but no durability guarantee — a Redis crash loses uncommitted transactions.
-
-**Stage 2: Sharded RDBMS with 2PC**
-
-Move balances to MySQL, sharded by user_id. A transfer between two users on different shards requires **two-phase commit (2PC)**:
-
-1. **Prepare:** both shards lock the rows and confirm they can execute.
-2. **Commit:** the coordinator tells both shards to commit.
-
-If either shard fails during prepare, both abort. If the coordinator crashes after prepare but before commit, the shards remain locked until the coordinator recovers. This is the **blocking problem** of 2PC.
-
-**Try-Confirm/Cancel (TC/C)** is a business-level alternative:
-1. **Try:** tentatively debit the sender (hold the amount).
-2. **Confirm:** credit the receiver and finalize the debit.
-3. **Cancel:** if confirm fails, reverse the hold.
-
-TC/C avoids distributed locks but requires compensating transactions (reversal logic).
-
-**Stage 3: Event sourcing + CQRS**
+**Stage 3: event sourcing.** Instead of overwriting a balance, the system appends an event, such as `{type: "transfer", from: A, to: B, amount: 50}`. The balance becomes a **projection**: the result of replaying a user's events, cached in a read model for fast lookups. Writes go to the event store and reads come from the read model, so the two can scale apart. That split is called command query responsibility segregation (CQRS).
 
 ```mermaid
 flowchart LR
@@ -303,52 +195,28 @@ flowchart LR
   ES --> AUDIT["Audit log<br/>(complete history)"]
 ```
 
-Instead of updating a balance column, append an event: `{type: "transfer", from: A, to: B, amount: 50, timestamp: ...}`.
+**Stage 4: Raft replication.** At the assumed peak, the design replaces the database with its own storage built on **Raft**, a consensus algorithm. Each shard is a group of three servers, one leader and two followers. The leader replicates every event to the followers before it confirms the write, and the event log is the Raft log, so there is no second replication system. If the leader fails, the followers elect a new one. The Raft paper recommends election timeouts such as 150 to 300 milliseconds, so expect a failover pause measured in hundreds of milliseconds, not microseconds.
 
-The current balance is a **projection** — computed by replaying all events for that user. This is cached in a read model (Redis or a materialized view) for fast lookups.
+### Why event sourcing suits a wallet
 
-**CQRS (Command Query Responsibility Segregation):** writes go to the event store. Reads come from the projected read model. They can scale independently.
+Regulators and auditors expect complete records of money movements, and event sourcing is one way to keep them. It is not the only way: an ordinary ledger table with an audit log can also satisfy them. What the event log gives you is history by construction. You can rebuild any balance at any past moment by replaying events up to that point. You fix a mistake by appending a reversal, never by editing the past. And you can replay the same events through a new projection to answer a question nobody thought of when the events were written. The cost is replay time, which grows with history until you add periodic snapshots.
 
-**Stage 4: Raft replication**
+## From the show
 
-At 1M TPS, even sharded databases struggle. The final architecture uses a custom storage engine with **Raft consensus** for replication:
+Abhishek Fatehpuria, introduced in his episode as the vice president (VP) of product behind Robinhood's growth, was asked what guardrails his team thought about when building AI products in fintech. He began with why the area is hard:
 
-- Each shard is a Raft group (leader + 2 followers).
-- Writes go to the leader, which replicates to followers before acknowledging.
-- If the leader fails, a follower is elected within milliseconds.
-- The event log *is* the Raft log — no separate replication mechanism.
+> "You have a lot of regulatory constraints. You're dealing with people's actual money, so you need a high degree of trust."
+> — Abhishek Fatehpuria, [*How to Build AI products in FinTech | $100B Lessons from Robinhood VP PM*](https://www.youtube.com/watch?v=pc04_TW7Z3U), The Growth Podcast, around 03:11
 
-### Why event sourcing for wallets
+He was talking about an AI product, not a ledger. His point still explains this lesson's designs. Trust is earned in the plumbing: in a retry that never charges twice, in books that balance every night, and in a history a regulator can read. A PM who treats idempotency and reconciliation as engineering details is spending that trust without knowing it.
 
-Event sourcing is not just an implementation choice — it's a regulatory requirement:
+## A stock exchange (reference design) {#stock-exchange}
 
-- **Auditability:** the event log is a complete, immutable record of every transaction. Regulators can request it.
-- **Debugging:** reproduce any balance by replaying events up to a point in time.
-- **Correction:** to fix a wrong transaction, append a compensating event (a reversal), don't modify history.
-- **Analytics:** replay events through different projections to answer business questions.
+Assume 1 billion orders a day. Spread over 24 hours that is 1,000,000,000 ÷ 86,400 ≈ 11,600 orders a second, but orders arrive during trading hours. Over an assumed 6.5-hour session, 23,400 seconds, the average is 1,000,000,000 ÷ 23,400 ≈ 42,700 a second, and the design plans for bursts of 100,000 a second. Matching must take microseconds, the same inputs must always produce the same trades, no message on the main path may be lost, and price updates must reach thousands of subscribers at once.
 
----
+### One server on purpose
 
-## Stock exchange
-
-### Scale and requirements
-
-- 1 billion orders per day (~30K orders/sec sustained, 100K+ peak)
-- Matching latency: microseconds (not milliseconds)
-- Deterministic execution: same inputs must produce same outputs
-- Zero message loss in the critical path
-- Market data disseminated to thousands of subscribers in real time
-
-### Single-server architecture with mmap
-
-The most surprising design choice: the matching engine runs on a **single server**, not a distributed cluster.
-
-Why single-server:
-- Eliminates network latency between components (cross-network hops are microseconds to milliseconds; in-process is nanoseconds).
-- Deterministic execution — no distributed consensus delays.
-- Modern servers handle 100K+ orders/sec with custom code.
-
-**mmap'd shared memory** connects components within the server:
+The surprising choice is that the matching engine runs on a single server. Every hop across a network costs time, and messages passed between programs in the same machine's memory avoid it. A single sequence of events on one machine also keeps the result deterministic, with no coordination between machines while orders are matched.
 
 ```mermaid
 flowchart LR
@@ -363,24 +231,15 @@ flowchart LR
   REPORT --> MD["Market data<br/>publisher"]
 ```
 
-mmap allows multiple processes to share a memory region without serialization/deserialization overhead. The sequencer writes an order to shared memory. The matching engine reads it directly — zero copy.
+The parts talk through memory-mapped files, set up with the `mmap` system call, which let several processes share one region of memory. The sequencer writes an order into the shared region and the matching engine reads it in place, with no copying and no conversion.
 
-### Custom sequencer (not Kafka)
+### A custom sequencer
 
-A stock exchange cannot use Kafka as a sequencer because:
-- Kafka's latency is milliseconds; the exchange needs microseconds.
-- Kafka's ordering is per-partition; the exchange needs total order across all symbols (or per-symbol with deterministic interleaving).
-- Kafka's consumer pull model adds latency; the exchange pushes events directly.
+The **sequencer** takes orders from the gateway, stamps each with the next number in one global sequence, and writes it to a ring buffer in shared memory. The matching engine reads the buffer in sequence order. The design does not use Kafka here. Kafka orders messages only within a partition, and every message crosses the network to a broker, while the exchange wants one order for all its inputs and no network hop on the main path.
 
-The custom sequencer:
-1. Receives orders from the gateway.
-2. Assigns a globally monotonic sequence number.
-3. Writes the sequenced order to the mmap'd ring buffer.
-4. The matching engine consumes from the ring buffer in sequence order.
+### The order book
 
-### Order book: doubly-linked list + hash map
-
-The **order book** tracks all outstanding buy and sell orders for a symbol, sorted by price-time priority:
+The **order book** holds every resting buy and sell order for one stock, ordered by price and then by arrival time. The prices in this picture are illustrative.
 
 ```mermaid
 flowchart TB
@@ -400,42 +259,39 @@ flowchart TB
   B1 --- B2 --- B3
 ```
 
-Data structure: a **doubly-linked list** of price levels, with a **hash map** from order_id to its node in the list:
+How fast it runs depends on the data structure. The teaching script `order_book.py` keeps the book in two **heaps**, one for buys and one for sells, with the best price and earliest arrival on top. Adding a resting order costs O(log n), and each fill pops the top order, which also costs O(log n), so an order that fills against K resting orders costs about K × log n. The script has no cancel. In a heap, removing an order from the middle means finding it first, which is slow.
 
-- **Add order:** hash map insert + linked list insertion at the correct price level. O(1) amortized.
-- **Cancel order:** hash map lookup + linked list removal. O(1).
-- **Match (execute trade):** walk the best bid/ask price levels. O(1) for a simple match; O(K) for a fill across K price levels.
+A production engine needs fast cancels too. One layout keeps each price level as a queue in arrival order, plus a hash map from order ID to its place in that queue, so a cancel is O(1) once the map finds the order. Finding the best price then depends on how the price levels are stored. A balanced tree costs O(log P) for P price levels, and an array indexed by price step makes each level a direct lookup, at the cost of memory for prices nobody uses. Each choice trades speed in one operation for cost in another. Ask which operation your team optimised for, and why.
 
-Why not a tree? Trees have O(log N) operations. At microsecond latency targets, the constant factor of hash map + linked list beats tree traversal. Cache locality matters — the linked list at each price level keeps related orders contiguous in memory.
+### Durability without slowing the main path
 
-### Event sourcing + Raft for durability
+The exchange records every order, cancel and trade as an event in an append-only log, and the order book is a deterministic result of that log. For recovery, the log is copied to standby servers with Raft. If the primary fails, a standby that has replayed the same log has the same book at the same sequence number and can take over. The failover pause depends on Raft's election timeout, as in the wallet.
 
-The exchange uses **event sourcing**: every order, cancellation, and trade is an event in an append-only log. The order book state is a deterministic projection of this log.
+### Sending prices to everyone at once
 
-For disaster recovery, the event log is replicated via **Raft consensus** to standby servers:
+Market data must reach thousands of subscribers together. With one Transmission Control Protocol (TCP) connection each, the exchange sends every update thousands of times, and slow readers hold things up. The design uses **multicast** over the User Datagram Protocol (UDP) instead. One packet sent to a multicast group reaches every subscriber in the network. Each packet carries a sequence number, a subscriber that sees a gap asks for the missing packets on a side channel, and the exchange keeps recent packets ready to resend. The cost is that multicast needs network support, such as switches that handle the Internet Group Management Protocol (IGMP), so it works inside a data centre or between connected trading networks, not across the public internet.
 
-- The primary processes events and replicates the log to followers.
-- If the primary fails, a follower replays the log and becomes the new primary.
-- Because the log is deterministic, the follower's order book state is identical to the primary's at any given sequence number.
+## Worked example: a charge, a retry and a match
 
-### Reliable UDP multicast for market data
+*The amounts are invented, including the 60-cent fee. Every result is script output from `ledger.py` and `order_book.py` in `system-design/code/`, which assert them. Amounts are in cents.*
 
-Market data (price updates, trade executions) must reach thousands of subscribers simultaneously. TCP unicast doesn't scale — one connection per subscriber, with TCP's congestion control adding latency.
+**Ledger.** A customer pays $20.00. The ledger posts −2,000 to the card account, +1,940 to the merchant and +60 to fees, a 3% fee. The check is −2,000 + 1,940 + 60 = 0. Then the client retries and the same transaction ID arrives again. The ledger posts nothing and returns false, so the merchant still holds 1,940 and fees hold 60. A malformed transaction with a debit of 100 and a credit of 90 sums to −10, and the ledger rejects it. Money is held as whole numbers of cents, never as floating point, so binary rounding error cannot creep into the sums. Splitting an amount, such as a fee shared three ways, still needs an explicit rounding rule.
 
-**Reliable UDP multicast:**
-- The exchange publishes market data to a multicast group (one packet reaches all subscribers simultaneously).
-- Each packet carries a sequence number.
-- Subscribers detect gaps (missing sequence numbers) and request retransmission via a side channel.
-- The exchange buffers recent packets for retransmission.
+**Order book.** Three sell orders rest in the book, in this order: 50 shares at 101, then 30 at 100, then 20 at 100. A buy of 60 with a limit of 101 arrives. It fills 30 at 100 first, then 20 at 100, then 10 at 101. The two orders at 100 fill in the order they arrived, which is the price-time rule. The buyer gets 30 + 20 + 10 = 60 shares, and 40 shares remain at 101. A later buy of 10 at 99 does not cross any sell order, so it rests as the best bid.
 
-The tradeoff: UDP multicast requires network infrastructure support (IGMP, switches with multicast routing). It works within a datacenter or across connected exchanges, not over the public internet.
+## The tradeoffs, with their costs
 
----
+- **Locking against a version check against a constraint:** locking is simple and makes buyers wait in line. A version check avoids waiting and pays in retries under contention. A database constraint keeps the rule in one place, and it depends on a database version that enforces it.
+- **One Redis server against a split leaderboard:** one server keeps every query simple, and you pay with a memory ceiling. Splitting removes the ceiling, and you pay with uneven load or scatter-gather reads.
+- **A hosted payment form against your own:** the hosted form shrinks your compliance work, and you pay with less control over the checkout screen and dependence on the PSP.
+- **2PC against Try-Confirm/Cancel:** 2PC gives one atomic step, and you pay with locks held while a coordinator may be down. Try-Confirm/Cancel avoids those locks, and you pay by writing and testing a reversal for every step.
+- **Event sourcing against updating balances in place:** you get full history and replays, and you pay with replay time, snapshots and a second model for reads.
+- **One exchange server against a cluster:** one server gives speed and determinism, and you pay with a single point of failure that Raft standbys must cover.
+- **Heaps against queues and a hash map in an order book:** heaps are short and correct, and you pay with slow cancels. The queue-and-map layout makes cancels fast, and you pay with more code and memory.
 
 ## Under the hood
 
-- `ledger.py` is a double-entry ledger. Every transaction posts debits and credits that sum to zero. A retry with the same transaction ID changes nothing. Balances are derived from entries, never stored.
-- `order_book.py` is a limit order book with price-time priority, built from two heaps.
+The ledger in `system-design/code/ledger.py` refuses a repeat before it checks anything else, and refuses an unbalanced transaction before it writes anything. Balances are always summed from entries, never stored.
 
 ```python
 def post(self, txn_id, lines):
@@ -446,50 +302,61 @@ def post(self, txn_id, lines):
     ...
 ```
 
-## Worked example: a charge, a retry and a match
+The order book in `system-design/code/order_book.py` keeps each side in a heap of tuples. Buys are stored as `(-price, seq, qty)`, so the highest price comes out first, and sells as `(price, seq, qty)`. The sequence number `seq` breaks ties by arrival, which is what makes price-time priority work.
 
-*The amounts are in cents and are invented. The numbers come from `ledger.py` and `order_book.py`.*
+```python
+while qty and self.asks and self.asks[0][0] <= price:   # best ask crosses the buy limit
+    p, s, q = heapq.heappop(self.asks)                   # O(log n)
+    take = min(q, qty)
+    fills.append((p, take))
+    qty -= take
+    if q > take:
+        heapq.heappush(self.asks, (p, s, q - take))      # the rest keeps its place in the queue
+```
 
-**Ledger.** A customer pays $20.00. The ledger posts −2,000 to the card account, +1,940 to the merchant and +60 to fees. The entries sum to zero. The same transaction ID arrives again, because the client retried. The ledger posts nothing. A malformed transaction with debits of 100 and credits of 90 is rejected. Money is held as integers in minor units, never as floating point.
+## Where it goes wrong
 
-**Order book.** Three sell orders rest in the book: 50 at 101, then 30 at 100, then 20 at 100. A buy of 60 with a limit of 101 fills 30 at 100, then 20 at 100, then 10 at 101. The two orders at the same price fill in the order they arrived. A fair exchange guarantees that rule.
+- **A retry charges twice.** The idempotency key was created on the server after the PSP call, or not stored, so a retry looks like a new payment.
+- **The constraint is not enforced.** A check constraint on MySQL older than 8.0.16 is parsed and ignored, and the hotel double-books with no error.
+- **An idempotency key is reused.** A short or predictable key collides, and the PSP returns an old result for a new payment. Use random keys.
+- **Webhooks are processed twice or out of order.** The order ships twice, or a "failed" event lands after "succeeded" and overwrites it. Record event IDs and check the current state before acting.
+- **The 2PC coordinator crashes.** Shards hold their locks, and transfers for those users stall until it recovers.
+- **Reconciliation is skipped.** Mismatches pile up for weeks and become hard to trace. Treat a failed reconciliation run as an incident.
+- **Replay takes too long.** Rebuilding a busy wallet from years of events is slow without snapshots.
+- **The sequencer fails over badly.** A standby that skips or repeats a sequence number corrupts the order of trades. The sequence state must be replicated, not guessed.
+- **A multicast gap storm.** Many subscribers miss the same packet and all ask for it at once, overloading the resend server. Add random jitter to resend requests.
 
-## Failure modes
+## What to do next
 
-- **Double-booking despite locking** — optimistic locking retries can succeed if the retry window is too wide and availability changes between retries. DB constraints are the safest fallback.
-- **Redis sorted set memory exhaustion** — an all-time leaderboard for a game with 100M players uses significant memory. Monitor memory; archive old data.
-- **Payment idempotency key collision** — if the idempotency key is too short or poorly generated, collisions cause silent payment failures (the PSP returns the old result for a new, different payment). Use UUIDs.
-- **2PC coordinator failure** — in the digital wallet's Stage 2, a coordinator crash during the commit phase leaves shards in a locked, uncertain state. TC/C or event sourcing eliminates this class of failure.
-- **Exchange sequencer failure** — a single sequencer is a single point of failure. Failover to a standby sequencer must preserve the sequence number without gaps or duplicates. This requires Raft-replicated sequence state.
-- **Reconciliation drift** — if the payment system's nightly reconciliation is delayed or skipped, discrepancies compound and become harder to investigate. Reconciliation must be treated as a P0 operational process.
-- **Event sourcing replay time** — rebuilding a wallet's balance from billions of events is slow. Periodic snapshots (checkpoints) reduce replay time but add complexity.
-- **Market data multicast gap storm** — if many subscribers miss the same packet, they all request retransmission simultaneously, overwhelming the retransmit server. Mitigation: stagger retransmission requests with jitter.
-
-## Practitioner checklist
-
-- [ ] Is every write operation in the financial path idempotent, with a client-generated unique key?
-- [ ] For reservations: is double-booking prevented by a database constraint, not just application logic?
-- [ ] For leaderboards: have you verified that the data set fits in Redis memory, with a plan for growth?
-- [ ] For payments: is the ledger double-entry, and does the sum of debits always equal the sum of credits?
-- [ ] Is there a dead-letter queue for failed operations, with alerting and manual investigation workflow?
-- [ ] For wallets: is the event log the source of truth, with balances as derived projections?
-- [ ] For the exchange: is the matching engine deterministic — same inputs always produce same outputs?
-- [ ] Is nightly reconciliation automated, with discrepancy alerting?
-- [ ] Have you tested the failure of every component in the critical payment/trading path?
-- [ ] Are compensating transactions defined for every operation that can partially succeed?
+- [ ] Ask your team, for every operation that moves money, stock or inventory: "What happens if this runs twice?"
+- [ ] Check that each payment's idempotency key is created before the PSP call and stored under a unique constraint.
+- [ ] Check that webhook handlers record processed event IDs and do not depend on event order.
+- [ ] For bookings, ask which of the three guards the system uses, and confirm the database version enforces it.
+- [ ] Ask the payments team which PCI DSS questionnaire the company files, and what work remains under it.
+- [ ] Confirm that reconciliation runs every night, that someone is alerted on a mismatch, and that it has an owner.
+- [ ] For a leaderboard, ask for a measured memory figure, not an estimate from raw bytes.
+- [ ] For a matching engine, ask which operations the order book makes fast, and what a failover pause costs traders.
 
 ## Related lessons
 
-- [Data infrastructure](./data-infrastructure.md) — exactly-once delivery semantics in Kafka, which underpins payment event processing
-- [Foundations & framework](./foundations-and-framework.md) — back-of-envelope estimation for TPS, storage, and latency budgets
-- [Core building blocks](./core-building-blocks.md) — consistent hashing for wallet shard distribution; unique ID generation for idempotency keys
-- [Real-time systems](./real-time-systems.md) — low-latency pub/sub patterns from chat and streaming that inform market data distribution
-
-← [Data infrastructure](./data-infrastructure.md) · → [Recap](./recap.md)
+- [Data infrastructure](./data-infrastructure.md) covers at-least-once and exactly-once delivery, and the crash that charges twice.
+- [Distributed data and consistency](./distributed-data-and-consistency.md) covers Raft, sagas and two-phase commit in more depth.
+- [Core building blocks](./core-building-blocks.md) covers unique ID generation and consistent hashing for shards.
+- [Real-time systems](./real-time-systems.md) covers pushing updates to many subscribers.
+- [APIs and contracts](../technical-product-sense/apis-and-contracts.md) explains idempotency keys and webhooks from the product side.
+- [Reliability and failure](../technical-product-sense/reliability-and-failure.md) covers retries, timeouts and failover from the product side.
+- [Data and the data model](../technical-product-sense/data-and-the-data-model.md) covers transactions and where the truth lives.
 
 ## Sources
 
-- Stripe API documentation, "Idempotent requests", stripe.com/docs/api/idempotent_requests.
-- Pat Helland, *Life beyond Distributed Transactions: an Apostate's Opinion*, CIDR 2007.
-- Alex Xu, *System Design Interview*, volume 2: payment system, digital wallet, hotel reservation, gaming leaderboard and stock exchange chapters.
-- These sources were not re-opened during this revision, and the lesson's fact-check is pending. Numbers in the worked examples are invented or estimated, and come from the code in `system-design/code/`.
+- MySQL, [*MySQL 8.0 Reference Manual: CHECK Constraints*](https://dev.mysql.com/doc/refman/8.0/en/create-table-check-constraints.html), as of 2026-12-18: before 8.0.16 the limited `CHECK` syntax is parsed and ignored; from 8.0.16 the core features are supported for all storage engines; a violated constraint on an update gives an error.
+- Redis, [ZINCRBY](https://redis.io/docs/latest/commands/zincrby/), [ZREVRANK](https://redis.io/docs/latest/commands/zrevrank/), [ZRANGE](https://redis.io/docs/latest/commands/zrange/) and [ZREVRANGE](https://redis.io/docs/latest/commands/zrevrange/) command pages, as of 2026-12-18: O(log(N)) for ZINCRBY and ZREVRANK, O(log(N)+M) for ZRANGE and ZREVRANGE, ZRANGE's reverse option from 6.2.0, and ZREVRANGE "Deprecated as of Redis v6.2.0".
+- Stripe, [*The Payment Intents API*](https://docs.stripe.com/payments/payment-intents), as of 2026-12-18: create on the server, pass the client secret to the client, confirm with Stripe.js, and monitor webhooks after the client confirms. The page also recommends Stripe's Checkout Sessions API for most integrations.
+- Stripe, [*Receive Stripe events in your webhook endpoint*](https://docs.stripe.com/webhooks), as of 2026-12-18: endpoints may receive the same event more than once, so log processed event IDs; no guaranteed order; retries for up to three days in live mode.
+- Stripe, [*Idempotent requests*](https://docs.stripe.com/api/idempotent_requests), as of 2026-12-18: for API v1, the first response for a key is saved and returned for retries, including 500 errors; keys removed after they are at least 24 hours old; V4 UUIDs suggested; keys up to 255 characters.
+- PCI Security Standards Council, [FAQ 1438: *How is the payment page determined for SAQ A merchants using iframe?*](https://www.pcisecuritystandards.org/faqs/1438/) and [FAQ 1604 on ASV scans in SAQ A](https://www.pcisecuritystandards.org/faqs/1604), as of 2026-12-18: all elements of the payment page must originate only and directly from a PCI DSS validated third-party service provider; SAQ A for PCI DSS v4.x includes external vulnerability scans by an ASV even where payment processing is fully outsourced.
+- PCI Security Standards Council, [*FAQ Clarifies New SAQ A Eligibility Criteria for E-Commerce Merchants*](https://blog.pcisecuritystandards.org/faq-clarifies-new-saq-a-eligibility-criteria-for-e-commerce-merchants), 28 February 2025, as of 2026-12-18: the criterion "not susceptible to attacks from scripts", taking effect 1 April 2025, for merchants whose page embeds a provider's payment form. No opened PCI page compares the questionnaires with each other, so this lesson does not rank SAQ A against them.
+- Diego Ongaro and John Ousterhout, [*In Search of an Understandable Consensus Algorithm (Extended Version)*](https://raft.github.io/raft.pdf), 2014, as of 2026-12-18: "We recommend using a conservative election timeout such as 150–300ms".
+- Alex Xu, *System Design Interview* books: the "Hotel Reservation", "Real-time Gaming Leaderboard", "Payment System", "Digital Wallet" and "Stock Exchange" chapters, whose topics the reference designs are modelled on. The chapter titles are from ByteByteGo's [listing of the books' chapters](https://blog.bytebytego.com/p/system-design-interview-books-volume), as of 2026-12-18. The chapters themselves could not be opened, and the lesson takes no facts from them.
+- Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.
+- The opening is an illustration, not a real event. The scale figures, retry counts, timeouts and the 100-million-player line are the designs' assumptions or this lesson's judgment. The worked example's results are script output from `system-design/code/ledger.py` and `system-design/code/order_book.py`.
