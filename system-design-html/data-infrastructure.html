@@ -96,7 +96,7 @@
 }
 </style>
 <div class="sd-mq">
-  <div class="sd-mq-title">Distributed message queue - broker architecture</div>
+  <div class="sd-mq-title">Distributed message queue - broker architecture (illustrative)</div>
 
   <div class="sd-mq-arch">
     <!-- Producers -->
@@ -210,7 +210,7 @@
 <div class="dgm-wal">
   <span class="dgm-wal-chip">The append-only log</span>
   <h4>New writes go only to the end of the active segment, so disk writes stay sequential</h4>
-  <p class="dgm-wal-sub">Old segments are immutable and can be served from page cache.</p>
+  <p class="dgm-wal-sub">Old segments are immutable and can be served from page cache. Offsets shown are illustrative.</p>
 
   <div class="dgm-wal-row">
     <div class="dgm-wal-seg">Segment 0<br/>offsets 0–999</div>
@@ -224,7 +224,7 @@
 </div>
 
 <h3 id="readers-pull-at-their-own-pace">Readers pull at their own pace</h3>
-<p>In Kafka the consumer asks the broker for messages, rather than the broker pushing them out. The 2011 paper gives two reasons. Each consumer can read at the fastest rate it can sustain without being flooded, and it is easy to <strong>rewind</strong> a consumer to an older offset. Rewinding is what lets you fix a bug and then reprocess last Tuesday's events, or fill a new feature with history. The cost is that an idle consumer has to keep asking, which designs handle with requests that wait a while for data before returning.</p>
+<p>In Kafka the consumer asks the broker for messages, rather than the broker pushing them out. The 2011 paper gives two reasons. Each consumer can read at the fastest rate it can sustain without being flooded, and it is easy to <strong>rewind</strong> a consumer to an older offset. Rewinding is what lets you fix a bug and then reprocess last Tuesday's events, or fill a new feature with history. The cost is that an idle consumer has to keep asking. Kafka softens this with the consumer setting <code>fetch.max.wait.ms</code>, the longest time the broker will hold a fetch request when there is not yet enough data, 500 milliseconds by default in the Kafka 4.4 documentation.</p>
 <h3 id="copies-and-acknowledgements">Copies and acknowledgements</h3>
 <p>Each partition has one leader and some followers that copy it. The leader and the followers that are up to date form the <strong>in-sync replica (ISR)</strong> set. When a producer sends a message, its <code>acks</code> setting says how long it waits before treating the write as done. The Kafka 4.4 producer documentation, as of December 2026, lists three values:</p>
 <table>
@@ -316,7 +316,7 @@
 <div class="dgm-pp">
   <span class="dgm-pp-chip">Collection: pull vs. push</span>
   <h4>Each covers the other's weak spot, so designs can mix them</h4>
-  <p class="dgm-pp-sub">Pull tells you when a target dies. Push catches short jobs that finish between scrapes. Prometheus's own guidance limits its Pushgateway to service-level batch jobs.</p>
+  <p class="dgm-pp-sub">Pull tells you when a target dies. Push catches short jobs that finish between scrapes. Prometheus's own guidance usually limits its Pushgateway to service-level batch jobs.</p>
 
   <div class="dgm-pp-cols">
     <div class="dgm-pp-col pull">
@@ -467,7 +467,7 @@
 <div class="dgm-al">
   <span class="dgm-al-chip">The alert system</span>
   <h4>Evaluation decoupled from notification via Kafka</h4>
-  <p class="dgm-al-sub">When alerts fire too often, people learn to ignore them and miss the real one.</p>
+  <p class="dgm-al-sub">When alerts fire too often, people learn to ignore them and miss the real one. The 30–60 s interval is illustrative.</p>
 
   <div class="dgm-al-row">
     <div class="dgm-al-n">Alert rules — YAML config</div>
@@ -669,7 +669,7 @@
 <li><strong>DomainKeys Identified Mail (DKIM)</strong> signs each message, and receivers check the signature with a public key published in DNS.</li>
 <li><strong>Domain-based Message Authentication, Reporting and Conformance (DMARC)</strong> adds the missing link to the address people actually see. A message passes only if SPF or DKIM passes <strong>for a domain that aligns with the From address</strong>. RFC 9989, the standards-track DMARC specification published in May 2026, says a message passes when one or more authenticated identifiers align with that domain. The domain owner's policy then tells receivers what to do with mail that fails.</li>
 </ul>
-<p>Google's email sender guidelines, as of December 2026, set two tiers. Since 1 February 2024, everyone sending to personal Gmail accounts must set up SPF or DKIM, have valid forward and reverse DNS (PTR) records, use TLS, and keep the spam rate in Google's Postmaster Tools below 0.3%. Senders of 5,000 or more messages a day must also set up both SPF and DKIM, publish a DMARC record (a policy of <code>none</code> is allowed), align the From domain with the SPF or DKIM domain, and support one-click unsubscribe in marketing mail. Yahoo's sender best practices set the same 0.3% spam line and similar rules for bulk senders, and add that unsubscribes must be honoured within 2 days. Microsoft announced a first phase, now past, in which from 5 May 2025 Outlook.com sent non-compliant mail from high-volume domains to Junk. Its current support page for the non-delivery report (NDR) error 550 5.7.515 describes the next step: mail from a sender of 5,000 or more messages to Microsoft's consumer services is rejected with that error unless SPF and DKIM both pass and DMARC passes with alignment. The page gives no start date.</p>
+<p>Google's email sender guidelines, as of December 2026, set two tiers. Since 1 February 2024, everyone sending to personal Gmail accounts must set up SPF or DKIM, have valid forward and reverse DNS (PTR) records, use TLS, and keep the spam rate in Google's Postmaster Tools below 0.3%. Senders of 5,000 or more messages a day must also set up both SPF and DKIM, publish a DMARC record (a policy of <code>none</code> is allowed), align the From domain with the SPF or DKIM domain, and support one-click unsubscribe in marketing mail. Yahoo's sender best practices set the same 0.3% spam line and similar rules for bulk senders, and add that unsubscribes must be honoured within 2 days. Microsoft announced that from 5 May 2025 Outlook.com would route non-compliant mail from high-volume domains to Junk. Its current support page for the non-delivery report (NDR) error 550 5.7.515 describes the next step: mail from a sender of 5,000 or more messages to Microsoft's consumer services is rejected with that error unless SPF and DKIM both pass and DMARC passes with alignment. The page gives no start date.</p>
 <p>A new sending address has no reputation, so a large first send looks like spam. Teams <strong>warm up</strong> a new internet protocol (IP) address by starting small and growing slowly while they watch bounces and complaints. This lesson's judgment is that a start of 50 to 100 messages a day to engaged recipients, rising over four to six weeks, is a reasonable plan. We found no published warm-up schedule on the provider pages cited here.</p>
 <h2 id="worked-example-one-crash-two-outcomes">Worked example: one crash, two outcomes</h2>
 <p><em>The amounts are invented. Both totals are script output from <code>delivery_semantics.py</code> in <code>system-design/code/</code>, which asserts them.</em></p>
@@ -769,7 +769,7 @@ enable.idempotence=true
 <li>Apache Kafka, <a href="https://kafka.apache.org/blog/2025/03/18/apache-kafka-4.0.0-release-announcement/"><em>Apache Kafka 4.0.0 release announcement</em></a>, 18 March 2025, as of 2026-12-18: first major release without ZooKeeper, KIP-848 generally available with <code>group.protocol=consumer</code>, early access to share groups (KIP-932).</li>
 <li>Apache Kafka, <a href="https://kafka.apache.org/blog/2026/02/17/apache-kafka-4.2.0-release-announcement/"><em>Apache Kafka 4.2.0 release announcement</em></a>, 17 February 2026, as of 2026-12-18: share groups "production-ready".</li>
 <li>Apache Kafka, <a href="https://kafka.apache.org/blog/2026/10/22/apache-kafka-4.4.0-release-announcement/"><em>Apache Kafka 4.4.0 release announcement</em></a>, 22 October 2026, as of 2026-12-18: dead-letter queues for share groups. The <a href="https://kafka.apache.org/community/downloads/">downloads page</a>, as of 2026-12-18, lists 4.4.0, released 22 October 2026, as the latest release.</li>
-<li>Apache Kafka 4.4, <a href="https://kafka.apache.org/44/configuration/producer-configs/">producer configs</a> and <a href="https://kafka.apache.org/44/configuration/consumer-configs/">consumer configs</a>, as of 2026-12-18: the meaning of <code>acks=0</code>, <code>1</code> and <code>all</code>, default <code>all</code>, idempotence requires <code>all</code>; <code>group.protocol</code> default <code>classic</code>.</li>
+<li>Apache Kafka 4.4, <a href="https://kafka.apache.org/44/configuration/producer-configs/">producer configs</a> and <a href="https://kafka.apache.org/44/configuration/consumer-configs/">consumer configs</a>, as of 2026-12-18: the meaning of <code>acks=0</code>, <code>1</code> and <code>all</code>, default <code>all</code>, idempotence requires <code>all</code>; <code>group.protocol</code> default <code>classic</code>; <code>fetch.max.wait.ms</code>, the maximum time the server blocks before answering a fetch without enough data, default 500 (milliseconds).</li>
 <li>Apache Kafka 4.4, <a href="https://kafka.apache.org/44/design/design/">design documentation</a>, as of 2026-12-18: idempotent producer with sequence numbers, transactions, exactly-once for Kafka-to-Kafka processing with <code>read_committed</code>, other systems need cooperation, at-least-once by default.</li>
 <li>Prometheus, <a href="https://prometheus.io/docs/introduction/overview/">overview</a>, <a href="https://prometheus.io/docs/practices/pushing/">when to use the Pushgateway</a> and <a href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/">alerting rules</a>, as of 2026-12-18: Prometheus "collects and stores its metrics as time series data", pull over HTTP, the Pushgateway's single valid use and its pitfalls, and the <code>for</code> clause.</li>
 <li>Tuomas Pelkonen and colleagues at Facebook, <a href="https://www.vldb.org/pvldb/vol8/p1816-teller.pdf"><em>Gorilla: A Fast, Scalable, In-Memory Time Series Database</em></a>, Proceedings of the VLDB Endowment, volume 8, number 12, 2015, as of 2026-12-18: 16 bytes to an average of 1.37 bytes per point, "a 12x reduction"; about 96% of timestamps and about 51% of values compressed to a single bit.</li>
@@ -777,7 +777,7 @@ enable.idempotence=true
 <li>Google, <a href="https://support.google.com/a/answer/81126"><em>Email sender guidelines</em></a>, as of 2026-12-18: requirements for all senders from 1 February 2024, and the added requirements for senders of 5,000 or more messages a day.</li>
 <li>Yahoo, <a href="https://senders.yahooinc.com/best-practices/"><em>Sender best practices</em></a>, as of 2026-12-18: SPF or DKIM for all senders, spam rate below 0.3%, and for bulk senders SPF and DKIM, DMARC of at least <code>p=none</code>, From alignment, one-click unsubscribe honoured within 2 days, enforcement from February 2024.</li>
 <li>Microsoft, <a href="https://support.microsoft.com/en-us/outlook/fix-ndr-error-550-5-7-515-in-outlook-com"><em>Fix NDR error "550 5.7.515" in Outlook.com</em></a>, as of 2026-12-18: senders of "5,000 or more email messages to Microsoft consumer email services" from one From domain must pass SPF and DKIM and pass DMARC with alignment, or get the 550 5.7.515 rejection; no dates given.</li>
-<li>Microsoft, <a href="https://techcommunity.microsoft.com/blog/microsoftdefenderforoffice365blog/strengthening-email-ecosystem-outlook%E2%80%99s-new-requirements-for-high%E2%80%90volume-senders/4399730"><em>Strengthening Email Ecosystem: Outlook's New Requirements for High-Volume Senders</em></a>, published 2 April 2025 and updated 30 April 2025, as of 2026-12-18: domains sending more than 5,000 emails a day, SPF, DKIM, DMARC of at least <code>p=none</code> aligned with SPF or DKIM, routing to Junk after 5 May 2025.</li>
+<li>Microsoft, <a href="https://techcommunity.microsoft.com/blog/microsoftdefenderforoffice365blog/strengthening-email-ecosystem-outlook%E2%80%99s-new-requirements-for-high%E2%80%90volume-senders/4399730"><em>Strengthening Email Ecosystem: Outlook's New Requirements for High-Volume Senders</em></a>, published 2 April 2025 and updated 30 April 2025, as of 2026-12-18: domains sending more than 5,000 emails a day, SPF, DKIM, DMARC of at least <code>p=none</code> aligned with SPF or DKIM, announced routing to Junk after 5 May 2025.</li>
 <li>T. Herr and J. Levine (editors), <a href="https://www.rfc-editor.org/rfc/rfc9989.html">RFC 9989: <em>Domain-Based Message Authentication, Reporting, and Conformance (DMARC)</em></a>, Internet Engineering Task Force, May 2026, as of 2026-12-18: section 5.3.5, pass when an authenticated identifier aligns with the Author Domain; obsoletes RFC 7489.</li>
 <li>Alex Xu, <em>System Design Interview</em> books: the "Distributed Message Queue", "Metrics Monitoring", "Ad Click Event Aggregation" and "Distributed Email Service" chapters, whose topics the reference designs are modelled on. The chapter titles are from ByteByteGo's <a href="https://blog.bytebytego.com/p/system-design-interview-books-volume">listing of the books' chapters</a>, as of 2026-12-18. The chapters themselves could not be opened, and the lesson takes no facts from them.</li>
 <li>The opening is an illustration, not a real event. The scale figures, settings, retention table and warm-up plan are the designs' assumptions or this lesson's judgment. The worked example's totals are script output from <code>system-design/code/delivery_semantics.py</code>.</li>

@@ -211,7 +211,7 @@ ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N +
     <div class="dgm-psp-msg"><span class="tag">6</span><span>PSP → Merchant: webhook, payment succeeded or failed; Merchant → Client: order confirmation</span></div>
   </div>
 
-  <div class="dgm-psp-note">Fewer of the merchant's systems are in PCI DSS scope, and merchants who qualify can use the SAQ A self-assessment. It does not remove it: scans and script protection on the merchant's own pages still apply.</div>
+  <div class="dgm-psp-note">Fewer of the merchant's systems are in PCI DSS scope, and merchants who qualify can use the SAQ A self-assessment. It does not remove it: ASV scans apply either way, and script protection applies where the merchant's page embeds the PSP's form.</div>
 </div>
 
 <p>This shrinks the merchant's compliance work under the <strong>Payment Card Industry (PCI) Data Security Standard (DSS)</strong>, usually written PCI DSS, but it does not remove it. Card data never passes through the merchant's own systems, so fewer of them are in scope, and merchants that qualify can use the <strong>self-assessment questionnaire (SAQ)</strong> called SAQ A. The PCI Security Standards Council's answers to common questions set conditions. Every element of the payment page must come only and directly from a PCI DSS validated provider. For a form embedded in the merchant's page, from 1 April 2025 the merchant must also confirm that its site is not open to attacks from scripts. And SAQ A for PCI DSS version 4.x still requires outside vulnerability scans of the merchant's web pages by an <strong>Approved Scanning Vendor (ASV)</strong>. So "we use a hosted payment form" is the start of the compliance answer, not the end of it.</p>
