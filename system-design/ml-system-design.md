@@ -58,7 +58,7 @@ Listing classification, such as assigning a category or flagging a policy violat
 
 ## Reverse image search {#reverse-image-search}
 
-A vision model turns each image into a vector, and similar images land close together. Search then becomes **approximate nearest-neighbour (ANN)** lookup, using an index such as hierarchical navigable small world graphs (HNSW) or an inverted file index (IVF) with product quantization (PQ). Approximate means the index trades a little recall for a lot of speed and memory.
+A vision model turns each image into a vector, and similar images land close together. Search then becomes **approximate nearest-neighbour (ANN)** lookup, using an index such as hierarchical navigable small world graphs (HNSW) or an inverted file index (IVF) with product quantization (PQ). HNSW is a graph-based method that Yu. A. Malkov and D. A. Yashunin described in 2016. Approximate means the index trades a little recall for a lot of speed and memory.
 
 Do the memory arithmetic before anything else. Assume 100 billion images, each a vector of 128 numbers at 4 bytes each. That is 100,000,000,000 × 128 × 4 = 51.2 terabytes (TB) of raw vectors. Compress each vector to a 32-byte code and the codes take 100,000,000,000 × 32 = 3.2 TB. The Faiss library's index table, as of December 2026, lists the size of an IVF index with PQ codes as the code size plus 8 bytes per vector, so with 32-byte codes the index holds 40 bytes per vector, or 4.0 TB. Either figure is small enough to shard across machines. The pattern this lesson assumes is to retrieve candidates from the compressed codes and then re-rank the short list exactly. The [vector databases](../rag-vector-databases/vector-databases.md) lesson covers the same indexes from the retrieval side.
 
