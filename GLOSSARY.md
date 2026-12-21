@@ -1491,7 +1491,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Email authentication (SPF, DKIM, DMARC)** — Three checks published in DNS that let a receiving mail server trust that a message comes from the domain it claims.
 
-*In plain terms.* Sender Policy Framework (SPF) lists the servers that may send for a domain. DomainKeys Identified Mail (DKIM) signs each message with a key published in DNS. DMARC passes a message only when SPF or DKIM passes for a domain that aligns with the From address people see, and tells receivers what to do with mail that fails. Gmail and Yahoo have enforced sender requirements built on these checks since February 2024.
+*In plain terms.* Sender Policy Framework (SPF) lists the servers that may send for a domain. DomainKeys Identified Mail (DKIM) signs each message with a private key and publishes the matching public key in DNS, and receivers use that public key to check the signature. DMARC passes a message only when SPF or DKIM passes for a domain that aligns with the From address people see, and tells receivers what to do with mail that fails. Gmail and Yahoo have enforced sender requirements built on these checks since February 2024.
 
 *For example.* Google's sender guidelines ask bulk senders, about 5,000 messages a day to personal Gmail accounts, for SPF and DKIM, a DMARC record, From alignment and one-click unsubscribe.
 

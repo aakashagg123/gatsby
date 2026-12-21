@@ -8,7 +8,7 @@
 
 A team brings you a design for something new, say a booking feature with live availability, reminders and a leaderboard for hosts. It looks unfamiliar on the slide. Most of it isn't. The booking is the hotel design, the reminders are the notification design, the leaderboard is a Redis sorted set, and the live availability is a question about which reads may be stale. If you can see that in the first five minutes, you can spend the meeting on the two parts that really are new.
 
-That is what this recap is for. It covers 15 lessons, a question bank of 53 questions and 38 designs, and the same few ideas keep coming back across them. Below you'll find some real outages and papers that show those ideas at work, one line per lesson, every design at a glance, the patterns that repeat, and a self-test. The answers link back to the lessons, so treat a wrong answer as a pointer to what to reread.
+That is what this recap is for. It covers 15 lessons, a question bank of 53 questions and 38 distinct designs, and the same few ideas keep coming back across them. Below you'll find some real outages and papers that show those ideas at work, one line per lesson, every design at a glance, the patterns that repeat, and a self-test. The answers link back to the lessons, so treat a wrong answer as a pointer to what to reread.
 
 ## Real-world examples
 
@@ -143,7 +143,7 @@ Every design in the track starts from the same few questions: how many requests 
 10. **A user retries a chat send because the ack was lost. How do you avoid a duplicate message?**
     <details><summary>Answer</summary>The client sends the same message ID, and the server returns the stored sequence number instead of storing the message again. (<a href="./real-time-systems.md">Real-time systems</a>)</details>
 11. **A user edits one byte in the middle of a 400 KB file. How much does a block-based sync client upload?**
-    <details><summary>Answer</summary>One 4 KB block, because the client hashes blocks and skips the 99 the server already has. (<a href="./storage-and-sync.md">Storage and sync</a>)</details>
+    <details><summary>Answer</summary>Only the changed block. In the script's demo, which uses 4 KB blocks rather than the design's 4 MB, that is one 4 KB block: the client hashes blocks and skips the 99 the server already has. (<a href="./storage-and-sync.md">Storage and sync</a>)</details>
 12. **How does a grid index make nearby search fast?**
     <details><summary>Answer</summary>It maps each location to a cell and searches only the rider's cell and its neighbours. In the example, 190 of 50,000 drivers were examined and none was missed. (<a href="./location-and-geo-services.md">Location and geo services</a>)</details>
 13. **A payment is retried. What stops the ledger from posting it twice, and what rule catches a malformed entry?**
@@ -195,7 +195,7 @@ Every design in the track starts from the same few questions: how many requests 
 36. **Time to first token spikes on your LLM service whenever long prompts arrive, even for short chats. What design does DistServe propose, and what does it cost?**
     <details><summary>Answer</summary>Run prefill and decode on separate pools of accelerators, so a long prefill can't stall everyone's decode. The paper reports 7.4 times more requests, or a 12.6 times tighter SLO, against the systems it compared in 2024. You pay with two pools to size and a KV cache to move between them, so measure it on your own traffic first. (<a href="./genai-and-agent-platforms.md">GenAI and agent platforms</a>)</details>
 37. **A user inserts one byte at the start of the same 400 KB file. What does a fixed-block client upload, and what fixes it?**
-    <details><summary>Answer</summary>Every boundary moves, so it uploads all 101 blocks, more than the first upload. With content-defined chunking the file splits into 76 chunks, and the same insert re-sends only 1 of them. (<a href="./storage-and-sync.md">Storage and sync</a>)</details>
+    <details><summary>Answer</summary>Every boundary moves, so every block changes. In the script's demo, with 4 KB blocks, it uploads all 101 blocks, more than the first upload. With content-defined chunking the demo file splits into 76 chunks, and the same insert re-sends only 1 of them. (<a href="./storage-and-sync.md">Storage and sync</a>)</details>
 38. **Your team says its S3 upload links are "one-time links". Are they?**
     <details><summary>Answer</summary>No. Amazon S3's documentation says a pre-signed URL can be used multiple times until it expires, and anyone holding it can use it. If you need one upload per link, give each upload its own key, keep the expiry short and process only the first completed upload for that key. (<a href="./real-time-systems.md">Real-time systems</a>)</details>
 
@@ -236,4 +236,4 @@ For more practice, use the [question bank](./question-bank.md).
   - Giuseppe DeCandia et al., [*Dynamo: Amazon's Highly Available Key-value Store*](https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf), SOSP 2007, as cited in [Core building blocks](./core-building-blocks.md).
   - Subramanian Muralidhar et al., [*f4: Facebook's Warm BLOB Storage System*](https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-muralidhar.pdf), OSDI 2014, as cited in [Social and media systems](./social-and-media-systems.md).
 - The reference designs are modelled on the topics of chapters in the *System Design Interview* books listed by ByteByteGo, as each lesson explains. The opened chapter pages name no author, so this track credits none. Martin Kleppmann's [*Designing Data-Intensive Applications*](https://dataintensive.net/) (O'Reilly) is background reading for the distributed-data lessons.
-- The counts on this page are this track's own: 15 lessons plus the question bank, the 53 rows of the question bank, and 38 designs, one per design section in the lessons. The numbers in the questions are invented inputs or script output from `system-design/code/`, as each lesson labels them.
+- The counts on this page are this track's own: 15 lessons plus the question bank, the 53 rows of the question bank, and 38 distinct designs. The lessons have 39 design sections, because the short delivery-routing section in Social and media systems repeats the design in Location and geo services, so it is counted once. The numbers in the questions are invented inputs or script output from `system-design/code/`, as each lesson labels them.

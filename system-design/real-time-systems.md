@@ -72,7 +72,7 @@ When a phone reconnects after a tunnel, a network switch or a server restart, it
 
 ### Who is online
 
-Showing who is online sounds trivial and turns out to be expensive, because phones lock, switch networks and drop into the background all day. In this design each client sends a heartbeat every 5 seconds, and the server marks a user offline after 30 seconds of silence. Those are example settings, and the chapter says its own 30 seconds was picked arbitrarily. A shorter timeout makes the dot more honest and costs more heartbeats. Each status change is published to the user's friends, so a user with 500 friends online triggers 500 updates. For large groups the design doesn't push presence at all, and fetches it only when someone opens the member list.
+Showing who is online sounds trivial and turns out to be expensive, because phones lock, switch networks and drop into the background all day. In this design each client sends a heartbeat every 5 seconds, and the server marks a user offline after 30 seconds of silence. Those are example settings, and the chapter says its own 30 seconds was picked arbitrarily. A shorter timeout makes the dot more honest and costs more heartbeats. Each status change is published to the user's friends, so a user with 500 friends online triggers 500 updates. For large groups, the chapter suggests, as a possible solution, fetching online status only when a user enters a group or refreshes the friend list, rather than pushing every change.
 
 ```mermaid
 flowchart TD

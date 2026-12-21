@@ -2,7 +2,7 @@
 
 Your tech lead asks for two sprints to shard the database before launch. A vendor promises 99.99% uptime. A payment retry might charge a customer twice. Each of those is a system design question, and each one hides a product decision: what you build now, what you promise, and what you are willing to have go wrong. This track teaches you to see those decisions and to ask the question that settles them.
 
-It works through 38 designs, from rate limiters and URL shorteners to payment ledgers, stock exchanges, recommenders and LLM serving. They sit in 15 lessons, with a question bank of 53 questions and a recap. Every design starts from numbers, names what each choice costs, and says how it fails in production. Most designs are reference designs with invented scale figures, labelled as such. Claims about real companies rest on their own papers, documentation or incident reports, listed in each lesson's Sources.
+It works through 38 distinct designs, from rate limiters and URL shorteners to payment ledgers, stock exchanges, recommenders and LLM serving. They sit in 15 lessons, with a question bank of 53 questions and a recap. Every design starts from numbers, names what each choice costs, and says how it fails in production. Most designs are reference designs with invented scale figures, labelled as such. Claims about real systems rest mostly on their own papers, documentation or incident reports, listed in each lesson's Sources. The exceptions are labelled where they appear, such as credited podcast quotes, a secondary source used only as a test value, and invented examples.
 
 ```mermaid
 flowchart LR
