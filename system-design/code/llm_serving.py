@@ -45,4 +45,5 @@ if __name__ == "__main__":
     print(f"64 requests of 20 to 400 tokens on 8 slots: static batching {s:,} steps, continuous batching {c:,} steps ({s / c:.2f}x faster)")
     assert (dense, gqa) == (16, 68) and round(per_dense, 1) == 4.0
     assert c < s and s / c > 1.3
+    assert (round(one), round(batch), s, c, round(s / c, 2), round(per_gqa, 1)) == (148, 2365, 2890, 1887, 1.53, 1.0)   # pinned for the lesson
     print("llm serving ok")

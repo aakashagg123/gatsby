@@ -39,4 +39,5 @@ if __name__ == "__main__":
     print(f"retrieval pool of {len(pool)} from {len(items):,} items keeps {recall:.0%} of the heavy model's top 20; final top 20 matches {got:.0%}")
     print(f"cost: heavy model on everything {cost_all:,} units, funnel {cost_funnel:,} units ({cost_all / cost_funnel:.0f}x cheaper)")
     assert recall >= 0.9 and cost_all / cost_funnel > 20
+    assert (cost_all, cost_funnel, round(cost_all / cost_funnel), recall, got) == (2_000_000, 70_000, 29, 1.0, 1.0)   # pinned for the lesson
     print("funnel ok")

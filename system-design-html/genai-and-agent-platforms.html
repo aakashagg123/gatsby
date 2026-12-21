@@ -14,18 +14,12 @@
     <h1>GenAI and agent platforms</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: fast</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>A chat service for a large language model looks like any web service: a gateway, a stateful conversation layer, a router and a fleet of workers. The difference is the workers. Each one is an accelerator whose <strong>memory</strong> and <strong>bandwidth</strong>, not its compute, limit how many users it can serve. Weights fill part of the memory. Each active conversation adds a <strong>KV cache</strong> that grows with every token. Reading the weights for every generated token makes decoding slow.</p>
-<p>An <strong>agent platform</strong> adds a loop on top: the model plans, calls tools and sees results until the task is done. That loop needs <strong>durable orchestration</strong> so a crash resumes instead of repeating paid actions, a <strong>tool gateway</strong> with permissions, <strong>sandboxes</strong> for code and browsing, and <strong>budgets</strong> on steps and cost. Safety is layered: least privilege, isolation, human approval, kill switches and an audit log.</p>
-<p>The details of how models work are in the <a href="../transformers/index.html">transformers</a> module. This lesson shows how they become a service.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — Cost per conversation, time to first token and the number of users per machine all come from the serving design. An agent that can act can also do damage, so its controls are product requirements.</p>
-<p><strong>What it changes in your decisions</strong> — You size capacity by memory, not by weights alone. You ask for token-based rate limits and per-agent budgets. You decide which actions need a person's approval.</p>
-<p><strong>Ask your eng team</strong> — <em>"How many concurrent long conversations fit on one accelerator, what limits us, and what is the most damage one agent run can do before something stops it?"</em></p>
-<p><strong>Risk if ignored</strong> — A launch that runs out of GPU memory at a fraction of planned concurrency. An agent that repeats a payment after a crash, or runs up a large bill overnight.</p>
-</blockquote>
-<h2 id="the-mental-model-a-service-with-an-expensive-memory-bound-worker">The mental model: a service with an expensive, memory-bound worker</h2>
+<!-- voice: human -->
+
+<p>You are planning the launch of a chat assistant (an invented example). The capacity plan says one accelerator can serve about 60 users at once, because the model's weights take only 12.6 GiB of its 80 GiB of memory. At launch, users paste long documents into their chats, and the service starts refusing requests at a fraction of that number. Nobody got the weights wrong. The plan left out the memory that each conversation needs while it is running.</p>
+<p>This lesson is about turning a large language model (LLM) into a service, and then turning that service into a platform for agents. It stays at the level of the service's shape: the parts, what limits them and what each choice costs. The <a href="../ai/01-inference-internals.html">AI engineering</a> module and the <a href="../transformers/index.html">transformers</a> track explain the model internals underneath. By the end you should be able to ask how many long conversations fit on one machine and what stops an agent from doing damage. You should also know what a crash halfway through an agent's run might repeat.</p>
+<h2 id="the-mental-model-a-service-with-an-expensive-memory-bound-worker">A web service with an expensive worker</h2>
+<p>From the outside, an LLM chat service looks like most web services. A gateway checks who you are and how much you may use. A conversation layer keeps your history. A router picks a worker. The difference is the worker. Each one is an accelerator, usually a graphics processing unit (GPU), whose memory and memory bandwidth limit how many users it can serve.</p>
 <style>
 .dgm-ga{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-discovery-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -60,70 +54,68 @@
     <div class="dgm-ga-c dgm-ga-info"><h5><span class="dgm-ga-n">1</span>Gateway</h5><span class="dgm-ga-t">auth · token limits</span><p>Counts tokens, not only requests.</p></div>
     <div class="dgm-ga-c dgm-ga-discovery"><h5><span class="dgm-ga-n">2</span>Conversation service</h5><span class="dgm-ga-t">history · prompt</span><p>Builds the prompt.</p></div>
     <div class="dgm-ga-c dgm-ga-caution"><h5><span class="dgm-ga-n">3</span>Router</h5><span class="dgm-ga-t">load and cache aware</span><p>Sends a prompt prefix to the replica that holds it.</p></div>
-    <div class="dgm-ga-c dgm-ga-danger"><h5><span class="dgm-ga-n">4</span>GPU replicas</h5><span class="dgm-ga-t">continuous batching · KV cache</span><p>Memory, not compute, caps concurrency.</p></div>
+    <div class="dgm-ga-c dgm-ga-danger"><h5><span class="dgm-ga-n">4</span>GPU replicas</h5><span class="dgm-ga-t">continuous batching · KV cache</span><p>Memory and bandwidth, not compute, set the limits.</p></div>
     <div class="dgm-ga-c dgm-ga-success"><h5><span class="dgm-ga-n">5</span>Stream tokens back</h5><span class="dgm-ga-t">server-sent events</span><p>First token, then the rest.</p></div>
   </div>
   <p class="dgm-ga-foot">Agents add a loop: the model proposes a tool call, a gateway checks it, and a checkpoint saves progress.</p>
 </div>
 
-<p>Every layer before the workers is ordinary system design. The workers are where the AI-specific costs live.</p>
-<h2 id="mechanics">Mechanics</h2>
-<h3 id="the-llm-chat-service">The LLM chat service</h3>
+<p>Every layer before the workers is ordinary system design. The workers are where the costs that are new with AI live, so most of this lesson is about them.</p>
+<h2 id="the-llm-chat-service">The parts of a chat service</h2>
 <ul>
-<li><strong>Edge and gateway.</strong> Authentication, and rate limits counted in requests and in tokens, plus safety checks.</li>
-<li><strong>Conversation service.</strong> Stores history and assembles the prompt: system prompt, history, retrieved context and tool results.</li>
-<li><strong>Routing.</strong> Picks the model and region, and sends requests to replicas that already hold a matching prompt prefix in cache.</li>
-<li><strong>Inference engines.</strong> Continuous batching, KV cache management, prefix caching, and streaming tokens back, for example with server-sent events.</li>
-<li><strong>After.</strong> Metering for billing, logging, evaluation and abuse monitoring.</li>
+<li><strong>Edge and gateway:</strong> it handles authentication, safety checks and rate limits. The limits count tokens as well as requests, because one request with a long document can cost as much as a hundred short ones.</li>
+<li><strong>Conversation service:</strong> it stores history and assembles each prompt from the system prompt, the history, any retrieved context and any tool results.</li>
+<li><strong>Router:</strong> it picks the model and the region. It can also send a request to a replica that already holds the same prompt prefix in its cache, which saves that replica from reading the prefix again.</li>
+<li><strong>Inference engines:</strong> they batch requests, manage the cache and stream tokens back as they are made, for example with server-sent events.</li>
+<li><strong>After the reply:</strong> metering for billing, logging, evaluation and abuse monitoring all hang off the same request.</li>
 </ul>
-<h3 id="why-memory-is-the-limit">Why memory is the limit</h3>
-<p><strong>Prefill</strong> reads the whole prompt at once and is limited by compute. <strong>Decode</strong> produces one token per step. Each step reads every weight from memory, so decode is limited by memory bandwidth. The KV cache holds keys and values for every token of every active conversation, and it lives beside the weights. The lessons on <a href="../transformers/generating-text-and-the-kv-cache.html">generating text and the KV cache</a> and <a href="../transformers/variants-and-reading-a-model-card.html">variants and model cards</a> give the formulas.</p>
-<h3 id="continuous-batching">Continuous batching</h3>
-<p>With <strong>static batching</strong>, a group of requests runs together until the longest one finishes, and short requests wait. With <strong>continuous batching</strong>, a finished request leaves at once and a waiting one takes its slot at the next step. Throughput rises, because the accelerator never idles on finished requests. Paged cache management avoids wasting memory on reserved but unused space.</p>
-<h3 id="the-agent-platform">The agent platform</h3>
+<h2 id="why-memory-is-the-limit">Why memory is the limit</h2>
+<p>A model answers in two phases. <strong>Prefill</strong> reads the whole prompt in one pass and builds a store of keys and values for every prompt token, the <strong>key-value (KV) cache</strong>. <strong>Decode</strong> then makes one token per step. In this lesson's model of decoding, each step reads every weight from memory once, so the speed of one stream is set by memory bandwidth, not by arithmetic. The KV cache grows by one entry per token for every active conversation, and it shares memory with the weights. Long conversations therefore crowd each other out. The lessons on <a href="../ai/01-inference-internals.html#prefill-vs-decode">prefill and decode</a>, <a href="../ai/01-inference-internals.html#kv-cache-management">KV cache management</a> and <a href="../transformers/generating-text-and-the-kv-cache.html">generating text with the KV cache</a> give the detail.</p>
+<p>One design lever is the number of key-value heads. Grouped-query attention, described by Joshua Ainslie and colleagues in 2023, uses fewer key-value heads than query heads. Fewer key-value heads means a smaller cache per token, so more conversations fit. The worked example below shows how much.</p>
+<h2 id="continuous-batching">Batching, and what to do with the gaps</h2>
+<p>With <strong>static batching</strong>, a group of requests runs together until the longest one finishes, and the short ones sit idle in their slots. With <strong>continuous batching</strong>, a finished request leaves at once and a waiting one takes its slot at the next step. The Orca paper, presented at the Operating Systems Design and Implementation (OSDI) conference in 2022, called this iteration-level scheduling. Throughput rises because the accelerator stops spending steps on requests that are already done.</p>
+<p>Memory has gaps too. A server that reserves cache space for each request's maximum length wastes whatever the request never uses. The PagedAttention paper behind the vLLM engine, presented at the Symposium on Operating Systems Principles (SOSP) in 2023, says KV cache memory "can be significantly wasted by fragmentation and redundant duplication". It manages the cache in pages, like an operating system manages memory, and reports 2 to 4 times the throughput of systems such as FasterTransformer and Orca at the same latency. The <a href="../ai/01-inference-internals.html#batching-and-paged-attention">batching and paged attention</a> lesson goes further.</p>
+<h2 id="splitting-prefill-from-decode">Splitting prefill from decode</h2>
+<p>Prefill and decode want different things. Users judge prefill by the time to first token (TTFT) and decode by the time per output token (TPOT). When both phases share the same accelerators and batches, a long prefill can stall everyone's decode. The DistServe paper, presented at OSDI in 2024 by Yinmin Zhong and colleagues, reports that sharing causes "strong prefill-decoding interferences". So DistServe assigns prefill and decode to different accelerators. It sizes and parallelises each pool for its own phase, and places the two pools according to the cluster's bandwidth to limit the extra communication that splitting adds. The paper reports that it can serve 7.4 times more requests than the systems it compared against, or meet a service-level objective (SLO) 12.6 times tighter. Both figures hold its latency targets for over 90% of requests.</p>
+<p>That is a research result against the baselines of 2024, not a promise for your stack. The cost of splitting is real, too. You run and size two pools instead of one, and each conversation's cache has to move from the prefill pool to the decode pool. Ask your team whether your traffic, long prompts or long answers, would gain enough to pay for that.</p>
+<h2 id="the-agent-platform">The agent platform</h2>
+<p>An agent adds a loop. The model proposes a tool call, the platform runs it and returns the result, and the model decides what to do next, until the task is done. That loop needs its own parts:</p>
 <ul>
-<li><strong>Agent loop.</strong> The model proposes a tool call. The platform runs it and returns the result, until the task is done.</li>
-<li><strong>Durable orchestration.</strong> Long-running agents checkpoint their state in a workflow engine, so a crash resumes at the last committed step.</li>
-<li><strong>Tool gateway.</strong> Authentication, per-tool permissions, quotas and timeouts.</li>
-<li><strong>Sandboxes.</strong> Isolated environments for code execution and browsing.</li>
-<li><strong>Memory.</strong> The context window plus a retrieval store.</li>
-<li><strong>Budgets and traces.</strong> Step, time and cost limits, and a full trace of every model and tool call.</li>
+<li><strong>Durable orchestration:</strong> long-running agents save their state at each committed step in a workflow engine, so a crash resumes from the last step instead of starting over.</li>
+<li><strong>Tool gateway:</strong> every tool call passes through one place that checks identity, per-tool permissions, quotas and timeouts.</li>
+<li><strong>Sandboxes:</strong> code execution and browsing run in isolated environments.</li>
+<li><strong>Memory:</strong> the context window holds the current task, and a retrieval store holds what does not fit.</li>
+<li><strong>Budgets and traces:</strong> limits on steps, time and cost, and a trace of every model and tool call.</li>
 </ul>
-<p>See <a href="../agentic-ai/index.html">agentic AI</a> and <a href="../tool-calling/index.html">tool calling</a> for how agents work.</p>
-<h3 id="keeping-agents-safe">Keeping agents safe</h3>
+<p>Durable orchestration is the part teams most often add late, in this lesson's judgment. Without it, an agent that crashes after charging a card and before writing down that it did may charge the card again on restart. <a href="../agentic-ai/index.html">Agentic AI</a> and <a href="../tool-calling/index.html">tool calling</a> explain how agents plan and call tools.</p>
+<h2 id="keeping-agents-safe">Keeping agents safe</h2>
+<p>The Open Worldwide Application Security Project (OWASP) keeps a top-ten list of risks for LLM applications. Its 2025 edition names prompt injection first, as LLM01, and also lists excessive agency (LLM06) and unbounded consumption (LLM10). Those three map onto the controls a platform needs:</p>
 <ul>
-<li><strong>Least privilege.</strong> Scoped credentials per agent and task, with no standing access to production.</li>
-<li><strong>Isolation.</strong> Sandboxed execution, allow-listed network egress and no access to other agents' data.</li>
-<li><strong>Human approval</strong> for high-impact actions: payments, deletions, external messages.</li>
-<li><strong>Limits and kill switches.</strong> Rate, spend and step caps that stop runaway behaviour quickly.</li>
-<li><strong>Audit and detection.</strong> Immutable logs of every action, and monitoring for unusual patterns.</li>
+<li><strong>Least privilege:</strong> scoped credentials per agent and per task, with no standing access to production.</li>
+<li><strong>Isolation:</strong> sandboxed execution, an allow-list for network access and no access to other agents' data.</li>
+<li><strong>Human approval</strong> for actions with high impact, such as payments, deletions and messages sent outside the company.</li>
+<li><strong>Limits and kill switches:</strong> caps on rate, spend and steps that stop runaway behaviour quickly.</li>
+<li><strong>Audit and detection:</strong> logs of every action that nobody can edit, and monitoring for unusual patterns.</li>
 <li><strong>Red-teaming</strong> before launch and after changes.</li>
 </ul>
-<p>Each control is independent, so an action must pass all of them before it touches the real world. <a href="../ai-security-and-guardrails/index.html">AI security and guardrails</a> goes deeper.</p>
-<h2 id="tradeoffs-and-decisions">Tradeoffs and decisions</h2>
+<p>Each control is independent, so an action must pass all of them before it touches the real world. A prompt injection that fools the model still meets the gateway's permission check and the spending cap. <a href="../ai-security-and-guardrails/index.html">AI security and guardrails</a> goes deeper.</p>
+<h2 id="worked-example-memory-batches-and-a-crash">Worked example: memory, batches and a crash</h2>
+<p><em>The model shape, the hardware and the tool costs are invented for teaching. Every result is script output from <code>llm_serving.py</code> and <code>agent_budget.py</code> in <code>system-design/code/</code>, which assert them. Memory sizes use GiB, where 1 GiB is 1,073,741,824 bytes, and bandwidth uses decimal terabytes (TB), where 1 TB is 10¹² bytes.</em></p>
+<p><strong>Concurrency:</strong> Assume an accelerator with 80 GiB of memory and a model with 32 layers, 32 query heads of 128 dimensions each and 16-bit numbers. Assume its weights take 12.6 GiB. Each token's cache holds keys and values, so it takes 2 × 32 layers × 32 heads × 128 × 2 bytes = 524,288 bytes. An 8,192-token conversation needs 8,192 × 524,288 bytes, which is 4.0 GiB. The free memory is 80 − 12.6 = 67.4 GiB, and 67.4 ÷ 4.0 = 16.85, so 16 conversations fit. Now give the same model grouped-query attention with 8 key-value heads, and assume its weights shrink to 11.1 GiB. Each token now needs 131,072 bytes, so a conversation needs 1.0 GiB. The free memory is 68.9 GiB, so 68 conversations fit, more than four times as many on the same hardware.</p>
+<p><strong>Decoding:</strong> Assume 2 TB per second of memory bandwidth. The weights are 12.6 × 1,073,741,824 ≈ 13.5 billion bytes, so the accelerator can read them about 2,000,000,000,000 ÷ 13,529,146,982 ≈ 148 times a second. One stream therefore decodes about 148 tokens per second. A batch of 16 shares each read of the weights, so it yields about 148 × 16 ≈ 2,365 tokens per second in total. (The script multiplies the unrounded 147.8, so the total is 2,365, not 2,368.) Both are upper bounds that ignore compute, cache reads and overhead.</p>
+<p><strong>Batching:</strong> The script makes 64 requests with random lengths between 20 and 400 tokens and runs them on 8 slots. Static batching needs 2,890 steps. Continuous batching needs 1,887, and 2,890 ÷ 1,887 ≈ 1.53, so it is 1.53 times faster.</p>
+<p><strong>Agent safety:</strong> An agent plans five tool calls in order: search, search, send an email, charge a card and search. Assume they cost 1, 1, 5, 20 and 1 units. The run crashes after the third call. With a checkpoint, the resumed run makes only the last two calls, so the total is five calls with no repeats. A call to a tool the agent is not permitted to use is denied. With a cost budget of 10, the first three calls spend 7 units, and the card charge would bring the total to 27, so the run stops after three calls. A kill switch stops the run before its first call.</p>
+<h2 id="the-tradeoffs-with-their-costs">The tradeoffs, with their costs</h2>
 <ul>
-<li><strong>Latency vs. throughput.</strong> Bigger batches serve more users per accelerator and make each user wait a little longer.</li>
-<li><strong>Long context vs. concurrency.</strong> Every extra token of context costs cache memory.</li>
-<li><strong>Autonomy vs. approval.</strong> Fewer prompts make agents faster, and the cost of a mistake is higher.</li>
-<li><strong>Shared vs. dedicated capacity.</strong> Shared pools are cheaper, and noisy neighbours add latency.</li>
-<li><strong>Hosted model vs. self-hosted.</strong> Control and cost at scale against operating effort.</li>
-</ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>Out of memory.</strong> Concurrency planned on weights alone.</li>
-<li><strong>Cache fragmentation.</strong> Memory reserved for the maximum length and not used.</li>
-<li><strong>Head-of-line blocking.</strong> Short requests stuck behind long ones in a static batch.</li>
-<li><strong>Repeated side effects.</strong> An agent re-runs a paid or irreversible call after a crash.</li>
-<li><strong>Runaway loops.</strong> An agent retries a hopeless task and spends the budget.</li>
-<li><strong>Over-broad access.</strong> A tool credential that can reach more than the task needs.</li>
-<li><strong>Prompt injection.</strong> Text in a page or file steers the agent into misusing a tool.</li>
+<li><strong>Latency against throughput:</strong> bigger batches serve more users per accelerator, and you pay with a longer wait for each user.</li>
+<li><strong>Long context against concurrency:</strong> every extra token of context helps the answer, and you pay for it in cache memory that another user cannot have.</li>
+<li><strong>One pool against split prefill and decode:</strong> one pool is simpler to run, and you pay with interference between phases. Split pools remove it, and you pay with two pools to size and cache transfers between them.</li>
+<li><strong>Autonomy against approval:</strong> fewer approval prompts make agents faster, and you pay with a higher cost when one makes a mistake.</li>
+<li><strong>Shared against dedicated capacity:</strong> shared pools are cheaper, and you pay with noisy neighbours that add latency.</li>
+<li><strong>Hosted model against self-hosted:</strong> self-hosting gives control and can lower cost at scale, and you pay with the effort of running it.</li>
 </ul>
 <h2 id="under-the-hood">Under the hood</h2>
-<p>Two files in <code>system-design/code/</code> model the ideas.</p>
-<ul>
-<li><code>llm_serving.py</code> computes how many long conversations fit beside the weights, the decode speed for one stream and for a batch, and the steps needed by static and continuous batching.</li>
-<li><code>agent_budget.py</code> runs a permissioned agent loop with step and cost budgets, a kill switch and a checkpoint.</li>
-</ul>
+<p><code>llm_serving.py</code> computes how many long conversations fit beside the weights, the decode speed for one stream and a batch, and the steps that static and continuous batching need. <code>agent_budget.py</code> runs a permissioned agent loop with step and cost budgets, a kill switch and a checkpoint. The heart of continuous batching is that a free slot is refilled at every step:</p>
 <pre><code class="language-python">def continuous_steps(lengths, slots):
     pending, running, steps = list(lengths), [], 0
     while pending or running:
@@ -133,41 +125,50 @@
         running = [r - 1 for r in running if r - 1 &gt; 0]
     return steps
 </code></pre>
-<h2 id="worked-example-memory-batches-and-a-crash">Worked example: memory, batches and a crash</h2>
-<p><em>The model shape and rates are illustrative. The numbers come from <code>llm_serving.py</code> and <code>agent_budget.py</code>.</em></p>
-<p><strong>Concurrency.</strong> An 80 GiB accelerator holds a model with 32 layers, hidden size 4,096 and 16-bit numbers. With 32 key-value heads, the weights take 12.6 GiB and each 8,192-token conversation needs 4.0 GiB of cache, so 16 conversations fit. With grouped-query attention and 8 key-value heads, the weights take 11.1 GiB and each conversation needs 1.0 GiB, so 68 fit. The same hardware serves more than four times as many long conversations.</p>
-<p><strong>Decoding.</strong> With 2 TB per second of memory bandwidth and 12.6 GiB of weights, one stream decodes about 148 tokens per second. A batch of 16 shares each read of the weights and yields about 2,365 tokens per second in total. This is an upper bound that ignores compute, cache reads and overhead.</p>
-<p><strong>Batching.</strong> 64 requests of 20 to 400 tokens run on 8 slots. Static batching needs 2,890 steps. Continuous batching needs 1,887, which is 1.53 times faster.</p>
-<p><strong>Agent safety.</strong> An agent plans five tool calls and crashes after the third. With a checkpoint, the resumed run makes only the remaining two calls: five calls in total and no repeats. A call to a tool the agent is not permitted to use is denied. With a cost budget of 10, the run stops after three calls, before the 20-unit card charge. A kill switch stops the run at once.</p>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<p>Static batching, by contrast, adds up the longest request in each group of eight, because every slot in the group waits for it.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li class="task todo">Is capacity planned as weights plus cache at our real context length and concurrency?</li>
-<li class="task todo">Do we measure time to first token and time per token separately?</li>
-<li class="task todo">Are rate limits counted in tokens, not only requests?</li>
-<li class="task todo">Do shared prompt prefixes get cached and routed to the same replica?</li>
-<li class="task todo">Does every agent run have step, time and cost budgets?</li>
-<li class="task todo">Does every tool call go through a gateway with per-tool permissions?</li>
-<li class="task todo">Are paid or irreversible actions checkpointed, idempotent or approved by a person?</li>
-<li class="task todo">Is there a kill switch, an audit log and a red-team before launch?</li>
+<li><strong>Out of memory:</strong> concurrency was planned on the weights alone, and the cache for real conversation lengths does not fit.</li>
+<li><strong>Cache fragmentation:</strong> memory is reserved for each request's maximum length and never used.</li>
+<li><strong>Head-of-line blocking:</strong> short requests wait behind long ones in a static batch, or behind a long prefill on a shared accelerator.</li>
+<li><strong>Repeated side effects:</strong> an agent re-runs a paid or irreversible call after a crash because its progress was never saved.</li>
+<li><strong>Runaway loops:</strong> an agent keeps retrying a hopeless task and spends the whole budget, or the bill.</li>
+<li><strong>Over-broad access:</strong> a tool credential can reach far more than the task needs.</li>
+<li><strong>Prompt injection:</strong> text in a web page or a file steers the agent into misusing a tool.</li>
+</ul>
+<h2 id="what-to-do-next">What to do next</h2>
+<ul>
+<li class="task todo">Ask for the capacity plan as weights plus cache, at your real context lengths and concurrency.</li>
+<li class="task todo">Ask whether the team tracks time to first token and time per output token separately, with a target for each.</li>
+<li class="task todo">Check that rate limits count tokens as well as requests.</li>
+<li class="task todo">Ask whether shared prompt prefixes are cached and routed to the replica that holds them.</li>
+<li class="task todo">Ask whether split prefill and decode has been measured on your traffic, before anyone builds it.</li>
+<li class="task todo">Check that every agent run has step, time and cost budgets, and that every tool call goes through a gateway.</li>
+<li class="task todo">For every paid or irreversible tool, ask whether it is checkpointed, safe to repeat or approved by a person.</li>
+<li class="task todo">Ask who can pull the kill switch, and when it was last tested.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="../transformers/generating-text-and-the-kv-cache.html">Generating text and the KV cache</a> — why memory limits serving.</li>
-<li><a href="../agentic-ai/index.html">Agentic AI</a> — how agents plan and act.</li>
-<li><a href="../tool-calling/index.html">Tool calling</a> — how models call tools.</li>
-<li><a href="../ai-security-and-guardrails/index.html">AI security and guardrails</a> — injection, least privilege and approval.</li>
-<li><a href="../cost-optimization/index.html">Cost optimization</a> — token budgets and caching.</li>
+<li><a href="../ai/01-inference-internals.html#prefill-vs-decode">Prefill vs. decode latency</a> explains the two phases and their limits.</li>
+<li><a href="../ai/01-inference-internals.html#kv-cache-management">KV cache management</a> and <a href="../ai/01-inference-internals.html#batching-and-paged-attention">batching and paged attention</a> cover the worker in depth.</li>
+<li><a href="../transformers/generating-text-and-the-kv-cache.html">Generating text and the KV cache</a> shows why memory limits serving.</li>
+<li><a href="../agentic-ai/index.html">Agentic AI</a> covers how agents plan and act.</li>
+<li><a href="../tool-calling/index.html">Tool calling</a> covers how models call tools.</li>
+<li><a href="../ai-security-and-guardrails/index.html">AI security and guardrails</a> covers injection, least privilege and approval.</li>
+<li><a href="../cost-optimization/index.html">Cost optimization</a> covers token budgets and caching.</li>
+<li><a href="../technical-product-sense/economics-of-infrastructure.html">Economics of infrastructure</a> reads the same costs from the product side.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Woosuk Kwon et al., <em>Efficient Memory Management for Large Language Model Serving with PagedAttention</em>, SOSP 2023: cache memory waste and paging.</li>
-<li>Gyeong-In Yu et al., <em>Orca: A Distributed Serving System for Transformer-Based Generative Models</em>, OSDI 2022: continuous (iteration-level) batching.</li>
-<li>Reiner Pope et al., <em>Efficiently Scaling Transformer Inference</em>, 2022: the memory-bound decode phase.</li>
-<li>OWASP, <em>Top 10 for Large Language Model Applications</em>: prompt injection and excessive agency.</li>
-<li>Model shapes, rates and costs are illustrative. The numbers come from <code>system-design/code/</code>. These sources were not re-opened during this revision, and the lesson's fact-check is pending. Serving software changes fast, so this lesson is stamped fast.</li>
+<li>Yinmin Zhong et al., <a href="https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin"><em>DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving</em></a>, OSDI 2024, as of 2026-12-21: "strong prefill-decoding interferences" when phases share hardware; prefill and decoding assigned to different accelerators; placement by cluster bandwidth; "7.4× more requests or 12.6× tighter SLO", within latency constraints for over 90% of requests.</li>
+<li>Gyeong-In Yu et al., <a href="https://www.usenix.org/conference/osdi22/presentation/yu"><em>Orca: A Distributed Serving System for Transformer-Based Generative Models</em></a>, OSDI 2022, as of 2026-12-21: iteration-level scheduling.</li>
+<li>Woosuk Kwon et al., <a href="https://arxiv.org/abs/2309.06180"><em>Efficient Memory Management for Large Language Model Serving with PagedAttention</em></a>, SOSP 2023, as of 2026-12-21: cache memory wasted by fragmentation and duplication; throughput improved "by 2-4×" against systems including FasterTransformer and Orca at the same level of latency.</li>
+<li>Joshua Ainslie et al., <a href="https://arxiv.org/abs/2305.13245"><em>GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</em></a>, 2023, as of 2026-12-21: grouped-query attention uses an intermediate number of key-value heads, more than one and fewer than the number of query heads.</li>
+<li>OWASP, <a href="https://genai.owasp.org/llm-top-10/"><em>Top 10 for LLM Applications</em></a>, as of 2026-12-21, with the name spelled out on <a href="https://owasp.org/about/">OWASP's about page</a>: the page lists the 2025 edition, with LLM01 Prompt Injection, LLM06 Excessive Agency and LLM10 Unbounded Consumption.</li>
+<li>The opening is an illustration, not a real event. The model shape, weight sizes, bandwidth, request lengths and tool costs are invented. The worked example's results are script output from <code>system-design/code/llm_serving.py</code> and <code>system-design/code/agent_budget.py</code>. Serving methods change fast, so this lesson is marked fast.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="ml-system-design.html"><span class="lbl">← Previous</span><span class="ttl">ML system design: recommendations, ads and search</span></a><a class="navcard next" href="social-and-media-systems.html"><span class="lbl">→ Next</span><span class="ttl">Social and media systems</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-a-service-with-an-expensive-memory-bound-worker">The mental model: a service with an expensive, memory-bound worker</a><a class="h2" href="#mechanics">Mechanics</a><a class="h3" href="#the-llm-chat-service">The LLM chat service</a><a class="h3" href="#why-memory-is-the-limit">Why memory is the limit</a><a class="h3" href="#continuous-batching">Continuous batching</a><a class="h3" href="#the-agent-platform">The agent platform</a><a class="h3" href="#keeping-agents-safe">Keeping agents safe</a><a class="h2" href="#tradeoffs-and-decisions">Tradeoffs and decisions</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-memory-batches-and-a-crash">Worked example: memory, batches and a crash</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#the-mental-model-a-service-with-an-expensive-memory-bound-worker">A web service with an expensive worker</a><a class="h2" href="#the-llm-chat-service">The parts of a chat service</a><a class="h2" href="#why-memory-is-the-limit">Why memory is the limit</a><a class="h2" href="#continuous-batching">Batching, and what to do with the gaps</a><a class="h2" href="#splitting-prefill-from-decode">Splitting prefill from decode</a><a class="h2" href="#the-agent-platform">The agent platform</a><a class="h2" href="#keeping-agents-safe">Keeping agents safe</a><a class="h2" href="#worked-example-memory-batches-and-a-crash">Worked example: memory, batches and a crash</a><a class="h2" href="#the-tradeoffs-with-their-costs">The tradeoffs, with their costs</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

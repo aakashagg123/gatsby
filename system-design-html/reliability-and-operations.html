@@ -14,17 +14,22 @@
     <h1>Reliability and operations</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: stable</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>Every system fails. Reliability is the work of deciding how much failure is acceptable, noticing it quickly, limiting its spread and recovering fast. It has five parts. <strong>Targets</strong>: an SLO and an error budget say how much unreliability you can spend. <strong>Visibility</strong>: metrics, logs and traces tell you what is wrong and where. <strong>Resilience patterns</strong>: timeouts, retries, circuit breakers and load shedding stop a small failure from becoming a large one. <strong>Safe change</strong>: canaries, feature flags and staged rollouts limit the damage of your own changes. <strong>Recovery</strong>: multi-region design, cells and tested backups limit how long and how far a failure reaches.</p>
-<p>Most large outages are not new bugs in new code. They are a small change plus a missing safeguard. The case studies below, written from the operators' own postmortems, show the same few causes: a change pushed everywhere at once, a command with too much reach, a backup nobody tested, and a clock that went backwards.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — Reliability is a product feature with a price. Each extra nine of availability costs more than the last. The SLO is a product decision, not only an engineering one.</p>
-<p><strong>What it changes in your decisions</strong> — You set SLOs from what users need. You use the error budget to decide when to ship and when to slow down. You ask how a change is rolled out, and how it is rolled back.</p>
-<p><strong>Ask your eng team</strong> — <em>"What is our SLO and how much error budget is left? How is a change rolled out? When did we last restore a backup, and how long did it take?"</em></p>
-<p><strong>Risk if ignored</strong> — A global change with no staged rollout. A backup that fails silently for months. An outage that takes your own recovery tools down with it.</p>
-</blockquote>
-<h2 id="the-mental-model-layers-of-defence">The mental model: layers of defence</h2>
+<!-- voice: human -->
+
+<p>It is Thursday afternoon, and your platform team wants to push a change to the quota rules for every region at once (an invented example). "It's only data," someone says. "No code changes, so no canary." The change looks harmless in review. Do you let it go out everywhere, or do you ask for it to roll out region by region, like code?</p>
+<p>Hold that question while you read the 2025 incidents later in this lesson. Two of the three began with data or configuration rather than code, and the third with automation that rewrote a Domain Name System (DNS) record.</p>
+<p>Every system fails. Reliability is the work of deciding how much failure is acceptable, noticing it fast, stopping it from spreading and recovering quickly. This lesson covers the targets that put a number on it, the patterns that contain it, and eight outages told from the operators' own write-ups. By the end you should be able to ask how any change reaches production, and what happens if it is wrong.</p>
+<h2 id="five-parts-of-the-job">Five parts of the job</h2>
+<p>Reliability work has five parts, and each answers a different question.</p>
+<ul>
+<li><strong>Targets:</strong> a service-level objective and an error budget say how much unreliability you can afford to spend.</li>
+<li><strong>Visibility:</strong> metrics, logs and traces tell you what is wrong and where.</li>
+<li><strong>Resilience patterns:</strong> timeouts, retries, circuit breakers and load shedding stop a small failure from becoming a large one.</li>
+<li><strong>Safe change:</strong> canaries, feature flags and staged rollouts limit the damage your own changes can do.</li>
+<li><strong>Recovery:</strong> several regions, cells and tested backups limit how long and how far a failure reaches.</li>
+</ul>
+<p>Most large outages in the write-ups below were not caused by a brand-new kind of bug. They were a small change, or a small fault, plus a missing safeguard. That pattern is this lesson's reading of the eight cases, not a statistic, but it is the most useful thing to carry into a planning meeting.</p>
+<h2 id="the-mental-model-layers-of-defence">Layers of defence</h2>
 <style>
 .dgm-ro{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-discovery-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -56,7 +61,7 @@
   <h4>No layer is perfect, so each catches what the one above missed</h4>
   <p class="dgm-ro-sub">A change or a fault meets four layers.</p>
   <div class="dgm-ro-grid">
-    <div class="dgm-ro-c dgm-ro-info"><h5><span class="dgm-ro-n">1</span>Safe rollout</h5><span class="dgm-ro-t">canary · flags · rollback</span><p>Limit what your own changes can break.</p></div>
+    <div class="dgm-ro-c dgm-ro-info"><h5><span class="dgm-ro-n">1</span>Safe rollout</h5><span class="dgm-ro-t">canary · flags · rollback</span><p>Stage code, config and data alike.</p></div>
     <div class="dgm-ro-c dgm-ro-discovery"><h5><span class="dgm-ro-n">2</span>Resilience patterns</h5><span class="dgm-ro-t">timeout · breaker · shed load</span><p>Stop a small failure from spreading.</p></div>
     <div class="dgm-ro-c dgm-ro-caution"><h5><span class="dgm-ro-n">3</span>Blast radius</h5><span class="dgm-ro-t">cells · regions</span><p>Contain what does fail.</p></div>
     <div class="dgm-ro-c dgm-ro-success"><h5><span class="dgm-ro-n">4</span>Recovery</h5><span class="dgm-ro-t">backups · failover · runbooks</span><p>Restore fast, and test the restore.</p></div>
@@ -64,68 +69,66 @@
   <p class="dgm-ro-foot">Recovery tools must not depend on the system that failed.</p>
 </div>
 
-<p>No layer is perfect. Each one catches what the layer above missed.</p>
-<h2 id="mechanics">Mechanics</h2>
-<h3 id="slis-slos-slas-and-error-budgets">SLIs, SLOs, SLAs and error budgets</h3>
-<p>An <strong>SLI</strong> is a measurement, such as the fraction of requests that succeed. An <strong>SLO</strong> is the target for it, such as 99.9% over 30 days. An <strong>SLA</strong> is a contract with consequences. The gap between 100% and the SLO is the <strong>error budget</strong>, the amount of failure you can spend on change. When the budget is gone, slow down releases and fix reliability. <a href="numbers-and-formulas.html">Numbers, formulas and papers</a> turns nines into minutes.</p>
-<h3 id="observability">Observability</h3>
+<p>No layer is perfect, so each one is there to catch what the layer above missed. A bad change that slips past the canary should meet a circuit breaker. A failure that gets past the breaker should be stuck inside one cell. And if all of that fails, a tested backup and a practised failover bring the service back.</p>
+<h2 id="slis-slos-slas-and-error-budgets">SLIs, SLOs, SLAs and error budgets</h2>
+<p>A <strong>service-level indicator (SLI)</strong> is a measurement, such as the share of requests that succeed. A <strong>service-level objective (SLO)</strong> is the target for it, such as 99.9% over 30 days. A <strong>service-level agreement (SLA)</strong> is a contract with consequences, usually money back. The gap between 100% and the SLO is the <strong>error budget</strong>: at 99.9% over a 30-day month, that is 0.1% of 43,200 minutes, or 43.2 minutes of failure. Google's <em>Site Reliability Engineering</em> book describes the rule that follows. While there is budget left, new releases can go out, and if the budget is spent, releases are halted for a while. <a href="numbers-and-formulas.html">Numbers, formulas and papers</a> turns other targets into minutes.</p>
+<p>The SLO is a product decision as much as an engineering one. Each extra nine costs more than the last, so set the target from what users need, not from what sounds impressive.</p>
+<h2 id="observability">Seeing what is wrong</h2>
 <ul>
-<li><strong>Metrics.</strong> For services, use the <strong>RED</strong> method: rate, errors and duration. For resources, use <strong>USE</strong>: utilization, saturation and errors.</li>
-<li><strong>Logs.</strong> Structured, with request and trace IDs.</li>
-<li><strong>Traces.</strong> Distributed tracing, for example with OpenTelemetry, shows where time goes across services.</li>
-<li><strong>Alerts.</strong> Alert on user-facing symptoms, such as an SLO burn rate, not on every internal cause.</li>
+<li><strong>Metrics for services:</strong> the <strong>rate, errors and duration (RED)</strong> method, from Tom Wilkie, tracks how many requests a service gets per second, how many fail and how long they take.</li>
+<li><strong>Metrics for resources:</strong> the <strong>utilization, saturation and errors (USE)</strong> method, from Brendan Gregg, says "For every resource, check utilization, saturation, and errors."</li>
+<li><strong>Logs:</strong> structured, with request and trace IDs, so you can follow one request across services.</li>
+<li><strong>Traces:</strong> distributed tracing, for example with OpenTelemetry, shows where the time goes across services.</li>
+<li><strong>Alerts:</strong> page people on what users feel, such as how fast the error budget is burning, not on every internal cause.</li>
 </ul>
-<p>Metrics say something is wrong. Traces show where. Logs explain why.</p>
-<h3 id="resilience-patterns">Resilience patterns</h3>
+<p>A rough division of labour, in this lesson's framing: metrics say something is wrong, traces show where, and logs explain why.</p>
+<h2 id="resilience-patterns">Resilience patterns</h2>
 <ul>
-<li><strong>Timeouts</strong> on every network call. No unbounded waits.</li>
-<li><strong>Retries</strong> with exponential backoff and <strong>jitter</strong> (randomness), plus a <strong>retry budget</strong> that caps the extra load. Naive retries can turn a blip into a storm.</li>
-<li><strong>Circuit breakers</strong> stop calling a failing dependency and fail fast. They have three states: closed, open and half-open. In half-open, one trial call decides whether to close again.</li>
-<li><strong>Bulkheads</strong> isolate resource pools, so one bad dependency cannot use up everything.</li>
-<li><strong>Load shedding</strong> and <strong>backpressure</strong> reject work early when overloaded.</li>
-<li><strong>Idempotency</strong>, so that retries are safe.</li>
+<li><strong>Timeouts:</strong> every network call gets one. An unbounded wait ties up a thread for as long as the other side is stuck.</li>
+<li><strong>Retries with backoff and jitter:</strong> Amazon's Builders' Library warns that when a system is overloaded, "retries can make the overload worse instead of better". So clients wait longer between each try, which is backoff. They also add randomness to the wait, which is jitter, to "spread the retries around in time". A <strong>retry budget</strong> caps the extra load retries may add.</li>
+<li><strong>Circuit breakers:</strong> after repeated failures, the breaker stops calling a failing dependency and fails fast. Martin Fowler's description has three states. Closed passes calls through, open returns an error without calling, and half-open lets one trial call through to see if the problem is fixed.</li>
+<li><strong>Bulkheads:</strong> separate pools of threads or connections, so one bad dependency cannot use them all up.</li>
+<li><strong>Load shedding and backpressure:</strong> refuse work early when overloaded, instead of accepting it and failing slowly.</li>
+<li><strong>Idempotency:</strong> design every operation so a retry is safe. The <a href="transactional-and-financial.html">transactional and financial</a> lesson shows why this matters for money.</li>
 </ul>
-<h3 id="safe-change">Safe change</h3>
-<p>Roll out gradually. A <strong>canary</strong> exposes a change to a small slice of traffic, compares its health with the baseline, then widens, or rolls back automatically. <strong>Blue-green</strong> deployment keeps the old version running for an instant switch back. <strong>Feature flags</strong> separate deploying code from releasing it. Treat configuration like code: review it, test it and roll it out in stages.</p>
-<h3 id="regional-failure-and-recovery">Regional failure and recovery</h3>
-<p><strong>RPO</strong> (recovery point objective) is how much data you can afford to lose. <strong>RTO</strong> (recovery time objective) is how long recovery may take. <strong>Active-passive</strong> keeps a standby region and is simpler. <strong>Active-active</strong> serves from several regions and needs conflict handling or partitioned ownership of data. Practise failover regularly. Keep your recovery tools independent of the thing that failed.</p>
-<h3 id="blast-radius">Blast radius</h3>
-<p>Partition the system into <strong>cells</strong>: complete, independent copies of the stack, each serving a subset of customers. One bad change or fault then reaches only one cell. Add guardrails to operational tools: validate input, change capacity slowly and refuse to go below safe minimums.</p>
-<h3 id="backups-that-restore">Backups that restore</h3>
-<p>Use several independent backup methods, with off-site copies. Archive the write-ahead log continuously for point-in-time recovery. Alert when a backup job fails or produces suspiciously small output. Above all, <strong>test restores</strong> on a schedule. An untested backup is a hope, not a backup.</p>
-<h2 id="case-studies-from-operators-own-postmortems">Case studies from operators' own postmortems</h2>
-<p><em>Each summary comes from the company's own write-up, which was read for this lesson. Quoted numbers are the writers' own.</em></p>
-<p><strong>Cloudflare, 2 July 2019: a regular expression, deployed everywhere.</strong> A new rule for the web application firewall contained a regular expression that backtracked enormously and used up the CPU on every core that handled web traffic. The rule was pushed to the whole network at once, without a staged rollout, because the procedure treated rule changes as safe. Cloudflare's post says the service was down for 27 minutes. Traffic and CPU were back to normal two minutes after the firewall was switched off globally. Fixes listed: restore the CPU-use protection, check all 3,868 managed rules, add performance profiling to the test suite, switch to a regex engine with run-time guarantees and use staged rollouts for rules.</p>
-<p><strong>Meta, 4 October 2021: a maintenance command and a DNS safeguard.</strong> During routine maintenance, a command meant to check backbone capacity instead took down all backbone connections. The tool that should have blocked such commands had a bug. The DNS servers are built to withdraw their BGP (Border Gateway Protocol) route advertisements when they cannot reach the data centers, so they did, and the rest of the internet could no longer find Meta's servers. Internal tools that depended on DNS broke too, and engineers had to go to the data centers in person. The post gives no duration. The lessons: safeguards need safeguards, and recovery tools must not depend on the thing that failed.</p>
-<p><strong>Amazon S3, 28 February 2017: a mistyped input.</strong> An authorized team member, following an established playbook to remove a few servers, entered one input incorrectly. A larger set of servers was removed than intended, including servers in two subsystems that store the index and place new data. Both needed a full restart, and the post says they had not been fully restarted in the large regions for many years, so recovery took longer than expected. The index subsystem was fully recovered at 1:18 PM Pacific time and the placement subsystem at 1:54 PM. The status dashboard itself depended on S3. AWS changed the tool to remove capacity more slowly and to refuse to go below minimum capacity, audited its other tools, and moved to split services into cells.</p>
-<p><strong>GitLab, 31 January 2017: four recovery mechanisms, none usable.</strong> An engineer, resyncing a database replica, ran a command to wipe a data directory on the primary instead of the secondary. About 300 GB had been removed before it was stopped. Of the four backup procedures, the daily dump had been failing because of a version mismatch and the failure emails were being rejected, the snapshot was not meant for disaster recovery, cloud disk snapshots were not enabled for the database servers, and replication was not a backup. The team restored from a snapshot taken about six hours earlier. The write-up says at least 5,000 projects, 5,000 comments and about 700 users were affected, and that no one owned testing the recovery procedure. Fixes included hourly snapshots, point-in-time recovery, automated restore tests and an owner for data durability.</p>
-<p><strong>Cloudflare, 1 January 2017: time went backwards.</strong> When a leap second arrived, a calculation of elapsed time produced a negative number. That value was passed to a random-number function that panics on a negative argument. Customers using CNAME records saw errors, at about 0.2% of DNS queries at peak. The post says the root cause was "the belief that time cannot go backwards". Google avoids leap-second steps by smearing the extra second over 24 hours, noon to noon UTC, so that each second runs about 11.6 microseconds long.</p>
-<h2 id="tradeoffs-and-decisions">Tradeoffs and decisions</h2>
+<h2 id="safe-change">Safe change</h2>
+<p>Roll out gradually. A <strong>canary</strong> exposes a change to a small slice of traffic, compares its health with the rest, and then widens or rolls back automatically. <strong>Blue-green</strong> deployment keeps the old version running, so switching back is instant. <strong>Feature flags</strong> separate deploying code from turning it on. And configuration, policy data and rule files are changes too. Review them, test them and roll them out in stages, because three of the eight cases below began with exactly that kind of change.</p>
+<h2 id="regional-failure-and-recovery">Regional failure and recovery</h2>
+<p>The <strong>recovery point objective (RPO)</strong> is how much data you can afford to lose. The <strong>recovery time objective (RTO)</strong> is how long recovery may take. <strong>Active-passive</strong> keeps a standby region ready and is simpler to run. <strong>Active-active</strong> serves from several regions at once and needs a way to handle conflicting writes, or a rule that gives each piece of data one owning region. Practise failover on a schedule. Keep your recovery tools independent of the thing that failed, because two of the cases below, at Meta and at Amazon S3, show recovery tools going down with the system.</p>
+<h2 id="blast-radius">Blast radius</h2>
+<p>Partition the system into <strong>cells</strong>: complete, independent copies of the stack, each serving a subset of customers. A bad change or a fault then reaches only one cell. Add guardrails to operational tools as well. They should check their inputs, remove capacity slowly and refuse to go below a safe minimum.</p>
+<h2 id="backups-that-restore">Backups that restore</h2>
+<p>Use more than one backup method, and keep copies off site. Archive the database's write-ahead log continuously, so you can restore to any point in time. Alert when a backup job fails or produces a file that is suspiciously small. Above all, test restores on a schedule, because a backup that has never been restored is a hope rather than a plan.</p>
+<h2 id="three-outages-from-2025">Three outages from 2025</h2>
+<p><em>Each summary uses only what the operator's own write-up states, as listed in Sources.</em></p>
+<p><strong>Google Cloud, 12 June 2025: policy data that reached every region in seconds.</strong> Service Control is the core binary in Google Cloud's policy check system, and it reads quota and policy information from a regional datastore. On 29 May 2025, a new feature added quota policy checks to it. Google's report says the failing code path "was never exercised" during that rollout, because only a policy change would trigger it. The change also had neither proper error handling nor a feature flag. On 12 June, a policy change with "unintended blank fields" was inserted into the regional Spanner tables that Service Control reads. Because quota management is global, "this metadata was replicated globally within seconds". Every region hit a null pointer, and the binaries went into a crash loop.</p>
+<p>Within 10 minutes the root cause was found and a "red-button" switch to disable the serving path was being put in place, and within 40 minutes it was rolled out. Then a second problem began. In the large us-central1 region, restarting Service Control tasks "created a herd effect" on the infrastructure it depends on. The report says Service Control "did not have the appropriate randomized exponential backoff implemented to avoid this". That region took up to about 2 hours 40 minutes to fully recover. The page gives two time spans: its header says the incident ran from 10:51 to 18:18 US/Pacific, and its mini report says 10:49 to 13:49. The fixes include feature flags, off by default, for all changes to critical binaries, and an audit for randomized exponential backoff. Google also says globally replicated data will spread in steps, with time to validate it.</p>
+<p><strong>Cloudflare, 18 November 2025: a file that doubled in size.</strong> Cloudflare's post says its network began failing to deliver core traffic at 11:20 Coordinated Universal Time (UTC). A permissions change in one of its database systems made a query return duplicate rows. The feature file that the Bot Management system builds from that query "doubled in size". The post says the file is refreshed every few minutes and published to the entire network. The software that reads it has a limit of 200 features, "well above our current use of ~60 features". The larger file broke that limit, and the proxy code panicked. The outage flickered at first. The file was rebuilt every five minutes, and only runs on database nodes that had received the change produced a bad file, so good and bad versions alternated. The post says the issue "was not caused, directly or indirectly, by a cyber attack." Core traffic was largely flowing by 14:30 UTC, and all systems were normal by 17:06. The fixes listed include treating Cloudflare-generated configuration files with the same care as user input, and "Enabling more global kill switches for features".</p>
+<p><strong>AWS, 19 and 20 October 2025: an empty DNS record.</strong> Amazon Web Services (AWS) says the disruption in its Northern Virginia (us-east-1) region began at 11:48 PM Pacific Daylight Time (PDT) on 19 October. It ended at 2:20 PM PDT on 20 October, about 14 and a half hours later. The trigger was "a latent race condition" in the automation that manages the DNS records for DynamoDB, its database service. A delayed process applied an old plan over a newer one, a clean-up step then deleted that old plan, and the regional endpoint was left with an empty DNS record. Clients could not open new connections to DynamoDB, and its errors lasted until 2:40 in the morning, PDT. Other services depended on it. The system that manages the physical servers behind EC2 had entered what AWS calls "congestive collapse" by the time DynamoDB came back, and engineers had to restart its hosts. Health checks for the Network Load Balancer (NLB) then flapped while network state for new servers caught up. AWS says it has disabled the automation that plans and applies DynamoDB's DNS records worldwide until the race is fixed. It is also adding a "velocity control" that limits how much capacity one NLB can remove during a failover.</p>
+<h2 id="case-studies-from-operators-own-postmortems">Five older cases</h2>
+<p><strong>Cloudflare, 2 July 2019: a regular expression, deployed everywhere.</strong> A new rule for the web application firewall (WAF) held a regular expression that caused "excessive backtracking". It used up every central processing unit (CPU) core that handled web traffic across the network. The standard procedure for a rule change "specifically allows it to be pushed globally", so it reached everything at once. Cloudflare's post says the service was down for 27 minutes. The firewall was switched off globally at 14:07, and by 14:09 traffic and CPU were back to expected levels. The fixes listed include restoring a removed CPU protection and checking all 3,868 managed rules. They also add performance profiling for rules to the test suite, a move to a regex engine with run-time guarantees, and staged rollouts for rules.</p>
+<p><strong>Meta, 4 October 2021: a maintenance command and a DNS safeguard.</strong> During routine maintenance, a command meant to assess the capacity of the global backbone took down all the backbone's connections. The post says "a bug in that audit tool prevented it from properly stopping the command". Meta's DNS servers are built to withdraw their Border Gateway Protocol (BGP) route announcements when they cannot reach the data centres, and so they did. The post says this made it impossible for the rest of the internet to find Meta's servers, even though the DNS servers were still running. Engineers had to go to the data centres in person to restart systems. The post gives no overall duration. This lesson's reading is that safeguards need safeguards, and recovery access must not depend on the network that failed.</p>
+<p><strong>Amazon S3, 28 February 2017: a mistyped input.</strong> An authorized team member using an established playbook meant to remove a small number of servers. One of the inputs to the command was entered incorrectly, and a larger set was removed. They included servers for two subsystems: the index, which tracks where objects live, and placement, which allocates space for new data. Both needed a full restart, and AWS said it had not completely restarted them in its larger regions "for many years". The index subsystem was fully recovered at 1:18 PM Pacific Standard Time (PST) and placement at 1:54 PM. The status dashboard could not be updated at first, because its admin console depended on S3. AWS changed the tool to remove capacity more slowly and to refuse to go below minimum capacity. It also audited other tools and planned to split services into smaller partitions it calls cells.</p>
+<p><strong>GitLab, 31 January 2017: backups nobody had tested.</strong> An engineer, working to resync a database replica, wiped the database directory on the primary instead of the secondary. About 300 gigabytes (GB) were gone before the command was stopped. The daily dump had been failing because it used an older client version than the database. Its failure emails were rejected because they lacked Domain-based Message Authentication, Reporting and Conformance (DMARC) set-up, so nobody knew. Cloud disk snapshots were not enabled for the database servers, and replication could not help. The team restored from a snapshot taken about six hours earlier. The post estimates at least 5,000 projects, 5,000 comments and roughly 700 users were lost. It also says that "nobody was responsible for testing this procedure". The follow-ups include hourly snapshots, automated tests of restores, a look at point-in-time recovery and an owner for data durability.</p>
+<p><strong>Cloudflare, 1 January 2017: time went backwards.</strong> When a leap second arrived, a calculation of elapsed time came out negative. That value reached a random-number function that "promptly panics if its argument is negative". Only customers using canonical name (CNAME) records were affected, at about 0.2% of DNS queries at peak. The post says the root cause was "the belief that <em>time cannot go backwards</em>". Google recommends a different approach to leap seconds: a 24-hour linear "smear" from noon to noon UTC, during which each second runs about 11.6 microseconds longer than normal.</p>
+<h2 id="worked-example-a-blip-a-storm-and-a-rollout">Worked example: a blip, a storm and a rollout</h2>
+<p><em>The loads, rates and thresholds are invented. Every result is script output from <code>circuit_breaker.py</code>, <code>retries.py</code> and <code>canary.py</code> in <code>system-design/code/</code>, which assert them.</em></p>
+<p><strong>Circuit breaker:</strong> a dependency fails three times and the breaker opens. In the next 20 seconds, 20 calls are refused without touching the dependency. At 31 seconds, once the 30-second wait has passed, one trial call goes through. It fails, so the breaker opens again. After another wait, at 62 seconds, a second trial succeeds and the breaker closes.</p>
+<p><strong>Retry storm:</strong> a service can handle 100 requests per second and is offered 90. For one second it returns errors to everyone. Clients that retry each failed request three times in the next second turn 90 failures into 270 retries, so the offered load becomes 90 + 270 = 360. Most of those fail again and are retried again. The service stays overloaded for all 24 seconds left in the 30-second run, and in the simulation it never recovers on its own. With jittered retries capped by a budget of 10% of the base load, at most 9 retries are added in any second. The peak is 96 per second, and the service is never overloaded again.</p>
+<p>This is the shape of the second half of the Google Cloud outage. Once the bad path was switched off, the crowd of tasks restarting together, without randomized exponential backoff, overloaded the database they all depended on. The cure was the same as in the script: slow the crowd down and spread it out. Google's report says engineers throttled task creation and routed traffic to multi-regional databases to reduce the load.</p>
+<p><strong>Canary:</strong> a bad version has an 8% error rate against a baseline of 0.2%. A staged rollout checks the new version at 1%, 10%, 50% and 100% of traffic, and rolls back if its error rate is more than one point above the baseline. The bad version is rolled back at the first stage, with only 1% of traffic exposed. A good version passes every stage and completes.</p>
+<h2 id="the-tradeoffs-with-their-costs">The tradeoffs, with their costs</h2>
 <ul>
-<li><strong>More nines vs. cost.</strong> Each nine costs more than the last.</li>
-<li><strong>Retries vs. overload.</strong> Retries rescue brief faults and can sustain an overload.</li>
-<li><strong>Fast rollout vs. safe rollout.</strong> A canary slows a release by minutes and prevents global outages.</li>
-<li><strong>Active-active vs. active-passive.</strong> Higher availability against conflict handling.</li>
-<li><strong>Strict tools vs. flexible tools.</strong> Guardrails slow operators and stop disasters.</li>
-<li><strong>Alert on symptoms vs. causes.</strong> Fewer, better pages against more detail.</li>
-</ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>Global change with no stages.</strong> One push reaches every machine.</li>
-<li><strong>Retry storm.</strong> Clients multiply load on a struggling service.</li>
-<li><strong>Cascading failure.</strong> A slow dependency fills every thread, and the failure spreads upward.</li>
-<li><strong>Recovery depends on the failed system.</strong> Dashboards, DNS and access tools go down together.</li>
-<li><strong>Untested backups.</strong> They fail when needed, and nobody noticed.</li>
-<li><strong>Alert fatigue.</strong> Pages for causes, not for user pain.</li>
-<li><strong>No owner.</strong> Reliability work that belongs to everyone belongs to no one.</li>
+<li><strong>More nines against cost:</strong> each nine costs more than the last, in hardware, people and slower releases.</li>
+<li><strong>Retries against overload:</strong> retries rescue brief faults, and you pay with the risk of keeping an overload going.</li>
+<li><strong>Fast rollout against safe rollout:</strong> a staged rollout slows every release, and it buys you a bad change that reaches 1% instead of 100%.</li>
+<li><strong>Fast global data against staged data:</strong> pushing quota, policy or rule data everywhere in seconds keeps it consistent, and you pay when bad data arrives everywhere in seconds too.</li>
+<li><strong>Active-active against active-passive:</strong> serving from several regions raises availability, and you pay with conflict handling.</li>
+<li><strong>Strict tools against flexible tools:</strong> guardrails slow operators down, and they stop the mistyped command.</li>
+<li><strong>Alerting on symptoms against causes:</strong> fewer, better pages cost you some early detail.</li>
 </ul>
 <h2 id="under-the-hood">Under the hood</h2>
-<p>Three files in <code>system-design/code/</code> model the patterns with a fake clock and random seeds.</p>
-<ul>
-<li><code>circuit_breaker.py</code> is a closed, open and half-open state machine.</li>
-<li><code>retries.py</code> simulates a retry storm and the same load with backoff, jitter and a budget.</li>
-<li><code>canary.py</code> rolls a change out in stages and rolls back when the canary slice is worse than the baseline.</li>
-</ul>
+<p>The scripts use a fake clock and fixed random seeds, so every run gives the same numbers. <code>circuit_breaker.py</code> is a state machine with closed, open and half-open states. <code>retries.py</code> simulates a retry storm and the same load with a retry budget and jitter. <code>canary.py</code> rolls a change out in stages and rolls back when the canary slice is worse than the baseline. The breaker's whole decision fits in a few lines:</p>
 <pre><code class="language-python">def record(self, now, ok):
     if ok:
         self.state, self.failures = &quot;closed&quot;, 0
@@ -134,45 +137,58 @@
         if self.state == &quot;half-open&quot; or self.failures &gt;= self.threshold:
             self.state, self.opened_at = &quot;open&quot;, now
 </code></pre>
-<h2 id="worked-example-a-blip-a-storm-and-a-rollout">Worked example: a blip, a storm and a rollout</h2>
-<p><em>The loads and rates are invented. The numbers come from the three files above.</em></p>
-<p><strong>Circuit breaker.</strong> A dependency fails three times, and the breaker opens. For the next 20 seconds, 20 calls are refused without touching the dependency. After 30 seconds one trial call is allowed. It fails, so the breaker opens again. Another 30 seconds later a trial succeeds, and the breaker closes.</p>
-<p><strong>Retry storm.</strong> A service handles 100 requests per second and is offered 90. For one second it returns errors to everyone. With naive clients that retry each failed request three times, the offered load jumps to 360 per second. The service stays overloaded for 24 seconds after the blip. With backoff, jitter and a retry budget of 10% of the base load, the peak is 96 per second and the service is never overloaded again.</p>
-<p><strong>Canary.</strong> A bad version has an 8% error rate against a baseline of 0.2%. A staged rollout checks the canary at 1%, 10%, 50% and 100% of traffic. The bad version is rolled back at the first stage, with only 1% of traffic exposed. A good version passes every stage and completes.</p>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<p>A success closes the breaker and clears the count. A failure in the half-open state, or a run of failures that reaches the threshold, opens it and notes the time, so the reset timer starts again.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li class="task todo">Is there an SLO per user journey, and is the error budget visible?</li>
-<li class="task todo">Do alerts fire on SLO burn, not on every internal cause?</li>
-<li class="task todo">Does every network call have a timeout, and every retry a backoff, jitter and a budget?</li>
-<li class="task todo">Do critical dependencies have circuit breakers and bulkheads?</li>
-<li class="task todo">Are all changes, including configuration, rolled out in stages with automatic rollback?</li>
-<li class="task todo">Is the blast radius limited by cells or regions?</li>
-<li class="task todo">Do operational tools validate input and refuse to go below safe minimums?</li>
-<li class="task todo">Are RPO and RTO written down, and is failover practised?</li>
-<li class="task todo">Are restores tested on a schedule, and does a person own durability?</li>
-<li class="task todo">Do recovery tools work when the main system is down?</li>
+<li><strong>A global change with no stages:</strong> one push, of code or of data, reaches every machine at once.</li>
+<li><strong>A retry storm:</strong> clients multiply the load on a struggling service, or a crowd of restarts hits the same dependency together.</li>
+<li><strong>A cascading failure:</strong> a slow dependency fills every thread, and the failure spreads upward.</li>
+<li><strong>Recovery that depends on the failed system:</strong> dashboards, DNS and access tools go down together.</li>
+<li><strong>A limit nobody tested:</strong> an input grows past a hard limit, such as the 200-feature cap, and the code that reads it crashes instead of refusing the input.</li>
+<li><strong>Untested backups:</strong> they fail when needed, and nobody noticed they were failing.</li>
+<li><strong>Alert fatigue:</strong> pages fire on causes rather than on user pain, so people stop reading them.</li>
+<li><strong>No owner:</strong> reliability work that belongs to everyone belongs to no one.</li>
+</ul>
+<h2 id="what-to-do-next">What to do next</h2>
+<ul>
+<li class="task todo">Ask for the SLO of each main user journey and how much error budget is left this month.</li>
+<li class="task todo">Ask how a configuration or policy change reaches production, and whether it is staged like code.</li>
+<li class="task todo">Ask whether every retry uses backoff with jitter and a budget, including retries on restart.</li>
+<li class="task todo">Ask which global kill switches exist, who can use them and when each was last tested.</li>
+<li class="task todo">Ask whether operational tools check their inputs and refuse to go below safe minimums.</li>
+<li class="task todo">Ask for the RPO and RTO in writing, and when failover was last practised.</li>
+<li class="task todo">Ask when a backup was last restored, how long it took and who owns durability.</li>
+<li class="task todo">Check that recovery tools, status pages and access work when the main system is down.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="numbers-and-formulas.html">Numbers, formulas and papers</a> — nines, downtime and availability maths.</li>
-<li><a href="distributed-data-and-consistency.html">Distributed data and consistency</a> — replication and failover.</li>
-<li><a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a> — health checks, draining and cold caches.</li>
-<li><a href="../evaluation-and-observability/index.html">Evaluation and observability</a> — measuring AI systems the same way.</li>
-<li><a href="../ai-security-and-guardrails/index.html">AI security and guardrails</a> — limits and kill switches for agents.</li>
+<li><a href="../technical-product-sense/reliability-and-failure.html">Reliability and failure</a> covers the same tools from the product side.</li>
+<li><a href="../technical-product-management/incidents-and-postmortems.html">Incidents and postmortems</a> covers the PM's job during and after an outage.</li>
+<li><a href="../technical-product-management/launches-rollouts-and-migrations.html">Launches, rollouts and migrations</a> covers staged releases from the delivery side.</li>
+<li><a href="numbers-and-formulas.html">Numbers, formulas and papers</a> covers nines, downtime and availability maths.</li>
+<li><a href="distributed-data-and-consistency.html">Distributed data and consistency</a> covers replication and failover.</li>
+<li><a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a> covers health checks, draining and cold caches.</li>
+<li><a href="../ai-security-and-guardrails/index.html">AI security and guardrails</a> covers limits and kill switches for agents.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Cloudflare, "Details of the Cloudflare outage on July 2, 2019", blog.cloudflare.com, 2019-07-12: read in full for this lesson.</li>
-<li>Cloudflare, "How and why the leap second affected Cloudflare DNS", blog.cloudflare.com, 2017-01-01: read in full for this lesson.</li>
-<li>Santosh Janardhan, "More details about the October 4 outage", engineering.fb.com, 2021-10-05: read in full for this lesson.</li>
-<li>Amazon Web Services, "Summary of the Amazon S3 Service Disruption in the Northern Virginia (US-EAST-1) Region", aws.amazon.com/message/41926: read in full for this lesson.</li>
-<li>GitLab, "Postmortem of database outage of January 31", about.gitlab.com, 2017-02-10: read in full for this lesson.</li>
-<li>Google, "Google Public NTP: Leap Smear", developers.google.com/time/smear: read for this lesson. The 2012 Linux leap-second incident was not re-opened and is not described here.</li>
-<li>Betsy Beyer et al., <em>Site Reliability Engineering</em>, O'Reilly, 2016: SLOs, error budgets and cascading failures. Michael Nygard, <em>Release It!</em>, 2nd ed., 2018: circuit breakers and bulkheads. Marc Brooker, "Timeouts, retries and backoff with jitter", Amazon Builders' Library. These three were not re-opened.</li>
-<li>The loads, rates and traffic in the worked example are invented. The numbers come from <code>system-design/code/</code>. The module's fact-check is pending.</li>
+<li>Google Cloud, <a href="https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW">incident report for 12 June 2025</a>, as of 2026-12-21: Service Control and the 29 May feature; "unintended blank fields"; "replicated globally within seconds"; the red-button within 10 and 40 minutes; the us-central1 "herd effect" and missing "randomized exponential backoff"; "up to ~2h 40 mins"; the two time spans; remediation.</li>
+<li>Cloudflare, <a href="https://blog.cloudflare.com/18-november-2025-outage/"><em>Cloudflare outage on November 18, 2025</em></a>, 18 November 2025, as of 2026-12-21: the start at 11:20 UTC, the feature file that "doubled in size", the 200-feature limit, five-minute regeneration, "not caused ... by a cyber attack", recovery at 14:30 and 17:06, and remediation. The page carries text addressed to automated agents, which this lesson treated as page content only.</li>
+<li>Amazon Web Services, <a href="https://aws.amazon.com/message/101925/">summary of the DynamoDB service disruption in the Northern Virginia region</a>, October 2025, as of 2026-12-21: 11:48 PM PDT on 19 October to 2:20 PM PDT on 20 October; "a latent race condition"; the empty DNS record; DynamoDB errors until 2:40 in the morning PDT on 20 October; "congestive collapse"; NLB health checks; disabled automation and "velocity control".</li>
+<li>Cloudflare, <a href="https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/"><em>Details of the Cloudflare outage on July 2, 2019</em></a>, 12 July 2019, as of 2026-12-21.</li>
+<li>Santosh Janardhan, <a href="https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/"><em>More details about the October 4 outage</em></a>, Meta, 5 October 2021, as of 2026-12-21.</li>
+<li>Amazon Web Services, <a href="https://aws.amazon.com/message/41926/">summary of the Amazon S3 service disruption in the Northern Virginia region</a>, 2017, as of 2026-12-21: the mistyped input, the index and placement subsystems, recovery at 1:18 PM and 1:54 PM PST, and the tool changes.</li>
+<li>GitLab, <a href="https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/"><em>Postmortem of database outage of January 31</em></a>, 10 February 2017, as of 2026-12-21.</li>
+<li>Cloudflare, <a href="https://blog.cloudflare.com/how-and-why-the-leap-second-affected-cloudflare-dns/"><em>How and why the leap second affected Cloudflare DNS</em></a>, 1 January 2017, as of 2026-12-21.</li>
+<li>Google, <a href="https://developers.google.com/time/smear"><em>Leap Smear</em></a>, as of 2026-12-21: a "24-hour linear smear from noon to noon UTC"; each smeared second about 11.6 microseconds longer than a standard second.</li>
+<li>Betsy Beyer et al., <a href="https://sre.google/sre-book/embracing-risk/"><em>Site Reliability Engineering</em>, chapter "Embracing Risk"</a>, O'Reilly, 2016, as of 2026-12-21: the error budget and halting releases once it is spent.</li>
+<li>Amazon Builders' Library, <a href="https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter"><em>Timeouts, retries, and backoff with jitter</em></a>, as of 2026-12-21: retries can make an overload worse; jitter spreads retries in time; a token bucket limits retries.</li>
+<li>Martin Fowler, <a href="https://martinfowler.com/bliki/CircuitBreaker.html"><em>CircuitBreaker</em></a>, 6 March 2014, as of 2026-12-21: closed, open and half-open states, and the trial call.</li>
+<li>Brendan Gregg, <a href="https://www.brendangregg.com/usemethod.html"><em>The USE Method</em></a>, as of 2026-12-21; Grafana Labs, <a href="https://grafana.com/blog/2018/08/02/the-red-method-how-to-instrument-your-services/"><em>The RED Method: How to instrument your services</em></a>, 2018, as of 2026-12-21: rate, errors and duration, from a talk by Tom Wilkie.</li>
+<li>The opening is an illustration, not a real event. The loads, rates and thresholds in the worked example are invented, and the results are script output from <code>system-design/code/circuit_breaker.py</code>, <code>retries.py</code> and <code>canary.py</code>.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="social-and-media-systems.html"><span class="lbl">← Previous</span><span class="ttl">Social and media systems</span></a><a class="navcard next" href="question-bank.html"><span class="lbl">→ Next</span><span class="ttl">Question bank: 53 design questions mapped to the lessons</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-layers-of-defence">The mental model: layers of defence</a><a class="h2" href="#mechanics">Mechanics</a><a class="h3" href="#slis-slos-slas-and-error-budgets">SLIs, SLOs, SLAs and error budgets</a><a class="h3" href="#observability">Observability</a><a class="h3" href="#resilience-patterns">Resilience patterns</a><a class="h3" href="#safe-change">Safe change</a><a class="h3" href="#regional-failure-and-recovery">Regional failure and recovery</a><a class="h3" href="#blast-radius">Blast radius</a><a class="h3" href="#backups-that-restore">Backups that restore</a><a class="h2" href="#case-studies-from-operators-own-postmortems">Case studies from operators&#x27; own postmortems</a><a class="h2" href="#tradeoffs-and-decisions">Tradeoffs and decisions</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-a-blip-a-storm-and-a-rollout">Worked example: a blip, a storm and a rollout</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#five-parts-of-the-job">Five parts of the job</a><a class="h2" href="#the-mental-model-layers-of-defence">Layers of defence</a><a class="h2" href="#slis-slos-slas-and-error-budgets">SLIs, SLOs, SLAs and error budgets</a><a class="h2" href="#observability">Seeing what is wrong</a><a class="h2" href="#resilience-patterns">Resilience patterns</a><a class="h2" href="#safe-change">Safe change</a><a class="h2" href="#regional-failure-and-recovery">Regional failure and recovery</a><a class="h2" href="#blast-radius">Blast radius</a><a class="h2" href="#backups-that-restore">Backups that restore</a><a class="h2" href="#three-outages-from-2025">Three outages from 2025</a><a class="h2" href="#case-studies-from-operators-own-postmortems">Five older cases</a><a class="h2" href="#worked-example-a-blip-a-storm-and-a-rollout">Worked example: a blip, a storm and a rollout</a><a class="h2" href="#the-tradeoffs-with-their-costs">The tradeoffs, with their costs</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

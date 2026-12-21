@@ -17,7 +17,8 @@ if __name__ == "__main__":
     print(f"{logical:.0f} PB of warm data: {all_hot:.0f} PB at a 3.6x factor, {all_warm:.1f} PB at 2.1x, saving {all_hot - all_warm:.1f} PB")
     mix = blended(hot_pb=10, warm_pb=90, hot_factor=3.6, warm_factor=2.1)
     flat = physical(100, 3.6)
-    print(f"100 PB with 10% hot and 90% warm: {mix:.0f} PB tiered against {flat:.0f} PB without tiers ({1 - mix / flat:.0%} less)")
+    print(f"100 PB with 10% hot and 90% warm: {mix:.0f} PB tiered against {flat:.0f} PB without tiers ({1 - mix / flat:.1%} less)")
     assert round(all_hot) == 234 and round(all_warm, 1) == 136.5
     assert round(mix) == 225 and flat == 360.0
+    assert round(all_hot - all_warm, 1) == 97.5 and round(100 * (1 - mix / flat), 1) == 37.5   # pinned for the lesson
     print("photo tiers ok")

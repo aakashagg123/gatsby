@@ -14,18 +14,12 @@
     <h1>Social and media systems</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: stable</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>Social and media products share a pattern: a small action by one person must reach many people, quickly, at huge volume. A like must update a counter that millions of people watch. A friend search must walk a graph. A swipe must be matched with another person's swipe. A photo from fifteen years ago must come back on demand. A video upload must become a dozen playable files within minutes. And a live event must stream to tens of millions of people at once.</p>
-<p>The same few tools solve them. <strong>Shard</strong> a hot counter so no single row is a bottleneck. <strong>Count approximately</strong> where exact counts are not needed. Keep <strong>inverted indexes</strong> so queries become set operations. <strong>Tier</strong> storage by how often data is read. Split work into a <strong>graph of parallel jobs</strong>. Push the heavy load to a <strong>CDN</strong>. And degrade non-essential features before the essential ones fail.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — These systems decide the feel of your product: whether a like appears instantly, whether old memories load, whether a live event holds up. They also decide a large part of your infrastructure bill.</p>
-<p><strong>What it changes in your decisions</strong> — You decide which numbers must be exact and which can lag or be approximate. You decide which features to switch off first under load. You pick storage tiers by access pattern and cost.</p>
-<p><strong>Ask your eng team</strong> — <em>"Which counts are exact, which are approximate, and how stale can each be? What do we turn off first when load spikes?"</em></p>
-<p><strong>Risk if ignored</strong> — A viral post that overloads one database row. A live event where login and ads fail before the video does. A storage bill that grows with every photo ever uploaded.</p>
-</blockquote>
-<h2 id="the-mental-model-many-small-actions-one-hot-spot">The mental model: many small actions, one hot spot</h2>
-<p>Picture a stadium with one ticket window. Every fan queues at the same window, and it does not matter how fast the clerk is. Add sixteen windows and a screen that sums their tallies, and the queue disappears. The fix is the same for counters, feeds and live events: spread the hot spot, then combine the results when someone looks.</p>
+<!-- voice: human -->
+
+<p>At nine on a Friday evening, a creator's post takes off (an invented example). Within a minute, tens of thousands of people a second are tapping "like". The count under the post freezes, and then the database row that holds it starts timing out. Soon the feed is slow for everyone, including people who never saw the post. Nothing is broken in the usual sense. One small action, repeated by a crowd, landed on one place.</p>
+<p>Social and media products share that shape: a small action by one person has to reach many people, fast, at huge volume. A like updates a number that millions watch. A friend search walks a graph. A swipe has to meet another person's swipe. A photo from fifteen years ago has to come back on demand. An upload has to become a set of playable videos within minutes, and a live event has to stream to a crowd that arrives all at once. This lesson walks through those designs. They are this lesson's own reference designs, with every scale figure invented, and the named Facebook systems come from the papers listed in Sources. By the end you should be able to decide which numbers in your product must be exact, which can lag, and what you switch off first when a crowd arrives.</p>
+<h2 id="likes-at-global-scale">Likes at global scale</h2>
+<p>Picture a stadium with one ticket window. Every fan queues at the same window, and the clerk's speed hardly matters. Open sixteen windows and put up a screen that adds their tallies, and the queue melts away. The analogy breaks in one place, which is also the cost: the screen is now a sum that takes work to compute and can be a moment behind. The fix for counters, feeds and live events follows the same idea. Spread the hot spot, then combine the results when someone looks.</p>
 <style>
 .dgm-sm{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-discovery-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -67,57 +61,52 @@
   <p class="dgm-sm-foot">Use HyperLogLog where an approximate unique count is enough.</p>
 </div>
 
-<h2 id="mechanics">Mechanics</h2>
-<h3 id="likes-at-global-scale">Likes at global scale</h3>
 <ul>
-<li><strong>Write path.</strong> Record each (user, post) pair once, so a double tap does not count twice. Publish a like event to a log.</li>
-<li><strong>Counts.</strong> Aggregate asynchronously and cache the result. For a viral post, use <strong>sharded counters</strong>: split one counter into many, write to a random shard, and add the shards when reading.</li>
-<li><strong>Real-time updates.</strong> Push batched count changes to viewers over WebSockets or server-sent events, not one message per like.</li>
-<li><strong>Approximation.</strong> Displayed counts can lag by seconds. For unique counts, such as distinct viewers, use a probabilistic structure like <strong>HyperLogLog</strong>. Redis's version uses up to 12 KB per counter and gives a standard error of 0.81%.</li>
+<li><strong>The write path:</strong> record each (user, post) pair once, under a unique key, so a double tap does not count twice. Then publish a like event to a log.</li>
+<li><strong>The count:</strong> an aggregator reads the log and updates the count in batches, and a cache serves it. For a viral post, use <strong>sharded counters</strong>: split one counter into many rows, write each like to a random row, and add the rows up when someone reads.</li>
+<li><strong>Live updates:</strong> push batched count changes to viewers over WebSockets or server-sent events, not one message per like.</li>
+<li><strong>Approximate counts:</strong> displayed counts can lag by seconds. For unique counts, such as distinct viewers, a probabilistic structure called <strong>HyperLogLog</strong> answers in fixed memory. Redis's documentation says its version uses up to 12 kilobytes (KB) per counter and gives a standard error of 0.81%.</li>
 </ul>
-<h3 id="search-over-a-social-graph">Search over a social graph</h3>
-<p>Store the graph as <strong>objects</strong> (people, pages) and <strong>associations</strong> (friend-of, lives-in). Facebook's TAO serves this from caches in front of sharded MySQL. For search, build <strong>inverted indexes over edges</strong>: for each term, such as <code>lives_in:london</code> or <code>friend:alice</code>, keep a sorted list of matching IDs. A query like "friends of Alice who live in London" is the intersection of two lists, run across shards and then ranked. Facebook's Unicorn system, described in 2013, worked this way.</p>
-<h3 id="swipe-and-match">Swipe and match</h3>
-<p>Pre-compute candidate stacks by location and preferences, and filter out people already swiped. Swipes are a very high write rate, so store (swiper, target, direction) in a partitioned store. On a right swipe, look up whether the target already swiped right on you. That is one key lookup. If so, create the match atomically, once, and notify both people. A ranking model balances relevance, freshness and fairness of exposure.</p>
-<h3 id="photo-storage-that-lasts">Photo storage that lasts</h3>
-<p>Keep <strong>metadata</strong> (who, when, where, which album) in a database and <strong>blobs</strong> in an object store, with a CDN in front for popular content. Tier by access frequency. Facebook's Haystack (2010) packed many photos into large files, so a read needs about one disk read instead of several metadata lookups. Its f4 system (2014) moved older, rarely read "warm" photos to erasure-coded storage. The f4 paper reports cutting the effective replication factor of warm data from 3.6 to either 2.8 or 2.1. The principle: keep hot data fast and warm data cheap, and keep cold fetches correct even if slower.</p>
-<h3 id="video-upload-and-processing">Video upload and processing</h3>
-<p>Clients upload directly to object storage with signed, resumable multipart URLs. The upload event starts a workflow, a directed graph of jobs. Jobs transcode the video into an adaptive-bitrate ladder of resolutions and bitrates, package it for HLS and DASH, generate thumbnails, run moderation and feature extraction. Finally the system writes metadata, warms the CDN and feeds the video into recommendation pools. Speed comes from splitting the video into segments and transcoding them in parallel, and from doing the most common formats first.</p>
-<h3 id="live-streaming-at-peak-concurrency">Live streaming at peak concurrency</h3>
-<p>The video path runs from encoder to ingest, transcoder, packager and origin, and then out through several CDNs. Players pull short segments over HTTP, so the CDNs absorb most of the load. The hard part is often everything around the video. Login, home-page APIs, ads and concurrent-viewer counters all spike together when a big moment arrives. Reactive autoscaling is too slow for a sudden surge. So pre-scale before known events, load-test at target concurrency and plan <strong>graceful degradation</strong>: switch off non-essential features under load.</p>
-<h3 id="delivery-routing-in-one-paragraph">Delivery routing in one paragraph</h3>
-<p>Next-day delivery is a vehicle routing problem. It is NP-hard, so production systems use heuristics and solvers under constraints: time windows, vehicle capacity, driver hours and traffic. <a href="location-and-geo-services.html">Location and geo services</a> shows a small example.</p>
-<h2 id="tradeoffs-and-decisions">Tradeoffs and decisions</h2>
+<p>The product question hiding here is which numbers must be exact. A like count can be a few seconds stale and nobody minds. A count of paid votes, or anything that decides money, cannot be approximate at all.</p>
+<h2 id="search-over-a-social-graph">Search over a social graph</h2>
+<p>Facebook's paper on its graph store (TAO), presented in 2013, models the social graph as <strong>objects</strong>, such as people and pages, and <strong>associations</strong> between them, such as friendships. TAO keeps MySQL for persistent storage and puts its own graph-aware cache in front. The paper says it favours availability and efficiency over strong consistency, and can sustain a billion reads per second.</p>
+<p>Search needs a different structure. Facebook's Unicorn system, described in the Proceedings of the Very Large Data Bases (VLDB) Endowment in 2013, is an <strong>inverted index over edges</strong>. Each term names an edge type and a node, such as <code>friend:5</code> for the friends of user 5. The term maps to a sorted list of matching IDs, which the paper calls a posting list. A query is a set operation on those lists. The paper's own example finds the female friends of a user by intersecting the lists for <code>friend:5</code> and <code>gender:1</code>. Unicorn splits its index by result ID rather than by term, so most set operations run on each index server before results are merged and ranked. "Friends of Alice who live in London" works the same way: intersect <code>friend:alice</code> with <code>lives_in:london</code>.</p>
+<p>The trap is the very popular node. A celebrity's friend list is huge, and a query that starts there touches a lot of every shard. Bound those queries, by limiting how many results each server returns, before they bound you.</p>
+<h2 id="swipe-and-match">Swipe and match (reference design)</h2>
+<p>A dating app pre-computes a stack of candidates for each person from location and preferences, and filters out anyone already swiped. Swipes arrive at a very high write rate, so the design stores each one as (swiper, target, direction) in a store partitioned by swiper. On a right swipe, it looks up whether the target already swiped right on the swiper. That is one key lookup. If the answer is yes, it creates the match once, atomically, and notifies both people. A ranking model decides who appears next, balancing relevance, freshness and a fair share of exposure.</p>
+<p>The failure to design against is two people swiping right on each other in the same instant. Each request checks for the other's swipe, and each may see it, so both may try to create the match. Storing the match under a key built from the pair, so the second attempt finds the first, makes the outcome one match however the timing falls.</p>
+<h2 id="photo-storage-that-lasts">Photo storage that lasts</h2>
+<p>Keep <strong>metadata</strong>, such as who uploaded a photo, when, where and in which album, in a database. Keep the image bytes, the <strong>blobs</strong>, in an object store with a content delivery network (CDN) in front for popular content. Then tier storage by how often each photo is read.</p>
+<p>Facebook published two systems that show the idea. Haystack, presented at the Operating Systems Design and Implementation (OSDI) conference in 2010, packs many photos into large files and keeps all the metadata needed to find one in memory. The paper says that design needs "at most one disk operation per read". The f4 paper, presented at OSDI in 2014, describes Haystack as the hot storage system. f4 is warm storage for binary large object (BLOB) data that is read far less often. Content moves to f4 once its request and delete rates have cooled. The paper reports that f4 stores over 65 petabytes (PB) of logical data. Using erasure codes instead of full copies, it cuts the effective replication factor from Haystack's 3.6 to either 2.8 or 2.1.</p>
+<p>The principle is to keep hot data fast and warm data cheap, and to keep a slow fetch from the warm tier correct. The <a href="storage-and-sync.html">storage and sync</a> lesson explains the erasure coding itself.</p>
+<h2 id="video-upload-and-processing">Video upload and processing</h2>
+<p>Clients upload straight to object storage through signed, resumable upload links, so the bytes never pass through your application servers. The <a href="real-time-systems.html">real-time systems</a> lesson covers those links. The finished upload starts a workflow, a directed graph of jobs. Jobs transcode the video into a ladder of resolutions and bitrates. They package it for adaptive streaming formats such as HTTP Live Streaming (HLS) and Dynamic Adaptive Streaming over HTTP (DASH), make thumbnails, and run moderation and feature extraction. Last, the system writes the metadata, warms the CDN and adds the video to recommendation pools.</p>
+<p>Speed comes from parallel work. Split the video into short segments and transcode each segment on a different worker, and do the most-watched formats first. The cost is orchestration: a workflow engine to track hundreds of small jobs, retry the ones that fail and stitch the results together.</p>
+<h2 id="live-streaming-at-peak-concurrency">Live streaming at peak concurrency</h2>
+<p>The video path runs from the broadcaster's encoder to ingest, transcoding, packaging and an origin server, and then out through one or more CDNs. With HLS, players fetch a playlist and then short media segments over ordinary HTTP, so the CDNs can absorb most of the load. In this lesson's judgment, the hard part of a big live event is often everything around the video. Login, home-page APIs, ads and the counter of live viewers all spike together when the big moment arrives.</p>
+<p>Reactive autoscaling tends to react after a sudden surge has already hit, so for a known event this lesson's advice is to scale up beforehand. Load-test at the target number of viewers, and plan <strong>graceful degradation</strong>: a written list of features to switch off under load, in order, so the video keeps playing while the extras go dark.</p>
+<h2 id="delivery-routing-in-one-paragraph">Delivery routing in one paragraph</h2>
+<p>Next-day delivery is a vehicle routing problem: plan the stops for many vans under time windows, van capacity, driver hours and traffic. It is a hard optimisation problem with no known fast exact method for large cases, so real systems use heuristics and solvers. <a href="location-and-geo-services.html">Location and geo services</a> works a small example.</p>
+<h2 id="worked-example-a-viral-post-a-match-and-a-photo-archive">Worked example: a viral post, a match and a photo archive</h2>
+<p><em>The traffic, users and archive sizes are invented, except the f4 figures, which are the paper's. Every result is script output from the files in <code>system-design/code/</code> named in "Under the hood", which assert them.</em></p>
+<p><strong>Counters:</strong> 50,000 likes arrive in one second. With one counter, the busiest row takes all 50,000 writes. With 16 shards and each like sent to a random shard, the busiest row takes 3,195. Reads add the 16 shards and still get exactly 50,000. A user who taps three times is counted once.</p>
+<p><strong>Unique counts:</strong> a HyperLogLog with 16,384 registers counts 100,000 distinct items as 99,583, an error of 0.42%. The script's formula for the expected error, 1.04 divided by the square root of 16,384, gives 1.04 ÷ 128 ≈ 0.81%, the figure Redis quotes. Two overlapping sets, 0 to 99,999 and 50,000 to 149,999, merge to an estimate of 150,032 against a true 150,000.</p>
+<p><strong>Graph search:</strong> "friends of Alice who live in London" intersects two lists and returns Bob and Dev. "Friends of Alice who live in Berlin" returns nothing.</p>
+<p><strong>Match:</strong> Ana swipes right on Ben, and nothing happens. Ben swipes right on Ana, and a match is created. Ben's repeated swipe reports the match again and stores no second one.</p>
+<p><strong>Photos:</strong> take the f4 paper's figures at face value, 65 PB of logical warm data and a replication factor falling from 3.6 to 2.1. The physical storage falls from 65 × 3.6 = 234 PB to 65 × 2.1 = 136.5 PB, a saving of 97.5 PB. The paper's own accounting is lower. It says f4 would save over 87 PB at 2.1, because f4 does not reclaim the space of deleted photos, which it measured at 6.8%. It reports saving over 53 PB with 2.1 only partly deployed. Now an invented archive: 100 PB of photos, 10% hot at 3.6 and 90% warm at 2.1. Tiered, it takes 10 × 3.6 + 90 × 2.1 = 36 + 189 = 225 PB. Without tiers, at 3.6 throughout, it takes 360 PB. That is 135 PB less, or 37.5%.</p>
+<p><strong>Video:</strong> assume a 10-minute video split into 60 segments of 10 seconds, in 5 renditions, with each segment taking 4 seconds to transcode. That is 300 jobs. One worker needs 300 × 4 = 1,200 seconds. One worker per rendition, each doing the whole video, needs 60 × 4 = 240 seconds. Thirty workers on segments need 300 ÷ 30 × 4 = 40 seconds.</p>
+<h2 id="the-tradeoffs-with-their-costs">The tradeoffs, with their costs</h2>
 <ul>
-<li><strong>Exact vs. approximate counts.</strong> Exact counts cost a hot row. Approximate counts cost a small error.</li>
-<li><strong>Push vs. pull for counts.</strong> Pushing batches feels live and costs connections.</li>
-<li><strong>Replicated vs. erasure-coded storage.</strong> Fast repair and reads against lower storage cost.</li>
-<li><strong>Parallelism vs. orchestration cost.</strong> More jobs finish faster and need a workflow engine.</li>
-<li><strong>Pre-scaling vs. autoscaling.</strong> Pre-scaling costs money before the event and avoids the surge.</li>
-<li><strong>Feature richness vs. survival.</strong> Decide what to drop first.</li>
-</ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>Hot counter.</strong> One row takes all the writes for a viral post.</li>
-<li><strong>Double counting.</strong> Retries or double taps counted twice.</li>
-<li><strong>Duplicate matches.</strong> Two simultaneous swipes create two matches.</li>
-<li><strong>Graph explosion.</strong> A celebrity's friend list makes a query touch too many shards.</li>
-<li><strong>Cold tier surprise.</strong> Old photos slow to load, or too costly to fetch.</li>
-<li><strong>Transcoding backlog.</strong> A queue of uploads delays publishing.</li>
-<li><strong>Collateral failure.</strong> Login and APIs fail before the video does.</li>
+<li><strong>Exact against approximate counts:</strong> exact counts cost a hot row or a slow sum. Approximate counts cost a small, known error.</li>
+<li><strong>Push against pull for counts:</strong> pushing batches makes counts feel live, and you pay with open connections to every viewer.</li>
+<li><strong>Full copies against erasure codes:</strong> full copies give fast reads and simple repair, and you pay with more storage. Codes save storage, and you pay with slower repair and more work on a degraded read.</li>
+<li><strong>Parallel jobs against simple jobs:</strong> splitting a video finishes faster, and you pay with a workflow engine and more failure cases.</li>
+<li><strong>Scaling up early against autoscaling:</strong> early capacity costs money before the event, and it buys you protection from the surge.</li>
+<li><strong>More features against survival:</strong> every live feature is a thing that can fail under load. Decide in advance what goes first.</li>
 </ul>
 <h2 id="under-the-hood">Under the hood</h2>
-<p>Eight files in <code>system-design/code/</code> model the ideas on small data.</p>
-<ul>
-<li><code>sharded_counter.py</code> spreads 50,000 likes over 16 shards, and dedupes double taps.</li>
-<li><code>hyperloglog.py</code> is a small HyperLogLog with 16,384 registers.</li>
-<li><code>graph_search.py</code> answers a query with inverted indexes and set intersection.</li>
-<li><code>match.py</code> detects a mutual swipe with one lookup.</li>
-<li><code>photo_tiers.py</code> compares storage with and without tiers.</li>
-<li><code>video_dag.py</code> compares serial, per-rendition and per-segment transcoding.</li>
-<li><code>vrp.py</code> improves a delivery tour with a heuristic.</li>
-<li><code>funnel.py</code> and <code>ann_search.py</code>, from the <a href="ml-system-design.html">ML lesson</a>, cover recommendation and image search.</li>
-</ul>
+<p>Seven files in <code>system-design/code/</code> model the ideas on small data. <code>sharded_counter.py</code> spreads 50,000 likes over 16 shards and dedupes double taps. <code>hyperloglog.py</code> is a small HyperLogLog. <code>graph_search.py</code> answers a query with inverted indexes and set intersection. <code>match.py</code> detects a mutual swipe with one lookup. <code>photo_tiers.py</code> compares storage with and without tiers. <code>video_dag.py</code> compares serial, per-rendition and per-segment transcoding. <code>vrp.py</code> improves a delivery tour with a heuristic. Two more, <code>funnel.py</code> and <code>ann_search.py</code>, belong to the <a href="ml-system-design.html">ML lesson</a>.</p>
+<p>The HyperLogLog trick is in its count. Each register remembers the longest run of leading zero bits among the hashes that landed in it. A long run hints that many distinct items passed through.</p>
 <pre><code class="language-python">def count(self):
     alpha = 0.7213 / (1 + 1.079 / M)
     est = alpha * M * M / sum(2.0 ** -r for r in self.reg)
@@ -126,44 +115,49 @@
         est = M * math.log(M / zeros)           # small-range correction
     return est
 </code></pre>
-<h2 id="worked-example-a-viral-post-a-match-and-a-photo-archive">Worked example: a viral post, a match and a photo archive</h2>
-<p><em>The traffic and data are invented, except where a published figure is named. The numbers come from the files above.</em></p>
-<p><strong>Counters.</strong> 50,000 likes arrive in a second. With one counter, the busiest row takes all 50,000 writes. With 16 shards, the busiest row takes 3,195. Reads sum the 16 shards and still get 50,000. A user who taps twice is counted once.</p>
-<p><strong>Unique counts.</strong> A HyperLogLog with 16,384 registers counts 100,000 distinct items as 99,583, an error of 0.42%. The theoretical standard error is 0.81%, the figure Redis quotes. Two overlapping sets of 100,000 merge to an estimate of 150,032 against a true 150,000.</p>
-<p><strong>Graph search.</strong> "Friends of Alice who live in London" is the intersection of two lists and returns Bob and Dev. "Friends of Alice who live in Berlin" returns nothing.</p>
-<p><strong>Match.</strong> Ana swipes right on Ben, and nothing happens. Ben swipes right on Ana, and a match is created. A repeated swipe reports the match again and stores no second one.</p>
-<p><strong>Photos.</strong> The f4 abstract reports 65 PB of logical warm data and an effective replication factor falling from 3.6 to 2.1. That is 234 PB of physical storage against 136.5 PB, a saving of 97.5 PB. For an archive that is 10% hot and 90% warm, 100 PB of photos takes 225 PB tiered against 360 PB without tiers, 38% less.</p>
-<p><strong>Video.</strong> A 10-minute video is 60 segments of 10 seconds, in 5 renditions: 300 jobs of 4 seconds each. One worker needs 1,200 seconds. One worker per rendition, each doing the whole video, needs 240 seconds. 30 workers on segments need 40 seconds.</p>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<p>Merging two counters takes the larger value in each register, which is why HyperLogLog counts can be combined across servers without double counting the overlap.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li class="task todo">Which counts must be exact, and which may be approximate or lag?</li>
-<li class="task todo">Are counters sharded for hot items, and are writes deduplicated?</li>
-<li class="task todo">Are matches and other pairings created atomically, once?</li>
-<li class="task todo">Are graph queries bounded for very popular nodes?</li>
-<li class="task todo">Are storage tiers chosen from measured access patterns?</li>
-<li class="task todo">Is video processing parallel by segment, with a plan for backlog?</li>
-<li class="task todo">Is there a pre-scale plan, a load test and a list of features to drop for live events?</li>
+<li><strong>Hot counter:</strong> one row takes every write for a viral post and starts timing out.</li>
+<li><strong>Double counting:</strong> retries or double taps are counted twice because nothing records who already liked.</li>
+<li><strong>Duplicate matches:</strong> two simultaneous swipes create two matches.</li>
+<li><strong>Graph explosion:</strong> a celebrity's friend list makes one query touch too much of every shard.</li>
+<li><strong>Cold tier surprise:</strong> old photos load slowly, or cost more to fetch than anyone budgeted.</li>
+<li><strong>Transcoding backlog:</strong> a queue of uploads delays publishing, and creators notice first.</li>
+<li><strong>Collateral failure:</strong> login and home-page APIs fail before the video does.</li>
+</ul>
+<h2 id="what-to-do-next">What to do next</h2>
+<ul>
+<li class="task todo">List the numbers your product shows, and mark each one exact, approximate or allowed to lag, with how stale it may be.</li>
+<li class="task todo">Ask whether hot counters are sharded and whether every write is deduplicated by a unique key.</li>
+<li class="task todo">Ask how a match, a booking or any other pairing is made to happen exactly once.</li>
+<li class="task todo">Ask what bounds a graph query that starts from a very popular node.</li>
+<li class="task todo">Ask for measured read rates by photo age before anyone picks storage tiers.</li>
+<li class="task todo">For video, ask how long the transcoding queue can grow before publishing is late, and who is alerted.</li>
+<li class="task todo">Before a big live event, ask for the scale-up plan, the load test result and the ordered list of features to switch off.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="ml-system-design.html">ML system design</a> — recommendation and ranking.</li>
-<li><a href="web-scale-services.html">Web-scale services</a> — the news feed and fan-out.</li>
-<li><a href="real-time-systems.html">Real-time systems</a> — video streaming and chat.</li>
-<li><a href="storage-and-sync.html">Storage and sync</a> — object storage and erasure coding.</li>
-<li><a href="core-building-blocks.html">Core building blocks</a> — consistent hashing and rate limiting.</li>
+<li><a href="ml-system-design.html">ML system design</a> covers recommendation and ranking.</li>
+<li><a href="web-scale-services.html">Web-scale services</a> covers the news feed and fan-out.</li>
+<li><a href="real-time-systems.html">Real-time systems</a> covers video streaming, upload links and chat.</li>
+<li><a href="storage-and-sync.html">Storage and sync</a> covers object storage and erasure coding.</li>
+<li><a href="core-building-blocks.html">Core building blocks</a> covers consistent hashing and rate limiting.</li>
+<li><a href="../technical-product-sense/data-and-the-data-model.html">Data and the data model</a> covers where the truth lives, from the product side.</li>
+<li><a href="../technical-product-sense/latency-scale-performance.html">Latency, scale and performance</a> covers hot spots and caching from the product side.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Nathan Bronson et al., <em>TAO: Facebook's Distributed Data Store for the Social Graph</em>, USENIX ATC 2013. Not re-opened.</li>
-<li>Michael Curtiss et al., <em>Unicorn: A System for Searching the Social Graph</em>, VLDB 2013. Not re-opened.</li>
-<li>Subramanian Muralidhar et al., <em>f4: Facebook's Warm BLOB Storage System</em>, OSDI 2014: the 65 PB figure and the replication factors. The abstract was read for this lesson. The Haystack paper (Doug Beaver et al., OSDI 2010) was not re-opened.</li>
-<li>Redis documentation, "HyperLogLog", redis.io: the 12 KB and 0.81% figures. Read for this lesson. Philippe Flajolet et al., <em>HyperLogLog: the analysis of a near-optimal cardinality estimation algorithm</em>, 2007. Not re-opened.</li>
-<li>R. Pantos and W. May, <em>HTTP Live Streaming</em>, RFC 8216, 2017. Not re-opened.</li>
-<li>Alex Xu, <em>System Design Interview</em>, volumes 1 and 2: related chapters. Not re-opened.</li>
-<li>Traffic, data and rates are invented. The numbers come from <code>system-design/code/</code>. The module's fact-check is pending.</li>
+<li>Nathan Bronson et al., <a href="https://www.usenix.org/system/files/conference/atc13/atc13-bronson.pdf"><em>TAO: Facebook's Distributed Data Store for the Social Graph</em></a>, Annual Technical Conference (ATC) 2013, as of 2026-12-21: objects and associations; MySQL for persistent storage behind a graph-aware cache; favours availability and per-machine efficiency over strong consistency; "a billion reads per second".</li>
+<li>Michael Curtiss et al., <a href="https://www.vldb.org/pvldb/vol6/p1150-curtiss.pdf"><em>Unicorn: A System for Searching the Social Graph</em></a>, Proceedings of the VLDB Endowment, volume 6, number 11, 2013, as of 2026-12-21: posting lists keyed by terms of the form edge-type:id, the <code>friend:5</code> and <code>gender:1</code> intersection, and sharding by result ID.</li>
+<li>Doug Beaver, Sanjeev Kumar, Harry C. Li, Jason Sobel and Peter Vajgel, <a href="https://www.usenix.org/legacy/event/osdi10/tech/full_papers/Beaver.pdf"><em>Finding a Needle in Haystack: Facebook's Photo Storage</em></a>, OSDI 2010, as of 2026-12-21: all metadata in main memory, and "at most one disk operation per read".</li>
+<li>Subramanian Muralidhar et al., <a href="https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-muralidhar.pdf"><em>f4: Facebook's Warm BLOB Storage System</em></a>, OSDI 2014, as of 2026-12-21: Haystack as the hot storage system; "over 65PB of logical data"; effective replication factor reduced "from 3.6 to either 2.8 or 2.1"; deleted data at 6.8% of f4's space; savings of over 39 PB at 2.8, a projected over 87 PB at 2.1, and over 53 PB with 2.1 partly deployed.</li>
+<li>Redis, <a href="https://redis.io/docs/latest/develop/data-types/probabilistic/hyperloglogs/"><em>HyperLogLog</em></a>, as of 2026-12-21: "uses up to 12 KB of memory and provides a standard error rate of 0.81%".</li>
+<li>R. Pantos and W. May, <a href="https://www.rfc-editor.org/rfc/rfc8216"><em>HTTP Live Streaming</em></a>, RFC 8216, August 2017, as of 2026-12-21: playlists that point to media segments delivered over HTTP.</li>
+<li>The opening is an illustration, not a real event. The traffic, users, archive split and video sizes are invented, and the advice on live events is this lesson's judgment. The worked example's results are script output from <code>system-design/code/sharded_counter.py</code>, <code>hyperloglog.py</code>, <code>graph_search.py</code>, <code>match.py</code>, <code>photo_tiers.py</code> and <code>video_dag.py</code>.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="genai-and-agent-platforms.html"><span class="lbl">← Previous</span><span class="ttl">GenAI and agent platforms</span></a><a class="navcard next" href="reliability-and-operations.html"><span class="lbl">→ Next</span><span class="ttl">Reliability and operations</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-many-small-actions-one-hot-spot">The mental model: many small actions, one hot spot</a><a class="h2" href="#mechanics">Mechanics</a><a class="h3" href="#likes-at-global-scale">Likes at global scale</a><a class="h3" href="#search-over-a-social-graph">Search over a social graph</a><a class="h3" href="#swipe-and-match">Swipe and match</a><a class="h3" href="#photo-storage-that-lasts">Photo storage that lasts</a><a class="h3" href="#video-upload-and-processing">Video upload and processing</a><a class="h3" href="#live-streaming-at-peak-concurrency">Live streaming at peak concurrency</a><a class="h3" href="#delivery-routing-in-one-paragraph">Delivery routing in one paragraph</a><a class="h2" href="#tradeoffs-and-decisions">Tradeoffs and decisions</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-a-viral-post-a-match-and-a-photo-archive">Worked example: a viral post, a match and a photo archive</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#likes-at-global-scale">Likes at global scale</a><a class="h2" href="#search-over-a-social-graph">Search over a social graph</a><a class="h2" href="#swipe-and-match">Swipe and match (reference design)</a><a class="h2" href="#photo-storage-that-lasts">Photo storage that lasts</a><a class="h2" href="#video-upload-and-processing">Video upload and processing</a><a class="h2" href="#live-streaming-at-peak-concurrency">Live streaming at peak concurrency</a><a class="h2" href="#delivery-routing-in-one-paragraph">Delivery routing in one paragraph</a><a class="h2" href="#worked-example-a-viral-post-a-match-and-a-photo-archive">Worked example: a viral post, a match and a photo archive</a><a class="h2" href="#the-tradeoffs-with-their-costs">The tradeoffs, with their costs</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

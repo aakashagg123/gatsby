@@ -33,4 +33,5 @@ if __name__ == "__main__":
     print(f"naive retries: peak offered load {n_peak}/s, {n_over} overloaded seconds; backoff + jitter + budget: peak {s_peak}/s, {s_over} overloaded seconds")
     assert n_peak == 360 and n_over > 20
     assert s_peak <= 100 and s_over == 0
+    assert (n_peak, n_over, s_peak) == (360, 24, 96)   # pinned for the lesson
     print("retries ok")

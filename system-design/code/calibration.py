@@ -33,4 +33,6 @@ if __name__ == "__main__":
     assert order_skewed != order_true
     assert abs(calibration_ratio(inflated) - 3) < 1e-9 and abs(calibration_ratio(true) - 1) < 1e-9
     assert abs(price_inflated / price_true - 3) < 1e-9
+    assert order_true == ["b", "c", "a", "d"] and order_skewed == ["a", "b", "c", "d"]   # pinned for the lesson
+    assert round(calibration_ratio(skewed), 2) == 1.11 and (round(price_true, 3), round(price_inflated, 3)) == (0.02, 0.06)
     print("calibration ok")
