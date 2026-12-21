@@ -8,7 +8,7 @@
 
 A user on a train types "running late, start without me" and taps send just as the train enters a tunnel (an invented example). The app spins, so they tap send again. When the train comes out, their friend either sees the message twice, or sees nothing for two minutes and then both copies at once. Nothing crashed. Nobody had decided how the chat system should retry a send, put messages in order, or catch a phone up after it went quiet.
 
-In these products, speed and correctness are the feature. A chat message that takes three seconds feels broken, a suggestion that arrives after the user finished typing is useless, and a video that stalls loses the viewer. This lesson walks through three designs. The chat system and the video platform are reference designs drawn from the chapters of Alex Xu's *System Design Interview*, and the search autocomplete design is the lesson's own example. Every scale figure is an assumption for teaching, not a measurement of a real company. By the end you should be able to set a latency budget for each interaction and size for open connections, not only for requests. You should also know the questions that catch duplicate messages and leaky upload links before users do.
+In these products, speed and correctness are the feature. A chat message that takes three seconds feels broken, a suggestion that arrives after the user finished typing is useless, and a video that stalls loses the viewer. This lesson walks through three designs. The chat system and the video platform are reference designs drawn from chapters of the *System Design Interview* books listed by ByteByteGo, and the search autocomplete design is the lesson's own example. Every scale figure is an assumption for teaching, not a measurement of a real company. By the end you should be able to set a latency budget for each interaction and size for open connections, not only for requests. You should also know the questions that catch duplicate messages and leaky upload links before users do.
 
 ## A chat system (reference design)
 
@@ -45,7 +45,7 @@ flowchart LR
 
 ### Two tiers: stateless and stateful
 
-The design splits the work in two. Logging in, profiles and group management are ordinary stateless web services behind a load balancer, backed by a relational database, and any server can answer any request. The chat servers are different, because each one holds the open connections of the users assigned to it and must know where everyone else is connected. A service-discovery layer, Apache ZooKeeper in Xu's design, keeps the list of chat servers and picks one for each new client by load and location.
+The design splits the work in two. Logging in, profiles and group management are ordinary stateless web services behind a load balancer, backed by a relational database, and any server can answer any request. The chat servers are different, because each one holds the open connections of the users assigned to it and must know where everyone else is connected. A service-discovery layer, Apache ZooKeeper in the chapter's design, keeps the list of chat servers and picks one for each new client by load and location.
 
 ```mermaid
 flowchart TD
@@ -60,19 +60,19 @@ flowchart TD
 
 ### Storing the history
 
-Message history has a particular shape. Recent messages are read all the time, old ones rarely, and messages are appended rather than changed. The volume adds up fast, too: if each of the 50 million users sends 40 messages a day (another invented figure), that is 2 billion new messages a day. Xu's design keeps history in a key-value store, with HBase and Cassandra as examples. For one-to-one chats the key is the message ID, which grows with time like the Snowflake IDs in [Core building blocks](./core-building-blocks.md). For group chats it is the pair (channel ID, message ID). "Show the latest 50 messages" then becomes one short scan of neighbouring keys. The cost is that the store answers the questions you planned for and little else. A new kind of query, such as search across all chats, needs its own index.
+Message history has a particular shape. Recent messages are read all the time, old ones rarely, and messages are appended rather than changed. The volume adds up fast, too: if each of the 50 million users sends 40 messages a day (another invented figure), that is 2 billion new messages a day. The chapter's design keeps history in a key-value store, with HBase and Cassandra as examples. For one-to-one chats the key is the message ID, which grows with time like the Snowflake IDs in [Core building blocks](./core-building-blocks.md). For group chats it is the pair (channel ID, message ID). "Show the latest 50 messages" then becomes one short scan of neighbouring keys. The cost is that the store answers the questions you planned for and little else. A new kind of query, such as search across all chats, needs its own index.
 
 ### Sending, groups and catching up
 
 For a one-to-one message, the sender's chat server gives it a message ID, stores it, and looks up which chat server holds the recipient. It passes the message there through an internal queue, and that server pushes it down the recipient's connection. If the recipient is offline, the message waits in storage and a push notification goes out through the [notification system](./web-scale-services.md).
 
-In Xu's design, a group message is copied into each member's inbox, and connected members get it pushed. A variation, which is this lesson's own and not Xu's, stores the message once and puts only a reference in each inbox. Either way it is fan-out on write, the same idea as the [news feed](./web-scale-services.md), and it is why the design caps group size. Xu notes that WeChat caps groups at 500 members, and with groups that small the copying is cheap. A broadcast channel with millions of followers would switch to fan-out on read.
+In the chapter's design, a group message is copied into each member's inbox, and connected members get it pushed. A variation, which is this lesson's own and not the chapter's, stores the message once and puts only a reference in each inbox. Either way it is fan-out on write, the same idea as the [news feed](./web-scale-services.md), and it is why the design caps group size. The chapter notes that WeChat caps groups at 500 members, and with groups that small the copying is cheap. A broadcast channel with millions of followers would switch to fan-out on read.
 
 When a phone reconnects after a tunnel, a network switch or a server restart, it sends the highest message ID it has seen. The server returns everything newer, and because IDs follow time, that is again a simple scan. The send side needs one more idea, which the worked example below walks through. Each send carries an ID the phone made up, so the server recognises a retried send and doesn't store it twice. That is the fix for the train in the opening.
 
 ### Who is online
 
-Showing who is online sounds trivial and turns out to be expensive, because phones lock, switch networks and drop into the background all day. In this design each client sends a heartbeat every 5 seconds, and the server marks a user offline after 30 seconds of silence. Those are example settings, and Xu says his own 30 seconds was picked arbitrarily. A shorter timeout makes the dot more honest and costs more heartbeats. Each status change is published to the user's friends, so a user with 500 friends online triggers 500 updates. For large groups the design doesn't push presence at all, and fetches it only when someone opens the member list.
+Showing who is online sounds trivial and turns out to be expensive, because phones lock, switch networks and drop into the background all day. In this design each client sends a heartbeat every 5 seconds, and the server marks a user offline after 30 seconds of silence. Those are example settings, and the chapter says its own 30 seconds was picked arbitrarily. A shorter timeout makes the dot more honest and costs more heartbeats. Each status change is published to the user's friends, so a user with 500 friends online triggers 500 updates. For large groups the design doesn't push presence at all, and fetches it only when someone opens the member list.
 
 ```mermaid
 flowchart TD
@@ -85,7 +85,7 @@ flowchart TD
 
 ## Search autocomplete (example design)
 
-This section is the lesson's own example design. Xu's autocomplete chapter could not be checked, so treat every setting here, from the five stored completions to the weekly rebuild, as an assumption to replace with your own. As a user types into a search box, show the five best completions within 100 milliseconds (an invented target). Assume 10 million daily users, each typing 5 searches of 6 characters a day, which is 300 million keystrokes. Spread evenly, that is 300,000,000 ÷ 86,400 ≈ 3,470 requests a second. Searches bunch into a few busy hours, so assume a peak of about 48,000 a second, roughly 14 times the average. That peak factor is invented too, and your own traffic logs should replace it.
+This section is the lesson's own example design. The books' autocomplete chapter could not be checked, so treat every setting here, from the five stored completions to the weekly rebuild, as an assumption to replace with your own. As a user types into a search box, show the five best completions within 100 milliseconds (an invented target). Assume 10 million daily users, each typing 5 searches of 6 characters a day, which is 300 million keystrokes. Spread evenly, that is 300,000,000 ÷ 86,400 ≈ 3,470 requests a second. Searches bunch into a few busy hours, so assume a peak of about 48,000 a second, roughly 14 times the average. That peak factor is invented too, and your own traffic logs should replace it.
 
 ### A tree of prefixes with the answers stored inside
 
@@ -133,7 +133,7 @@ Say your platform takes 500,000 uploads and serves 200 million views a day (inve
 
 ### Uploads go straight to storage
 
-An upload splits into two paths. The metadata goes to a metadata service and is saved quickly, so the video page can show "processing" right away. Xu's example metadata is the file name, size and format, and this lesson adds title, description and tags as its own example. The video file goes to storage and then into the slow, compute-heavy conversion pipeline.
+An upload splits into two paths. The metadata goes to a metadata service and is saved quickly, so the video page can show "processing" right away. The video chapter's example metadata is the file name, size and format, and this lesson adds title, description and tags as its own example. The video file goes to storage and then into the slow, compute-heavy conversion pipeline.
 
 ```mermaid
 flowchart TD
@@ -153,7 +153,7 @@ Amazon S3's documentation says a pre-signed URL can be used multiple times, up t
 
 ### Conversion runs as a graph of tasks
 
-Converting a raw upload into many formats, sizes and bit rates, which is called **transcoding**, is a graph of dependent tasks rather than one job. A preprocessor checks the file and cuts it into groups of pictures (GOPs), short runs of frames that can each be decoded on their own. Many workers can then encode pieces of one video at once. A scheduler works out which tasks depend on which. Each resolution can be encoded in parallel, audio runs alongside video, and combining them waits for both. A resource manager hands tasks to workers. One example placement policy, not from Xu, is to give the heaviest encodes to machines with graphics processors. The workers themselves are stateless: they take a task from a queue, process it and write the output.
+Converting a raw upload into many formats, sizes and bit rates, which is called **transcoding**, is a graph of dependent tasks rather than one job. A preprocessor checks the file and cuts it into groups of pictures (GOPs), short runs of frames that can each be decoded on their own. Many workers can then encode pieces of one video at once. A scheduler works out which tasks depend on which. Each resolution can be encoded in parallel, audio runs alongside video, and combining them waits for both. A resource manager hands tasks to workers. One example placement policy, not from the chapter, is to give the heaviest encodes to machines with graphics processors. The workers themselves are stateless: they take a task from a queue, process it and write the output.
 
 ```mermaid
 flowchart TD
@@ -279,7 +279,7 @@ def send(self, client_msg_id, text):
 - Apple Developer, [HTTP Live Streaming](https://developer.apple.com/streaming/): Apple's description of HLS, as of 2026-12-16.
 - Mozilla Developer Network (MDN) Web Docs, [AbortController](https://developer.mozilla.org/en-US/docs/Web/API/AbortController): the interface and its use to abort `fetch` requests, as of 2026-12-16.
 - Moving Picture Experts Group (MPEG), [MPEG-DASH](https://www.mpeg.org/standards/MPEG-DASH/): the 23009 suite of international standards and its part 1, as of 2026-12-16.
-- Alex Xu, *System Design Interview*, volume 1, online edition at ByteByteGo, [*Design a chat system*](https://bytebytego.com/courses/system-design-interview/design-a-chat-system): the two tiers, ZooKeeper service discovery, key-value history and the heartbeat example with its arbitrary 30 seconds, as of 2026-12-16.
-- Alex Xu, [*Design YouTube*](https://bytebytego.com/courses/system-design-interview/design-youtube), same book: the upload paths, groups of pictures, the task graph and pre-signed upload links, as of 2026-12-16. The autocomplete chapter was not reachable online, and this lesson takes no figures from it.
+- *System Design Interview*, volume 1, one of the books listed by ByteByteGo, online edition at ByteByteGo, [*Design a chat system*](https://bytebytego.com/courses/system-design-interview/design-a-chat-system): the two tiers, ZooKeeper service discovery, key-value history and the heartbeat example with its arbitrary 30 seconds, as of 2026-12-16.
+- [*Design YouTube*](https://bytebytego.com/courses/system-design-interview/design-youtube), same book: the upload paths, groups of pictures, the task graph and pre-signed upload links, as of 2026-12-16. The autocomplete chapter was not reachable online, and this lesson takes no figures from it. The opened chapter pages name no author, so this lesson credits none.
 - The autocomplete section is the lesson's own example design. Its settings, including five stored completions, the weekly rebuild, the hot-term overlay, the snapshot in object storage and splitting by measured prefix range, are assumptions, not sourced figures.
 - The opening is an illustration, not a real event. The scale figures are invented, and the worked example's results are script output from `system-design/code/chat_sync.py`.

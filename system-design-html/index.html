@@ -11,11 +11,12 @@
 </header><main class="content index" id="top">
   <div class="index-hero">
     <h1>System design for the technical PM</h1>
-    <p class="lede">How real systems are designed at scale — from rate limiters to stock exchanges — with the architecture, tradeoffs, and failure modes that shape product decisions.</p>
-    <div class="index-insight"><span class="Badge" data-color="discovery" data-size="md" data-variant="soft" data-pill="">Core insight</span><p>Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.</p></div>
-    <div class="index-meta"><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">16 lessons</span><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">+ recap</span><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">28 systems</span><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">runnable code</span><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">diagrams included</span></div>
+    <p class="lede">How real systems are designed at scale, from rate limiters to stock exchanges and LLM serving, with the numbers, tradeoffs and failure modes that shape product decisions.</p>
+    <div class="index-insight"><span class="Badge" data-color="discovery" data-size="md" data-variant="soft" data-pill="">Core insight</span><p>Start with the numbers, not the technology. They drive the architecture, and every operation must choose between correctness and throughput.</p></div>
+    <div class="index-meta"><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">15 lessons</span><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">+ question bank and recap</span><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">38 designs</span><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">runnable code</span><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">diagrams included</span></div>
   </div>
-  <div class="intro MarkdownContent"><p>How real systems are designed at scale — from rate limiters to stock exchanges. This track covers the architecture, tradeoffs, and failure modes that shape product decisions.</p>
+  <div class="intro MarkdownContent"><p>Your tech lead asks for two sprints to shard the database before launch. A vendor promises 99.99% uptime. A payment retry might charge a customer twice. Each of those is a system design question, and each one hides a product decision: what you build now, what you promise, and what you are willing to have go wrong. This track teaches you to see those decisions and to ask the question that settles them.</p>
+<p>It works through 38 designs, from rate limiters and URL shorteners to payment ledgers, stock exchanges, recommenders and LLM serving. They sit in 15 lessons, with a question bank of 53 questions and a recap. Every design starts from numbers, names what each choice costs, and says how it fails in production. Most designs are reference designs with invented scale figures, labelled as such. Claims about real companies rest on their own papers, documentation or incident reports, listed in each lesson's Sources.</p>
 <style>
 .dgm-sd{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -30,7 +31,8 @@
   text-align:center;margin-bottom:8px}
 .dgm-sd-row{display:grid;gap:6px}
 .dgm-sd-row.f{grid-template-columns:repeat(3,1fr)}
-.dgm-sd-row.b{grid-template-columns:repeat(4,1fr)}
+.dgm-sd-row.b{grid-template-columns:repeat(2,1fr)}
+.dgm-sd-row.o{grid-template-columns:repeat(1,1fr)}
 .dgm-sd-row.s{grid-template-columns:repeat(3,1fr)}
 .dgm-sd-n{background:var(--color-surface);border:1px solid var(--color-border-warning-outline);border-radius:8px;padding:7px 6px;text-align:center;
   font-size:9.5px;font-weight:700;color:var(--color-text-warning)}
@@ -40,30 +42,26 @@
 </style>
 <div class="dgm-sd">
   <span class="dgm-sd-chip">System design for the technical PM</span>
-  <h4>Foundations → building blocks → systems · 28 real-world systems across eight lessons</h4>
+  <h4>Foundations → building blocks → systems → operations · 38 designs across 15 lessons</h4>
   <p class="dgm-sd-sub">This track covers the architecture, tradeoffs, and failure modes that shape product decisions.</p>
 
   <div class="dgm-sd-stage">
     <div class="dgm-sd-lbl">Foundations</div>
     <div class="dgm-sd-row f">
-      <div class="dgm-sd-n">Scaling</div>
       <div class="dgm-sd-n">Estimation</div>
-      <div class="dgm-sd-n">Framework</div>
+      <div class="dgm-sd-n">Numbers</div>
+      <div class="dgm-sd-n">Traffic and caching</div>
     </div>
   </div>
   <div class="dgm-sd-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div>
-
   <div class="dgm-sd-stage">
     <div class="dgm-sd-lbl">Building blocks</div>
     <div class="dgm-sd-row b">
-      <div class="dgm-sd-n">Rate limiting</div>
-      <div class="dgm-sd-n">Consistent hashing</div>
-      <div class="dgm-sd-n">KV stores</div>
-      <div class="dgm-sd-n">Unique IDs</div>
+      <div class="dgm-sd-n">Rate limits, hashing and IDs</div>
+      <div class="dgm-sd-n">Distributed data</div>
     </div>
   </div>
   <div class="dgm-sd-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div>
-
   <div class="dgm-sd-stage">
     <div class="dgm-sd-lbl">Systems</div>
     <div class="dgm-sd-row s">
@@ -73,53 +71,51 @@
       <div class="dgm-sd-n">Location</div>
       <div class="dgm-sd-n">Data infra</div>
       <div class="dgm-sd-n">Transactional</div>
+      <div class="dgm-sd-n">ML</div>
+      <div class="dgm-sd-n">GenAI and agents</div>
+      <div class="dgm-sd-n">Social and media</div>
+    </div>
+  </div>
+  <div class="dgm-sd-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div>
+  <div class="dgm-sd-stage">
+    <div class="dgm-sd-lbl">Operations</div>
+    <div class="dgm-sd-row o">
+      <div class="dgm-sd-n">Reliability</div>
     </div>
   </div>
 </div>
 
-<p>Every lesson in this track follows the same shape:</p>
-<ul>
-<li><strong>TL;DR</strong> — the system in a paragraph, the core tradeoff, the scale.</li>
-<li>🎯 <strong>For the technical PM</strong> — why it matters to the product, what it changes in your decisions, the sharp question to ask your eng team, and the product risk if you ignore it.</li>
-<li><strong>Mental model</strong> — the one diagram or analogy that makes the system click.</li>
-<li><strong>Mechanics</strong> — how it actually works: components, data flow, protocols.</li>
-<li><strong>Tradeoffs &amp; decisions</strong> — named tradeoffs with costs.</li>
-<li><strong>Failure modes</strong> — how it breaks in production.</li>
-<li><strong>Practitioner checklist</strong> — what to verify before you ship or bet on this architecture.</li>
-</ul>
-<p>This track covers <strong>28 real-world systems</strong> across eight system lessons, plus lessons on numbers, traffic and caching, distributed data, ML and GenAI systems, social and media systems, and reliability, and a question bank. Systems are grouped by the kind of problem they solve.</p>
+<h2 id="how-the-lessons-work">How the lessons work</h2>
+<p>Each lesson opens with a situation you might meet at work, then teaches the designs behind it. You get a worked example with every number shown, the tradeoffs with their costs, a section on where it goes wrong, a short list of what to do next, related lessons in other tracks, and sources. The worked examples come from small Python scripts in <code>system-design/code/</code>, so you can rerun any number yourself. Read the lessons in order the first time. After that, use the recap's table to jump to the design closest to the one in front of you.</p>
 <h2 id="connects-to-other-tracks">Connects to other tracks</h2>
 <ul>
-<li>The <a href="../technical-product-sense/index.html">technical product sense</a> track teaches you how to <em>read</em> systems. This track teaches you how they're <em>designed</em>.</li>
-<li>The <a href="../ai/00-foundations.html">AI engineering</a> modules show what's different when LLMs are in the loop — caching, isolation, cost. This track shows the distributed-systems foundations everything rests on.</li>
-<li>The <a href="../agentic-ai/index.html">agentic AI</a> track uses message queues, event sourcing, and state machines from this track as agent infrastructure.</li>
+<li>The <a href="../technical-product-sense/index.html">technical product sense</a> track teaches you how to <em>read</em> systems as a PM. This track teaches you how they're <em>designed</em>, and links to that track rather than repeating it.</li>
+<li>The <a href="../ai/00-foundations.html">AI engineering</a> modules and the <a href="../transformers/index.html">transformers</a> track explain what happens inside a model. The GenAI lesson here stays at the level of the service around the model.</li>
+<li>The <a href="../agentic-ai/index.html">agentic AI</a> track builds agents on the queues, checkpoints and idempotent writes taught here.</li>
+<li>The <a href="../machine-learning/index.html">machine learning</a> track covers training and measurement. The ML lesson here covers the serving systems around models.</li>
 </ul>
 <h2 id="the-lessons">The lessons</h2>
-<ul>
-<li><a href="foundations-and-framework.html">Foundations &amp; framework</a> — scaling from zero to millions, back-of-envelope estimation, the four-step system design framework, what a design review evaluates, and a seven-stage practice plan</li>
-<li><a href="numbers-and-formulas.html">Numbers, formulas and papers</a> — latency orders of magnitude, availability and downtime, estimation shortcuts, and the classic papers</li>
-<li><a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a> — load balancers, caching strategies, CDNs, choosing a store, and API design</li>
-<li><a href="core-building-blocks.html">Core building blocks</a> — rate limiting, consistent hashing, distributed key-value stores, and unique ID generation</li>
-<li><a href="distributed-data-and-consistency.html">Distributed data and consistency</a> — replication, sharding, CAP and PACELC, consistency models, consensus, sagas and the outbox, and clocks</li>
-<li><a href="web-scale-services.html">Web-scale services</a> — URL shortener, web crawler, notification system, and news feed</li>
-<li><a href="real-time-systems.html">Real-time systems</a> — chat system, search autocomplete, and video streaming platforms</li>
-<li><a href="storage-and-sync.html">Storage &amp; sync</a> — cloud file storage and S3-like object storage</li>
-<li><a href="location-and-geo-services.html">Location &amp; geo services</a> — proximity service, nearby friends, and mapping/navigation</li>
-<li><a href="data-infrastructure.html">Data infrastructure</a> — distributed message queues, metrics monitoring, ad click aggregation, and email service</li>
-<li>
-<p><a href="transactional-and-financial.html">Transactional &amp; financial systems</a> — hotel reservation, gaming leaderboard, payment system, digital wallet, and stock exchange</p>
-</li>
-<li>
-<p><a href="ml-system-design.html">ML system design</a> — the ML lifecycle, recommendation funnels, ads click prediction, product search and reverse image search</p>
-</li>
-<li><a href="genai-and-agent-platforms.html">GenAI and agent platforms</a> — serving an LLM chat service, continuous batching, agent runtimes and keeping agents safe</li>
-<li><a href="social-and-media-systems.html">Social and media systems</a> — likes at scale, social-graph search, swipe and match, photo tiers, video pipelines and live streaming</li>
-<li><a href="reliability-and-operations.html">Reliability and operations</a> — SLOs, observability, resilience patterns, safe deploys, regional failure, backups, and five incident case studies</li>
-<li><a href="question-bank.html">Question bank</a> — 50 design questions, by level, mapped to the lessons that answer them</li>
-</ul>
-<p><strong>📌 Close out the module:</strong> <a href="recap.html">Recap &amp; real-world examples</a></p>
+<ol>
+<li><a href="foundations-and-framework.html">Foundations &amp; framework</a>: estimating load before drawing boxes, how one server becomes many, a four-step way to run a design discussion, and a practice plan</li>
+<li><a href="numbers-and-formulas.html">Numbers, formulas and papers</a>: the latency ladder, turning nines into minutes, traffic shortcuts and the classic papers</li>
+<li><a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a>: load balancers, caching and what happens when the cache is empty, CDNs, choosing a store, and API details such as idempotency keys</li>
+<li><a href="core-building-blocks.html">Core building blocks</a>: rate limiting, consistent hashing, distributed key-value stores, and unique IDs from Snowflake to UUIDv7</li>
+<li><a href="distributed-data-and-consistency.html">Distributed data and consistency</a>: replication, sharding, CAP and PACELC, consistency models, consensus, sagas and the outbox, and clocks</li>
+<li><a href="web-scale-services.html">Web-scale services</a>: a URL shortener, a web crawler, a notification system and a news feed</li>
+<li><a href="real-time-systems.html">Real-time systems</a>: a chat system, search autocomplete and a video platform, including pre-signed upload links</li>
+<li><a href="storage-and-sync.html">Storage &amp; sync</a>: a Drive-like sync service with content-defined chunking, and an S3-like object store with erasure coding</li>
+<li><a href="location-and-geo-services.html">Location &amp; geo services</a>: a proximity service, nearby friends, a maps-like service and delivery routing</li>
+<li><a href="data-infrastructure.html">Data infrastructure</a>: a message queue, metrics monitoring, ad click aggregation, and an email service that meets current sender rules</li>
+<li><a href="transactional-and-financial.html">Transactional &amp; financial systems</a>: hotel reservations, a game leaderboard, payments, a digital wallet and a stock exchange</li>
+<li><a href="ml-system-design.html">ML system design</a>: the ML lifecycle, recommendation funnels, ads click prediction, product search and reverse image search</li>
+<li><a href="genai-and-agent-platforms.html">GenAI and agent platforms</a>: serving an LLM chat service, continuous batching, splitting prefill from decode, agent runtimes and keeping agents safe</li>
+<li><a href="social-and-media-systems.html">Social and media systems</a>: likes at scale, social-graph search, swipe and match, photo tiers, video pipelines and live streaming</li>
+<li><a href="reliability-and-operations.html">Reliability and operations</a>: SLOs, observability, resilience patterns, safe change, regional failure, backups, and eight incident case studies, three of them from 2025</li>
+<li><a href="question-bank.html">Question bank</a>: 53 design questions, by level, mapped to the lessons that answer them</li>
+</ol>
+<p><strong>📌 Close out the module:</strong> <a href="recap.html">Recap &amp; real-world examples</a> has every design at a glance, the patterns that repeat and a self-test.</p>
 <h2 id="where-the-depth-lives">Where the depth lives</h2>
-<p>Each lesson summarizes an idea and points to the lesson that covers it in full.</p>
+<p>Several lessons touch the same idea. This map names the lesson that covers each one in full.</p>
 <table>
 <thead>
 <tr>
@@ -130,19 +126,47 @@
 <tbody>
 <tr>
 <td>Turning load forecasts into capacity</td>
-<td><a href="numbers-and-formulas.html">Numbers, formulas and papers</a> and <a href="foundations-and-framework.html">Foundations &amp; framework</a></td>
+<td><a href="foundations-and-framework.html">Foundations &amp; framework</a> and <a href="numbers-and-formulas.html">Numbers, formulas and papers</a></td>
 </tr>
 <tr>
-<td>Rate limits, hashing, quorums and IDs</td>
-<td><a href="core-building-blocks.html">Core building blocks</a></td>
+<td>Latency figures, nines and downtime arithmetic</td>
+<td><a href="numbers-and-formulas.html">Numbers, formulas and papers</a></td>
 </tr>
 <tr>
-<td>Caches, balancers, CDNs, stores and APIs</td>
+<td>Caches, balancers, CDNs, stores and API contracts</td>
 <td><a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a></td>
+</tr>
+<tr>
+<td>Rate limits, hashing, quorums and IDs, including UUIDv7</td>
+<td><a href="core-building-blocks.html">Core building blocks</a></td>
 </tr>
 <tr>
 <td>Replicas, consistency, consensus and sagas</td>
 <td><a href="distributed-data-and-consistency.html">Distributed data and consistency</a></td>
+</tr>
+<tr>
+<td>Feeds, fan-out and cache stampedes</td>
+<td><a href="web-scale-services.html">Web-scale services</a></td>
+</tr>
+<tr>
+<td>Open connections, retried sends and upload links</td>
+<td><a href="real-time-systems.html">Real-time systems</a></td>
+</tr>
+<tr>
+<td>Sync, chunking, object storage and erasure coding</td>
+<td><a href="storage-and-sync.html">Storage &amp; sync</a></td>
+</tr>
+<tr>
+<td>Spatial indexes and routing</td>
+<td><a href="location-and-geo-services.html">Location &amp; geo services</a></td>
+</tr>
+<tr>
+<td>Messages that must not be lost or doubled, and email deliverability</td>
+<td><a href="data-infrastructure.html">Data infrastructure</a></td>
+</tr>
+<tr>
+<td>Money: idempotent payments, ledgers, event sourcing and matching</td>
+<td><a href="transactional-and-financial.html">Transactional &amp; financial systems</a></td>
 </tr>
 <tr>
 <td>Recommendations, ads, search and vector indexes</td>
@@ -157,16 +181,8 @@
 <td><a href="social-and-media-systems.html">Social and media systems</a></td>
 </tr>
 <tr>
-<td>Failure, rollout safety and recovery</td>
+<td>Failure, staged rollouts of code and data, and recovery</td>
 <td><a href="reliability-and-operations.html">Reliability and operations</a></td>
-</tr>
-<tr>
-<td>Feeds, caches and fan-out</td>
-<td><a href="web-scale-services.html">Web-scale services</a></td>
-</tr>
-<tr>
-<td>Messages that must not be lost or doubled</td>
-<td><a href="data-infrastructure.html">Data infrastructure</a> and <a href="transactional-and-financial.html">Transactional &amp; financial systems</a></td>
 </tr>
 <tr>
 <td>How models work inside the serving layer</td>
@@ -177,16 +193,16 @@
 <td><a href="../evaluation-and-observability/index.html">Evaluation and observability</a></td>
 </tr>
 <tr>
-<td>Practising with questions</td>
+<td>Practising out loud</td>
 <td><a href="question-bank.html">Question bank</a></td>
 </tr>
 </tbody>
 </table>
 <h2 id="run-the-code">Run the code</h2>
-<p>Every example is in <code>system-design/code/</code>. Run them all with one command.</p>
+<p>Every worked example is in <code>system-design/code/</code>. Run them all with one command.</p>
 <pre><code class="language-bash">python3 system-design/code/test_examples.py
 </code></pre>
-<p>Each file ends with <code>assert</code> lines. A passing file checks the direction of each claim in the lessons, such as consistent hashing moving only about 1/N of the keys. Run a file to see every quoted number printed.</p></div>
+<p>Each file ends with <code>assert</code> lines. A passing file checks the direction of each claim in the lessons, such as consistent hashing moving only about 1/N of the keys. Run a single file to see every quoted number printed.</p></div>
   <h2 class="sec">The lessons</h2>
   <div class="cards"><a class="card" href="foundations-and-framework.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">01</span><h3>Foundations &amp; framework</h3><span class="card-go">Read lesson →</span></a><a class="card" href="numbers-and-formulas.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">02</span><h3>Numbers, formulas and papers to know</h3><span class="card-go">Read lesson →</span></a><a class="card" href="traffic-caching-apis-and-storage-choice.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">03</span><h3>Traffic, caching, APIs and storage choice</h3><span class="card-go">Read lesson →</span></a><a class="card" href="core-building-blocks.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">04</span><h3>Core building blocks</h3><span class="card-go">Read lesson →</span></a><a class="card" href="distributed-data-and-consistency.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">05</span><h3>Distributed data and consistency</h3><span class="card-go">Read lesson →</span></a><a class="card" href="web-scale-services.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">06</span><h3>Web-scale services</h3><span class="card-go">Read lesson →</span></a><a class="card" href="real-time-systems.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">07</span><h3>Real-time systems</h3><span class="card-go">Read lesson →</span></a><a class="card" href="storage-and-sync.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">08</span><h3>Storage &amp; sync</h3><span class="card-go">Read lesson →</span></a><a class="card" href="location-and-geo-services.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">09</span><h3>Location &amp; geo services</h3><span class="card-go">Read lesson →</span></a><a class="card" href="data-infrastructure.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">10</span><h3>Data infrastructure</h3><span class="card-go">Read lesson →</span></a><a class="card" href="transactional-and-financial.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">11</span><h3>Transactional &amp; financial systems</h3><span class="card-go">Read lesson →</span></a><a class="card" href="ml-system-design.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">12</span><h3>ML system design: recommendations, ads and search</h3><span class="card-go">Read lesson →</span></a><a class="card" href="genai-and-agent-platforms.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">13</span><h3>GenAI and agent platforms</h3><span class="card-go">Read lesson →</span></a><a class="card" href="social-and-media-systems.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">14</span><h3>Social and media systems</h3><span class="card-go">Read lesson →</span></a><a class="card" href="reliability-and-operations.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">15</span><h3>Reliability and operations</h3><span class="card-go">Read lesson →</span></a><a class="card" href="question-bank.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">16</span><h3>Question bank: 53 design questions mapped to the lessons</h3><span class="card-go">Read lesson →</span></a><a class="card" href="recap.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">📌</span><h3>Recap &amp; real-world examples</h3><span class="card-go">Read recap →</span></a></div>
   <footer class="foot">Educational content. Use it, fork it, teach from it.</footer>

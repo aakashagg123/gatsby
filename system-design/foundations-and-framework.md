@@ -90,7 +90,7 @@ The same arithmetic per 30-day month, and what happens when services depend on e
 
 ## A four-step way to run a design discussion
 
-A design discussion goes wrong in a predictable way: someone draws a database before anyone has agreed how many users there are. The four-step framework from Alex Xu's *System Design Interview* prevents that by fixing the order. The minute splits in the diagram are Xu's suggestion for a 45-minute interview, so treat them as a guide rather than a rule.
+A design discussion goes wrong in a predictable way: someone draws a database before anyone has agreed how many users there are. The four-step framework in the *System Design Interview* books listed by ByteByteGo prevents that by fixing the order. The minute splits in the diagram are that chapter's suggestion for a 45-minute interview, so treat them as a guide rather than a rule.
 
 ```mermaid
 flowchart LR
@@ -212,7 +212,7 @@ The file ends with asserts for every number in the worked example, plus the Base
 ## Sources
 
 - Jeff Dean, [*Designs, Lessons and Advice from Building Large Distributed Systems*](https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf), talk slides, LADIS 2009. The quote on estimation and the "Numbers Everyone Should Know" slide, as of 2026-12-13.
-- Alex Xu, *System Design Interview*, chapter "A framework for system design interviews", [online edition at ByteByteGo](https://bytebytego.com/courses/system-design-interview/a-framework-for-system-design-interviews). The four steps and their minute ranges, as of 2026-12-13.
+- *System Design Interview* books, as listed by ByteByteGo, chapter "A framework for system design interviews", [online edition at ByteByteGo](https://bytebytego.com/courses/system-design-interview/a-framework-for-system-design-interviews). The four steps and their minute ranges, as of 2026-12-13. The opened page names no author, so this lesson credits none.
 - RFC 9000, [*QUIC: A UDP-Based Multiplexed and Secure Transport*](https://www.rfc-editor.org/rfc/rfc9000.html), May 2021, section 7: the combined cryptographic and transport handshake. RFC 9114, [*HTTP/3*](https://www.rfc-editor.org/rfc/rfc9114.html), June 2022: HTTP over QUIC, as of 2026-12-13.
 - The availability table is arithmetic, with a 365.25-day year and an 86,400-second day. The worked example's inputs are invented, and its results are script output from `system-design/code/estimator.py`.
 - Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.

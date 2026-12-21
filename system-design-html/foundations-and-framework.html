@@ -221,7 +221,7 @@
 </table>
 <p>The same arithmetic per 30-day month, and what happens when services depend on each other, is in <a href="numbers-and-formulas.html#availability-turning-nines-into-minutes">Numbers, formulas and papers</a>.</p>
 <h2 id="a-four-step-way-to-run-a-design-discussion">A four-step way to run a design discussion</h2>
-<p>A design discussion goes wrong in a predictable way: someone draws a database before anyone has agreed how many users there are. The four-step framework from Alex Xu's <em>System Design Interview</em> prevents that by fixing the order. The minute splits in the diagram are Xu's suggestion for a 45-minute interview, so treat them as a guide rather than a rule.</p>
+<p>A design discussion goes wrong in a predictable way: someone draws a database before anyone has agreed how many users there are. The four-step framework in the <em>System Design Interview</em> books listed by ByteByteGo prevents that by fixing the order. The minute splits in the diagram are that chapter's suggestion for a 45-minute interview, so treat them as a guide rather than a rule.</p>
 <style>
 .sd-fw{background:var(--color-surface);border:1px solid var(--color-border);
   border-radius:16px;padding:28px 24px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04);
@@ -302,7 +302,7 @@
     <span class="seg3"></span>
     <span class="seg4"></span>
   </div>
-  <div class="sd-fw-desc" style="margin-top:12px;text-align:center">Minute ranges are Alex Xu's rough guide for a 45-minute interview, not a rule.</div>
+  <div class="sd-fw-desc" style="margin-top:12px;text-align:center">Minute ranges are the book's rough guide for a 45-minute interview, not a rule.</div>
 </div>
 
 <p><strong>Step 1, understand the problem and fix the scope:</strong> Ask what the system must do, write down your assumptions, and fix the scale in users, QPS, storage and latency. You can't design everything in 45 minutes, so the scope decides what you detail and what you only sketch.</p>
@@ -485,12 +485,12 @@
 <h2 id="sources">Sources</h2>
 <ul>
 <li>Jeff Dean, <a href="https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf"><em>Designs, Lessons and Advice from Building Large Distributed Systems</em></a>, talk slides, LADIS 2009. The quote on estimation and the "Numbers Everyone Should Know" slide, as of 2026-12-13.</li>
-<li>Alex Xu, <em>System Design Interview</em>, chapter "A framework for system design interviews", <a href="https://bytebytego.com/courses/system-design-interview/a-framework-for-system-design-interviews">online edition at ByteByteGo</a>. The four steps and their minute ranges, as of 2026-12-13.</li>
+<li><em>System Design Interview</em> books, as listed by ByteByteGo, chapter "A framework for system design interviews", <a href="https://bytebytego.com/courses/system-design-interview/a-framework-for-system-design-interviews">online edition at ByteByteGo</a>. The four steps and their minute ranges, as of 2026-12-13. The opened page names no author, so this lesson credits none.</li>
 <li>RFC 9000, <a href="https://www.rfc-editor.org/rfc/rfc9000.html"><em>QUIC: A UDP-Based Multiplexed and Secure Transport</em></a>, May 2021, section 7: the combined cryptographic and transport handshake. RFC 9114, <a href="https://www.rfc-editor.org/rfc/rfc9114.html"><em>HTTP/3</em></a>, June 2022: HTTP over QUIC, as of 2026-12-13.</li>
 <li>The availability table is arithmetic, with a 365.25-day year and an 86,400-second day. The worked example's inputs are invented, and its results are script output from <code>system-design/code/estimator.py</code>.</li>
 <li>Quotes from The Growth Podcast with Aakash Gupta (<a href="https://www.news.aakashg.com">news.aakashg.com</a>), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.</li>
 </ul></div>
-  <div class="pagenav"><a class="navcard prev" href="index.html"><span class="lbl">← Previous</span><span class="ttl">Overview</span></a><a class="navcard next" href="numbers-and-formulas.html"><span class="lbl">→ Next</span><span class="ttl">Numbers, formulas and papers to know</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
+  <div class="pagenav"><a class="navcard prev" href="index.html"><span class="lbl">← Previous</span><span class="ttl">Overview</span></a><a class="navcard next" href="numbers-and-formulas.html"><span class="lbl">→ Next</span><span class="ttl">Numbers, formulas and papers to know</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the numbers, not the technology. They drive the architecture, and every operation must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
   </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#start-with-arithmetic-not-boxes">Start with arithmetic, not boxes</a><a class="h2" href="#worked-example-a-twitter-like-service-on-one-page">Worked example: a Twitter-like service on one page</a><a class="h2" href="#how-one-server-becomes-many">How one server becomes many</a><a class="h2" href="#availability-in-nines">Availability in nines</a><a class="h2" href="#a-four-step-way-to-run-a-design-discussion">A four-step way to run a design discussion</a><a class="h3" href="#what-a-good-review-looks-for">What a good review looks for</a><a class="h2" href="#from-the-show">From the show</a><a class="h2" href="#what-happens-when-you-type-a-url-and-press-enter">What happens when you type a URL and press Enter</a><a class="h2" href="#how-to-practise-a-seven-stage-plan">How to practise: a seven-stage plan</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),

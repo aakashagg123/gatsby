@@ -14,24 +14,118 @@
     <h1>Recap &amp; real-world examples</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: stable</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>This track covered <strong>28 real-world systems</strong> across eight lessons, from single-server scaling patterns to microsecond-latency stock exchanges. The systems span six categories: web-scale services, real-time communication, storage, geospatial, data infrastructure, and financial/transactional. But the same dozen patterns appear again and again. This recap maps every system at a glance. It names the recurring patterns that connect them, and distills the practitioner-level takeaways that cut across all 28 designs.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — Seeing the patterns that repeat across 28 systems gives you a vocabulary for evaluating any new design. You stop treating each system as a special case and start recognizing the shared building blocks and tradeoffs.</p>
-<p><strong>What it changes in your decisions</strong> — When your team proposes an architecture, you can identify which of these 28 systems it most resembles. You can ask whether they've addressed that system's known failure modes, and check whether they've chosen the right consistency/availability tradeoff.</p>
-<p><strong>Ask your eng team</strong> — <em>"Which of these established system designs is ours closest to, and what did we learn from their known failure modes?"</em></p>
-<p><strong>Risk if ignored</strong> — You reinvent solutions to problems that were solved a decade ago. You miss failure modes that are well-documented in existing designs, and make avoidable tradeoff mistakes.</p>
-</blockquote>
-<hr />
-<h2 id="the-systems-at-a-glance">The systems at a glance</h2>
+<!-- voice: human -->
+
+<p>A team brings you a design for something new, say a booking feature with live availability, reminders and a leaderboard for hosts. It looks unfamiliar on the slide. Most of it isn't. The booking is the hotel design, the reminders are the notification design, the leaderboard is a Redis sorted set, and the live availability is a question about which reads may be stale. If you can see that in the first five minutes, you can spend the meeting on the two parts that really are new.</p>
+<p>That is what this recap is for. It covers 15 lessons, a question bank of 53 questions and 38 designs, and the same few ideas keep coming back across them. Below you'll find some real outages and papers that show those ideas at work, one line per lesson, every design at a glance, the patterns that repeat, and a self-test. The answers link back to the lessons, so treat a wrong answer as a pointer to what to reread.</p>
+<h2 id="real-world-examples">Real-world examples</h2>
+<p>These cases come from the operators' own write-ups and from the papers cited in the lessons. Each one shows an idea from the track happening to someone else first.</p>
+<p><strong>A policy change that reached every region in seconds (Google Cloud, 12 June 2025).</strong> A policy change with "unintended blank fields" was written into the regional tables that Service Control reads, and because quota management is global, Google's report says it "was replicated globally within seconds". The code path it triggered had been added on 29 May without a feature flag and "was never exercised" during that rollout. Every region crash-looped. Then, in us-central1, restarting tasks without "randomized exponential backoff" created a herd effect on the infrastructure Service Control depends on. <em>What it teaches:</em> data and configuration are changes, and they need stages, flags and kill switches like code. Retries and restarts need backoff with jitter (<a href="reliability-and-operations.html">Reliability and operations</a>).</p>
+<p><strong>A file that doubled in size (Cloudflare, 18 November 2025).</strong> A permissions change in a database made a query return duplicate rows, and the Bot Management feature file built from it "doubled in size". The software that reads the file has a limit of 200 features, and the larger file broke it, so the proxy code panicked. <em>What it teaches:</em> a limit nobody tested is a failure waiting for its input, and generated configuration deserves the same care as user input (<a href="reliability-and-operations.html">Reliability and operations</a>).</p>
+<p><strong>An empty DNS record (AWS, 19 and 20 October 2025).</strong> Amazon Web Services (AWS) traced the disruption in its Northern Virginia region to "a latent race condition" in the automation that manages DynamoDB's Domain Name System (DNS) records. It left the regional endpoint with an empty record, and the disruption ran from 11:48 PM Pacific Daylight Time (PDT) on 19 October to 2:20 PM PDT on 20 October. <em>What it teaches:</em> automation that changes shared infrastructure can fail in ways no single person would, so it needs the same guardrails as a human operator (<a href="reliability-and-operations.html">Reliability and operations</a>).</p>
+<p><strong>The shopping cart that must never forget (Amazon's Dynamo paper, 2007).</strong> Amazon needed "Add to Cart" never to be forgotten or rejected, so Dynamo accepts writes during failures and merges divergent carts later. The paper names the cost too: "deleted items can resurface". <em>What it teaches:</em> availability and consistency are chosen per operation, and the choice has a visible cost to users (<a href="core-building-blocks.html">Core building blocks</a>).</p>
+<p><strong>Warm photos, stored more cheaply (Facebook's f4 paper, 2014).</strong> f4 is warm storage for binary large object (BLOB) data, such as photos, that is read far less often. By using erasure codes instead of full copies, it cut the effective replication factor of that warm data from Haystack's 3.6 to 2.8 or 2.1, on over 65 petabytes (PB) of logical data. <em>What it teaches:</em> tiering by how often data is read is one of the biggest cost levers in storage, as long as the slow tier stays correct (<a href="social-and-media-systems.html">Social and media systems</a>, <a href="storage-and-sync.html">Storage and sync</a>).</p>
+<h2 id="module-recap">Module recap</h2>
+<table>
+<thead>
+<tr>
+<th>Lesson</th>
+<th>The one idea</th>
+<th>The question it makes you ask</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="foundations-and-framework.html">Foundations &amp; framework</a></td>
+<td>Put a number on the load before you draw boxes</td>
+<td>At what load does the next scaling step become necessary?</td>
+</tr>
+<tr>
+<td><a href="numbers-and-formulas.html">Numbers, formulas and papers</a></td>
+<td>Promises are arithmetic: 99.99% of a 30-day month is 4.32 minutes</td>
+<td>Can our slowest rollback fit inside the downtime we promise?</td>
+</tr>
+<tr>
+<td><a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a></td>
+<td>Each layer hides load from the one behind it</td>
+<td>What does the database do when the cache is empty?</td>
+</tr>
+<tr>
+<td><a href="core-building-blocks.html">Core building blocks</a></td>
+<td>Four small parts sit inside almost every system</td>
+<td>What does each one do when a server, a clock or a client misbehaves?</td>
+</tr>
+<tr>
+<td><a href="distributed-data-and-consistency.html">Distributed data and consistency</a></td>
+<td>Consistency is a promise you choose per feature</td>
+<td>What does a user see right after their own write?</td>
+</tr>
+<tr>
+<td><a href="web-scale-services.html">Web-scale services</a></td>
+<td>Product decisions hide in engineering details</td>
+<td>Which redirect code, which per-user cap, which celebrity threshold, and who chose them?</td>
+</tr>
+<tr>
+<td><a href="real-time-systems.html">Real-time systems</a></td>
+<td>Size for open connections and for retries, not only requests</td>
+<td>How does the server know a resent message is a repeat?</td>
+</tr>
+<tr>
+<td><a href="storage-and-sync.html">Storage &amp; sync</a></td>
+<td>Keep the facts about data apart from the bytes</td>
+<td>How many bytes do we upload when a user inserts one line at the top?</td>
+</tr>
+<tr>
+<td><a href="location-and-geo-services.html">Location &amp; geo services</a></td>
+<td>Turn "near each other on a map" into "near each other in a list"</td>
+<td>What radius does the index cover without missing results?</td>
+</tr>
+<tr>
+<td><a href="data-infrastructure.html">Data infrastructure</a></td>
+<td>At-least-once delivery is safe only with effects that can repeat</td>
+<td>Where can each event be lost, and where can it be counted twice?</td>
+</tr>
+<tr>
+<td><a href="transactional-and-financial.html">Transactional &amp; financial systems</a></td>
+<td>When a bug costs money, accept slower answers for correct ones</td>
+<td>What happens if this operation runs twice?</td>
+</tr>
+<tr>
+<td><a href="ml-system-design.html">ML system design</a></td>
+<td>The metric you pick becomes the product</td>
+<td>Which number proves the new model is better for users?</td>
+</tr>
+<tr>
+<td><a href="genai-and-agent-platforms.html">GenAI and agent platforms</a></td>
+<td>Memory, not the weights alone, decides how many users fit</td>
+<td>How many long conversations fit on one accelerator?</td>
+</tr>
+<tr>
+<td><a href="social-and-media-systems.html">Social and media systems</a></td>
+<td>Spread a hot spot, then combine the results when someone looks</td>
+<td>Which numbers we show must be exact, and which may lag?</td>
+</tr>
+<tr>
+<td><a href="reliability-and-operations.html">Reliability and operations</a></td>
+<td>Big outages tend to be a small change plus a missing safeguard</td>
+<td>How does a configuration change reach production?</td>
+</tr>
+<tr>
+<td><a href="question-bank.html">Question bank</a></td>
+<td>Familiar is not the same as known</td>
+<td>Could I answer this aloud, without notes, in five minutes?</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-designs-at-a-glance">The designs at a glance</h2>
+<p>Every design in the track, in lesson order. The scale column holds each lesson's own assumptions, which are invented for teaching unless the row names a paper or a chapter. Use them to picture the size, not as facts about any company.</p>
 <table>
 <thead>
 <tr>
 <th>#</th>
-<th>System</th>
+<th>Design</th>
 <th>Lesson</th>
-<th>Scale</th>
+<th>Assumed scale</th>
 <th>Core tradeoff</th>
 <th>Key mechanism</th>
 </tr>
@@ -39,369 +133,333 @@
 <tbody>
 <tr>
 <td>1</td>
-<td>Scaling (single to millions)</td>
-<td><a href="foundations-and-framework.html">Foundations</a></td>
-<td>0 to 10M+ users</td>
-<td>Vertical vs. horizontal scaling</td>
-<td>Stateless web tier, sharding</td>
+<td>Rate limiter</td>
+<td><a href="core-building-blocks.html">Core building blocks</a></td>
+<td>5 tokens a second, a bucket of 10 (worked example)</td>
+<td>Protecting shared capacity against letting bursts through</td>
+<td>Token bucket or sliding-window counter, counted atomically in a shared store</td>
 </tr>
 <tr>
 <td>2</td>
-<td>Back-of-envelope estimation</td>
-<td><a href="foundations-and-framework.html">Foundations</a></td>
-<td>Any</td>
-<td>Precision vs. speed of analysis</td>
-<td>Power-of-2 reasoning, latency table</td>
+<td>Consistent hashing</td>
+<td><a href="core-building-blocks.html">Core building blocks</a></td>
+<td>10 servers growing to 11, 20,000 keys (worked example)</td>
+<td>Even spread against a bigger ring map</td>
+<td>Hash ring with virtual nodes, so about 1/(n + 1) of keys move</td>
 </tr>
 <tr>
 <td>3</td>
-<td>Four-step framework</td>
-<td><a href="foundations-and-framework.html">Foundations</a></td>
-<td>Any</td>
-<td>Breadth vs. depth in design</td>
-<td>Scope, sketch, deep-dive, wrap-up</td>
+<td>Distributed key-value store</td>
+<td><a href="core-building-blocks.html">Core building blocks</a></td>
+<td>N = 3 copies</td>
+<td>Fresh reads against latency and availability, chosen per operation</td>
+<td>Quorums, where W + R &gt; N gives overlap but not linearizability, plus vector clocks and Merkle trees</td>
 </tr>
 <tr>
 <td>4</td>
-<td>Rate limiter</td>
-<td><a href="core-building-blocks.html">Building blocks</a></td>
-<td>Millions of requests/sec</td>
-<td>User experience vs. system protection</td>
-<td>Token bucket, sliding window</td>
+<td>Unique ID generator</td>
+<td><a href="core-building-blocks.html">Core building blocks</a></td>
+<td>4,096 IDs per millisecond per machine (Snowflake layout)</td>
+<td>64-bit compactness against a dependence on clocks and machine IDs</td>
+<td>Snowflake (time, machine, sequence), or UUIDv7 at 128 bits</td>
 </tr>
 <tr>
 <td>5</td>
-<td>Consistent hashing</td>
-<td><a href="core-building-blocks.html">Building blocks</a></td>
-<td>N nodes, dynamic membership</td>
-<td>Even distribution vs. simplicity</td>
-<td>Virtual nodes on a hash ring</td>
+<td>URL shortener</td>
+<td><a href="web-scale-services.html">Web-scale services</a></td>
+<td>100 million new links a day, 10 redirects per link (the chapter's assumptions)</td>
+<td>A cacheable 301 against a 302 that counts every click</td>
+<td>Base62 of a unique ID, a cache in front of the store</td>
 </tr>
 <tr>
 <td>6</td>
-<td>Key-value store</td>
-<td><a href="core-building-blocks.html">Building blocks</a></td>
-<td>Billions of keys</td>
-<td>Consistency vs. availability (CAP)</td>
-<td>Quorum reads/writes, vector clocks</td>
+<td>Web crawler</td>
+<td><a href="web-scale-services.html">Web-scale services</a></td>
+<td>1 billion pages a month (the chapter's figure)</td>
+<td>Politeness against freshness</td>
+<td>URL frontier with priority and per-host queues, robots.txt, a "URL seen?" check</td>
 </tr>
 <tr>
 <td>7</td>
-<td>Unique ID generator</td>
-<td><a href="core-building-blocks.html">Building blocks</a></td>
-<td>Millions of IDs/sec</td>
-<td>Sortability vs. coordination-freedom</td>
-<td>Snowflake: timestamp + machine + sequence</td>
+<td>Notification system</td>
+<td><a href="web-scale-services.html">Web-scale services</a></td>
+<td>16 million messages a day</td>
+<td>A fast channel against being held up by a slow one</td>
+<td>A queue and workers per channel, per-user caps, backoff, a dead-letter queue, idempotency keys</td>
 </tr>
 <tr>
 <td>8</td>
-<td>URL shortener</td>
-<td><a href="web-scale-services.html">Web-scale</a></td>
-<td>100M URLs</td>
-<td>Read vs. write optimization</td>
-<td>Base-62 encoding, 301/302 redirect</td>
+<td>News feed</td>
+<td><a href="web-scale-services.html">Web-scale services</a></td>
+<td>100 million accounts, 10 million daily readers</td>
+<td>Fan-out on write against fan-out on read</td>
+<td>Push for most accounts, pull for accounts above a follower threshold</td>
 </tr>
 <tr>
 <td>9</td>
-<td>Web crawler</td>
-<td><a href="web-scale-services.html">Web-scale</a></td>
-<td>Billions of pages</td>
-<td>Freshness vs. politeness</td>
-<td>Priority queue, URL frontier, robots.txt</td>
+<td>Chat system</td>
+<td><a href="real-time-systems.html">Real-time systems</a></td>
+<td>50 million daily active users</td>
+<td>Instant push against stateful servers</td>
+<td>WebSocket, history keyed by time-ordered IDs, client message IDs</td>
 </tr>
 <tr>
 <td>10</td>
-<td>Notification system</td>
-<td><a href="web-scale-services.html">Web-scale</a></td>
-<td>Millions of pushes/min</td>
-<td>Delivery reliability vs. latency</td>
-<td>APNs/FCM, retry with backoff</td>
+<td>Search autocomplete</td>
+<td><a href="real-time-systems.html">Real-time systems</a></td>
+<td>About 3,470 requests a second on average, 48,000 at peak</td>
+<td>Fresh suggestions against latency and memory</td>
+<td>Trie with stored top-five lists, weekly rebuild, browser debounce, caching and cancel</td>
 </tr>
 <tr>
 <td>11</td>
-<td>News feed</td>
-<td><a href="web-scale-services.html">Web-scale</a></td>
-<td>100M+ DAU</td>
-<td>Fanout-on-write vs. fanout-on-read</td>
-<td>Hybrid: push for normal, pull for celebrities</td>
+<td>Video platform</td>
+<td><a href="real-time-systems.html">Real-time systems</a></td>
+<td>500,000 uploads and 200 million views a day</td>
+<td>Quality against bandwidth and cost</td>
+<td>Direct uploads with pre-signed URLs, a transcoding task graph, adaptive bitrate, a CDN for popular videos</td>
 </tr>
 <tr>
 <td>12</td>
-<td>Chat system</td>
-<td><a href="real-time-systems.html">Real-time</a></td>
-<td>Millions concurrent</td>
-<td>Consistency vs. real-time delivery</td>
-<td>WebSocket, message queue, read receipts</td>
+<td>Drive-like sync service</td>
+<td><a href="storage-and-sync.html">Storage &amp; sync</a></td>
+<td>50 million users, 10 GB free each</td>
+<td>Upload speed against client work and privacy</td>
+<td>Blocks named by hash, a pending flag, long polling, tiering</td>
 </tr>
 <tr>
 <td>13</td>
-<td>Search autocomplete</td>
-<td><a href="real-time-systems.html">Real-time</a></td>
-<td>100K QPS</td>
-<td>Freshness vs. latency</td>
-<td>Trie in memory, async updates</td>
+<td>S3-like object store</td>
+<td><a href="storage-and-sync.html">Storage &amp; sync</a></td>
+<td>100 PB</td>
+<td>Durability against storage cost</td>
+<td>Metadata apart from bytes, small objects appended to large files, 8+4 erasure coding</td>
 </tr>
 <tr>
 <td>14</td>
-<td>Video streaming</td>
-<td><a href="real-time-systems.html">Real-time</a></td>
-<td>Millions concurrent streams</td>
-<td>Quality vs. bandwidth/cost</td>
-<td>Adaptive bitrate, DAG transcoding, CDN</td>
+<td>Proximity service</td>
+<td><a href="location-and-geo-services.html">Location &amp; geo services</a></td>
+<td>200 million businesses, 100 million daily users</td>
+<td>Query speed against index complexity</td>
+<td>Geohash prefix search over nine cells, a cache keyed by cell</td>
 </tr>
 <tr>
 <td>15</td>
-<td>Google Drive (file sync)</td>
-<td><a href="storage-and-sync.html">Storage</a></td>
-<td>50M users, 10GB each</td>
-<td>Sync speed vs. bandwidth</td>
-<td>4MB blocks, delta sync, long polling</td>
+<td>Nearby friends</td>
+<td><a href="location-and-geo-services.html">Location &amp; geo services</a></td>
+<td>10 million sharing, about 333,333 updates a second</td>
+<td>Live accuracy against resource cost</td>
+<td>WebSocket, a Redis pub/sub channel per user, a last-location cache</td>
 </tr>
 <tr>
 <td>16</td>
-<td>S3-like object storage</td>
-<td><a href="storage-and-sync.html">Storage</a></td>
-<td>100 PB</td>
-<td>Durability vs. storage cost</td>
-<td>Erasure coding (8+4), WAL merging</td>
+<td>Maps-like service</td>
+<td><a href="location-and-geo-services.html">Location &amp; geo services</a></td>
+<td>Global coverage</td>
+<td>Fresh tiles against cheap serving</td>
+<td>Pre-drawn zoom/x/y tiles on a CDN, contraction hierarchies, arrival times from live speeds</td>
 </tr>
 <tr>
 <td>17</td>
-<td>Proximity service</td>
-<td><a href="location-and-geo-services.html">Location</a></td>
-<td>200M businesses</td>
-<td>Query speed vs. index complexity</td>
-<td>Geohash + 8-neighbor lookup</td>
+<td>Delivery routing</td>
+<td><a href="location-and-geo-services.html">Location &amp; geo services</a></td>
+<td>40 stops (script)</td>
+<td>Plan quality against compute time</td>
+<td>A quick tour improved by 2-opt passes, 116.0 km to 103.0 km</td>
 </tr>
 <tr>
 <td>18</td>
-<td>Nearby friends</td>
-<td><a href="location-and-geo-services.html">Location</a></td>
-<td>10M concurrent</td>
-<td>Real-time accuracy vs. resource cost</td>
-<td>WebSocket + Redis pub/sub</td>
+<td>Message queue</td>
+<td><a href="data-infrastructure.html">Data infrastructure</a></td>
+<td>Millions of messages a second</td>
+<td>Durability against latency</td>
+<td>Partitioned append-only log, in-sync replicas, <code>acks</code>, consumer groups</td>
 </tr>
 <tr>
 <td>19</td>
-<td>Google Maps</td>
-<td><a href="location-and-geo-services.html">Location</a></td>
-<td>1B DAU</td>
-<td>Tile freshness vs. CDN efficiency</td>
-<td>Hierarchical routing, pre-rendered tiles</td>
+<td>Metrics monitoring</td>
+<td><a href="data-infrastructure.html">Data infrastructure</a></td>
+<td>10 million metrics, 1 million points a second</td>
+<td>Resolution against storage cost</td>
+<td>A Kafka buffer, downsampling, delta-of-delta and XOR compression</td>
 </tr>
 <tr>
 <td>20</td>
-<td>Distributed message queue</td>
-<td><a href="data-infrastructure.html">Data infra</a></td>
-<td>Millions msgs/sec</td>
-<td>Durability vs. throughput</td>
-<td>WAL, ISR replication, consumer groups</td>
+<td>Ad click aggregation</td>
+<td><a href="data-infrastructure.html">Data infrastructure</a></td>
+<td>1 billion clicks a day</td>
+<td>Accurate bills against fresh dashboards</td>
+<td>One streaming pipeline replayed when logic changes, event time and watermarks, keyed writes</td>
 </tr>
 <tr>
 <td>21</td>
-<td>Metrics monitoring</td>
-<td><a href="data-infrastructure.html">Data infra</a></td>
-<td>10M metrics</td>
-<td>Resolution vs. storage cost</td>
-<td>Down-sampling, double-delta encoding</td>
+<td>Email service</td>
+<td><a href="data-infrastructure.html">Data infrastructure</a></td>
+<td>100,000 emails a second</td>
+<td>Reaching the inbox against sending fast</td>
+<td>Queues between stages, one partition per user, SPF, DKIM and DMARC, warm-up</td>
 </tr>
 <tr>
 <td>22</td>
-<td>Ad click aggregation</td>
-<td><a href="data-infrastructure.html">Data infra</a></td>
-<td>1B clicks/day</td>
-<td>Accuracy vs. latency</td>
-<td>Kappa architecture, watermarking</td>
+<td>Hotel reservation</td>
+<td><a href="transactional-and-financial.html">Transactional &amp; financial</a></td>
+<td>About 3 bookings a second</td>
+<td>Simplicity against contention</td>
+<td>Inventory rows per room type and night, a constraint or conditional update, <code>reservation_id</code></td>
 </tr>
 <tr>
 <td>23</td>
-<td>Distributed email</td>
-<td><a href="data-infrastructure.html">Data infra</a></td>
-<td>100K emails/sec</td>
-<td>Deliverability vs. throughput</td>
-<td>SPF/DKIM, IP warm-up, Cassandra by user</td>
+<td>Gaming leaderboard</td>
+<td><a href="transactional-and-financial.html">Transactional &amp; financial</a></td>
+<td>25 million registered, 5 million daily players</td>
+<td>Memory against scale</td>
+<td>Redis sorted set: <code>ZINCRBY</code>, <code>ZREVRANK</code>, <code>ZRANGE ... REV</code></td>
 </tr>
 <tr>
 <td>24</td>
-<td>Hotel reservation</td>
-<td><a href="transactional-and-financial.html">Transactional</a></td>
-<td>~3 TPS</td>
-<td>Simplicity vs. concurrency</td>
-<td>DB constraints, idempotency key</td>
+<td>Payment system</td>
+<td><a href="transactional-and-financial.html">Transactional &amp; financial</a></td>
+<td>Millions of payments a day</td>
+<td>Safety against speed</td>
+<td>The payment service provider's form, a double-entry ledger, idempotency keys, nightly reconciliation</td>
 </tr>
 <tr>
 <td>25</td>
-<td>Gaming leaderboard</td>
-<td><a href="transactional-and-financial.html">Transactional</a></td>
-<td>5M DAU</td>
-<td>Memory vs. scale</td>
-<td>Redis sorted sets, O(log N) ZRANK</td>
+<td>Digital wallet</td>
+<td><a href="transactional-and-financial.html">Transactional &amp; financial</a></td>
+<td>1 million transfers a second at peak</td>
+<td>Consistency against throughput</td>
+<td>Event sourcing, CQRS, Raft groups</td>
 </tr>
 <tr>
 <td>26</td>
-<td>Payment system</td>
-<td><a href="transactional-and-financial.html">Transactional</a></td>
-<td>Millions txn/day</td>
-<td>Safety vs. speed</td>
-<td>Double-entry ledger, PSP idempotency</td>
+<td>Stock exchange</td>
+<td><a href="transactional-and-financial.html">Transactional &amp; financial</a></td>
+<td>1 billion orders a day, bursts of 100,000 a second</td>
+<td>Latency against distribution</td>
+<td>Single-server matching, a sequencer, shared memory, UDP multicast</td>
 </tr>
 <tr>
 <td>27</td>
-<td>Digital wallet</td>
-<td><a href="transactional-and-financial.html">Transactional</a></td>
-<td>1M TPS</td>
-<td>Consistency vs. throughput</td>
-<td>Event sourcing + CQRS + Raft</td>
+<td>Short-video recommender</td>
+<td><a href="ml-system-design.html">ML system design</a></td>
+<td>Millions of items</td>
+<td>Retrieval recall against cost</td>
+<td>Retrieval, ranking and re-ranking funnel</td>
 </tr>
 <tr>
 <td>28</td>
-<td>Stock exchange</td>
-<td><a href="transactional-and-financial.html">Transactional</a></td>
-<td>1B orders/day</td>
-<td>Latency vs. distribution</td>
-<td>Single-server mmap, custom sequencer</td>
+<td>Ads click prediction</td>
+<td><a href="ml-system-design.html">ML system design</a></td>
+<td>Four ads (worked example)</td>
+<td>Ranking against calibration</td>
+<td>Bid times pCTR, calibration checks, features first</td>
+</tr>
+<tr>
+<td>29</td>
+<td>Product search and classification</td>
+<td><a href="ml-system-design.html">ML system design</a></td>
+<td>Not sized</td>
+<td>Automation against human review</td>
+<td>Lexical plus embedding retrieval, learning to rank, a confidence line</td>
+</tr>
+<tr>
+<td>30</td>
+<td>Reverse image search</td>
+<td><a href="ml-system-design.html">ML system design</a></td>
+<td>100 billion images</td>
+<td>Recall against memory and speed</td>
+<td>Approximate nearest-neighbour index; 51.2 TB of raw vectors, 3.2 TB of codes</td>
+</tr>
+<tr>
+<td>31</td>
+<td>LLM chat service</td>
+<td><a href="genai-and-agent-platforms.html">GenAI and agent platforms</a></td>
+<td>One 80 GiB accelerator (worked example)</td>
+<td>Concurrency against context length</td>
+<td>KV cache sizing, continuous batching, paged memory, optional prefill and decode split</td>
+</tr>
+<tr>
+<td>32</td>
+<td>Agent platform</td>
+<td><a href="genai-and-agent-platforms.html">GenAI and agent platforms</a></td>
+<td>Five tool calls (worked example)</td>
+<td>Autonomy against approval</td>
+<td>Checkpoints, a tool gateway, sandboxes, budgets, a kill switch</td>
+</tr>
+<tr>
+<td>33</td>
+<td>Likes</td>
+<td><a href="social-and-media-systems.html">Social and media systems</a></td>
+<td>50,000 likes in one second</td>
+<td>Exact against approximate counts</td>
+<td>A unique (user, post) key, sharded counters, HyperLogLog</td>
+</tr>
+<tr>
+<td>34</td>
+<td>Social graph search</td>
+<td><a href="social-and-media-systems.html">Social and media systems</a></td>
+<td>From the TAO and Unicorn papers</td>
+<td>Rich queries against the cost of a very popular node</td>
+<td>Inverted index over edges, set intersection</td>
+</tr>
+<tr>
+<td>35</td>
+<td>Swipe and match</td>
+<td><a href="social-and-media-systems.html">Social and media systems</a></td>
+<td>Not sized</td>
+<td>High write rate against exactly one match</td>
+<td>Swipes partitioned by swiper, one lookup, a match keyed by the pair</td>
+</tr>
+<tr>
+<td>36</td>
+<td>Photo storage</td>
+<td><a href="social-and-media-systems.html">Social and media systems</a></td>
+<td>Over 65 PB of logical warm data (f4 paper)</td>
+<td>Fast hot reads against cheap warm storage</td>
+<td>Haystack as the hot tier, f4's erasure-coded warm tier</td>
+</tr>
+<tr>
+<td>37</td>
+<td>Video upload and processing</td>
+<td><a href="social-and-media-systems.html">Social and media systems</a></td>
+<td>A 10-minute video, 300 jobs</td>
+<td>Speed against orchestration</td>
+<td>Segment-parallel transcoding in a workflow</td>
+</tr>
+<tr>
+<td>38</td>
+<td>Live streaming</td>
+<td><a href="social-and-media-systems.html">Social and media systems</a></td>
+<td>Peak concurrency at a known event</td>
+<td>The video against everything around it</td>
+<td>CDNs, scaling up beforehand, graceful degradation</td>
 </tr>
 </tbody>
 </table>
-<hr />
-<h2 id="recurring-patterns">Recurring patterns</h2>
-<p>These patterns appear across many of the 28 systems. Recognizing them lets you transfer understanding from one system to another.</p>
-<h3 id="1-separate-metadata-from-data">1. Separate metadata from data</h3>
-<p>The most universal pattern: store the catalog of what exists (metadata) separately from the content itself (data), because they have different consistency, access, and scaling requirements.</p>
-<table>
-<thead>
-<tr>
-<th>System</th>
-<th>Metadata</th>
-<th>Data</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Google Drive</td>
-<td>File tree, versions, sharing (MySQL)</td>
-<td>Blocks in cloud storage</td>
-</tr>
-<tr>
-<td>S3 object storage</td>
-<td>Bucket/object catalog (sharded RDBMS)</td>
-<td>Blobs on data nodes</td>
-</tr>
-<tr>
-<td>Distributed email</td>
-<td>Headers, folders, labels (Cassandra)</td>
-<td>Body/attachments in blob store</td>
-</tr>
-<tr>
-<td>Video streaming</td>
-<td>Video info, processing status (RDBMS)</td>
-<td>Encoded segments on CDN</td>
-</tr>
-</tbody>
-</table>
-<h3 id="2-append-only-logs-wal">2. Append-only logs (WAL)</h3>
-<p>Write-ahead logs appear as the foundational data structure in systems that prize write throughput and durability:</p>
-<ul>
-<li><strong>Kafka</strong> — partitions are append-only logs on disk.</li>
-<li><strong>S3 data nodes</strong> — small objects are appended to WAL files.</li>
-<li><strong>Stock exchange</strong> — the event log of all orders and trades.</li>
-<li><strong>Digital wallet</strong> — event sourcing stores every balance change as an appended event.</li>
-<li><strong>Key-value store</strong> — LSM trees use WALs for crash recovery.</li>
-</ul>
-<p>The pattern: convert random writes to sequential appends, gain throughput, and accept the cost of background compaction.</p>
-<h3 id="3-idempotency-keys">3. Idempotency keys</h3>
-<p>Every system where a retry is possible (which is every system that uses a network) must make writes idempotent:</p>
-<ul>
-<li><strong>Hotel reservation</strong> — <code>reservation_id</code> as unique constraint.</li>
-<li><strong>Payment system</strong> — <code>payment_order_id</code> as PSP idempotency key.</li>
-<li><strong>Ad click aggregation</strong> — <code>(ad_id, window_start)</code> for deduplicated counts.</li>
-<li><strong>Notification system</strong> — deduplication of push notifications by event ID.</li>
-</ul>
-<p>The pattern: the client generates a unique key before the first attempt. The server uses it to detect and suppress duplicates.</p>
-<h3 id="4-consistent-hashing-for-shard-distribution">4. Consistent hashing for shard distribution</h3>
-<p>Consistent hashing distributes data across nodes while minimizing reshuffling when nodes join or leave:</p>
-<ul>
-<li><strong>Key-value store</strong> — partition keys across storage nodes.</li>
-<li><strong>Nearby friends</strong> — distribute Redis pub/sub channels across a Redis cluster.</li>
-<li><strong>Distributed email</strong> — Cassandra ring membership.</li>
-<li><strong>Digital wallet</strong> — shard user balances across database instances.</li>
-<li><strong>Message queue</strong> — assign partitions to brokers.</li>
-</ul>
-<h3 id="5-event-sourcing-for-auditability">5. Event sourcing for auditability</h3>
-<p>When correctness and history matter more than raw performance, systems store events rather than state:</p>
-<ul>
-<li><strong>Stock exchange</strong> — deterministic replay of every order for disaster recovery.</li>
-<li><strong>Digital wallet</strong> — complete transaction history for regulatory compliance.</li>
-<li><strong>Ad click aggregation</strong> — raw events retained for reprocessing when logic changes.</li>
-<li><strong>Payment system</strong> — double-entry ledger entries are effectively events.</li>
-</ul>
-<p>The cost: replaying billions of events is slow without periodic snapshots, and the storage footprint grows indefinitely.</p>
-<h3 id="6-pubsub-for-fan-out">6. Pub/sub for fan-out</h3>
-<p>When one event must reach many consumers, pub/sub decouples the producer from the consumer count:</p>
-<ul>
-<li><strong>Nearby friends</strong> — Redis pub/sub channels per user.</li>
-<li><strong>News feed</strong> — fanout-on-write pushes posts to follower inboxes.</li>
-<li><strong>Metrics monitoring</strong> — Kafka topics fan out to dashboards, alerting, and archival.</li>
-<li><strong>Stock exchange</strong> — UDP multicast for market data distribution.</li>
-<li><strong>Notification system</strong> — event bus to APNs/FCM/SMS/email channels.</li>
-</ul>
-<h3 id="7-tiered-storage-hotwarmcold">7. Tiered storage (hot/warm/cold)</h3>
-<p>Not all data is equally accessed. Tiering reduces cost without sacrificing access to recent data:</p>
-<ul>
-<li><strong>Google Drive</strong> — SSD for recent files, HDD for older, archival for 90+ day dormant.</li>
-<li><strong>S3 object storage</strong> — storage classes (Standard, Infrequent Access, Glacier).</li>
-<li><strong>Metrics monitoring</strong> — full resolution for 7 days, down-sampled for months/years.</li>
-<li><strong>Message queue</strong> — retention policy moves old segments off primary storage.</li>
-</ul>
-<h3 id="8-geospatial-indexing">8. Geospatial indexing</h3>
-<p>Converting 2D coordinates to 1D sortable keys enables spatial queries on standard indexes:</p>
-<ul>
-<li><strong>Proximity service</strong> — geohash prefix queries.</li>
-<li><strong>Google Maps</strong> — tile addressing by zoom/x/y (geohash-like hierarchy).</li>
-<li><strong>Nearby friends</strong> — location cache keyed by geohash for bootstrapping.</li>
-</ul>
-<h3 id="9-real-time-via-persistent-connections">9. Real-time via persistent connections</h3>
-<p>When latency matters more than resource efficiency, persistent connections (WebSocket, long polling) replace HTTP polling:</p>
-<ul>
-<li><strong>Chat system</strong> — WebSocket for message delivery.</li>
-<li><strong>Nearby friends</strong> — WebSocket for location updates.</li>
-<li><strong>Google Drive</strong> — long polling for sync notifications.</li>
-<li><strong>Search autocomplete</strong> — persistent connection for keystroke-level latency.</li>
-</ul>
-<h3 id="10-exactly-once-via-idempotent-processing">10. Exactly-once via idempotent processing</h3>
-<p>Exactly-once delivery is impossible in a distributed system, but exactly-once <em>processing</em> is achievable by combining at-least-once delivery with idempotent consumers:</p>
-<ul>
-<li><strong>Kafka</strong> — idempotent producer + transactional consumer.</li>
-<li><strong>Ad click aggregation</strong> — deduplicated writes keyed by <code>(ad_id, window)</code>.</li>
-<li><strong>Payment system</strong> — PSP idempotency key prevents double charges.</li>
-<li><strong>Hotel reservation</strong> — unique constraint on <code>reservation_id</code>.</li>
-</ul>
-<hr />
-<h2 id="the-practitioners-takeaway">The practitioner's takeaway</h2>
-<h3 id="start-with-the-constraints-not-the-technology">Start with the constraints, not the technology</h3>
-<p>Every system in this track began with the same questions: What's the QPS? What's the storage? What's the latency budget? What's the consistency requirement? The answers — not the latest database trend — drive the architecture. A hotel reservation system at 3 TPS doesn't need Kafka. A stock exchange at 100K orders/sec doesn't need Kubernetes.</p>
-<h3 id="correctness-and-performance-are-in-tension-pick-explicitly">Correctness and performance are in tension — pick explicitly</h3>
-<p>The systems divide cleanly into two camps:</p>
-<ul>
-<li><strong>Correctness-first</strong> (payments, wallets, exchanges, reservations): accept higher latency and lower throughput for ACID, idempotency, and double-entry guarantees.</li>
-<li><strong>Throughput-first</strong> (metrics, click aggregation, crawlers, news feed): accept eventual consistency and tolerate occasional duplicates or losses.</li>
-</ul>
-<p>The worst designs are the ones that don't choose — they promise both and deliver neither.</p>
-<h3 id="the-metadata-store-is-always-the-critical-path">The metadata store is always the critical path</h3>
-<p>Across Google Drive, S3, email, video streaming, and the stock exchange, the metadata store is the single most critical component. Data can be replicated and reconstructed. Metadata loss means the system doesn't know what it has. Invest disproportionately in metadata store durability, replication, and backup.</p>
-<h3 id="every-retry-is-a-potential-duplicate">Every retry is a potential duplicate</h3>
-<p>The moment you add a network between two components, you accept that operations may execute more than once. If you haven't made every write operation idempotent, you haven't designed a production system — you've designed a demo.</p>
-<h3 id="scaling-is-a-sequence-not-a-choice">Scaling is a sequence, not a choice</h3>
-<p>The <a href="foundations-and-framework.html">foundations lesson</a> laid out the scaling sequence: separate compute from storage, add load balancing, add replication, add caching, add sharding. Every system in this track follows some prefix of this sequence. The art is knowing where to stop. Most systems don't need the full sequence, and jumping ahead — sharding before you've cached, caching before you've indexed — creates avoidable complexity.</p>
-<h3 id="the-gap-between-works-and-works-correctly-at-scale-is-where-careers-are-made">The gap between "works" and "works correctly at scale" is where careers are made</h3>
-<p>A URL shortener, a chat system, or a payment flow can be built in a weekend hackathon. Making it handle 100M users, survive node failures, reconcile every transaction, and maintain sub-200ms latency — that's the work this track is about. The designs here aren't clever algorithms. They're decades of production experience encoded as patterns and checklists.</p>
-<hr />
+<h2 id="patterns-that-keep-coming-back">Patterns that keep coming back</h2>
+<p><strong>Keep the facts apart from the bytes.</strong> The Drive-like service keeps file versions and block lists in a relational database and the blocks in object storage. The S3-like store keeps its catalogue in a sharded relational database and the objects on data nodes. The email design keeps message metadata in a wide-column store, attachments in a blob store and search in a separate index. Photo storage keeps metadata in a database and the image bytes in an object store. They need different promises, and losing each hurts in a different way: lose the bytes and users can't open files, lose the metadata and nothing knows where the bytes are.</p>
+<p><strong>Append, don't overwrite.</strong> Kafka partitions are append-only logs. The S3-like store appends small objects into large files. Log-structured stores write a commit log and immutable sorted files. The wallet appends events instead of changing balances, and the exchange logs every order, cancel and trade. Appending turns scattered writes into one stream and keeps history, and you pay later with compaction, replay time or snapshots.</p>
+<p><strong>Make every write safe to repeat.</strong> The hotel stores a client-made <code>reservation_id</code> under a unique constraint. The payment system sends <code>payment_order_id</code> to the provider as its idempotency key. The chat client sends its own message ID, the ad pipeline writes results under (ad, window start), notifications carry an idempotency key, webhook handlers record event IDs, and an agent checkpoints each committed step. The key has to exist before the first attempt and be saved with the effect, or the retry still charges twice.</p>
+<p><strong>Hash the key to pick the machine.</strong> The key-value store places keys on a ring with virtual nodes. Nearby friends spreads its Redis channels with consistent hashing. The crawler assigns each host to one machine by a hash of its name, which also keeps that host's politeness rules in one place. A leaderboard split by player hash spreads writes evenly, and then every rank query has to ask all the servers.</p>
+<p><strong>Keep history where someone will audit it.</strong> The wallet and the exchange keep event logs, the payment system keeps a double-entry ledger, and the ad pipeline keeps raw events so it can replay them when the counting logic changes. Regulators and auditors expect complete records of money movements. Event sourcing is one way to keep them, and an ordinary ledger table with an audit log is another.</p>
+<p><strong>Fan out once, deliver many times.</strong> Nearby friends uses a pub/sub channel per user. The feed copies post IDs into followers' caches, except for the biggest accounts. The metrics pipeline feeds both the database writers and the alert evaluator from one Kafka topic. The exchange sends market data by UDP multicast, and the chat design copies a group message into each member's inbox, which is why it caps group size.</p>
+<p><strong>Tier by temperature.</strong> The Drive-like service moves files to cheaper storage after 30 days without access and to cold storage after 90. The metrics design keeps 10-second points for a week and coarser averages after that. Facebook moved warm photos from Haystack to f4. Tiering pays only when cold data stays cold, because retrieval fees and slow first reads come back to bite.</p>
+<p><strong>Turn two dimensions into one.</strong> Geohash turns a location into a string, so a prefix search on an ordinary index finds a cell. Map tiles use zoom/x/y addresses, a quadtree where a tile's parent and children follow by arithmetic. Either way, the search looks at the target cell and its neighbours, because two points 50 metres apart can sit on either side of a boundary.</p>
+<p><strong>Hold a connection open only when the server must speak first.</strong> Chat and nearby friends keep a WebSocket open because the server pushes the moment something happens. The Drive-like service uses long polling, because change events are rare and plain HTTP passes most proxies. Autocomplete does the opposite on purpose: short requests that the browser debounces, caches and cancels, answered from a trie in memory. Video players fetch ordinary HTTP segments.</p>
+<p><strong>"Exactly once" is built, not delivered.</strong> Kafka's documentation says its transactions give exactly-once delivery when you read from Kafka topics and write back to Kafka topics. Outside it, you get at-least-once delivery plus effects that can repeat safely, as in the 80-against-60 crash example. Removing duplicates has its own trap: a Bloom filter that removes repeat clicks throws away a real click on every false positive, so the bill comes out low.</p>
+<p><strong>Stage every change, data included.</strong> The 2019 Cloudflare rule, the 2025 Google Cloud policy data and the 2025 Cloudflare feature file all reached every machine at once. In the reliability lesson's worked example, a staged rollout caught a bad version at its first stage, with only 1% of traffic exposed.</p>
+<h2 id="the-through-line">The through-line</h2>
+<p>Every design in the track starts from the same few questions: how many requests a second, how much data a year, how fast, how fresh and what happens when it runs twice. The answers decide the architecture far more than any favourite tool, which is why a hotel booking at 3 a second sits happily on one ordinary database and an exchange runs its matching on one server on purpose. Then the design chooses, per operation, between correctness and throughput: payments, wallets, exchanges and bookings accept slower answers for correct ones, while metrics, feeds and crawlers accept stale or approximate data for speed. What separates a design that survives from one that doesn't is mostly the plumbing around that choice. Keys that make retries safe, metadata that's backed up, changes that roll out in stages and recovery tools that don't depend on the thing that failed.</p>
+<blockquote>
+<p><strong>Walk-away question:</strong> <em>"For the system in front of me, can I state the peak load, say which operations must be correct and which may be stale, show what happens when each write runs twice, and explain how a bad change, code or data, would be stopped before it reaches everyone?"</em></p>
+</blockquote>
 <h2 id="test-yourself">Test yourself</h2>
 <ol>
 <li>
 <p><strong>Adding an 11th server to 10 moves 91% of keys with hash mod N. How many move on a ring with 100 virtual nodes per server?</strong>
  <br />
-<details><summary>Answer</summary>About 9.7%, close to the ideal 1/11. Virtual nodes also even out the load: the busiest server held 1.08 times the average, against 2.69 times with one point per server. (<a href="core-building-blocks.html">Core building blocks</a>)</details></p>
+<details><summary>Answer</summary>About 9.7%, close to the ideal 1/11, which is 9.1%. Virtual nodes also even out the load: the busiest server held 1.08 times the average, against 2.69 times with one point per server. (<a href="core-building-blocks.html">Core building blocks</a>)</details></p>
 </li>
 <li>
 <p><strong>A token bucket has a rate of 5 per second and a capacity of 10. What do 20 simultaneous requests get?</strong>
@@ -414,14 +472,14 @@
 <details><summary>Answer</summary>Requests just before and just after a window boundary count in different windows. In the example, 200 requests in a burst were all allowed, against 101 for a sliding-window counter. (<a href="core-building-blocks.html">Core building blocks</a>)</details></p>
 </li>
 <li>
-<p><strong>With 3 replicas, which of W = 1 R = 1, W = 2 R = 2 and W = 3 R = 1 always read the latest write?</strong>
+<p><strong>With 3 replicas, which of W = 1 R = 1, W = 2 R = 2 and W = 3 R = 1 make every read set overlap every write set, and what does that overlap not promise?</strong>
  <br />
-<details><summary>Answer</summary>W = 2 R = 2 and W = 3 R = 1. Both satisfy R + W > N, so every read set overlaps every write set. W = 1 R = 1 does not. (<a href="core-building-blocks.html">Core building blocks</a>)</details></p>
+<details><summary>Answer</summary>W = 2 R = 2 and W = 3 R = 1, because both satisfy R + W > N, so a read reaches at least one copy with the latest completed write. W = 1 R = 1 does not. Overlap is not linearizability: concurrent writes can still conflict, and a sloppy quorum can leave the read and write sets with nothing in common. (<a href="core-building-blocks.html">Core building blocks</a>)</details></p>
 </li>
 <li>
 <p><strong>What should a Snowflake-style ID generator do if its clock moves back?</strong>
  <br />
-<details><summary>Answer</summary>Refuse to issue IDs, or wait, until time passes the last timestamp. Issuing IDs would risk duplicates. (<a href="core-building-blocks.html">Core building blocks</a>)</details></p>
+<details><summary>Answer</summary>Refuse to issue IDs until time passes the last timestamp, as Twitter's code does with "Clock moved backwards. Refusing to generate id". Issuing IDs would risk duplicates. (<a href="core-building-blocks.html">Core building blocks</a>)</details></p>
 </li>
 <li>
 <p><strong>A feed has 100 celebrity accounts with 5 million followers each. Why is pure fan-out on write a poor fit?</strong>
@@ -436,158 +494,114 @@
 <li>
 <p><strong>At 100 million new links a day, how long do 7 Base62 characters last?</strong>
  <br />
-<details><summary>Answer</summary>About 96 years. 62 to the 7th power is about 3.52 trillion codes. (<a href="numbers-and-formulas.html">Numbers and formulas</a>)</details></p>
+<details><summary>Answer</summary>About 96.4 years. 62 to the 7th power is about 3.52 trillion codes, which is about 35,216 days at that rate. (<a href="web-scale-services.html">Web-scale services</a>)</details></p>
 </li>
 <li>
 <p><strong>A message log delivers at least once, and a consumer crashes after processing a message but before committing its offset. What protects you?</strong>
  <br />
-<details><summary>Answer</summary>An idempotent consumer. Without it the example charged 80 instead of 60. (<a href="data-infrastructure.html">Data infrastructure</a>)</details></p>
+<details><summary>Answer</summary>An idempotent consumer, with the IDs it has processed saved in the same transaction as the effect. Without it the example charged 80 instead of 60. (<a href="data-infrastructure.html">Data infrastructure</a>)</details></p>
 </li>
 <li>
 <p><strong>A user retries a chat send because the ack was lost. How do you avoid a duplicate message?</strong>
- <br />
-<details><summary>Answer</summary>The client sends the same message ID, and the server returns the stored sequence number instead of storing the message again. (<a href="real-time-systems.html">Real-time systems</a>)</details></p>
+    <details><summary>Answer</summary>The client sends the same message ID, and the server returns the stored sequence number instead of storing the message again. (<a href="real-time-systems.html">Real-time systems</a>)</details></p>
 </li>
-<li>
-<p><strong>A user edits one byte of a 400 KB file. How much does a block-based sync client upload?</strong>
- <br />
-<details><summary>Answer</summary>One 4 KB block, because the client hashes blocks and skips the 99 the server already has. (<a href="storage-and-sync.html">Storage and sync</a>)</details></p>
-</li>
-<li>
-<p><strong>How does a grid index make nearby search fast?</strong>
- <br />
-<details><summary>Answer</summary>It maps each location to a cell and searches only the rider's cell and its neighbours. In the example, 190 of 50,000 drivers were examined and none was missed. (<a href="location-and-geo-services.html">Location and geo services</a>)</details></p>
-</li>
-<li>
-<p><strong>A payment is retried. What stops the ledger from posting it twice, and what invariant catches a malformed entry?</strong>
- <br />
-<details><summary>Answer</summary>An idempotent transaction ID, and the rule that debits and credits in a transaction sum to zero. (<a href="transactional-and-financial.html">Transactional and financial systems</a>)</details></p>
-</li>
-<li>
-<p><strong>A 99.99% SLO allows how much downtime in a 30-day month, and what do two 99.9% services in series give?</strong>
- <br />
-<details><summary>Answer</summary>About 4.32 minutes. In series, two 99.9% services give about 99.8%. (<a href="numbers-and-formulas.html">Numbers and formulas</a>)</details></p>
-</li>
-<li>
-<p><strong>For 200 million daily users with 2 posts each, what write rate and yearly storage do you estimate?</strong>
- <br />
-<details><summary>Answer</summary>About 4,630 writes per second on average and about 43.8 TB a year for 300-byte posts. Reads, at 100 times writes, are about 463,000 per second. (<a href="foundations-and-framework.html">Foundations and framework</a>)</details></p>
-</li>
-<li>
-<p><strong>Round robin and least connections are compared with every third request slow. What happens?</strong>
- <br />
-<details><summary>Answer</summary>Round robin sends all the slow requests to one server, which reached 17 open connections. Least connections peaked at 6. (<a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a>)</details></p>
-</li>
-<li>
-<p><strong>A write-back cache flushes every 100 writes and crashes after write 457. What is lost?</strong>
- <br />
-<details><summary>Answer</summary>The 57 acknowledged writes since the last flush (401 to 457). A write-through cache would lose none, at the cost of slower writes. (<a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a>)</details></p>
-</li>
-<li>
-<p><strong>Two new rows arrive while a user reads a feed. Why does offset paging repeat rows, and cursor paging not?</strong>
- <br />
-<details><summary>Answer</summary>An offset counts positions, so inserting rows at the front shifts every row down. A cursor asks for rows older than the last one seen, so it does not move. (<a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a>)</details></p>
-</li>
-<li>
-<p><strong>A user changes a photo and refreshes half a second later and sees the old one. Name the violated guarantee and a fix.</strong>
- <br />
-<details><summary>Answer</summary>Read-your-writes. Read from the leader for a short window after the user's own write. (<a href="distributed-data-and-consistency.html">Distributed data and consistency</a>)</details></p>
-</li>
-<li>
-<p><strong>A trip saga reserves a flight and a hotel and then the card charge fails. What happens next?</strong>
- <br />
-<details><summary>Answer</summary>The saga compensates in reverse order: it cancels the hotel, then the flight. (<a href="distributed-data-and-consistency.html">Distributed data and consistency</a>)</details></p>
-</li>
-<li>
-<p><strong>Why does a transactional outbox beat updating the database and then publishing an event?</strong>
- <br />
-<details><summary>Answer</summary>A crash between the two steps loses the event. With an outbox the event is stored in the same transaction, and a relay publishes it later. In the example, 9 of 10 events were published with a dual write and 10 of 10 with an outbox. (<a href="distributed-data-and-consistency.html">Distributed data and consistency</a>)</details></p>
-</li>
-<li>
-<p><strong>Why can last-write-wins by wall-clock timestamp drop the newest write?</strong>
- <br />
-<details><summary>Answer</summary>Clocks drift. A server running 2 seconds fast stamps an earlier write later than a later write on a correct clock. Logical clocks order by cause and effect instead. (<a href="distributed-data-and-consistency.html">Distributed data and consistency</a>)</details></p>
-</li>
-<li>
-<p><strong>A service handles 100 requests per second and is offered 90. A one-second blip makes every call fail, and clients retry three times. Why does it not recover?</strong>
- <br />
-<details><summary>Answer</summary>The retries raise the offered load to 360 per second, so the service stays overloaded. Backoff, jitter and a retry budget kept the peak at 96 per second. (<a href="reliability-and-operations.html">Reliability and operations</a>)</details></p>
-</li>
-<li>
-<p><strong>What did the Cloudflare 2019 outage and the GitLab 2017 outage have in common with a missing safeguard?</strong>
- <br />
-<details><summary>Answer</summary>Cloudflare pushed a rule to the whole network with no staged rollout and no CPU check in the tests. GitLab had four recovery mechanisms and none worked, because nobody owned testing the restore. (<a href="reliability-and-operations.html">Reliability and operations</a>)</details></p>
-</li>
-<li>
-<p><strong>Why does a funnel retrieve 500 of 20,000 items before the heavy model runs, and what is the risk?</strong>
- <br />
-<details><summary>Answer</summary>It cut the cost from 2,000,000 units to 70,000, about 29 times less. The risk is that an item dropped at retrieval can never be recovered, so measure the recall of the retrieval stage. (<a href="ml-system-design.html">ML system design</a>)</details></p>
-</li>
-<li>
-<p><strong>A model's click probabilities are all three times too high. Does the ad order change, and does it matter?</strong>
- <br />
-<details><summary>Answer</summary>The order does not change, and it still matters: predicted clicks are three times actual clicks, and every impression is mispriced. Calibration matters as much as ranking when the score sets a price. (<a href="ml-system-design.html">ML system design</a>)</details></p>
-</li>
-<li>
-<p><strong>What do you trade when you probe more buckets in an approximate nearest-neighbour index?</strong>
- <br />
-<details><summary>Answer</summary>Recall against work. In the example, probing 1, 4 and 16 of 64 buckets scanned 2%, 6% and 26% of the vectors and found 24%, 60% and 94% of the true top 10. (<a href="ml-system-design.html">ML system design</a>)</details></p>
-</li>
-<li>
-<p><strong>Why does grouped-query attention let one accelerator serve more long conversations?</strong>
- <br />
-<details><summary>Answer</summary>It shrinks the KV cache per conversation. In the example, 16 conversations fit with 32 key-value heads and 68 with 8. (<a href="genai-and-agent-platforms.html">GenAI and agent platforms</a>)</details></p>
-</li>
-<li>
-<p><strong>Why is continuous batching faster than static batching?</strong>
- <br />
-<details><summary>Answer</summary>A finished request leaves at once and a waiting one takes its slot, so the accelerator does not idle waiting for the longest request. In the example, 1,887 steps against 2,890. (<a href="genai-and-agent-platforms.html">GenAI and agent platforms</a>)</details></p>
-</li>
-<li>
-<p><strong>An agent crashes after its third of five tool calls. How do you avoid repeating paid calls?</strong>
- <br />
-<details><summary>Answer</summary>Checkpoint progress after each committed step and resume from it. In the example, five calls were made in total with no repeats. Also add budgets, per-tool permissions and a kill switch. (<a href="genai-and-agent-platforms.html">GenAI and agent platforms</a>)</details></p>
-</li>
-<li>
-<p><strong>50,000 likes arrive in one second on a viral post. How do you avoid a hot row?</strong>
- <br />
-<details><summary>Answer</summary>Shard the counter and sum the shards on read. In the example, the busiest row fell from 50,000 writes to 3,195 with 16 shards. Deduplicate (user, post) pairs so double taps count once. (<a href="social-and-media-systems.html">Social and media systems</a>)</details></p>
-</li>
-<li>
-<p><strong>How can you count unique viewers of a post in a few kilobytes?</strong>
- <br />
-<details><summary>Answer</summary>With a HyperLogLog. Redis's version uses up to 12 KB and has a standard error of 0.81%. In the example, 100,000 distinct items were counted with an error of 0.42%. (<a href="social-and-media-systems.html">Social and media systems</a>)</details>
-</p>
-</li>
+<li><strong>A user edits one byte in the middle of a 400 KB file. How much does a block-based sync client upload?</strong>
+    <details><summary>Answer</summary>One 4 KB block, because the client hashes blocks and skips the 99 the server already has. (<a href="storage-and-sync.html">Storage and sync</a>)</details></li>
+<li><strong>How does a grid index make nearby search fast?</strong>
+    <details><summary>Answer</summary>It maps each location to a cell and searches only the rider's cell and its neighbours. In the example, 190 of 50,000 drivers were examined and none was missed. (<a href="location-and-geo-services.html">Location and geo services</a>)</details></li>
+<li><strong>A payment is retried. What stops the ledger from posting it twice, and what rule catches a malformed entry?</strong>
+    <details><summary>Answer</summary>An idempotent transaction ID, and the rule that debits and credits in a transaction sum to zero. (<a href="transactional-and-financial.html">Transactional and financial systems</a>)</details></li>
+<li><strong>A 99.99% SLO allows how much downtime in a 30-day month, and what do two 99.9% services in series give?</strong>
+    <details><summary>Answer</summary>About 4.32 minutes. In series, two 99.9% services give about 99.8%, which allows about 86 minutes a month. (<a href="numbers-and-formulas.html">Numbers and formulas</a>)</details></li>
+<li><strong>For 200 million daily users with 2 posts each, what write rate and yearly storage do you estimate?</strong>
+    <details><summary>Answer</summary>About 4,630 writes per second on average and about 43.8 TB a year for 300-byte posts. Reads, at 100 times writes, are about 463,000 per second. (<a href="foundations-and-framework.html">Foundations and framework</a>)</details></li>
+<li><strong>Round robin and least connections are compared with every third request slow. What happens?</strong>
+    <details><summary>Answer</summary>Round robin sends all the slow requests to one server, which reached 17 open connections. Least connections peaked at 6. (<a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a>)</details></li>
+<li><strong>A write-back cache flushes every 100 writes and crashes after write 457. What is lost?</strong>
+    <details><summary>Answer</summary>The 57 acknowledged writes since the last flush (401 to 457). A write-through cache would lose none, at the cost of slower writes. (<a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a>)</details></li>
+<li><strong>Two new rows arrive while a user reads a feed. Why does offset paging repeat rows, and cursor paging not?</strong>
+    <details><summary>Answer</summary>An offset counts positions, so inserting rows at the front shifts every row down. A cursor asks for rows older than the last one seen, so it does not move. (<a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a>)</details></li>
+<li><strong>A user changes a photo, refreshes half a second later and sees the old one. Name the broken promise and a fix.</strong>
+    <details><summary>Answer</summary>Read-your-writes. Read from the leader for a short window after the user's own write, longer than the lag you normally see. (<a href="distributed-data-and-consistency.html">Distributed data and consistency</a>)</details></li>
+<li><strong>A trip saga reserves a flight and a hotel and then the card charge fails. What happens next?</strong>
+    <details><summary>Answer</summary>The saga compensates in reverse order: it cancels the hotel, then the flight. (<a href="distributed-data-and-consistency.html">Distributed data and consistency</a>)</details></li>
+<li><strong>Why does a transactional outbox beat updating the database and then publishing an event?</strong>
+    <details><summary>Answer</summary>A crash between the two steps loses the event. With an outbox the event is stored in the same transaction, and a relay publishes it later. In the example, 9 of 10 events were published with a dual write and 10 of 10 with an outbox. (<a href="distributed-data-and-consistency.html">Distributed data and consistency</a>)</details></li>
+<li><strong>Why can last-write-wins by wall-clock timestamp drop the newest write?</strong>
+    <details><summary>Answer</summary>Clocks drift. A server running 2 seconds fast stamps an earlier write later than a later write on a correct clock. Logical clocks order by cause and effect instead. (<a href="distributed-data-and-consistency.html">Distributed data and consistency</a>)</details></li>
+<li><strong>A service handles 100 requests per second and is offered 90. A one-second blip makes every call fail, and clients retry three times. Why does it not recover?</strong>
+    <details><summary>Answer</summary>The retries raise the offered load to 360 per second, so the service stays overloaded. Jittered retries capped by a budget of 10% of the base load kept the peak at 96 per second. (<a href="reliability-and-operations.html">Reliability and operations</a>)</details></li>
+<li><strong>What did the Cloudflare 2019 outage and the GitLab 2017 outage each lack?</strong>
+    <details><summary>Answer</summary>Cloudflare's rule-change procedure allowed a global push, so a regular expression with excessive backtracking reached the whole network at once. Its fixes include performance profiling of rules in the test suite and staged rollouts. GitLab's daily dump had been failing without anyone noticing, disk snapshots were not enabled for the database servers, and its post says "nobody was responsible for testing this procedure". (<a href="reliability-and-operations.html">Reliability and operations</a>)</details></li>
+<li><strong>Why does a funnel retrieve 500 of 20,000 items before the heavy model runs, and what is the risk?</strong>
+    <details><summary>Answer</summary>It cut the cost from 2,000,000 units to 70,000, about 29 times less. The risk is that an item dropped at retrieval can never come back: the pool of 500 held only 17 of the heavy model's top 20. So measure the recall of the retrieval stage. (<a href="ml-system-design.html">ML system design</a>)</details></li>
+<li><strong>A model's click probabilities are all three times too high. Does the ad order change, and does it matter?</strong>
+    <details><summary>Answer</summary>The order does not change, and it still matters: predicted clicks are three times actual clicks, and every impression is mispriced. Calibration matters as much as ranking when the score sets a price. (<a href="ml-system-design.html">ML system design</a>)</details></li>
+<li><strong>What do you trade when you probe more buckets in an approximate nearest-neighbour index?</strong>
+    <details><summary>Answer</summary>Recall against work. In the example, probing 1, 4 and 16 of 64 buckets scanned 2%, 6% and 26% of the vectors and found 24%, 60% and 94% of the true top 10. (<a href="ml-system-design.html">ML system design</a>)</details></li>
+<li><strong>Why does grouped-query attention let one accelerator serve more long conversations?</strong>
+    <details><summary>Answer</summary>It shrinks the KV cache per conversation. In the example, 16 conversations fit with 32 key-value heads and 68 with 8. (<a href="genai-and-agent-platforms.html">GenAI and agent platforms</a>)</details></li>
+<li><strong>Why is continuous batching faster than static batching?</strong>
+    <details><summary>Answer</summary>A finished request leaves at once and a waiting one takes its slot, so the accelerator does not spend steps on requests that are already done. In the example, 1,887 steps against 2,890, about 1.53 times faster. (<a href="genai-and-agent-platforms.html">GenAI and agent platforms</a>)</details></li>
+<li><strong>An agent crashes after its third of five tool calls. How do you avoid repeating paid calls?</strong>
+    <details><summary>Answer</summary>Checkpoint progress after each committed step and resume from it. In the example, five calls were made in total with no repeats. Also add budgets, per-tool permissions and a kill switch. (<a href="genai-and-agent-platforms.html">GenAI and agent platforms</a>)</details></li>
+<li><strong>50,000 likes arrive in one second on a viral post. How do you avoid a hot row?</strong>
+    <details><summary>Answer</summary>Shard the counter and sum the shards on read. In the example, the busiest row fell from 50,000 writes to 3,195 with 16 shards. Deduplicate (user, post) pairs so double taps count once. (<a href="social-and-media-systems.html">Social and media systems</a>)</details></li>
+<li><strong>How can you count unique viewers of a post in a few kilobytes?</strong>
+    <details><summary>Answer</summary>With a HyperLogLog. Redis's version uses up to 12 KB and has a standard error of 0.81%. In the example, 100,000 distinct items were counted with an error of 0.42%. (<a href="social-and-media-systems.html">Social and media systems</a>)</details></li>
+<li><strong>Your team picks random UUIDv4 keys for a new table that is mostly read by time. What would you suggest, and what does it cost?</strong>
+    <details><summary>Answer</summary>Look at UUIDv7. RFC 9562, published in May 2024, puts a 48-bit millisecond timestamp first, so new keys sort roughly by creation time, and the RFC says time-ordered UUIDs give better database-index locality. In the example, all 999 neighbouring UUIDv7 pairs sorted in creation order, against 510 for UUIDv4. It still takes 128 bits, twice a 64-bit Snowflake ID. (<a href="core-building-blocks.html">Core building blocks</a>)</details></li>
+<li><strong>Marketing plans a first big campaign from a new sending domain. What do you check before it goes?</strong>
+    <details><summary>Answer</summary>Google's sender guidelines ask everyone sending to personal Gmail accounts for SPF or DKIM, valid forward and reverse DNS records, Transport Layer Security (TLS) and a spam rate below 0.3%. Bulk senders, about 5,000 messages a day to personal Gmail accounts, also need both SPF and DKIM, a DMARC record with the From domain aligned, and one-click unsubscribe. A new address also needs a warm-up, and the lesson's judgment is to start at 50 to 100 messages a day to engaged recipients and grow over four to six weeks. (<a href="data-infrastructure.html">Data infrastructure</a>)</details></li>
+<li><strong>A teammate says a quota-rule change is "only data" and needs no canary. Which 2025 outage answers that, and what else did it teach?</strong>
+    <details><summary>Answer</summary>Google Cloud, 12 June 2025. Policy data with blank fields replicated globally within seconds and hit a code path with no feature flag, so every region crash-looped. Then restarts without randomized exponential backoff created a herd effect in us-central1. Stage data like code, keep kill switches, and give restarts backoff with jitter. (<a href="reliability-and-operations.html">Reliability and operations</a>)</details></li>
+<li><strong>Time to first token spikes on your LLM service whenever long prompts arrive, even for short chats. What design does DistServe propose, and what does it cost?</strong>
+    <details><summary>Answer</summary>Run prefill and decode on separate pools of accelerators, so a long prefill can't stall everyone's decode. The paper reports 7.4 times more requests, or a 12.6 times tighter SLO, against the systems it compared in 2024. You pay with two pools to size and a KV cache to move between them, so measure it on your own traffic first. (<a href="genai-and-agent-platforms.html">GenAI and agent platforms</a>)</details></li>
+<li><strong>A user inserts one byte at the start of the same 400 KB file. What does a fixed-block client upload, and what fixes it?</strong>
+    <details><summary>Answer</summary>Every boundary moves, so it uploads all 101 blocks, more than the first upload. With content-defined chunking the file splits into 76 chunks, and the same insert re-sends only 1 of them. (<a href="storage-and-sync.html">Storage and sync</a>)</details></li>
+<li><strong>Your team says its S3 upload links are "one-time links". Are they?</strong>
+    <details><summary>Answer</summary>No. Amazon S3's documentation says a pre-signed URL can be used multiple times until it expires, and anyone holding it can use it. If you need one upload per link, give each upload its own key, keep the expiry short and process only the first completed upload for that key. (<a href="real-time-systems.html">Real-time systems</a>)</details></li>
 </ol>
 <p>For more practice, use the <a href="question-bank.html">question bank</a>.</p>
-<hr />
+<h2 id="what-to-do-on-monday">What to do on Monday</h2>
+<ul>
+<li>Pick the system you own and find its closest designs in the table above. Then read the "Where it goes wrong" list in each matching lesson and ask which of those failures your team has a plan for.</li>
+<li>Ask for the peak load, the storage a year and the downtime the target allows, each with its units.</li>
+<li>For every operation that moves money, stock or messages, ask what happens if it runs twice.</li>
+<li>Ask how a configuration or data change reaches production, and whether it is staged like code.</li>
+</ul>
 <h2 id="the-full-track">The full track</h2>
 <ol>
-<li><a href="foundations-and-framework.html">Foundations &amp; framework</a> — scaling, estimation, the four-step design process, and a practice plan</li>
-<li><a href="numbers-and-formulas.html">Numbers, formulas and papers</a> — latency, nines, estimation shortcuts and classic papers</li>
-<li><a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a> — load balancers, caches, CDNs, stores and APIs</li>
-<li><a href="core-building-blocks.html">Core building blocks</a> — rate limiting, consistent hashing, key-value stores, unique ID generation</li>
-<li><a href="distributed-data-and-consistency.html">Distributed data and consistency</a> — replication, consistency, consensus, sagas and clocks</li>
-<li><a href="web-scale-services.html">Web-scale services</a> — URL shortener, web crawler, notification system, news feed</li>
-<li><a href="real-time-systems.html">Real-time systems</a> — chat, search autocomplete, video streaming</li>
-<li><a href="storage-and-sync.html">Storage &amp; sync</a> — Google Drive file sync, S3-like object storage</li>
-<li><a href="location-and-geo-services.html">Location &amp; geo services</a> — proximity service, nearby friends, Google Maps</li>
-<li><a href="data-infrastructure.html">Data infrastructure</a> — message queues, metrics monitoring, ad click aggregation, email</li>
-<li><a href="transactional-and-financial.html">Transactional &amp; financial systems</a> — hotel reservation, leaderboard, payments, digital wallet, stock exchange</li>
-<li><a href="ml-system-design.html">ML system design</a> — recommendation funnels, ads click prediction, search and vector indexes</li>
-<li><a href="genai-and-agent-platforms.html">GenAI and agent platforms</a> — LLM serving, continuous batching, agent runtimes and safety</li>
-<li><a href="social-and-media-systems.html">Social and media systems</a> — likes, graph search, matching, photo tiers, video and live streaming</li>
-<li><a href="reliability-and-operations.html">Reliability and operations</a> — SLOs, resilience, safe change, recovery and incident case studies</li>
-<li><a href="question-bank.html">Question bank</a> — 50 design questions mapped to the lessons</li>
+<li><a href="foundations-and-framework.html">Foundations &amp; framework</a>: scaling, estimation, the four-step design process and a practice plan</li>
+<li><a href="numbers-and-formulas.html">Numbers, formulas and papers</a>: latency, nines, estimation shortcuts and classic papers</li>
+<li><a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a>: load balancers, caches, CDNs, stores and APIs</li>
+<li><a href="core-building-blocks.html">Core building blocks</a>: rate limiting, consistent hashing, key-value stores, and unique IDs from Snowflake to UUIDv7</li>
+<li><a href="distributed-data-and-consistency.html">Distributed data and consistency</a>: replication, consistency, consensus, sagas and clocks</li>
+<li><a href="web-scale-services.html">Web-scale services</a>: URL shortener, web crawler, notification system, news feed</li>
+<li><a href="real-time-systems.html">Real-time systems</a>: chat, search autocomplete, video platform</li>
+<li><a href="storage-and-sync.html">Storage &amp; sync</a>: a Drive-like sync service and an S3-like object store</li>
+<li><a href="location-and-geo-services.html">Location &amp; geo services</a>: proximity service, nearby friends, a maps-like service and delivery routing</li>
+<li><a href="data-infrastructure.html">Data infrastructure</a>: message queue, metrics monitoring, ad click aggregation, email service</li>
+<li><a href="transactional-and-financial.html">Transactional &amp; financial systems</a>: hotel reservation, leaderboard, payments, digital wallet, stock exchange</li>
+<li><a href="ml-system-design.html">ML system design</a>: recommendation funnels, ads click prediction, product search and reverse image search</li>
+<li><a href="genai-and-agent-platforms.html">GenAI and agent platforms</a>: LLM serving, continuous batching, splitting prefill from decode, agent runtimes and safety</li>
+<li><a href="social-and-media-systems.html">Social and media systems</a>: likes, graph search, matching, photo tiers, video and live streaming</li>
+<li><a href="reliability-and-operations.html">Reliability and operations</a>: SLOs, resilience, safe change, recovery and eight incident case studies</li>
+<li><a href="question-bank.html">Question bank</a>: 53 design questions mapped to the lessons</li>
 </ol>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Alex Xu, <em>System Design Interview</em>, volumes 1 and 2, and Martin Kleppmann, <em>Designing Data-Intensive Applications</em>, O'Reilly, 2017.</li>
-<li>The sources for each system are at the end of its lesson. The numbers in the questions come from <code>system-design/code/</code>. They are invented or estimated. These sources were not re-opened during this revision, and the module's fact-check is pending.</li>
+<li>Each fact in this recap is taken from a lesson, and the lesson's Sources list gives its primary source and date. The cases above rest on these:</li>
+<li>Google Cloud, <a href="https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW">incident report for 12 June 2025</a>, as cited in <a href="reliability-and-operations.html">Reliability and operations</a>.</li>
+<li>Cloudflare, <a href="https://blog.cloudflare.com/18-november-2025-outage/"><em>Cloudflare outage on November 18, 2025</em></a>, as cited in <a href="reliability-and-operations.html">Reliability and operations</a>.</li>
+<li>Amazon Web Services, <a href="https://aws.amazon.com/message/101925/">summary of the DynamoDB service disruption in the Northern Virginia region</a>, October 2025, as cited in <a href="reliability-and-operations.html">Reliability and operations</a>.</li>
+<li>Giuseppe DeCandia et al., <a href="https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"><em>Dynamo: Amazon's Highly Available Key-value Store</em></a>, SOSP 2007, as cited in <a href="core-building-blocks.html">Core building blocks</a>.</li>
+<li>Subramanian Muralidhar et al., <a href="https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-muralidhar.pdf"><em>f4: Facebook's Warm BLOB Storage System</em></a>, OSDI 2014, as cited in <a href="social-and-media-systems.html">Social and media systems</a>.</li>
+<li>The reference designs are modelled on the topics of chapters in the <em>System Design Interview</em> books listed by ByteByteGo, as each lesson explains. The opened chapter pages name no author, so this track credits none. Martin Kleppmann's <a href="https://dataintensive.net/"><em>Designing Data-Intensive Applications</em></a> (O'Reilly) is background reading for the distributed-data lessons.</li>
+<li>The counts on this page are this track's own: 15 lessons plus the question bank, the 53 rows of the question bank, and 38 designs, one per design section in the lessons. The numbers in the questions are invented inputs or script output from <code>system-design/code/</code>, as each lesson labels them.</li>
 </ul></div>
-  <div class="pagenav"><a class="navcard prev" href="question-bank.html"><span class="lbl">← Previous</span><span class="ttl">Question bank: 53 design questions mapped to the lessons</span></a><span></span></div><footer class="foot"><strong>Core insight:</strong> Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-systems-at-a-glance">The systems at a glance</a><a class="h2" href="#recurring-patterns">Recurring patterns</a><a class="h3" href="#1-separate-metadata-from-data">1. Separate metadata from data</a><a class="h3" href="#2-append-only-logs-wal">2. Append-only logs (WAL)</a><a class="h3" href="#3-idempotency-keys">3. Idempotency keys</a><a class="h3" href="#4-consistent-hashing-for-shard-distribution">4. Consistent hashing for shard distribution</a><a class="h3" href="#5-event-sourcing-for-auditability">5. Event sourcing for auditability</a><a class="h3" href="#6-pubsub-for-fan-out">6. Pub/sub for fan-out</a><a class="h3" href="#7-tiered-storage-hotwarmcold">7. Tiered storage (hot/warm/cold)</a><a class="h3" href="#8-geospatial-indexing">8. Geospatial indexing</a><a class="h3" href="#9-real-time-via-persistent-connections">9. Real-time via persistent connections</a><a class="h3" href="#10-exactly-once-via-idempotent-processing">10. Exactly-once via idempotent processing</a><a class="h2" href="#the-practitioners-takeaway">The practitioner&#x27;s takeaway</a><a class="h3" href="#start-with-the-constraints-not-the-technology">Start with the constraints, not the technology</a><a class="h3" href="#correctness-and-performance-are-in-tension-pick-explicitly">Correctness and performance are in tension — pick explicitly</a><a class="h3" href="#the-metadata-store-is-always-the-critical-path">The metadata store is always the critical path</a><a class="h3" href="#every-retry-is-a-potential-duplicate">Every retry is a potential duplicate</a><a class="h3" href="#scaling-is-a-sequence-not-a-choice">Scaling is a sequence, not a choice</a><a class="h3" href="#the-gap-between-works-and-works-correctly-at-scale-is-where-careers-are-made">The gap between &quot;works&quot; and &quot;works correctly at scale&quot; is where careers are made</a><a class="h2" href="#test-yourself">Test yourself</a><a class="h2" href="#the-full-track">The full track</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  <div class="pagenav"><a class="navcard prev" href="question-bank.html"><span class="lbl">← Previous</span><span class="ttl">Question bank: 53 design questions mapped to the lessons</span></a><span></span></div><footer class="foot"><strong>Core insight:</strong> Start with the numbers, not the technology. They drive the architecture, and every operation must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#real-world-examples">Real-world examples</a><a class="h2" href="#module-recap">Module recap</a><a class="h2" href="#the-designs-at-a-glance">The designs at a glance</a><a class="h2" href="#patterns-that-keep-coming-back">Patterns that keep coming back</a><a class="h2" href="#the-through-line">The through-line</a><a class="h2" href="#test-yourself">Test yourself</a><a class="h2" href="#what-to-do-on-monday">What to do on Monday</a><a class="h2" href="#the-full-track">The full track</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

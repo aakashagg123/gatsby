@@ -8,11 +8,11 @@
 
 Say your growth team puts short links in a campaign email to two million customers (an invented example). On day one the click dashboard looks healthy. By day three it has nearly flatlined, yet orders from the campaign keep arriving. Nothing broke. The link shortener answered every click with a 301 redirect, which tells the browser the move is permanent and allows it to cache the answer. Repeat clicks went straight to the shop without touching your server. The analytics team was counting requests that never came.
 
-This lesson walks through four designs that come up whenever people talk about internet scale: a URL shortener, a web crawler, a notification system and a news feed. The shortener, the crawler and the feed are reference designs drawn from the chapters of Alex Xu's *System Design Interview*. The notification design is this lesson's own, in the same style, built from Apple's and Google's documentation. Every scale figure here is an assumption for teaching, not a measurement of a real company. Each design hides a product decision that looks like an engineering detail. Which redirect code do you send, how hard may you hit other sites, how many messages may one user get in an hour, and who pays when a celebrity posts? By the end you should be able to make each of those calls on purpose and say what it costs.
+This lesson walks through four designs that come up whenever people talk about internet scale: a URL shortener, a web crawler, a notification system and a news feed. The shortener, the crawler and the feed are reference designs drawn from chapters of the *System Design Interview* books listed by ByteByteGo. The notification design is this lesson's own, in the same style, built from Apple's and Google's documentation. Every scale figure here is an assumption for teaching, not a measurement of a real company. Each design hides a product decision that looks like an engineering detail. Which redirect code do you send, how hard may you hit other sites, how many messages may one user get in an hour, and who pays when a celebrity posts? By the end you should be able to make each of those calls on purpose and say what it costs.
 
 ## A URL shortener (reference design)
 
-The product is simple. Given a long URL, return a short one such as `tinyurl.com/zn9edcu`, and when someone opens the short one, send them on to the original. Assume 100 million new links a day and ten redirects for every new link, which are the assumptions in Xu's chapter. That gives 100,000,000 ÷ 86,400 ≈ 1,160 writes a second and about 11,600 redirects a second on average. If you also assume the busiest hour runs at twice the average, plan for about 23,000 redirects a second at peak.
+The product is simple. Given a long URL, return a short one such as `tinyurl.com/zn9edcu`, and when someone opens the short one, send them on to the original. Assume 100 million new links a day and ten redirects for every new link, which are the chapter's assumptions. That gives 100,000,000 ÷ 86,400 ≈ 1,160 writes a second and about 11,600 redirects a second on average. If you also assume the busiest hour runs at twice the average, plan for about 23,000 redirects a second at peak.
 
 Storage is just as easy to estimate. Ten years of links is 100 million × 365 × 10 = 365 billion records, and at about 100 bytes each that comes to 36.5 terabytes (TB). That fits a sharded relational database, or a key-value store split across machines with consistent hashing.
 
@@ -20,7 +20,7 @@ Storage is just as easy to estimate. Ten years of links is 100 million × 365 ×
 
 There are two ways to make the code. The first runs the long URL through a checksum such as CRC32 (cyclic redundancy check) or a hash such as MD5 (Message Digest 5) and keeps the first seven characters. Two different addresses can land on the same seven characters. So every write has to ask the database whether the code is taken, and retry with a changed input when it is. That check gets more expensive as the table fills.
 
-The second asks a distributed ID generator for a unique number, using the Snowflake approach from [Core building blocks](./core-building-blocks.md). It writes that number in Base62, the 62 characters 0-9, a-z and A-Z. In Xu's example, ID 2009215674938 becomes `zn9edcu`. Seven characters give 62^7 codes, about 3.52 trillion, and the ID is unique already, so there is no collision check at all. You pay for it in two ways. You now run an ID service, and codes made from time-ordered IDs are easy to guess, which matters if a short link points at something private.
+The second asks a distributed ID generator for a unique number, using the Snowflake approach from [Core building blocks](./core-building-blocks.md). It writes that number in Base62, the 62 characters 0-9, a-z and A-Z. In the chapter's example, ID 2009215674938 becomes `zn9edcu`. Seven characters give 62^7 codes, about 3.52 trillion, and the ID is unique already, so there is no collision check at all. You pay for it in two ways. You now run an ID service, and codes made from time-ordered IDs are easy to guess, which matters if a short link points at something private.
 
 ### The redirect code is a product decision
 
@@ -60,13 +60,13 @@ On the write path, the service gets a new ID, encodes it, stores the pair of sho
 
 ## A web crawler (reference design)
 
-A crawler downloads a page, pulls out its links, and adds their addresses, the uniform resource locators (URLs), to the list of pages to fetch next. Xu's chapter sizes one at a billion pages a month. At that size the hard part isn't downloading. It is staying polite to the sites you visit, not fetching the same thing twice, and not getting stuck in a loop.
+A crawler downloads a page, pulls out its links, and adds their addresses, the uniform resource locators (URLs), to the list of pages to fetch next. The chapter sizes one at a billion pages a month. At that size the hard part isn't downloading. It is staying polite to the sites you visit, not fetching the same thing twice, and not getting stuck in a loop.
 
 The crawl usually runs breadth-first, a breadth-first search (BFS) that fetches the pages nearest the starting points before going deeper. A depth-first search (DFS) can wander for hours down one site's endless archive or calendar, while breadth-first reaches many sites early.
 
 ### The URL frontier
 
-The **URL frontier** is the queue of pages waiting to be fetched, and it does two jobs. The first is priority. A prioritizer scores each URL by how useful the page is likely to be. Xu's examples of that are PageRank, which counts links from other pages, the site's web traffic and how often the page changes. Then it puts the URL in a queue for its priority level. A selector reads from the high-priority queues more often than the low ones, so news pages get refreshed before an old forum thread.
+The **URL frontier** is the queue of pages waiting to be fetched, and it does two jobs. The first is priority. A prioritizer scores each URL by how useful the page is likely to be. The chapter's examples of that are PageRank, which counts links from other pages, the site's web traffic and how often the page changes. Then it puts the URL in a queue for its priority level. A selector reads from the high-priority queues more often than the low ones, so news pages get refreshed before an old forum thread.
 
 ```mermaid
 flowchart TD
@@ -91,11 +91,11 @@ The second job is politeness. Every URL for one host goes into that host's own q
 
 ### Not doing the same work twice
 
-The crawler checks for duplicates at two levels. Before a URL joins the frontier, a "URL seen?" check looks it up in a set, and Xu names a Bloom filter or a hash table as the usual tools. A **Bloom filter** is a compact bit array that can say "seen" for a URL it has never seen, though never the reverse. So its cost is that a small share of new pages get skipped, while no page gets fetched twice. After download, a content check catches different URLs that serve the same page. Xu says hashes or checksums help detect these copies. This lesson adds one more option that is not from Xu: for near copies, a fingerprint where similar pages get similar values, such as a simhash.
+The crawler checks for duplicates at two levels. Before a URL joins the frontier, a "URL seen?" check looks it up in a set, and the chapter names a Bloom filter or a hash table as the usual tools. A **Bloom filter** is a compact bit array that can say "seen" for a URL it has never seen, though never the reverse. So its cost is that a small share of new pages get skipped, while no page gets fetched twice. After download, a content check catches different URLs that serve the same page. The chapter says hashes or checksums help detect these copies. This lesson adds one more option that is not from the chapter: for near copies, a fingerprint where similar pages get similar values, such as a simhash.
 
 ### Traps and slow spots
 
-Some sites generate pages forever, such as a calendar where every month links to the next. These are **spider traps**. Xu's fix is a maximum URL length, and he notes that no single rule catches every trap. This lesson adds its own advice: cap the crawl depth per site and watch for URL patterns that repeat. Lookups in the Domain Name System (DNS), which turns a host name into an address, are slow, so the crawler caches them. Short timeouts keep one slow server from holding a worker for long. And when many crawler machines share the work, a hash of each host's name assigns it to one machine. That avoids duplicate fetches and keeps each host's politeness rules in one place.
+Some sites generate pages forever, such as a calendar where every month links to the next. These are **spider traps**. The chapter's fix is a maximum URL length, and it notes that no single rule catches every trap. This lesson adds its own advice: cap the crawl depth per site and watch for URL patterns that repeat. Lookups in the Domain Name System (DNS), which turns a host name into an address, are slow, so the crawler caches them. Short timeouts keep one slow server from holding a worker for long. And when many crawler machines share the work, a hash of each host's name assigns it to one machine. That avoids duplicate fetches and keeps each host's politeness rules in one place.
 
 ## A notification system (example design)
 
@@ -146,7 +146,7 @@ Each user sees a timeline of posts from the accounts they follow. The hard case 
 
 There are two basic answers, and each one pays in a different place. **Fan-out on write** copies the post's ID into every follower's feed cache the moment it is posted. Reading a feed is then one cache lookup, which is fast. Writing costs one copy per follower, though, and you also build feeds for followers who never open the app. **Fan-out on read** does nothing at post time. When a user opens the app, the system fetches recent posts from everyone they follow, merges them and ranks them. Writing is cheap, and reading is slow for someone who follows thousands of accounts.
 
-Xu's design mixes the two. Most accounts use fan-out on write. Accounts above a follower threshold, the celebrities, skip it, and their posts are pulled and merged in when a follower opens the feed. The threshold is a setting your team chooses, and the worked example shows what the mix saves with its invented numbers: mostly the size of write bursts and the width of each read, more than the daily total. The price of the hybrid is two code paths and a merge step on every read. What the work costs in money is covered in [Economics of infrastructure](../technical-product-sense/economics-of-infrastructure.md).
+The chapter's design mixes the two. Most accounts use fan-out on write. Accounts above a follower threshold, the celebrities, skip it, and their posts are pulled and merged in when a follower opens the feed. The threshold is a setting your team chooses, and the worked example shows what the mix saves with its invented numbers: mostly the size of write bursts and the width of each read, more than the daily total. The price of the hybrid is two code paths and a merge step on every read. What the work costs in money is covered in [Economics of infrastructure](../technical-product-sense/economics-of-infrastructure.md).
 
 ```mermaid
 flowchart TD
@@ -168,7 +168,7 @@ flowchart TD
 
 When a user posts, the post is saved and the fan-out service asks the social graph who follows the author. The post ID then goes into each follower's feed cache. If the author is over the threshold, that step is skipped. When a user opens the feed, the system reads their cached list of post IDs and fetches recent posts from the celebrities they follow. It merges and ranks the two, then fills in each post's text, images and author details from other caches.
 
-Xu's design splits that caching into five layers and says what each one stores. The reasons for keeping them apart in the table are this lesson's design reasoning, and running each layer with its own cluster, eviction rule and expiry time is one way to act on them. Treat it as one sensible layout, not a description of how any particular company runs its feed.
+The chapter's design splits that caching into five layers and says what each one stores. The reasons for keeping them apart in the table are this lesson's design reasoning, and running each layer with its own cluster, eviction rule and expiry time is one way to act on them. Treat it as one sensible layout, not a description of how any particular company runs its feed.
 
 | Cache layer | What it holds | Why it stays separate |
 | --- | --- | --- |
@@ -257,9 +257,9 @@ def hybrid_cost(accounts):
 
 ## Sources
 
-- Alex Xu, *System Design Interview*, volume 1, online edition at ByteByteGo, [*Design a URL shortener*](https://bytebytego.com/courses/system-design-interview/design-a-url-shortener): the 10:1 ratio, 100 million links a day, 365 billion records, 36.5 TB and the `zn9edcu` example, as of 2026-12-16.
-- Alex Xu, [*Design a web crawler*](https://bytebytego.com/courses/system-design-interview/design-a-web-crawler), same book: a billion pages a month, the frontier and the "URL seen?" check, as of 2026-12-16.
-- Alex Xu, [*Design a news feed system*](https://bytebytego.com/courses/system-design-interview/design-a-news-feed-system), same book: the hybrid fan-out and the five cache layers, as of 2026-12-16. The notification chapter was not reachable online, and this lesson takes no figures from it.
+- *System Design Interview*, volume 1, one of the books listed by ByteByteGo, online edition at ByteByteGo, [*Design a URL shortener*](https://bytebytego.com/courses/system-design-interview/design-a-url-shortener): the 10:1 ratio, 100 million links a day, 365 billion records, 36.5 TB and the `zn9edcu` example, as of 2026-12-16.
+- [*Design a web crawler*](https://bytebytego.com/courses/system-design-interview/design-a-web-crawler), same book: a billion pages a month, the frontier and the "URL seen?" check, as of 2026-12-16.
+- [*Design a news feed system*](https://bytebytego.com/courses/system-design-interview/design-a-news-feed-system), same book: the hybrid fan-out and the five cache layers, as of 2026-12-16. The notification chapter was not reachable online, and this lesson takes no figures from it. The opened chapter pages name no author, so this lesson credits none.
 - Roy Fielding, Mark Nottingham and Julian Reschke, [*HTTP Semantics*](https://www.rfc-editor.org/rfc/rfc9110.html), RFC 9110, June 2022, sections 15.4.2 and 15.4.3: what 301 and 302 mean, and 301 being heuristically cacheable, as of 2026-12-16.
 - Martijn Koster, Gary Illyes, Henner Zeller and Lizzi Sassman, [*Robots Exclusion Protocol*](https://www.rfc-editor.org/rfc/rfc9309.html), RFC 9309, September 2022: the 24-hour cache rule and the 500-kibibyte parsing minimum, as of 2026-12-16.
 - Apple Developer, [*Sending notification requests to APNs*](https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns): HTTP/2, token or certificate authentication, and the payload limits, as of 2026-12-16; no legacy binary protocol support as of 31 March 2021, as of 2026-12-17.
