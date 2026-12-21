@@ -63,7 +63,7 @@
 <p>Every layer before the workers is ordinary system design. The workers are where the costs that are new with AI live, so most of this lesson is about them.</p>
 <h2 id="the-llm-chat-service">The parts of a chat service</h2>
 <ul>
-<li><strong>Edge and gateway:</strong> it handles authentication, safety checks and rate limits. The limits count tokens as well as requests, because one request with a long document can cost as much as a hundred short ones.</li>
+<li><strong>Edge and gateway:</strong> it handles authentication, safety checks and rate limits. The limits count tokens as well as requests, because one request that carries a long document can cost far more than a short one.</li>
 <li><strong>Conversation service:</strong> it stores history and assembles each prompt from the system prompt, the history, any retrieved context and any tool results.</li>
 <li><strong>Router:</strong> it picks the model and the region. It can also send a request to a replica that already holds the same prompt prefix in its cache, which saves that replica from reading the prefix again.</li>
 <li><strong>Inference engines:</strong> they batch requests, manage the cache and stream tokens back as they are made, for example with server-sent events.</li>

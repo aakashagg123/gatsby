@@ -26,7 +26,7 @@ Every layer before the workers is ordinary system design. The workers are where 
 
 ## The parts of a chat service {#the-llm-chat-service}
 
-- **Edge and gateway:** it handles authentication, safety checks and rate limits. The limits count tokens as well as requests, because one request with a long document can cost as much as a hundred short ones.
+- **Edge and gateway:** it handles authentication, safety checks and rate limits. The limits count tokens as well as requests, because one request that carries a long document can cost far more than a short one.
 - **Conversation service:** it stores history and assembles each prompt from the system prompt, the history, any retrieved context and any tool results.
 - **Router:** it picks the model and the region. It can also send a request to a replica that already holds the same prompt prefix in its cache, which saves that replica from reading the prefix again.
 - **Inference engines:** they batch requests, manage the cache and stream tokens back as they are made, for example with server-sent events.

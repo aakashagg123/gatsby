@@ -30,7 +30,7 @@ You start by framing the problem as a learning task and choosing how to judge it
 
 Then you design the path: data and labels, features, model, serving within a latency budget, the A/B test, and monitoring. A **feature store** keeps one definition of each feature for both training and serving. That matters because of **training-serving skew**, which Google's *Rules of Machine Learning* defines as "a difference between performance during training and performance during serving". Its advice is to reuse code between the training pipeline and the serving pipeline whenever possible. A feature computed one way in a nightly batch and another way in the live service is a common source of that skew.
 
-The 2015 paper *Hidden Technical Debt in Machine Learning Systems*, by D. Sculley and colleagues at Google, names more risks of this kind. Its list includes hidden feedback loops, data dependencies and changes in the external world. Those three come back in "Where it goes wrong" below.
+The 2015 paper *Hidden Technical Debt in Machine Learning Systems*, by D. Sculley and colleagues, names more risks of this kind. Its list includes hidden feedback loops, data dependencies and changes in the external world. Each of the three has an entry in "Where it goes wrong" below, with drift standing for changes in the external world.
 
 ## The recommendation funnel {#the-recommendation-funnel}
 
@@ -75,7 +75,7 @@ He was talking about interviews, not model training. The point carries straight 
 
 *Every input here is invented: the items, the vectors, the costs and the bids. Every result is script output from `funnel.py`, `calibration.py` and `ann_search.py` in `system-design/code/`, which assert them.*
 
-**Funnel:** A catalogue holds 20,000 items. Assume the heavy model costs 100 units per item and retrieval costs 1 unit per item. Scoring every item with the heavy model costs 20,000 × 100 = 2,000,000 units. The funnel scores all 20,000 items cheaply, then 500 with the heavy model, which costs 20,000 + 500 × 100 = 70,000 units. That is 2,000,000 ÷ 70,000 ≈ 29 times cheaper. In this run the 500 retrieved items contained all of the heavy model's top 20. It worked because the cheap score tracks the heavy one closely. If it did not, retrieval would drop good items for ever.
+**Funnel:** A catalogue holds 20,000 items. Assume the heavy model costs 100 units per item and retrieval costs 1 unit per item. Scoring every item with the heavy model costs 20,000 × 100 = 2,000,000 units. The heavy model also uses a taste signal that the cheap score cannot see, so the two scores partly disagree. A funnel that scores all 20,000 items cheaply and then 500 with the heavy model costs 20,000 + 500 × 100 = 70,000 units, which is 2,000,000 ÷ 70,000 ≈ 28.6, or about 29 times cheaper. But those 500 items hold only 17 of the heavy model's top 20, so 3 items the heavy model would have shown are lost for ever. A pool of 2,000 keeps all 20 and costs 20,000 + 2,000 × 100 = 220,000 units, about 9.1 times cheaper than scoring everything. That is the retrieval tradeoff in two numbers: a bigger pool buys recall with heavy-model work.
 
 **Calibration:** Four ads, a, b, c and d, have bids of $2.00, $1.00, $0.50 and $3.00 per click. Their true click probabilities are 1.0%, 3.0%, 5.0% and 0.5%. Bid times probability gives $0.020, $0.030, $0.025 and $0.015, so the order is b, c, a, d. Now suppose the model's probabilities are all three times too high. The order stays b, c, a, d, but predicted clicks are 3.00 times actual clicks, and an impression of ad a is valued at $0.060 instead of $0.020. If the model instead doubles only ad a's probability, to 2.0%, ad a's value becomes $0.040 and the order changes to a, b, c, d.
 
@@ -92,7 +92,7 @@ He was talking about interviews, not model training. The point carries straight 
 
 ## Under the hood
 
-The three scripts model the ideas on small synthetic data. `funnel.py` retrieves 500 of 20,000 items with a dot product, then ranks them with a heavier score that adds a nonlinear term retrieval cannot see. `calibration.py` ranks four ads by bid times pCTR, with true, inflated and skewed probabilities. `ann_search.py` builds a coarse index of 64 buckets and measures recall against the share of vectors scanned. Its search function is the whole idea of an IVF index in four lines:
+The three scripts model the ideas on small synthetic data. `funnel.py` retrieves 500 of 20,000 items with a dot product, then ranks them with a heavier score that adds a signal retrieval cannot see. It repeats the run with a pool of 2,000. `calibration.py` ranks four ads by bid times pCTR, with true, inflated and skewed probabilities. `ann_search.py` builds a coarse index of 64 buckets and measures recall against the share of vectors scanned. Its search function is the whole idea of an IVF index in four lines:
 
 ```python
 def search(data, centroids, buckets, q, nprobe, k=10):
@@ -108,6 +108,7 @@ The first line picks the `nprobe` bucket centres nearest the query. The second g
 - **Drift:** the world changes and the model does not. Sales seasons, new slang and a new competitor all move the inputs away from the training data.
 - **Training-serving skew:** a feature is computed one way offline and another way online, so the live model sees inputs it never trained on.
 - **Hidden feedback loops:** the model shows what it already predicts people like, collects clicks only on those, and never learns about the rest.
+- **Data dependencies:** the model reads signals produced by other systems. When an upstream table or feed changes its meaning or format, the model's quality shifts with no change to the model's own code.
 - **Retrieval blind spots:** items that never reach the ranker cannot win, however good the ranker is.
 - **Miscalibration:** the ranking is right and the prices are wrong, so the auction over-charges or under-charges.
 - **Cold start:** new users and new items have no history, so the model has nothing to go on.
