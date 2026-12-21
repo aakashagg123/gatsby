@@ -22,7 +22,7 @@ flowchart LR
   F -- "retrain" --> A
 ```
 
-The loop is what makes ML systems drift. When the world changes, the inputs shift away from what the model learned, and its quality falls without any code changing. That slow decline is called **drift**, and the only defence is to measure it and retrain.
+The loop is what makes ML systems drift. When the world changes, the inputs shift away from what the model learned, and its quality falls without any code changing. That slow decline is called **drift**, and the main defence is to measure it and retrain.
 
 ## How ML design differs from classic design {#how-ml-design-differs-from-classic-design}
 

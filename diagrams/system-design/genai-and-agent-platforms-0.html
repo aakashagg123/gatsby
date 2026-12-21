@@ -31,8 +31,8 @@
   <div class="dgm-ga-grid">
     <div class="dgm-ga-c dgm-ga-info"><h5><span class="dgm-ga-n">1</span>Gateway</h5><span class="dgm-ga-t">auth · token limits</span><p>Counts tokens, not only requests.</p></div>
     <div class="dgm-ga-c dgm-ga-discovery"><h5><span class="dgm-ga-n">2</span>Conversation service</h5><span class="dgm-ga-t">history · prompt</span><p>Builds the prompt.</p></div>
-    <div class="dgm-ga-c dgm-ga-caution"><h5><span class="dgm-ga-n">3</span>Router</h5><span class="dgm-ga-t">load and cache aware</span><p>Sends a prompt prefix to the replica that holds it.</p></div>
-    <div class="dgm-ga-c dgm-ga-danger"><h5><span class="dgm-ga-n">4</span>GPU replicas</h5><span class="dgm-ga-t">continuous batching · KV cache</span><p>Memory and bandwidth, not compute, set the limits.</p></div>
+    <div class="dgm-ga-c dgm-ga-caution"><h5><span class="dgm-ga-n">3</span>Router</h5><span class="dgm-ga-t">cache-aware</span><p>Sends a prompt prefix to the replica that holds it.</p></div>
+    <div class="dgm-ga-c dgm-ga-danger"><h5><span class="dgm-ga-n">4</span>GPU replicas</h5><span class="dgm-ga-t">continuous batching · KV cache</span><p>During decode, memory and bandwidth, not compute, set the limits.</p></div>
     <div class="dgm-ga-c dgm-ga-success"><h5><span class="dgm-ga-n">5</span>Stream tokens back</h5><span class="dgm-ga-t">server-sent events</span><p>First token, then the rest.</p></div>
   </div>
   <p class="dgm-ga-foot">Agents add a loop: the model proposes a tool call, a gateway checks it, and a checkpoint saves progress.</p>
