@@ -13,7 +13,7 @@
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 03</span>
     <h1>Traffic, caching, APIs and storage choice</h1>
   </div>
-  <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: stable</em></p>
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: stable</em></p>
 <!-- voice: human -->
 
 <p>Picture a Tuesday morning (an illustration, not a real incident). The cache cluster restarts after a routine upgrade and comes back empty. Every request that used to stop at the cache now goes to the database, which was sized for the few percent of requests the cache missed. Within a minute the database is at full load, queries time out, the app retries them, and the retries make it worse. The status page says "degraded performance", and the cause is a component that was supposed to make things faster.</p>

@@ -2,7 +2,7 @@
 
 *Part of [System design for the technical PM](./README.md)*
 
-*Last reviewed: 2026-10 · Volatility: fast*
+*Last reviewed: 2026-12 · Volatility: fast*
 
 <!-- voice: human -->
 
