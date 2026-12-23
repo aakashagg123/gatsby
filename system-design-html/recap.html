@@ -399,7 +399,7 @@
 <td>34</td>
 <td>Social graph search</td>
 <td><a href="social-and-media-systems.html">Social and media systems</a></td>
-<td>From the TAO and Unicorn papers</td>
+<td>Not sized; for context, Facebook's TAO paper (2013) reports that TAO can sustain a billion reads a second</td>
 <td>Rich queries against the cost of a very popular node</td>
 <td>Inverted index over edges, set intersection</td>
 </tr>
@@ -592,11 +592,12 @@
 <h2 id="sources">Sources</h2>
 <ul>
 <li>Each fact in this recap is taken from a lesson, and the lesson's Sources list gives its primary source and date. The cases above rest on these:</li>
-<li>Google Cloud, <a href="https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW">incident report for 12 June 2025</a>, as cited in <a href="reliability-and-operations.html">Reliability and operations</a>.</li>
-<li>Cloudflare, <a href="https://blog.cloudflare.com/18-november-2025-outage/"><em>Cloudflare outage on November 18, 2025</em></a>, as cited in <a href="reliability-and-operations.html">Reliability and operations</a>.</li>
-<li>Amazon Web Services, <a href="https://aws.amazon.com/message/101925/">summary of the DynamoDB service disruption in the Northern Virginia region</a>, October 2025, as cited in <a href="reliability-and-operations.html">Reliability and operations</a>.</li>
-<li>Giuseppe DeCandia et al., <a href="https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"><em>Dynamo: Amazon's Highly Available Key-value Store</em></a>, SOSP 2007, as cited in <a href="core-building-blocks.html">Core building blocks</a>.</li>
-<li>Subramanian Muralidhar et al., <a href="https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-muralidhar.pdf"><em>f4: Facebook's Warm BLOB Storage System</em></a>, OSDI 2014, as cited in <a href="social-and-media-systems.html">Social and media systems</a>.</li>
+<li>Google Cloud, <a href="https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW">incident report for 12 June 2025</a>, as of 2026-12-23, as cited in <a href="reliability-and-operations.html">Reliability and operations</a>.</li>
+<li>Cloudflare, <a href="https://blog.cloudflare.com/18-november-2025-outage/"><em>Cloudflare outage on November 18, 2025</em></a>, as of 2026-12-23, as cited in <a href="reliability-and-operations.html">Reliability and operations</a>.</li>
+<li>Amazon Web Services, <a href="https://aws.amazon.com/message/101925/">summary of the DynamoDB service disruption in the Northern Virginia region</a>, October 2025, as of 2026-12-23, as cited in <a href="reliability-and-operations.html">Reliability and operations</a>.</li>
+<li>Giuseppe DeCandia et al., <a href="https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"><em>Dynamo: Amazon's Highly Available Key-value Store</em></a>, SOSP 2007, as of 2026-12-23, as cited in <a href="core-building-blocks.html">Core building blocks</a>.</li>
+<li>Nathan Bronson et al., <a href="https://www.usenix.org/system/files/conference/atc13/atc13-bronson.pdf"><em>TAO: Facebook's Distributed Data Store for the Social Graph</em></a>, USENIX ATC 2013, as of 2026-12-23: "TAO can sustain a billion reads per second on a changing data set of many petabytes", as cited in <a href="social-and-media-systems.html">Social and media systems</a>.</li>
+<li>Subramanian Muralidhar et al., <a href="https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-muralidhar.pdf"><em>f4: Facebook's Warm BLOB Storage System</em></a>, OSDI 2014, as of 2026-12-23, as cited in <a href="social-and-media-systems.html">Social and media systems</a>.</li>
 <li>The reference designs are modelled on the topics of chapters in the <em>System Design Interview</em> books listed by ByteByteGo, as each lesson explains. The opened chapter pages name no author, so this track credits none. Martin Kleppmann's <a href="https://dataintensive.net/"><em>Designing Data-Intensive Applications</em></a> (O'Reilly) is background reading for the distributed-data lessons.</li>
 <li>The counts on this page are this track's own: 15 lessons plus the question bank, the 53 rows of the question bank, and 38 distinct designs. The lessons have 39 design sections, because the short delivery-routing section in Social and media systems repeats the design in Location and geo services, so it is counted once. The numbers in the questions are invented inputs or script output from <code>system-design/code/</code>, as each lesson labels them.</li>
 </ul></div>
