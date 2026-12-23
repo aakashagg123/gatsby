@@ -199,7 +199,7 @@ flowchart LR
 
 ### Why event sourcing suits a wallet
 
-Regulators and auditors expect complete records of money movements, and event sourcing is one way to keep them. It is not the only way: an ordinary ledger table with an audit log can also satisfy them. What the event log gives you is history by construction. You can rebuild any balance at any past moment by replaying events up to that point. You fix a mistake by appending a reversal, never by editing the past. And you can replay the same events through a new projection to answer a question nobody thought of when the events were written. The cost is replay time, which grows with history until you add periodic snapshots.
+Event sourcing is one way to keep a complete history of money movements. It is not the only way: an ordinary ledger table with an audit log also keeps one. What the event log gives you is history by construction. You can rebuild any balance at any past moment by replaying events up to that point. You fix a mistake by appending a reversal, never by editing the past. And you can replay the same events through a new projection to answer a question nobody thought of when the events were written. The cost is replay time, which grows with history until you add periodic snapshots.
 
 ## From the show
 

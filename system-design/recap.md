@@ -100,7 +100,7 @@ Every design in the track, in lesson order. The scale column holds each lesson's
 
 **Hash the key to pick the machine.** The key-value store places keys on a ring with virtual nodes. Nearby friends spreads its Redis channels with consistent hashing. The crawler assigns each host to one machine by a hash of its name, which also keeps that host's politeness rules in one place. A leaderboard split by player hash spreads writes evenly, and then every rank query has to ask all the servers.
 
-**Keep history where someone will audit it.** The wallet and the exchange keep event logs, the payment system keeps a double-entry ledger, and the ad pipeline keeps raw events so it can replay them when the counting logic changes. Regulators and auditors expect complete records of money movements. Event sourcing is one way to keep them, and an ordinary ledger table with an audit log is another.
+**Keep history where someone will audit it.** The wallet and the exchange keep event logs, the payment system keeps a double-entry ledger, and the ad pipeline keeps raw events so it can replay them when the counting logic changes. An auditor can follow ledger entries from any balance back to its causes. Event sourcing is one way to keep that history, and an ordinary ledger table with an audit log is another.
 
 **Fan out once, deliver many times.** Nearby friends uses a pub/sub channel per user. The feed copies post IDs into followers' caches, except for the biggest accounts. The metrics pipeline feeds both the database writers and the alert evaluator from one Kafka topic. The exchange sends market data by UDP multicast, and the chat design copies a group message into each member's inbox, which is why it caps group size.
 
@@ -112,7 +112,7 @@ Every design in the track, in lesson order. The scale column holds each lesson's
 
 **"Exactly once" is built, not delivered.** Kafka's design documentation for version 4.4, as of December 2026, says its transactions give exactly-once delivery when you read from Kafka topics and write back to Kafka topics, and that other systems generally need to cooperate. Outside it, you get at-least-once delivery plus effects that can repeat safely, as in the 80-against-60 crash example. Removing duplicates has its own trap: a Bloom filter that removes repeat clicks throws away a real click on every false positive, so the bill comes out low.
 
-**Stage every change, data included.** None of these three changes went out in stages. Cloudflare's 2019 firewall rule went global in seconds, the 2025 Google Cloud policy data was replicated globally within seconds, and the 2025 Cloudflare feature file, rebuilt every five minutes, was published to the whole network. In the reliability lesson's worked example, a staged rollout caught a bad version at its first stage, with only 1% of traffic exposed.
+**Stage every change, data included.** Cloudflare's 2019 firewall rule went global in seconds, the 2025 Google Cloud policy data was replicated globally within seconds, and the 2025 Cloudflare feature file, rebuilt every five minutes, was published to the whole network. In the reliability lesson's worked example, a staged rollout caught a bad version at its first stage, with only 1% of traffic exposed.
 
 ## The through-line
 
@@ -137,7 +137,7 @@ Every design in the track starts from the same few questions: how many requests 
 7. **1,000 requests arrive at the moment a hot cache key expires. How do you keep the database safe?**
    <details><summary>Answer</summary>Coalesce requests so one request refills the cache and the rest wait: 1 read instead of 1,000. Add jitter to expiry times so keys do not expire together. (<a href="./web-scale-services.md">Web-scale services</a>)</details>
 8. **At 100 million new links a day, how long do 7 Base62 characters last?**
-   <details><summary>Answer</summary>About 96.4 years. 62 to the 7th power is about 3.52 trillion codes, which is about 35,216 days at that rate. (<a href="./web-scale-services.md">Web-scale services</a>)</details>
+   <details><summary>Answer</summary>About 96.4 years, counting a 365.25-day year. 62 to the 7th power is about 3.52 trillion codes, which is about 35,216 days at that rate. (<a href="./web-scale-services.md">Web-scale services</a>)</details>
 9. **A message log delivers at least once, and a consumer crashes after processing a message but before committing its offset. What protects you?**
    <details><summary>Answer</summary>An idempotent consumer, with the IDs it has processed saved in the same transaction as the effect. Without it the example charged 80 instead of 60. (<a href="./data-infrastructure.md">Data infrastructure</a>)</details>
 10. **A user retries a chat send because the ack was lost. How do you avoid a duplicate message?**

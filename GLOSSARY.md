@@ -1641,7 +1641,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Event sourcing** — Storing every change as an appended event, and working out current state by replaying the events.
 
-*In plain terms.* A balance becomes a projection of the event log rather than a value that gets overwritten. You can rebuild any past state and fix a mistake by appending a reversal. The cost is replay time, which grows with history until you add snapshots. It is one way to keep the complete records auditors expect, not the only way.
+*In plain terms.* A balance becomes a projection of the event log rather than a value that gets overwritten. You can rebuild any past state and fix a mistake by appending a reversal. The cost is replay time, which grows with history until you add snapshots. It is one way to keep a complete history of money movements, not the only way.
 
 *For example.* A wallet appends {type: "transfer", from: A, to: B, amount: 50} instead of overwriting two balances.
 

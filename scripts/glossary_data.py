@@ -4831,7 +4831,7 @@ GLOSSARY = [
 {
  "k":'event-sourcing',"t":'Event sourcing',"cat":'System design',
  "short":'Storing every change as an appended event, and working out current state by replaying the events.',
- "fp":'A balance becomes a projection of the event log rather than a value that gets overwritten. You can rebuild any past state and fix a mistake by appending a reversal. The cost is replay time, which grows with history until you add snapshots. It is one way to keep the complete records auditors expect, not the only way.',
+ "fp":'A balance becomes a projection of the event log rather than a value that gets overwritten. You can rebuild any past state and fix a mistake by appending a reversal. The cost is replay time, which grows with history until you add snapshots. It is one way to keep a complete history of money movements, not the only way.',
  "example":'A wallet appends {type: "transfer", from: A, to: B, amount: 50} instead of overwriting two balances.',
  "uses":['Wallets and ledgers', 'Audit trails', 'Replaying history through new logic'],
  "see":('Transactional and financial systems', 'system-design/transactional-and-financial.md'),
