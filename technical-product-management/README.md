@@ -55,8 +55,7 @@ flowchart TB
    eval-driven development, model upgrades as migrations, the data flywheel and vibe coding.
 
 Each lesson opens with a situation, works through one invented example step by step, and ends with
-things to do next. Most include short, credited moments from practitioners who have been guests on
-The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)).
+things to do next.
 
 ## Where the depth lives
 

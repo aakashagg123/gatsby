@@ -67,7 +67,7 @@ Read it in three passes. First the shift: the question to ask about an AI featur
 - [**Evaluating context quality**](./evaluating-context-quality.md) grades whether the context was right, separately from whether the answer was good.
 - [**Context engineering across the product lifecycle**](./context-across-the-product-lifecycle.md) covers the different job context work does at discovery, delivery and launch.
 
-Each lesson opens with a situation, works through an invented example step by step, and ends with things to do next. Several include short, credited moments from practitioners who have been guests on The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)).
+Each lesson opens with a situation, works through an invented example step by step, and ends with things to do next.
 
 ## Connects to other tracks
 

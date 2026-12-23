@@ -90,7 +90,7 @@ Read it in three passes. **The spine:** knowledge flows into the model, the mode
 - [**Safety, security & governance**](./safety-security-and-governance.md) covers prompt injection, the lethal trifecta and the Rule of Two, hooks as hard guardrails and agent identity.
 - [**Agentic AI as a product**](./agentic-ai-as-a-product.md) is the capstone: where agents pay, supervised cost, pricing and designing for trust.
 
-Each lesson opens with a situation, works through an invented example with the numbers shown, and ends with things to do next. Most include short, credited moments from practitioners who have been guests on The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)). Guests' views are theirs, and the lessons say so.
+Each lesson opens with a situation, works through an invented example with the numbers shown, and ends with things to do next.
 
 ## Where the depth lives
 

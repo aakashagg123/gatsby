@@ -53,7 +53,7 @@ Read it in three passes. **The core idea:** a model does one thing, predicting t
 - [**Choosing a model**](./choosing-a-model.md) covers capability, cost, latency, effort and routing as one decision.
 - [**Prompting vs. RAG vs. fine-tuning**](./prompting-vs-rag-vs-finetuning.md) covers the order to try the levers in, and how to name the gap you have.
 
-Each lesson opens with a situation, works through an invented example with the numbers shown, and ends with things to do next. Most include short, credited moments from practitioners who have been guests on The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)). Guests' views are theirs, and the lessons say so.
+Each lesson opens with a situation, works through an invented example with the numbers shown, and ends with things to do next.
 
 ## Where the depth lives
 

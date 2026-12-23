@@ -11,9 +11,7 @@ For a PM moving into AI product management, this matters more than it used to. A
 distributed system with a probabilistic part wired into the middle of it. Latency, cost, failure,
 security and data flow stop being back-end details and become product decisions. This module builds
 the mental models one system concept at a time. Each lesson opens with a situation, works one
-invented example through with the numbers shown, and ends with things to do next. Most include
-short, credited moments from practitioners who have been guests on The Growth Podcast with Aakash
-Gupta ([news.aakashg.com](https://www.news.aakashg.com)).
+invented example through with the numbers shown, and ends with things to do next.
 
 ## How the lessons fit together
 
