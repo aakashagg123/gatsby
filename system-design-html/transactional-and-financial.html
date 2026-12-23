@@ -164,7 +164,7 @@ ZRANGE   leaderboard:2026-10 0 9 REV WITHSCORES  # top 10 with scores; O(log N +
 </ul>
 <p>This lesson's judgment is that a game with fewer than about 100 million players is usually simpler on one large Redis server than on either split. Check that against your own memory measurement before you rely on it.</p>
 <h2 id="payment-system">Payment system (reference design)</h2>
-<p>Assume millions of payments a day, taken through a <strong>payment service provider (PSP)</strong>, such as Stripe, Braintree or Adyen. Every money movement goes into a double-entry ledger, each payment must run exactly once, and the books are checked against the PSP and the bank every night.</p>
+<p>Assume millions of payments a day, taken through a <strong>payment service provider (PSP)</strong>, an outside company that processes the payment. Every money movement goes into a double-entry ledger, each payment must run exactly once, and the books are checked against the PSP and the bank every night.</p>
 <h3 id="keep-card-numbers-off-your-servers">Keep card numbers off your servers</h3>
 <p>The design never lets raw card numbers touch the merchant's systems. Stripe's Payment Intents API, as its documentation describes it as of December 2026, is one example of the pattern. The server creates a payment for an amount and currency, and passes its <strong>client secret</strong> to the app. The customer types card details into the PSP's own form inside the app, and the PSP's code confirms the payment. Stripe's guide then calls it best practice for the server to learn the result from <strong>webhooks</strong>, messages the PSP sends to the merchant's server, rather than trusting the app to report it.</p>
 <style>

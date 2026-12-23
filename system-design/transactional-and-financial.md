@@ -118,7 +118,7 @@ This lesson's judgment is that a game with fewer than about 100 million players 
 
 ## Payment system (reference design) {#payment-system}
 
-Assume millions of payments a day, taken through a **payment service provider (PSP)**, such as Stripe, Braintree or Adyen. Every money movement goes into a double-entry ledger, each payment must run exactly once, and the books are checked against the PSP and the bank every night.
+Assume millions of payments a day, taken through a **payment service provider (PSP)**, an outside company that processes the payment. Every money movement goes into a double-entry ledger, each payment must run exactly once, and the books are checked against the PSP and the bank every night.
 
 ### Keep card numbers off your servers
 
