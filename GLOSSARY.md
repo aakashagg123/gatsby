@@ -1401,7 +1401,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Double-entry ledger** — A bookkeeping log where every transaction posts equal debits and credits and balances are derived.
 
-*In plain terms.* The invariant that entries sum to zero catches one-sided or malformed entries, though a wrong amount posted on both sides still balances. Entries are immutable, and money is held as integers in minor units.
+*In plain terms.* The invariant that entries sum to zero catches one-sided or malformed entries, though a wrong amount posted on both sides still balances. In this track's design, entries are only appended, and money is held as integer cents.
 
 *For example.* A $20 charge posts -2,000 to the card, +1,940 to the merchant and +60 to fees.
 

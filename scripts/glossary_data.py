@@ -4514,7 +4514,7 @@ GLOSSARY = [
 {
  "k":'double-entry-ledger',"t":'Double-entry ledger',"aliases":['ledger'],"cat":'System design',
  "short":'A bookkeeping log where every transaction posts equal debits and credits and balances are derived.',
- "fp":'The invariant that entries sum to zero catches one-sided or malformed entries, though a wrong amount posted on both sides still balances. Entries are immutable, and money is held as integers in minor units.',
+ "fp":"The invariant that entries sum to zero catches one-sided or malformed entries, though a wrong amount posted on both sides still balances. In this track's design, entries are only appended, and money is held as integer cents.",
  "example":'A $20 charge posts -2,000 to the card, +1,940 to the merchant and +60 to fees.',
  "uses":['Payments', 'Auditing'],
  "see":('Transactional and financial systems', 'system-design/transactional-and-financial.md'),
