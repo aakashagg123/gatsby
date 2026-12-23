@@ -1493,7 +1493,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 *In plain terms.* Sender Policy Framework (SPF) lists the servers that may send for a domain. DomainKeys Identified Mail (DKIM) signs each message with a private key and publishes the matching public key in DNS, and receivers use that public key to check the signature. DMARC passes a message only when SPF or DKIM passes for a domain that aligns with the From address people see, and tells receivers what to do with mail that fails. Gmail and Yahoo have enforced sender requirements built on these checks since February 2024.
 
-*For example.* Google's sender guidelines ask bulk senders, about 5,000 messages a day to personal Gmail accounts, for SPF and DKIM, a DMARC record, From alignment and one-click unsubscribe.
+*For example.* Google's sender guidelines ask bulk senders, those sending more than 5,000 messages a day to Gmail accounts, for SPF and DKIM, a DMARC record and From alignment, and one-click unsubscribe in marketing and subscribed messages.
 
 *Where it shows up:* Email deliverability; Bulk and transactional email.
 

@@ -140,7 +140,7 @@
 <p>A success closes the breaker and clears the count. A failure in the half-open state, or a run of failures that reaches the threshold, opens it and notes the time, so the reset timer starts again.</p>
 <h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li><strong>A global change with no stages:</strong> one push, of code or of data, reaches every machine at once.</li>
+<li><strong>A global change with no stages:</strong> one push, of code or of data, reaches every machine within seconds or minutes.</li>
 <li><strong>A retry storm:</strong> clients multiply the load on a struggling service, or a crowd of restarts hits the same dependency together.</li>
 <li><strong>A cascading failure:</strong> a slow dependency fills every thread, and the failure spreads upward.</li>
 <li><strong>Recovery that depends on the failed system:</strong> dashboards, DNS and access tools go down together.</li>

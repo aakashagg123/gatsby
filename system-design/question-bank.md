@@ -126,4 +126,4 @@ The levels and the coverage column are a plain table in this file. Each link poi
 
 - The question wording, the levels and the coverage column are this track's own. The levels are a judgment, not a standard.
 - The worked example's inputs are invented, and its results are script output from `system-design/code/estimator.py`.
-- Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its licence. The transcript text is machine-made and the quotes have not been checked against the audio.
+- Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its [licence](https://github.com/aakashg/growth-podcast-transcripts/blob/main/LICENSE). The transcript text is machine-made and the quotes have not been checked against the audio.

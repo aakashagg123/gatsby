@@ -4850,7 +4850,7 @@ GLOSSARY = [
  "k":'email-authentication',"t":'Email authentication (SPF, DKIM, DMARC)',"aliases":['SPF', 'DKIM', 'DMARC'],"cs":True,"cat":'System design',
  "short":'Three checks published in DNS that let a receiving mail server trust that a message comes from the domain it claims.',
  "fp":'Sender Policy Framework (SPF) lists the servers that may send for a domain. DomainKeys Identified Mail (DKIM) signs each message with a private key and publishes the matching public key in DNS, and receivers use that public key to check the signature. DMARC passes a message only when SPF or DKIM passes for a domain that aligns with the From address people see, and tells receivers what to do with mail that fails. Gmail and Yahoo have enforced sender requirements built on these checks since February 2024.',
- "example":"Google's sender guidelines ask bulk senders, about 5,000 messages a day to personal Gmail accounts, for SPF and DKIM, a DMARC record, From alignment and one-click unsubscribe.",
+ "example":"Google's sender guidelines ask bulk senders, those sending more than 5,000 messages a day to Gmail accounts, for SPF and DKIM, a DMARC record and From alignment, and one-click unsubscribe in marketing and subscribed messages.",
  "uses":['Email deliverability', 'Bulk and transactional email'],
  "see":('Data infrastructure', 'system-design/data-infrastructure.md'),
  "related":['message-queue'],

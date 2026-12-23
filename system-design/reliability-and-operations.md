@@ -141,7 +141,7 @@ A success closes the breaker and clears the count. A failure in the half-open st
 
 ## Where it goes wrong
 
-- **A global change with no stages:** one push, of code or of data, reaches every machine at once.
+- **A global change with no stages:** one push, of code or of data, reaches every machine within seconds or minutes.
 - **A retry storm:** clients multiply the load on a struggling service, or a crowd of restarts hits the same dependency together.
 - **A cascading failure:** a slow dependency fills every thread, and the failure spreads upward.
 - **Recovery that depends on the failed system:** dashboards, DNS and access tools go down together.
