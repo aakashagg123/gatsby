@@ -21,7 +21,7 @@
 <div class="dgm-notif">
   <span class="dgm-notif-chip">Per-channel message queues</span>
   <h4>A slow channel never blocks a fast one</h4>
-  <p class="dgm-notif-sub">SMS depends on carrier networks; push is near-instant — each gets its own queue and workers.</p>
+  <p class="dgm-notif-sub">SMS depends on carrier networks and push usually returns faster, so each channel gets its own queue and workers.</p>
 
   <div class="dgm-notif-row">
     <div class="dgm-notif-n">Service / Trigger</div>
@@ -33,8 +33,8 @@
 
   <div class="dgm-notif-channels">
     <div class="dgm-notif-ch"><div class="q">Push Queue</div><div class="w">Push Workers — APNS / FCM</div></div>
-    <div class="dgm-notif-ch"><div class="q">SMS Queue</div><div class="w">SMS Workers — Twilio</div></div>
-    <div class="dgm-notif-ch"><div class="q">Email Queue</div><div class="w">Email Workers — SendGrid</div></div>
+    <div class="dgm-notif-ch"><div class="q">SMS Queue</div><div class="w">SMS Workers — SMS provider</div></div>
+    <div class="dgm-notif-ch"><div class="q">Email Queue</div><div class="w">Email Workers — email provider</div></div>
   </div>
 
   <div class="dgm-notif-track">All three workers → Event Tracking</div>

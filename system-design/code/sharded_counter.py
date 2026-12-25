@@ -33,4 +33,5 @@ if __name__ == "__main__":
     print(f"double tap by u1 counted once: results {taps}, count {l.count}")
     assert total1 == total16 == 50_000 and sixteen < one / 10
     assert taps == [True, False, False, True] and l.count == 2
+    assert sixteen == 3195   # pinned for the lesson
     print("sharded counter ok")

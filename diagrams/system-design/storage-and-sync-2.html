@@ -23,15 +23,15 @@
 </style>
 <div class="dgm-tier">
   <span class="dgm-tier-chip">Storage tiering</span>
-  <h4>Cold storage is 5–10x cheaper per GB than hot</h4>
-  <p class="dgm-tier-sub">Not all data is equally hot — auto-tier by inactivity.</p>
+  <h4>Colder classes cost less to store and more to read back</h4>
+  <p class="dgm-tier-sub">Thresholds are this design's settings. Example list prices, S3 us-east-1, December 2026: Standard $0.023 per GB-month; Glacier Instant Retrieval $0.004 per GB-month plus $0.03 per GB read back.</p>
 
   <div class="dgm-tier-row">
-    <div class="dgm-tier-n hot"><h6>Hot — SSD</h6><p>Recently modified files</p></div>
+    <div class="dgm-tier-n hot"><h6>Hot — SSD</h6><p>Accessed in the last 30 days</p></div>
     <span class="dgm-tier-arr">→ 30d inactive →</span>
-    <div class="dgm-tier-n warm"><h6>Warm — HDD</h6><p>Accessed in last 30 days</p></div>
+    <div class="dgm-tier-n warm"><h6>Warm — HDD</h6><p>Not accessed for 30 to 90 days</p></div>
     <span class="dgm-tier-arr">→ 90d inactive →</span>
-    <div class="dgm-tier-n cold"><h6>Cold — archival</h6><p>Untouched 90+ days</p></div>
+    <div class="dgm-tier-n cold"><h6>Cold — cheaper per GB, costs more to read back</h6><p>Untouched 90+ days</p></div>
   </div>
 
   <div class="dgm-tier-back">↩ User accesses a cold file → promoted back to hot</div>

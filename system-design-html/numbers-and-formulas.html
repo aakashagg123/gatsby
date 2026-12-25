@@ -8,24 +8,19 @@
 <body><header class="topbar">
   <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>System Design</span><em>a systems module</em></a>
   <nav class="topnav"><a class="Button" data-variant="ghost" data-color="secondary" data-size="sm" data-pill href="../index.html"><span class="ButtonInner">← All courses</span></a></nav>
-</header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink" href="foundations-and-framework.html">1 · Foundations &amp; framework</a><a class="modlink active" href="numbers-and-formulas.html">2 · Numbers, formulas and papers to know</a><a class="modlink" href="traffic-caching-apis-and-storage-choice.html">3 · Traffic, caching, APIs and storage choice</a><a class="modlink" href="core-building-blocks.html">4 · Core building blocks</a><a class="modlink" href="distributed-data-and-consistency.html">5 · Distributed data and consistency</a><a class="modlink" href="web-scale-services.html">6 · Web-scale services</a><a class="modlink" href="real-time-systems.html">7 · Real-time systems</a><a class="modlink" href="storage-and-sync.html">8 · Storage &amp; sync</a><a class="modlink" href="location-and-geo-services.html">9 · Location &amp; geo services</a><a class="modlink" href="data-infrastructure.html">10 · Data infrastructure</a><a class="modlink" href="transactional-and-financial.html">11 · Transactional &amp; financial systems</a><a class="modlink" href="ml-system-design.html">12 · ML system design: recommendations, ads and search</a><a class="modlink" href="genai-and-agent-platforms.html">13 · GenAI and agent platforms</a><a class="modlink" href="social-and-media-systems.html">14 · Social and media systems</a><a class="modlink" href="reliability-and-operations.html">15 · Reliability and operations</a><a class="modlink" href="question-bank.html">16 · Question bank: 50 design questions mapped to the lessons</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
+</header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink" href="foundations-and-framework.html">1 · Foundations &amp; framework</a><a class="modlink active" href="numbers-and-formulas.html">2 · Numbers, formulas and papers to know</a><a class="modlink" href="traffic-caching-apis-and-storage-choice.html">3 · Traffic, caching, APIs and storage choice</a><a class="modlink" href="core-building-blocks.html">4 · Core building blocks</a><a class="modlink" href="distributed-data-and-consistency.html">5 · Distributed data and consistency</a><a class="modlink" href="web-scale-services.html">6 · Web-scale services</a><a class="modlink" href="real-time-systems.html">7 · Real-time systems</a><a class="modlink" href="storage-and-sync.html">8 · Storage &amp; sync</a><a class="modlink" href="location-and-geo-services.html">9 · Location &amp; geo services</a><a class="modlink" href="data-infrastructure.html">10 · Data infrastructure</a><a class="modlink" href="transactional-and-financial.html">11 · Transactional &amp; financial systems</a><a class="modlink" href="ml-system-design.html">12 · ML system design: recommendations, ads and search</a><a class="modlink" href="genai-and-agent-platforms.html">13 · GenAI and agent platforms</a><a class="modlink" href="social-and-media-systems.html">14 · Social and media systems</a><a class="modlink" href="reliability-and-operations.html">15 · Reliability and operations</a><a class="modlink" href="question-bank.html">16 · Question bank: 53 design questions mapped to the lessons</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
   <div class="hero">
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 02</span>
     <h1>Numbers, formulas and papers to know</h1>
   </div>
-  <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: stable</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>Good design starts with arithmetic. A few numbers let you say, in a minute, whether a design needs one machine or a thousand. You need five kinds of figure. <strong>Latency orders of magnitude</strong> tell you what is cheap and what is slow. <strong>Availability tables</strong> turn "three nines" into minutes of downtime. <strong>Estimation shortcuts</strong> turn "a billion requests a day" into a rate per second. <strong>Size facts</strong> give you bytes per ID and per record. <strong>Classic papers</strong> name the ideas that real systems still use.</p>
-<p>None of these numbers is exact. Say "roughly", show your working, and round hard. Being right to a factor of two is enough. Being wrong by a factor of a thousand is the failure to avoid.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — Most scope and cost arguments are really arithmetic arguments. A PM who can do the arithmetic can tell a reasonable plan from a fantasy in the room.</p>
-<p><strong>What it changes in your decisions</strong> — You turn an availability promise into a downtime budget. You turn a growth forecast into queries per second. You spot a design that needs a hundred times more capacity than the forecast supports.</p>
-<p><strong>Ask your eng team</strong> — <em>"What are the peak requests per second, the storage per year and the downtime this SLO allows? How did you get each number?"</em></p>
-<p><strong>Risk if ignored</strong> — A promise of "five nines" that allows 26 seconds of outage a month, with no way to meet it. Or a design reviewed for the wrong scale.</p>
-</blockquote>
-<h2 id="the-mental-model-a-ladder-of-costs">The mental model: a ladder of costs</h2>
-<p>Each rung is about a thousand times slower than the one above it. A memory read is nanoseconds. A network round trip in a data center is a fraction of a millisecond. A disk seek is milliseconds. A trip across an ocean is hundreds of milliseconds. Design means keeping the hot path on the upper rungs.</p>
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: stable</em></p>
+<!-- voice: human -->
+
+<p>A sales lead forwards you a contract draft for a large customer. It promises 99.99% uptime a month, with service credits if you miss. Engineering says the platform is "very reliable", and the deal closes Friday. Would you sign it?</p>
+<p>You can answer that in about a minute, without a meeting, if you carry a handful of numbers in your head. 99.99% of a 30-day month is 4.32 minutes of allowed downtime, so a single bad deploy that takes five minutes to roll back breaks the promise on its own. Most arguments about scope, cost and reliability turn out to be arithmetic arguments in disguise. This lesson gives you the figures to settle them: how slow each kind of operation is, what each "nine" allows, how to turn a daily total into a rate, how big common things are, and the papers that named the ideas real systems still use.</p>
+<p>None of these numbers is exact, so say "roughly", show your working and round hard, because being right to a factor of two is enough. Being wrong by a factor of a thousand is the mistake to avoid.</p>
+<h2 id="latency-the-ladder-of-costs">Latency: the ladder of costs</h2>
+<p>Picture the operations a computer does as rungs on a ladder, from a read of memory at the top to a packet crossing an ocean at the bottom. Each rung down is much slower, and the gap from top to bottom is huge: an ocean round trip (about 150 ms) takes roughly 1.5 million times as long as a memory read (about 100 ns). Design mostly means keeping the busiest path on the upper rungs.</p>
 <style>
 .dgm-nf{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-discovery-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -54,20 +49,19 @@
 </style>
 <div class="dgm-nf">
   <span class="dgm-nf-chip">Ladder of costs</span>
-  <h4>Each rung is roughly a thousand times slower</h4>
-  <p class="dgm-nf-sub">Keep the hot path on the upper rungs.</p>
+  <h4>Each rung down is much slower than the one above</h4>
+  <p class="dgm-nf-sub">An ocean round trip takes about 1.5 million times as long as a memory read. Keep the hot path on the upper rungs.</p>
   <div class="dgm-nf-grid">
     <div class="dgm-nf-c dgm-nf-success"><h5><span class="dgm-nf-n">1</span>Memory</h5><span class="dgm-nf-t">about 100 ns</span><p>A cache or in-process read.</p></div>
-    <div class="dgm-nf-c dgm-nf-info"><h5><span class="dgm-nf-n">2</span>SSD read</h5><span class="dgm-nf-t">16 to 100 µs</span><p>Random read, order of magnitude.</p></div>
-    <div class="dgm-nf-c dgm-nf-discovery"><h5><span class="dgm-nf-n">3</span>Data center round trip</h5><span class="dgm-nf-t">about 0.5 ms</span><p>One network hop.</p></div>
+    <div class="dgm-nf-c dgm-nf-info"><h5><span class="dgm-nf-n">2</span>SSD read</h5><span class="dgm-nf-t">between the two</span><p>Faster than a disk seek, slower than memory. Check your drive's spec sheet.</p></div>
+    <div class="dgm-nf-c dgm-nf-discovery"><h5><span class="dgm-nf-n">3</span>Data center round trip</h5><span class="dgm-nf-t">about 0.5 ms</span><p>Within one data center.</p></div>
     <div class="dgm-nf-c dgm-nf-caution"><h5><span class="dgm-nf-n">4</span>Disk seek</h5><span class="dgm-nf-t">about 10 ms</span><p>A spinning disk.</p></div>
-    <div class="dgm-nf-c dgm-nf-danger"><h5><span class="dgm-nf-n">5</span>Ocean crossing</h5><span class="dgm-nf-t">about 150 ms</span><p>California to Europe.</p></div>
+    <div class="dgm-nf-c dgm-nf-danger"><h5><span class="dgm-nf-n">5</span>Ocean round trip</h5><span class="dgm-nf-t">about 150 ms</span><p>California to the Netherlands and back.</p></div>
   </div>
-  <p class="dgm-nf-foot">Exact values vary by hardware. The ratios are what matter.</p>
+  <p class="dgm-nf-foot">Figures from Jeff Dean's 2009 LADIS slides. The SSD rung has no number, because it varies by drive. Use the ratios, and measure the digits.</p>
 </div>
 
-<h2 id="mechanics">Mechanics</h2>
-<h3 id="latency-orders-of-magnitude">Latency orders of magnitude</h3>
+<p>This is the track's one copy of the latency table. Every figure in it comes from the "Numbers Everyone Should Know" slide in Jeff Dean's 2009 LADIS talk, so the figures describe hardware of that time.</p>
 <table>
 <thead>
 <tr>
@@ -78,32 +72,45 @@
 <tbody>
 <tr>
 <td>L1 cache reference</td>
-<td>1 ns</td>
+<td>0.5 ns</td>
 </tr>
 <tr>
 <td>Main memory reference</td>
 <td>100 ns</td>
 </tr>
 <tr>
-<td>SSD random read (NVMe, order of magnitude)</td>
-<td>16 to 100 µs</td>
+<td>Send 2 KB over a 1 Gbps network</td>
+<td>20 µs</td>
 </tr>
 <tr>
-<td>Round trip within a data center</td>
+<td>Read 1 MB sequentially from memory</td>
+<td>250 µs</td>
+</tr>
+<tr>
+<td>Round trip within the same data center</td>
 <td>0.5 ms</td>
 </tr>
 <tr>
-<td>Hard disk seek</td>
+<td>Disk seek</td>
 <td>10 ms</td>
 </tr>
 <tr>
-<td>Round trip California to Europe</td>
+<td>Read 1 MB sequentially from disk</td>
+<td>20 ms</td>
+</tr>
+<tr>
+<td>Send a packet California → Netherlands → California</td>
 <td>150 ms</td>
+</tr>
+<tr>
+<td>Random read from a solid-state drive (SSD)</td>
+<td>between a memory read and a disk seek; see your drive's specification sheet</td>
 </tr>
 </tbody>
 </table>
-<p>Exact values change with hardware. The ratios are what matter.</p>
-<h3 id="availability-allowed-downtime">Availability: allowed downtime</h3>
+<p>The solid-state drive (SSD) row is not on Dean's slide, so it carries no number here. An SSD read is much slower than memory and much faster than a spinning disk's seek, and the exact figure varies by drive, so look it up on your own drive's specification sheet. The other rows describe 2009 hardware and some will have changed since, so use the table for ratios and replace the digits with your own measurements before launch.</p>
+<h2 id="availability-turning-nines-into-minutes">Availability: turning nines into minutes</h2>
+<p>An availability target is a downtime budget in disguise. Google's <em>Site Reliability Engineering</em> book defines the terms: a service level indicator (SLI) is "a carefully defined quantitative measure of some aspect of the level of service that is provided", and a service level objective (SLO) is "a target value or range of values for a service level that is measured by an SLI". A service level agreement (SLA) is, in the book's words, "an explicit or implicit contract with your users" that sets what happens when its SLOs are met or missed. The yearly column uses a 365.25-day year, and the monthly column uses a 30-day month.</p>
 <table>
 <thead>
 <tr>
@@ -135,8 +142,9 @@
 </tr>
 </tbody>
 </table>
-<p>Services in series multiply: two 99.9% services give about 99.8%. Independent copies in parallel multiply the failure chances: two 99.9% replicas give 1 − 0.001² = 99.9999%, but only if their failures are truly independent, and they rarely are.</p>
-<h3 id="estimation-shortcuts">Estimation shortcuts</h3>
+<p>Services that depend on each other in a chain multiply their availabilities. Two 99.9% services in a series chain give about 99.8%, which is twice the downtime of either one. Independent copies in parallel multiply their chances of failure instead, so two 99.9% replicas give 1 − 0.001² = 99.9999%. That only holds if their failures really are independent, and they rarely are, because copies tend to share a rack, a region, a deploy pipeline or a configuration file.</p>
+<h2 id="turning-traffic-into-rates">Turning traffic into rates</h2>
+<p>A forecast usually arrives as a daily or monthly total, and a design needs a rate per second. These shortcuts do the conversion in your head.</p>
 <table>
 <thead>
 <tr>
@@ -159,7 +167,7 @@
 </tr>
 <tr>
 <td>Peak against average</td>
-<td>plan for 2 to 3 times the average, and measure yours</td>
+<td>this lesson's rule of thumb: plan for 2 to 3 times the average, then measure yours</td>
 </tr>
 <tr>
 <td>Powers of two</td>
@@ -167,9 +175,22 @@
 </tr>
 </tbody>
 </table>
-<h3 id="sizes">Sizes</h3>
-<p>A UUID is 16 bytes. A 64-bit ID is 8 bytes. An ASCII character is 1 byte. A short code of 6 Base62 characters gives about 56.8 billion values. 7 characters give about 3.52 trillion.</p>
-<h3 id="classic-papers-worth-knowing">Classic papers worth knowing</h3>
+<p>Sizes matter too, so keep a few in mind. A universally unique identifier (UUID) is 128 bits, or 16 bytes. A 64-bit ID is 8 bytes, and a character in the American Standard Code for Information Interchange (ASCII), stored as text, takes 1 byte. A short code of 6 Base62 characters (a to z, A to Z, 0 to 9) gives about 56.8 billion values, and 7 characters give about 3.52 trillion.</p>
+<h2 id="worked-example-three-promises-checked">Worked example: three promises, checked</h2>
+<p><em>An invented example: the promises and sizes are assumed, and the results are script output from <code>system-design/code/estimator.py</code>.</em></p>
+<p><strong>The availability promise:</strong> back to the contract, where a promise of 99.99% a month allows 4.32 minutes of downtime, because 0.0001 × 30 days × 24 hours × 60 minutes = 4.32. If your team's usual rollback takes five minutes, one bad deploy breaks the promise, so either the rollback gets faster or the contract says 99.9%.</p>
+<p><strong>Two dependencies:</strong> A checkout depends on a payment service and an inventory service, each at 99.9%. In series they give 0.999 × 0.999 = 99.8%, which allows about 86 minutes of downtime in a 30-day month. That is double what either service promises alone, and it is the number your checkout can honestly promise before you add anything of your own.</p>
+<p><strong>A memory estimate:</strong> A reverse image search holds 100 billion images as vectors of 128 numbers, each number 4 bytes. That's 100 billion × 128 × 4 bytes = 51.2 terabytes (TB). Compressing each vector to 32 bytes gives 100 billion × 32 bytes = 3.2 TB. In this lesson's rough judgment, that moves the index from a large cluster to a handful of big-memory servers, which changes the cost conversation.</p>
+<h2 id="what-the-arithmetic-trades-away">What the arithmetic trades away</h2>
+<p>Every estimate rests on choices, and each choice costs something.</p>
+<ul>
+<li><strong>Precision against speed:</strong> More decimals rarely change the design. The cost of stopping early is that you might miss a factor of two, so stop when the next digit would not change what you build.</li>
+<li><strong>Average against peak:</strong> Sizing for the average fails at the daily peak. Sizing for the worst peak you can imagine wastes money most of the day, so pick a peak you have measured or a ratio you can defend.</li>
+<li><strong>Nines against cost:</strong> Each extra nine needs more redundancy, faster detection and more practised recovery. The cost is engineering time and spare capacity, and it climbs steeply with each nine.</li>
+<li><strong>Remembered numbers against measured ones:</strong> The tables get you started in a meeting. They are a decade or more old in places, so they cost you accuracy the moment real measurements exist.</li>
+</ul>
+<h2 id="classic-papers-worth-knowing">Classic papers worth knowing</h2>
+<p>These papers named ideas that engineers still use as shorthand. Most appeared at the Symposium on Operating Systems Principles (SOSP), the Symposium on Operating Systems Design and Implementation (OSDI) or the USENIX Annual Technical Conference (ATC). You don't need to read them all, but it helps to know what someone means by "a Dynamo-style store".</p>
 <table>
 <thead>
 <tr>
@@ -182,7 +203,7 @@
 <tr>
 <td>2003</td>
 <td>The Google File System</td>
-<td>Distributed storage on cheap machines</td>
+<td>Distributed storage on cheap commodity machines</td>
 </tr>
 <tr>
 <td>2004</td>
@@ -192,72 +213,57 @@
 <tr>
 <td>2006</td>
 <td>Bigtable</td>
-<td>A wide-column store</td>
+<td>Storage as a sparse, distributed, persistent, sorted map</td>
 </tr>
 <tr>
 <td>2006</td>
 <td>Chubby</td>
-<td>A lock service built on consensus</td>
+<td>A lock service for loosely coupled systems</td>
 </tr>
 <tr>
 <td>2007</td>
 <td>Dynamo</td>
-<td>A leaderless, highly available key-value store</td>
+<td>A highly available key-value store with no single leader</td>
 </tr>
 <tr>
 <td>2010</td>
 <td>Haystack</td>
-<td>Photo storage that avoids extra disk seeks</td>
+<td>Photo storage that keeps metadata in memory to save disk reads</td>
 </tr>
 <tr>
 <td>2011</td>
 <td>Kafka</td>
-<td>A distributed log</td>
+<td>A messaging system for log processing, built around a log</td>
 </tr>
 <tr>
 <td>2012</td>
 <td>Spanner</td>
-<td>A globally consistent database</td>
+<td>A globally distributed database</td>
 </tr>
 <tr>
 <td>2013</td>
 <td>TAO</td>
-<td>A social-graph store</td>
+<td>A data store for the social graph</td>
 </tr>
 <tr>
 <td>2014</td>
 <td>Raft</td>
-<td>Consensus designed to be understood</td>
+<td>A consensus algorithm designed to be understandable</td>
 </tr>
 <tr>
 <td>2015</td>
 <td>Borg</td>
-<td>Cluster management, the ancestor of Kubernetes</td>
+<td>Cluster management, whose lessons shaped Kubernetes</td>
 </tr>
 <tr>
 <td>2016</td>
 <td>Deep Neural Networks for YouTube Recommendations</td>
-<td>The two-stage recommender</td>
+<td>A recommender split into candidate generation and ranking</td>
 </tr>
 </tbody>
 </table>
-<h2 id="tradeoffs-and-decisions">Tradeoffs and decisions</h2>
-<ul>
-<li><strong>Precision vs. speed.</strong> More decimals rarely change the design. Stop when the next digit would not.</li>
-<li><strong>Average vs. peak.</strong> Sizing for the average fails at the peak. Sizing for the worst peak wastes money.</li>
-<li><strong>Nines vs. cost.</strong> Each extra nine costs far more than the last.</li>
-<li><strong>Memorized numbers vs. measured numbers.</strong> Use the table to start. Replace it with your own measurements.</li>
-</ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>No units.</strong> "A lot of storage" is not an estimate.</li>
-<li><strong>Peak ignored.</strong> A plan that holds on average and fails at the daily peak.</li>
-<li><strong>Nines in the contract, not in the design.</strong> An SLA that no architecture can meet.</li>
-<li><strong>Independent failures assumed.</strong> Two replicas in the same rack are not independent.</li>
-<li><strong>Latency numbers from 2005.</strong> Disks and networks have changed. Use the ratios, not the digits.</li>
-</ul>
 <h2 id="under-the-hood">Under the hood</h2>
-<p>The file is <code>system-design/code/estimator.py</code>. It is the same file as in the <a href="foundations-and-framework.html">foundations lesson</a>, and it also holds the availability and Base62 functions.</p>
+<p>The code lives in <code>system-design/code/estimator.py</code>, and the <a href="foundations-and-framework.html">foundations lesson</a> uses the same file for its traffic estimate, and it also holds the availability and Base62 functions.</p>
 <pre><code class="language-python">def downtime_minutes(availability, days=30):
     return (1 - availability) * days * 24 * 60
 
@@ -273,38 +279,54 @@ def parallel(*avail):
         out *= (1 - a)
     return 1 - out
 </code></pre>
-<h2 id="worked-example-three-promises-checked">Worked example: three promises, checked</h2>
-<p><em>The numbers come from <code>system-design/code/estimator.py</code>.</em></p>
-<p><strong>An availability promise.</strong> A product page promises 99.99% a month. That is 4.32 minutes. A single bad deploy that takes five minutes to roll back breaks the promise on its own.</p>
-<p><strong>Two dependencies.</strong> A checkout depends on a payment service and an inventory service, each at 99.9%. In series they give 99.8%, which allows about 86 minutes of downtime in a 30-day month, double what either promises alone.</p>
-<p><strong>A memory estimate.</strong> A reverse image search holds 100 billion images as 128-dimension vectors of 4-byte numbers: 100 billion × 128 × 4 bytes = 51.2 TB. Compressing each vector to 32 bytes gives 3.2 TB, which fits on a handful of machines.</p>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li class="task todo">Are the inputs to every estimate written down, with units?</li>
-<li class="task todo">Is peak traffic estimated, not only the average?</li>
-<li class="task todo">Is every availability promise converted to minutes of allowed downtime?</li>
-<li class="task todo">Are series dependencies multiplied?</li>
-<li class="task todo">Are failures in a redundant pair checked for independence?</li>
-<li class="task todo">Are the latency numbers replaced by measurements before launch?</li>
+<li><strong>No units:</strong> "A lot of storage" is not an estimate, and nobody can check a number that has no unit.</li>
+<li><strong>The peak is ignored:</strong> The plan holds on average and falls over at the busiest hour of the busiest day.</li>
+<li><strong>Nines in the contract but not in the design:</strong> Someone signs an agreement that no part of the architecture was built to meet.</li>
+<li><strong>Independence is assumed:</strong> Two replicas in the same rack, region or deploy pipeline fail together, so the parallel formula overstates their availability.</li>
+<li><strong>Old numbers treated as current:</strong> The latency table dates from 2009. Use its ratios, and measure the digits.</li>
+</ul>
+<h2 id="what-to-do-next">What to do next</h2>
+<ul>
+<li class="task todo">Turn every availability promise you own into minutes of downtime per month, and compare it with your slowest rollback.</li>
+<li class="task todo">Multiply the availabilities of everything on your critical path, and check the result against what you promise customers.</li>
+<li class="task todo">Ask your team for peak requests per second, storage per year and the downtime the target allows, and how they got each number.</li>
+<li class="task todo">Write down the inputs and units behind every estimate in your next design document.</li>
+<li class="task todo">For any redundant pair, ask what they share: a rack, a region, a pipeline or a config file.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="foundations-and-framework.html">Foundations and framework</a> — the four-step framework and a full estimate.</li>
-<li><a href="core-building-blocks.html">Core building blocks</a> — IDs and Base62 in practice.</li>
-<li><a href="../cost-optimization/index.html">Cost optimization</a> — turning capacity into money.</li>
-<li><a href="../transformers/generating-text-and-the-kv-cache.html">Generating text and the KV cache</a> — the same counting habit for model serving.</li>
-<li><a href="../evaluation-and-observability/index.html">Evaluation and observability</a> — measuring the real numbers.</li>
+<li><a href="foundations-and-framework.html">Foundations and framework</a> has the four-step framework and a full traffic estimate.</li>
+<li><a href="core-building-blocks.html">Core building blocks</a> puts IDs and Base62 codes to work.</li>
+<li><a href="../technical-product-sense/latency-scale-performance.html">Latency, scale &amp; performance</a> treats latency as a budget a product spends.</li>
+<li><a href="../technical-product-sense/reliability-and-failure.html">Reliability and failure</a> explains error budgets from the product side.</li>
+<li><a href="../cost-optimization/index.html">Cost optimization</a> turns capacity into money.</li>
+<li><a href="../transformers/generating-text-and-the-kv-cache.html">Generating text and the KV cache</a> applies the same counting habit to model serving.</li>
+<li><a href="../evaluation-and-observability/index.html">Evaluation and observability</a> covers measuring the real numbers.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Jeff Dean, "Numbers everyone should know", and the widely circulated "latency numbers every programmer should know": the latency orders of magnitude. Exact values vary by hardware.</li>
-<li>Betsy Beyer et al., <em>Site Reliability Engineering</em>, O'Reilly, 2016 (sre.google/sre-book): SLIs, SLOs and error budgets.</li>
-<li>Martin Kleppmann, <em>Designing Data-Intensive Applications</em>, O'Reilly, 2017: the standard reference for the papers above.</li>
-<li>The Google File System (SOSP 2003), MapReduce (OSDI 2004), Bigtable (OSDI 2006), Chubby (OSDI 2006), Dynamo (SOSP 2007), Haystack (OSDI 2010), Kafka (NetDB 2011), Spanner (OSDI 2012), TAO (USENIX ATC 2013), Raft (USENIX ATC 2014), Borg (EuroSys 2015) and Covington et al., <em>Deep Neural Networks for YouTube Recommendations</em> (RecSys 2016).</li>
-<li>The availability and size figures are computed. They come from <code>system-design/code/estimator.py</code>. These sources were not re-opened during this revision, and the lesson's fact-check is pending.</li>
+<li>Jeff Dean, <a href="https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf"><em>Designs, Lessons and Advice from Building Large Distributed Systems</em></a>, talk slides, LADIS 2009, slide "Numbers Everyone Should Know". Every latency figure in the table, as of 2026-12-13.</li>
+<li>Betsy Beyer et al., <em>Site Reliability Engineering</em>, <a href="https://sre.google/sre-book/service-level-objectives/">chapter 4, "Service Level Objectives"</a>: the quoted definitions of SLI, SLO and SLA, as of 2026-12-13.</li>
+<li>RFC 9562, <a href="https://www.rfc-editor.org/rfc/rfc9562.html"><em>Universally Unique IDentifiers (UUIDs)</em></a>, May 2024: a UUID is 128 bits long, as of 2026-12-13.</li>
+<li>The papers, each opened at its publisher's or author's page on 2026-12-13:</li>
+<li>Ghemawat, Gobioff and Leung, <a href="https://research.google/pubs/the-google-file-system/"><em>The Google File System</em></a>, SOSP 2003.</li>
+<li>Dean and Ghemawat, <a href="https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/"><em>MapReduce: Simplified Data Processing on Large Clusters</em></a>, OSDI 2004.</li>
+<li>Chang et al., <a href="https://www.usenix.org/legacy/event/osdi06/tech/chang/chang_html/index.html"><em>Bigtable: A Distributed Storage System for Structured Data</em></a>, OSDI 2006. Section 2 describes the data model as "a sparse, distributed, persistent multi-dimensional sorted map". As of 2026-12-14.</li>
+<li>Burrows, <a href="https://research.google/pubs/the-chubby-lock-service-for-loosely-coupled-distributed-systems/"><em>The Chubby Lock Service for Loosely-Coupled Distributed Systems</em></a>, OSDI 2006.</li>
+<li>DeCandia et al., <a href="https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"><em>Dynamo: Amazon's Highly Available Key-value Store</em></a>, SOSP 2007.</li>
+<li>Beaver et al., <a href="https://www.usenix.org/conference/osdi10/finding-needle-haystack-facebooks-photo-storage"><em>Finding a Needle in Haystack: Facebook's Photo Storage</em></a>, OSDI 2010.</li>
+<li>Kreps, Narkhede and Rao, <a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2017/09/Kafka.pdf"><em>Kafka: a Distributed Messaging System for Log Processing</em></a>, NetDB 2011.</li>
+<li>Corbett et al., <a href="https://www.usenix.org/conference/osdi12/technical-sessions/presentation/corbett"><em>Spanner: Google's Globally-Distributed Database</em></a>, OSDI 2012.</li>
+<li>Bronson et al., <a href="https://www.usenix.org/conference/atc13/technical-sessions/presentation/bronson"><em>TAO: Facebook's Distributed Data Store for the Social Graph</em></a>, USENIX ATC 2013.</li>
+<li>Ongaro and Ousterhout, <a href="https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro"><em>In Search of an Understandable Consensus Algorithm</em></a>, USENIX ATC 2014.</li>
+<li>Verma et al., <a href="https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/"><em>Large-scale cluster management at Google with Borg</em></a>, EuroSys 2015. Section 8 describes how lessons from Borg informed Kubernetes.</li>
+<li>Covington, Adams and Sargin, <a href="https://research.google/pubs/deep-neural-networks-for-youtube-recommendations/"><em>Deep Neural Networks for YouTube Recommendations</em></a>, RecSys 2016.</li>
+<li>The availability, rate and size figures are arithmetic, and the worked example's results are script output from <code>system-design/code/estimator.py</code>.</li>
 </ul></div>
-  <div class="pagenav"><a class="navcard prev" href="foundations-and-framework.html"><span class="lbl">← Previous</span><span class="ttl">Foundations &amp; framework</span></a><a class="navcard next" href="traffic-caching-apis-and-storage-choice.html"><span class="lbl">→ Next</span><span class="ttl">Traffic, caching, APIs and storage choice</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-a-ladder-of-costs">The mental model: a ladder of costs</a><a class="h2" href="#mechanics">Mechanics</a><a class="h3" href="#latency-orders-of-magnitude">Latency orders of magnitude</a><a class="h3" href="#availability-allowed-downtime">Availability: allowed downtime</a><a class="h3" href="#estimation-shortcuts">Estimation shortcuts</a><a class="h3" href="#sizes">Sizes</a><a class="h3" href="#classic-papers-worth-knowing">Classic papers worth knowing</a><a class="h2" href="#tradeoffs-and-decisions">Tradeoffs and decisions</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-three-promises-checked">Worked example: three promises, checked</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  <div class="pagenav"><a class="navcard prev" href="foundations-and-framework.html"><span class="lbl">← Previous</span><span class="ttl">Foundations &amp; framework</span></a><a class="navcard next" href="traffic-caching-apis-and-storage-choice.html"><span class="lbl">→ Next</span><span class="ttl">Traffic, caching, APIs and storage choice</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the numbers, not the technology. They drive the architecture, and every operation must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#latency-the-ladder-of-costs">Latency: the ladder of costs</a><a class="h2" href="#availability-turning-nines-into-minutes">Availability: turning nines into minutes</a><a class="h2" href="#turning-traffic-into-rates">Turning traffic into rates</a><a class="h2" href="#worked-example-three-promises-checked">Worked example: three promises, checked</a><a class="h2" href="#what-the-arithmetic-trades-away">What the arithmetic trades away</a><a class="h2" href="#classic-papers-worth-knowing">Classic papers worth knowing</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

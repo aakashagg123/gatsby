@@ -2,48 +2,29 @@
 
 *Part of [System design for the technical PM](./README.md)*
 
-*Last reviewed: 2026-10 · Volatility: stable*
+*Last reviewed: 2026-12 · Volatility: stable*
 
-## TL;DR
+<!-- voice: human -->
 
-Three systems where latency is the product. A **chat system** serves 50 million daily users through WebSocket connections to stateful chat servers. It uses a key-value store for message history and heartbeat-based presence detection. A **search autocomplete** system responds in under 100ms at 48,000 peak QPS. It pre-computes top-k results at every node of a trie data structure, rebuilt weekly in batch and sharded by prefix range. And a **video streaming platform** at YouTube scale (5 billion daily views) parallelizes upload and transcoding through a DAG-based processing pipeline. It serves popular content from CDN edge nodes, and streams via adaptive bitrate protocols (MPEG-DASH, HLS) that adjust quality to the viewer's bandwidth in real time.
+A user on a train types "running late, start without me" and taps send just as the train enters a tunnel (an invented example). The app spins, so they tap send again. When the train comes out, their friend either sees the message twice, or sees nothing for two minutes and then both copies at once. Nothing crashed. Nobody had decided how the chat system should retry a send, put messages in order, or catch a phone up after it went quiet.
 
-> 🎯 **For the technical PM**
->
-> **Why it matters** — In real-time systems, latency *is* the feature. A chat message that takes 3 seconds to deliver feels broken. Autocomplete that takes 500ms is useless — the user has already finished typing. A video that buffers for 10 seconds loses the viewer. These systems require fundamentally different architecture from request-response services: persistent connections, stateful servers, and aggressive caching at every layer.
->
-> **What it changes in your decisions** — You define latency budgets per interaction (message delivery < 200ms, autocomplete < 100ms, video start < 2s). You size infrastructure for concurrent connections, not just QPS. You accept that stateful servers are harder to operate than stateless ones, and plan accordingly.
->
-> **Ask your eng team** — *"What's the delivery latency at P99 for a 1:1 message, a group message to 500 people, and a presence update — and which of those degrades first under load?"*
->
-> **Risk if ignored** — Chat that feels sluggish compared to competitors. Autocomplete that returns stale or irrelevant suggestions because the trie update cycle is too slow. Video that buffers on mobile because the CDN strategy doesn't account for the long tail of content.
+In these products, speed and correctness are the feature. A chat message that takes three seconds feels broken, a suggestion that arrives after the user finished typing is useless, and a video that stalls loses the viewer. This lesson walks through three designs. The chat system and the video platform are reference designs drawn from chapters of the *System Design Interview* books listed by ByteByteGo, and the search autocomplete design is the lesson's own example. Every scale figure is an assumption for teaching, not a measurement of a real company. By the end you should be able to set a latency budget for each interaction and size for open connections, not only for requests. You should also know the questions that catch duplicate messages and leaky upload links before users do.
 
----
+## A chat system (reference design)
 
-## Chat system
+Say you are building messaging for 50 million daily active users, with one-to-one chats, groups of up to 500 members (an invented cap), online indicators and message history. The basic problem is that the web's request-and-response model only lets the client ask. Chat needs the server to push a message to a phone the moment it arrives.
 
-The product: real-time messaging for 50 million daily active users. 1:1 chats, group chats (up to 500 members), online presence indicators, and message history. The fundamental challenge: HTTP is request-response, but chat requires the server to *push* messages to the client the instant they arrive.
+### Getting messages to the phone
 
-### Connection strategy: polling, long polling, WebSocket
+There are three ways to fake or build a server push, and they cost very different amounts.
 
-Three approaches to server-to-client communication, with very different resource profiles:
+With **polling**, the client asks "anything new?" every few seconds and the server answers at once, usually with nothing. It is simple and works everywhere. If all 50 million users were online and polling every 3 seconds, that would be about 16.7 million requests a second, nearly all of them empty. A message could still wait up to 3 seconds to be seen.
 
-**Polling** — The client sends a request every few seconds asking "any new messages?" The server responds immediately with either new messages or an empty response.
+With **long polling**, the client asks and the server holds the request open until a message arrives or a timeout passes, then the client asks again. Empty answers mostly go away and delivery gets faster. Each cycle is still a fresh request, though. And the server holding a user's open request may not be the one that received their message, so servers have to coordinate.
 
-- **Pro:** Simple, works everywhere.
-- **Con:** Wasteful — most polls return empty responses. With 50M users polling every 3 seconds, that's 16M requests/second for mostly nothing. Latency is bounded by the polling interval.
+A **WebSocket**, defined in RFC 6455 in December 2011, starts as an ordinary web request that asks to upgrade, then stays open so both sides can send at any time. After that, each message travels in a frame with a header of 2 to 14 bytes. The size depends on the message length, and on the 4-byte masking key that every frame from client to server must carry. Compare that with a full set of request headers on every poll. The cost moves to the servers, which now hold state. Each connection lives on one machine, load balancing has to keep it there, and restarting a machine drops everyone on it. This lesson's view is that WebSocket is the sensible default for chat, with a fallback for the networks that block it.
 
-**Long polling** — The client sends a request, and the server holds it open until a new message arrives (or a timeout, typically 30-60 seconds). When a message arrives, the server responds immediately and the client opens a new connection.
-
-- **Pro:** Reduces empty responses. Lower latency than polling.
-- **Con:** The sender and receiver may connect to different servers — the server holding the sender's connection may not be the one holding the receiver's long poll. Requires server coordination. Still opens a new HTTP connection for each message cycle.
-
-**WebSocket** — A persistent, full-duplex connection initiated by an HTTP upgrade handshake. Once established, both client and server can send messages at any time over the same connection.
-
-- **Pro:** True real-time. Minimal overhead per message (no HTTP headers on each exchange). Efficient for bidirectional communication.
-- **Con:** Stateful — the server must maintain the connection. Load balancing is harder (connections are sticky). Server restarts disconnect all clients on that server.
-
-WebSocket is the clear winner for chat. The initial connection cost is amortized over thousands of messages, and the per-message overhead drops from ~800 bytes (HTTP headers) to ~6 bytes (WebSocket frame).
+The figure shows how the design fits together, for a one-to-one message and for a group.
 
 ```mermaid
 flowchart LR
@@ -62,9 +43,9 @@ flowchart LR
   end
 ```
 
-### Architecture: stateless + stateful tiers
+### Two tiers: stateless and stateful
 
-The chat system separates stateless services from stateful chat servers:
+The design splits the work in two. Logging in, profiles and group management are ordinary stateless web services behind a load balancer, backed by a relational database, and any server can answer any request. The chat servers are different, because each one holds the open connections of the users assigned to it and must know where everyone else is connected. A service-discovery layer, Apache ZooKeeper in the chapter's design, keeps the list of chat servers and picks one for each new client by load and location.
 
 ```mermaid
 flowchart TD
@@ -77,69 +58,21 @@ flowchart TD
   SD --> CS
 ```
 
-**Stateless services** — Authentication, user profile, group management, and all non-chat API calls. These are standard HTTP services behind a load balancer, horizontally scalable, using a relational database.
+### Storing the history
 
-**Stateful chat servers** — Each client maintains a WebSocket connection to one chat server. The server tracks which clients are connected and routes messages accordingly. Because connections are stateful, you can't arbitrarily load-balance them. A client must reconnect to a specific server, or to any server if there's a shared presence layer.
+Message history has a particular shape. Recent messages are read all the time, old ones rarely, and messages are appended rather than changed. The volume adds up fast, too: if each of the 50 million users sends 40 messages a day (another invented figure), that is 2 billion new messages a day. The chapter's design keeps history in a key-value store, with HBase and Cassandra as examples. For one-to-one chats the key is the message ID, which grows with time like the Snowflake IDs in [Core building blocks](./core-building-blocks.md). For group chats it is the pair (channel ID, message ID). "Show the latest 50 messages" then becomes one short scan of neighbouring keys. The cost is that the store answers the questions you planned for and little else. A new kind of query, such as search across all chats, needs its own index.
 
-**Service discovery (Zookeeper)** — When a client connects, the service discovery layer assigns it to a chat server based on server load, geographic proximity, and available capacity. Zookeeper maintains the registry of available chat servers and their current connection counts.
+### Sending, groups and catching up
 
-### Chat storage: why not RDBMS
+For a one-to-one message, the sender's chat server gives it a message ID, stores it, and looks up which chat server holds the recipient. It passes the message there through an internal queue, and that server pushes it down the recipient's connection. If the recipient is offline, the message waits in storage and a push notification goes out through the [notification system](./web-scale-services.md).
 
-Message history has a distinctive access pattern:
+In the chapter's design, a group message is copied into each member's inbox, and connected members get it pushed. A variation, which is this lesson's own and not the chapter's, stores the message once and puts only a reference in each inbox. Either way it is fan-out on write, the same idea as the [news feed](./web-scale-services.md), and it is why the design caps group size. The chapter notes that WeChat caps groups at 500 members, and with groups that small the copying is cheap. A broadcast channel with millions of followers would switch to fan-out on read.
 
-- **Recent messages** are read frequently (opening a chat loads the last 20-50 messages)
-- **Old messages** are read rarely (scrolling back)
-- **Writes are append-only** — messages are never updated (ignoring edits for simplicity)
-- **The dataset is enormous** — 50M users sending 40 messages/day = 2 billion messages/day
+When a phone reconnects after a tunnel, a network switch or a server restart, it sends the highest message ID it has seen. The server returns everything newer, and because IDs follow time, that is again a simple scan. The send side needs one more idea, which the worked example below walks through. Each send carries an ID the phone made up, so the server recognises a retried send and doesn't store it twice. That is the fix for the train in the opening.
 
-A relational database struggles with this. Random reads across a 2-billion-row-per-day table are slow, and the write volume overwhelms single-master replication. A **key-value store** (HBase, Cassandra) is the standard choice:
+### Who is online
 
-- **Key:** `(channel_id, message_id)` where message_id is a Snowflake-style time-ordered ID
-- **Value:** message content, sender, timestamp, metadata
-- **Access pattern:** range scan on message_id within a channel (fetch latest N messages)
-
-The time-ordered key ensures that recent messages are physically co-located on disk, making the dominant query (latest messages) a fast sequential read.
-
-### Message flow: 1:1 chat
-
-1. User A sends a message via their WebSocket connection to Chat Server 1
-2. Chat Server 1 generates a message ID (time-ordered) and stores the message in the KV store
-3. Chat Server 1 checks the connection registry: is User B connected? To which server?
-4. If User B is connected to Chat Server 2, route the message to Chat Server 2 via an internal message queue
-5. Chat Server 2 pushes the message to User B over their WebSocket connection
-6. If User B is offline, the message is stored and a push notification is sent via the [notification system](./web-scale-services.md)
-
-### Message flow: group chat
-
-Group messages use a **per-recipient inbox** model. When a message is sent to a group of 500 members:
-
-1. The message is stored once in the KV store
-2. A copy of the message reference (message ID + group ID) is written to each member's inbox
-3. Each member's chat server pushes the message to connected members
-4. Offline members receive it from their inbox when they reconnect
-
-This is essentially fanout-on-write at the message level — similar to the [news feed](./web-scale-services.md) pattern. For small groups (under 500), the fanout cost is acceptable. For broadcast channels with millions of subscribers, you'd switch to fanout-on-read.
-
-### Message sync
-
-When a client reconnects (after a network switch, app background/foreground, or server failover), it needs to catch up on missed messages. The client tracks `cur_max_message_id` — the ID of the last message it received. On reconnection:
-
-1. Client sends `cur_max_message_id` to the chat server
-2. Server queries the KV store: all messages in the user's channels with ID > `cur_max_message_id`
-3. Server pushes the delta to the client
-
-This is efficient because message IDs are time-ordered — the query is a simple range scan.
-
-### Online presence
-
-Presence (online/offline/away status) seems simple but is surprisingly expensive at scale. With 50M daily users, presence changes are frequent (phone locks, network switches, app backgrounding).
-
-**Heartbeat model:**
-1. Client sends a heartbeat to the presence server every 5 seconds via the WebSocket connection
-2. If the server doesn't receive a heartbeat for 30 seconds, it marks the user as offline
-3. When a user's status changes, the presence server publishes the update
-
-**Fanout for presence updates:** If User A has 500 friends online, each status change triggers 500 push updates. This is manageable for 1:1 friend lists. For group chats, presence is fetched on-demand (when a user opens the group info) rather than pushed in real time.
+Showing who is online sounds trivial and turns out to be expensive, because phones lock, switch networks and drop into the background all day. In this design each client sends a heartbeat every 5 seconds, and the server marks a user offline after 30 seconds of silence. Those are example settings, and the chapter says its own 30 seconds was picked arbitrarily. A shorter timeout makes the dot more honest and costs more heartbeats. Each status change is published to the user's friends, so a user with 500 friends online triggers 500 updates. For large groups, the chapter suggests, as a possible solution, fetching online status only when a user enters a group or refreshes the friend list, rather than pushing every change.
 
 ```mermaid
 flowchart TD
@@ -150,17 +83,13 @@ flowchart TD
   PubSub --> FN[Friend N's chat server]
 ```
 
----
+## Search autocomplete (example design)
 
-## Search autocomplete
+This section is the lesson's own example design. The books' autocomplete chapter could not be checked, so treat every setting here, from the five stored completions to the weekly rebuild, as an assumption to replace with your own. As a user types into a search box, show the five best completions within 100 milliseconds (an invented target). Assume 10 million daily users, each typing 5 searches of 6 characters a day, which is 300 million keystrokes. Spread evenly, that is 300,000,000 ÷ 86,400 ≈ 3,470 requests a second. Searches bunch into a few busy hours, so assume a peak of about 48,000 a second, roughly 14 times the average. That peak factor is invented too, and your own traffic logs should replace it.
 
-The product: as a user types in a search box, show the top 5 most relevant completions in under 100ms. With 10 million daily active users, each typing an average of 5 queries with 6 characters each, that's 300 million keystrokes per day — about 3,500 QPS average, 48,000 at peak (roughly 14x average, accounting for time-of-day concentration).
+### A tree of prefixes with the answers stored inside
 
-### The trie data structure
-
-A **trie** (prefix tree) is the natural data structure for prefix matching. Each node represents a character, and the path from root to a node represents a prefix. Searching for "din" walks root → d → i → n in O(L) time, where L is the prefix length.
-
-The naive approach — walk to the prefix node, then enumerate all descendants to find completions — is too slow. A subtree might contain millions of terms. Instead, **cache the top-k results at every node**:
+A **trie** is a tree where each step down adds one character, so the path from the top to a node spells a prefix. Finding "din" means walking d, then i, then n, which takes as many steps as the prefix has characters. Collecting every word below that node would be far too slow, because there could be millions. So this example design stores the top five completions at every node, ready to return. A lookup becomes a short walk plus reading a stored list. The cost is memory, and the fact that the stored lists are expensive to keep current, so the trie is rebuilt on a schedule rather than updated on every search.
 
 ```mermaid
 flowchart TD
@@ -172,11 +101,9 @@ flowchart TD
   DIN --> DINO["dino<br/>top-5: dinosaur, dino, dinosaurs, ..."]
 ```
 
-With top-k cached at each node, the query is a single trie traversal — O(L) to reach the prefix node, then O(1) to return the cached results. The tradeoff: updating cached results on every query is expensive, so the trie is rebuilt periodically.
+### One service builds, one service answers
 
-### Two-service architecture
-
-The system splits into a **Data Gathering Service** (offline, batch) and a **Query Service** (online, real-time):
+The work splits into a data-gathering service that runs offline and a query service that answers keystrokes. The gathering side runs weekly in this example, an assumed schedule. It counts queries from the logs, ranks them, builds a new trie and saves a snapshot to object storage. The query side loads the latest snapshot into memory on each trie server and answers from there. If the trie is too big for one machine, it is split by prefix range. The ranges come from measured traffic rather than the alphabet, because far more searches start with "s" than with "x". Splitting by a hash of the prefix spreads load more evenly, but it scatters related prefixes across machines.
 
 ```mermaid
 flowchart TD
@@ -194,73 +121,43 @@ flowchart TD
   end
 ```
 
-**Data Gathering Service:** Runs weekly (or more frequently for trending queries). Aggregates query logs, computes frequency-weighted rankings, builds a new trie with top-k cached at every node, and stores the trie snapshot in object storage (S3). The weekly cadence is intentional — daily rebuilds rarely change the results for established queries, and the batch processing cost is non-trivial. For trending/breaking topics, a separate real-time pipeline can inject hot queries into the trie between rebuilds.
+A weekly rebuild is a cost choice, and it means a breaking news term can be missing from suggestions for days. You can accept that lag, since full search still works. You can run a streaming pipeline, for example with Kafka and Flink, that spots sudden spikes and injects hot terms between rebuilds. Or you can keep a small overlay of hot terms that is rebuilt more often, say hourly (an assumed setting), and merged with the weekly trie at query time. Each step toward freshness adds a pipeline someone has to run.
 
-**Query Service:** Trie servers load the latest snapshot into memory. On a user keystroke, the API server routes the prefix to the appropriate trie server, which returns the cached top-k in microseconds. If the trie is too large for a single server's memory, it's sharded.
+### Most of the speed comes from the browser
 
-### Trie sharding
+The cheapest request is the one never sent. **Debouncing** means the browser waits a moment after the last keystroke before asking, so a fast typist doesn't send a request for every letter. Results for a prefix change slowly, so the browser can cache them with a header such as `Cache-Control: max-age=3600`, an illustrative one hour. And when the user types "di" before the answer for "d" comes back, the page cancels the older request. Browsers support this with the `AbortController` interface, which can abort a `fetch` request. This lesson's assumed rule of thumb is a wait of 50 to 100 milliseconds. As an illustrative, assumed figure, these steps together might cut server requests by 80% or more, compared with one request per keystroke. Nothing here measures that, so measure your own.
 
-Two strategies for distributing the trie across multiple servers:
+## A video platform (reference design)
 
-**By prefix range** — Server 1 handles a-f, Server 2 handles g-m, etc. Simple, but uneven — prefixes starting with 's' or 'c' have far more entries than 'x' or 'z'. Adjust ranges based on measured query distribution rather than alphabet position.
+Say your platform takes 500,000 uploads and serves 200 million views a day (invented figures). Four jobs have to scale separately: taking uploads, converting video into many formats, storing it, and streaming it.
 
-**By hash** — Hash the prefix and route to a server. Even distribution, but a single query can't be answered by a single server if prefixes of different lengths hash to different servers. Less practical for tries.
+### Uploads go straight to storage
 
-Prefix-range sharding with uneven splits (based on empirical query volume) is the standard approach.
-
-### Client-side optimization
-
-The client plays a crucial role in keeping latency low and reducing server load:
-
-- **Debounce** — Don't send a request on every keystroke. Wait 50-100ms after the user stops typing before sending the query. This eliminates requests for intermediate characters.
-- **Browser caching** — Autocomplete results for a prefix are highly cacheable. Set `Cache-Control: max-age=3600` (or longer). "din" will return the same top-5 for most of the day. The browser cache eliminates server requests for repeated prefixes.
-- **AJAX (no page reload)** — Autocomplete requests are asynchronous; the page doesn't reload between keystrokes.
-- **Abort previous requests** — If the user types "d", then "di" before the "d" response returns, abort the "d" request. The browser's AbortController API handles this.
-
-These optimizations can reduce actual server QPS by 80%+ compared to naive per-keystroke requests.
-
-### Data freshness vs. cost
-
-The weekly batch rebuild means truly trending queries (breaking news, viral events) won't appear in autocomplete for up to a week. Options:
-
-- **Accept the lag** — for most products, a 1-week delay is fine. Users still find what they need via full search.
-- **Real-time injection** — a streaming pipeline (Kafka + Flink) detects query frequency spikes and injects hot terms into the trie between rebuilds.
-- **Hybrid** — the trie servers maintain a small "hot terms" overlay that's updated hourly, merged with the weekly-built base trie at query time.
-
----
-
-## YouTube / video streaming platform
-
-The product: a video platform at YouTube scale — 5 billion videos watched per day, hundreds of hours of video uploaded every minute. The system must handle video upload, processing (transcoding into multiple formats and resolutions), storage, and streaming — each with distinct scaling challenges.
-
-### Upload flow: parallel processing
-
-Video upload is split into two parallel streams that proceed independently:
+An upload splits into two paths. The metadata goes to a metadata service and is saved quickly, so the video page can show "processing" right away. The video chapter's example metadata is the file name, size and format, and this lesson adds title, description and tags as its own example. The video file goes to storage and then into the slow, compute-heavy conversion pipeline.
 
 ```mermaid
 flowchart TD
   User[Creator uploads] --> UP[Upload Service]
   UP --> VS[Video Storage<br/>original file]
   UP --> MD[Metadata Service]
-  MD --> MDB[(Metadata DB<br/>title, description, tags)]
+  MD --> MDB[(Metadata DB<br/>e.g. file name, size, format)]
   MD --> MDC[Metadata Cache]
   VS --> TC[Transcoding Pipeline]
   TC --> TS[Transcoded Storage<br/>multiple resolutions]
   TS --> CDN[CDN Distribution]
 ```
 
-1. **Video file** — uploaded to a temporary storage location, then passed to the transcoding pipeline
-2. **Metadata** — title, description, tags, thumbnail are stored in a relational database and cache immediately
+Large files shouldn't pass through your application servers. Pre-signed uniform resource locators (URLs) let the client upload directly to object storage instead. A **pre-signed URL** is a link that carries a signature allowing one operation on one object for a limited time. The client asks your API for an upload link, and the API signs one for a single object key. The client uploads with it, and the storage service raises an event that starts processing. The client never sees your storage credentials.
 
-The metadata path completes quickly (the video page can be "live" with a "processing" status). The video processing path is the slow, compute-intensive part.
+Amazon S3's documentation says a pre-signed URL can be used multiple times, up to its expiry time. It is a bearer token, so anyone who holds the link can use it until then, and an upload to a key that already holds an object replaces that object. You choose the expiry. The S3 console allows 1 minute to 12 hours. The command-line tools and software development kits allow up to 7 days, when signing with a long-term user's credentials under Signature Version 4. A link signed with temporary credentials dies when those credentials do. So if you need "one upload per link", build it yourself. Give each upload its own random key, keep the expiry short, and process only the first completed upload for that key. A bucket policy can also reject signatures older than an age you set.
 
-### Transcoding: DAG-based pipeline
+### Conversion runs as a graph of tasks
 
-Video transcoding (converting a raw upload into multiple formats, resolutions, and bitrates) is not a single operation — it's a directed acyclic graph (DAG) of dependent tasks:
+Converting a raw upload into many formats, sizes and bit rates, which is called **transcoding**, is a graph of dependent tasks rather than one job. A preprocessor checks the file and cuts it into groups of pictures (GOPs), short runs of frames that can each be decoded on their own. Many workers can then encode pieces of one video at once. A scheduler works out which tasks depend on which. Each resolution can be encoded in parallel, audio runs alongside video, and combining them waits for both. A resource manager hands tasks to workers. One example placement policy, not from the chapter, is to give the heaviest encodes to machines with graphics processors. The workers themselves are stateless: they take a task from a queue, process it and write the output.
 
 ```mermaid
 flowchart TD
-  Raw[Original video] --> PP[Preprocessor<br/>split into GOPs]
+  Raw[Original video, example ladder - illustrative] --> PP[Preprocessor<br/>split into GOPs]
   PP --> V1[Video encoding<br/>360p H.264]
   PP --> V2[Video encoding<br/>720p H.264]
   PP --> V3[Video encoding<br/>1080p H.264]
@@ -279,31 +176,20 @@ flowchart TD
   QC --> Store[Transcoded storage]
 ```
 
-The pipeline has four components:
+### Streaming adapts to the viewer's connection
 
-1. **Preprocessor** — Validates the video, splits it into GOPs (Group of Pictures — small, independently decodable segments). GOPs enable parallel encoding.
-2. **DAG Scheduler** — Determines task dependencies and parallelism. Video encoding at different resolutions can run in parallel. Audio and video can be processed independently. Muxing depends on both completing.
-3. **Resource Manager** — Allocates CPU/GPU workers to tasks. GPU-intensive tasks (H.265 encoding, 4K) get GPU workers. Lighter tasks (thumbnail generation) get CPU workers.
-4. **Task Workers** — Execute individual encoding tasks. Horizontally scaled, stateless — they pull tasks from a queue, process the GOP, and write the output to storage.
+Viewers range from a television on fibre to a phone on a weak mobile signal, so a single bit rate is wrong for most of them. With **adaptive bitrate streaming**, the video is encoded at several quality levels and each level is cut into segments a few seconds long. The player fetches one segment at a time and picks the level that fits its current bandwidth. When the signal drops, the next segment comes at lower quality instead of the video stalling.
 
-### Streaming: adaptive bitrate
+| Protocol | From | What the source says |
+| --- | --- | --- |
+| **HTTP Live Streaming (HLS)** | Apple | RFC 8216 (August 2017, informational) splits the manifest in two: a master playlist offers variant streams at different bit rates, and each variant has its own media playlist listing its segments. Segments can be MPEG-2 transport streams or fragmented MP4. Apple describes HLS as sending live and on-demand audio and video to Apple devices and PCs from ordinary web servers and content delivery networks |
+| **MPEG-DASH** (Dynamic Adaptive Streaming over HTTP) | The Moving Picture Experts Group (MPEG) | ISO/IEC 23009, a suite of standards for streaming over existing web infrastructure. Part 1 defines the media description and segment formats |
 
-Users watch videos on devices ranging from 4K TVs on fiber to phones on 3G. Serving a single bitrate is wasteful (too high for slow connections, too low for fast ones). **Adaptive bitrate streaming** solves this:
+Both work the same way. A manifest file lists the quality levels and the address of every segment, and the player downloads segments over ordinary HTTP, so no special streaming servers are needed. In HLS that manifest is the master playlist plus one media playlist per variant.
 
-The video is pre-encoded at multiple quality levels. Each quality level is split into small segments (2-10 seconds). The player downloads segments one at a time, choosing the quality level that matches its current bandwidth. If bandwidth drops (the viewer enters a tunnel), the player switches to a lower quality for the next segment — seamlessly, without rebuffering.
+### Popular videos at the edge, rare ones at the origin
 
-Two dominant protocols:
-
-| Protocol | Developed by | Container | Adoption |
-|---|---|---|---|
-| **MPEG-DASH** | MPEG consortium | MP4 | Open standard; Netflix, YouTube |
-| **HLS** (HTTP Live Streaming) | Apple | MPEG-TS or fMP4 | Required on iOS/Safari; widely supported |
-
-Both work the same way: a manifest file lists available quality levels and segment URLs. The player downloads the manifest, then fetches segments at the appropriate quality. All delivery happens over standard HTTP/HTTPS — no special streaming servers needed.
-
-### CDN strategy: popular vs. long-tail
-
-Video storage and delivery have a distinctive distribution: a small percentage of videos account for the vast majority of views (head), while millions of videos are watched rarely (long tail).
+Views pile up on a small share of videos, while a long tail of videos is watched rarely. The popular ones are copied to content delivery network (CDN) servers near viewers, which cuts latency and keeps load off the origin. A video watched once a month stays on origin storage, because keeping it on every edge would cost more than it saves. When a rare video suddenly takes off, the edge fetches it from the origin on the first request and keeps it from then on.
 
 ```mermaid
 flowchart LR
@@ -318,32 +204,25 @@ flowchart LR
   Origin -->|on first request| CDN
 ```
 
-**Popular videos** are pushed to CDN edge servers worldwide. The CDN caches them close to viewers, reducing latency and origin load. For a viral video, the CDN absorbs >99% of the traffic.
+Video is expensive, so a few habits save real money. Don't encode above the source: a 360p upload needs no 4K version. Encode the resolutions your viewers watch most first and queue the rest, using your own viewing data to decide which those are. Place content only in the regions where people watch it. And move old, rarely watched files to a colder, cheaper storage class, keeping the original and the popular versions close at hand.
 
-**Long-tail videos** stay on origin servers. Serving them from CDN would be wasteful — the CDN storage cost exceeds the benefit for a video watched once a month. If a long-tail video suddenly becomes popular (someone shares it on social media), the CDN pulls it on the first request and caches it, transitioning it from origin to edge automatically.
+## Worked example: a lost ack and an offline phone
 
-### Upload security: pre-signed URLs
+*An invented example: the messages are invented, and the results are script output from `chat_sync.py` in `system-design/code/`.*
 
-Users upload videos directly to object storage (S3), bypassing the application servers. This avoids using application-server bandwidth for large file transfers. The flow:
+A user sends "hi" with the client message ID `m-1`. The server stores it as message 1, but the acknowledgement is lost on the way back, so the app sends "hi" again with the same ID. The server finds `m-1` already stored, answers with sequence number 1 and stores nothing new. The recipient's phone receives message 1 and then goes offline. Two more messages, "are you there?" and "call me", are sent while it is away. When that phone reconnects, it says "I last saw message 1" and gets messages 2 and 3. The log holds 3 messages, no message was lost and none was stored twice.
 
-1. Client requests an upload URL from the API server
-2. API server generates a **pre-signed URL** — a time-limited, one-use URL that grants write access to a specific storage path
-3. Client uploads the video directly to storage using the pre-signed URL
-4. Storage notifies the transcoding pipeline via an event (S3 event notification, or a message queue)
+Two ideas do all the work here: a sequence number per conversation, and a send that is safe to repeat because it carries its own ID. With both in place, the app in the opening can retry as often as the tunnel demands.
 
-Pre-signed URLs are secure: they expire (typically in 15-60 minutes), they're scoped to a specific path, and they can't be reused. The client never receives storage credentials.
+## The tradeoffs, with their costs
 
-### Cost optimization
-
-Video infrastructure is expensive. Key optimizations:
-
-- **Encode only what's needed** — Don't encode 4K for a 360p upload. Detect the source resolution and encode only at that level and below.
-- **Encode popular resolutions first** — 720p and 1080p are watched most. Encode these first; queue 4K for later.
-- **Short videos skip some formats** — A 10-second clip doesn't need HLS segmentation; a single progressive download is fine.
-- **Regional CDN placement** — Don't push content to CDN regions where it has no viewers. Use analytics to determine which regions need which content.
-- **Tiered storage** — Move old, rarely-accessed transcoded files to cold storage (S3 Glacier). Keep only the original and the most popular resolutions in hot storage.
-
----
+- **WebSocket against polling:** Open connections give fast delivery with little overhead per message, and you pay with stateful servers that are harder to balance, deploy and restart.
+- **A short heartbeat timeout against a long one:** A short timeout keeps the online dot honest, and you pay with more heartbeat traffic and battery.
+- **Fan-out on write for groups against on read:** Copying to each inbox makes reads cheap, and you pay with a group size cap.
+- **Stored top-five lists against computing at query time:** Stored lists make lookups fast, and you pay with memory and stale suggestions between rebuilds.
+- **Weekly rebuilds against a streaming pipeline:** Weekly is cheap, and you pay with days of lag on trending terms. Streaming is fresh, and you pay with another system to run.
+- **Long upload links against short ones:** Long expiry is kinder to slow connections, and you pay with a longer window for anyone holding the link.
+- **Edge caching for everything against the head only:** Caching everything makes every first view fast, and you pay to store videos almost nobody watches.
 
 ## Under the hood
 
@@ -359,52 +238,48 @@ def send(self, client_msg_id, text):
     return seq
 ```
 
-## Worked example: a lost ack and an offline phone
+## Where it goes wrong
 
-*The messages are invented. The numbers come from `chat_sync.py`.*
+- **A chat server restarts.** Every client on it drops at once and reconnects at once, which can swamp the other servers. Drain a server before shutdown: stop taking new connections, tell clients to move, then stop.
+- **Messages show out of order.** Messages that pass through different servers or queue partitions can arrive out of order. Order the display by server-assigned IDs, never by the phone's clock.
+- **The online dot lies.** A phone loses signal for 20 seconds, under a 30-second timeout, so the user looks online while messages queue up.
+- **Suggestions go stale.** A big story breaks and autocomplete doesn't know it for a week, unless there is a hot-term path.
+- **The trie outgrows memory.** Lookups fall back to disk and latency jumps, which can break the 100-millisecond budget once network time is added.
+- **Transcoding backs up.** A burst of uploads, say ten times normal, leaves videos processing for hours. Autoscale the workers, with a spending cap, because unbounded scaling turns into a large cloud bill.
+- **The edge cache expires everywhere at once.** All edges ask the origin for the same popular video together. Add jitter to expiry times, or let one request fetch while the others wait.
+- **The picture flickers.** A player that switches quality on every small change in bandwidth looks worse than one that stays put. Require a change to hold for several segments before switching.
+- **An upload link leaks.** Someone reuses a long-lived pre-signed URL to overwrite an object before it expires.
 
-A user sends "hi". The server stores it as message 1, but the acknowledgement is lost, so the app sends it again with the same client message ID. The server answers with sequence number 1 and stores nothing new. Two more messages arrive while the user's phone is offline. When the phone reconnects, it says "I last saw message 1" and receives messages 2 and 3. No message was lost and none was stored twice.
+## What to do next
 
-The same two ideas, a sequence number per conversation and an idempotent send, are why chat apps can retry freely.
-
-## Failure modes
-
-- **WebSocket server restart** — All clients connected to a chat server lose their connection simultaneously. Without graceful drain (migrating connections before shutdown), thousands of clients reconnect at once, potentially overwhelming other servers. Implement connection draining: stop accepting new connections, notify clients to reconnect to a different server, wait for transfer before shutting down.
-- **Chat message ordering** — Messages routed through different servers or queue partitions can arrive out of order. Time-ordered message IDs (Snowflake) provide global ordering, but displaying order should be based on server-assigned IDs, not client timestamps (which can be wrong).
-- **Presence false positives** — A user's phone loses network for 20 seconds (under the 30-second timeout) and regains it. They appear online the entire time, but messages sent during the outage queue up. Reduce the heartbeat interval for a more responsive (but more expensive) presence system.
-- **Autocomplete stale results** — The weekly trie rebuild means trending queries take up to a week to appear. If a major event breaks and users search for it, autocomplete is useless. Implement a hot-term injection pipeline or accept the lag as a product decision.
-- **Autocomplete trie memory pressure** — The trie with cached top-k at every node can be large. If it exceeds available memory, the server swaps to disk and latency spikes from microseconds to milliseconds — still fast, but potentially above the 100ms budget when combined with network latency.
-- **Video transcoding backlog** — A viral challenge causes upload volume to spike 10x. The transcoding pipeline queues up, and videos take hours to process instead of minutes. Auto-scale transcoding workers, but with cost guardrails — unbounded auto-scaling can generate enormous cloud bills.
-- **CDN cache miss storm** — A popular video's CDN cache expires across all edge servers simultaneously. Thousands of viewers hit the origin at once. Use staggered TTLs (jitter) or cache-lock (only one edge server fetches from origin; others wait for the cached copy).
-- **Video playback buffering** — Adaptive bitrate switching is too aggressive — the player oscillates between quality levels, causing visible quality changes every few seconds. Implement hysteresis: require bandwidth to be consistently higher/lower for several segments before switching.
-
-## Practitioner checklist
-
-- [ ] Is the chat system using WebSocket for real-time messaging, with HTTP fallback for environments that block WebSocket?
-- [ ] Is chat history stored in a KV store with time-ordered keys for efficient range queries?
-- [ ] Does the presence system use heartbeats with a reasonable timeout (not too aggressive, not too slow)?
-- [ ] Is group chat fanout bounded — what's the maximum group size, and what happens above it?
-- [ ] Is the autocomplete trie rebuilt on a schedule, and is there a mechanism for injecting trending queries between rebuilds?
-- [ ] Are autocomplete results cached in the browser with appropriate Cache-Control headers?
-- [ ] Is client-side debouncing in place for autocomplete keystrokes?
-- [ ] Does the video transcoding pipeline split work into parallelizable GOPs?
-- [ ] Is the CDN strategy differentiated for popular vs. long-tail content?
-- [ ] Are pre-signed URLs used for direct-to-storage uploads with appropriate expiration?
-- [ ] Is adaptive bitrate streaming implemented with hysteresis to prevent quality oscillation?
-- [ ] What is the P99 message delivery latency for 1:1 chat, group chat, and presence updates?
+- [ ] Write a latency budget for each interaction: a one-to-one message, a group message, a presence change, a suggestion and the start of a video.
+- [ ] Ask your team: "If a phone resends a message after a lost acknowledgement, how does the server know it's a repeat?" Look for a client message ID.
+- [ ] Check that chat connections have a fallback for networks that block WebSocket, and that servers drain before a deploy.
+- [ ] Ask what the maximum group size is, and what changes above it.
+- [ ] Ask how often autocomplete rebuilds, and how a trending term gets in sooner.
+- [ ] Check that the browser debounces keystrokes, caches results and cancels stale requests.
+- [ ] Ask how long upload links live, whether each upload gets its own key, and what stops a second upload to the same link.
+- [ ] Check that the player waits several segments before changing quality.
 
 ## Related lessons
 
-- [Core building blocks](./core-building-blocks.md) — the Snowflake ID generator used for time-ordered message IDs, and the consistent hashing used for chat server assignment
-- [Web-scale services](./web-scale-services.md) — the notification system that handles offline message delivery, and the news feed fanout pattern used in group chat
-- [Foundations & framework](./foundations-and-framework.md) — the estimation techniques for sizing WebSocket connection capacity and transcoding throughput
-- [Data infrastructure](./data-infrastructure.md) — the distributed message queues that connect chat servers and the event pipelines that feed autocomplete trie rebuilds
-
-← [Web-scale services](./web-scale-services.md) · → [Storage & sync](./storage-and-sync.md)
+- [Core building blocks](./core-building-blocks.md) covers time-ordered IDs and the consistent hashing used to place connections.
+- [Web-scale services](./web-scale-services.md) covers the notification system for offline users and the fan-out behind group messages.
+- [Latency, scale and performance](../technical-product-sense/latency-scale-performance.md) explains latency budgets from the product side.
+- [Location and geo services](./location-and-geo-services.md) uses the same WebSocket and pub/sub pattern for live locations.
+- [Social and media systems](./social-and-media-systems.md) covers video processing and delivery at a larger scale.
+- [Storage and sync](./storage-and-sync.md) covers object storage and resumable uploads.
+- [Data infrastructure](./data-infrastructure.md) covers the queues and streams that feed chat and autocomplete.
 
 ## Sources
 
-- I. Fette and A. Melnikov, *The WebSocket Protocol*, RFC 6455, 2011.
-- R. Pantos and W. May, *HTTP Live Streaming*, RFC 8216, 2017: segmented adaptive-bitrate video.
-- Alex Xu, *System Design Interview*, volume 1: chat system, autocomplete and video streaming chapters.
-- These sources were not re-opened during this revision, and the lesson's fact-check is pending. Numbers in the worked examples are invented or estimated, and come from the code in `system-design/code/`.
+- Ian Fette and Alexey Melnikov, [*The WebSocket Protocol*](https://www.rfc-editor.org/rfc/rfc6455.html), RFC 6455, December 2011, as of 2026-12-16. Sections 5.1 and 5.2 give a payload length in 7, 7+16 or 7+64 bits and a masking key of 0 or 4 bytes. Every frame from client to server must be masked. The 2-to-14-byte header range is the sum of those fields: 2 bytes, plus 0, 2 or 8 for the length, plus 0 or 4 for the key.
+- Amazon Web Services, [*Download and upload objects with presigned URLs*](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html), Amazon S3 User Guide, as of 2026-12-16. It covers reuse until expiry, bearer-token behaviour and replacement of an existing object. It also gives 1 minute to 12 hours in the console, up to 7 days with Signature Version 4, expiry with temporary credentials, and the `s3:signatureAge` condition.
+- Roger Pantos (editor) and William May, [*HTTP Live Streaming*](https://www.rfc-editor.org/rfc/rfc8216.html), RFC 8216, August 2017, informational: master and media playlists, variant streams and segment formats, as of 2026-12-16.
+- Apple Developer, [HTTP Live Streaming](https://developer.apple.com/streaming/): Apple's description of HLS, as of 2026-12-16.
+- Mozilla Developer Network (MDN) Web Docs, [AbortController](https://developer.mozilla.org/en-US/docs/Web/API/AbortController): the interface and its use to abort `fetch` requests, as of 2026-12-16.
+- Moving Picture Experts Group (MPEG), [MPEG-DASH](https://www.mpeg.org/standards/MPEG-DASH/): the 23009 suite of international standards and its part 1, as of 2026-12-16.
+- [*Design a chat system*](https://bytebytego.com/courses/system-design-interview/design-a-chat-system), a chapter of the *System Design Interview* course at ByteByteGo, which ByteByteGo's own listing, ["System Design Interview Books: Volume 1 vs Volume 2"](https://blog.bytebytego.com/p/system-design-interview-books-volume), places in Volume 1 (listing as of 2026-12-23): the two tiers, ZooKeeper service discovery, key-value history and the heartbeat example with its arbitrary 30 seconds, as of 2026-12-16.
+- [*Design YouTube*](https://bytebytego.com/courses/system-design-interview/design-youtube), another chapter of the same course, which the same listing also places in Volume 1: the upload paths, groups of pictures, the task graph and pre-signed upload links, as of 2026-12-16. The autocomplete chapter was not reachable online, and this lesson takes no figures from it. The opened chapter pages name no author, so this lesson credits none.
+- The autocomplete section is the lesson's own example design. Its settings, including five stored completions, the weekly rebuild, the hot-term overlay, the snapshot in object storage and splitting by measured prefix range, are assumptions, not sourced figures.
+- The opening is an illustration, not a real event. The scale figures are invented, and the worked example's results are script output from `system-design/code/chat_sync.py`.

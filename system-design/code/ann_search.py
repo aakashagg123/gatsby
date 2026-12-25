@@ -51,4 +51,7 @@ if __name__ == "__main__":
             r += len(truth & set(search(data, centroids, buckets, q, nprobe)[0])) / 10
         return r / len(queries)
     assert recall(1) < recall(4) < recall(16) + 1e-9 and recall(16) > 0.75
+    scanned_share = {p: round(100 * sum(search(data, centroids, buckets, q, p)[1] for q in queries) / len(queries) / len(data)) for p in (1, 4, 16)}
+    assert {p: round(100 * recall(p)) for p in (1, 4, 16)} == {1: 24, 4: 60, 16: 94}   # pinned for the lesson
+    assert scanned_share == {1: 2, 4: 6, 16: 26}
     print("ann search ok")

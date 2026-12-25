@@ -59,7 +59,11 @@ if __name__ == "__main__":
     assert round(t["gb_per_day"]) == 120 and round(t["tb_per_year"], 1) == 43.8
     assert round(base62_space(6) / 1e9, 1) == 56.8 and round(base62_space(7) / 1e12, 2) == 3.52
     assert round(years_of_codes(7, 100e6)) == 96
+    assert round(base62_space(7) / 100e6) == 35_216 and round(base62_space(7) / 100e6 / 365.25, 1) == 96.4
     assert round(downtime_minutes(0.999), 1) == 43.2 and round(downtime_minutes(0.9999), 2) == 4.32
     assert round(series(.999, .999), 5) == 0.99800 and round(parallel(.999, .999), 6) == 0.999999
     assert round(vector_memory_tb(100e9), 1) == 51.2
+    assert 200e6 * 2 == 400e6 and round(t["peak_write_qps"], -2) == 13_900
+    assert round(downtime_minutes(series(.999, .999))) == 86
+    assert round(100e9 * 32 / 1e12, 1) == 3.2
     print("estimator ok")

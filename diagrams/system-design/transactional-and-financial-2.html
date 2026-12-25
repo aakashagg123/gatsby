@@ -24,7 +24,7 @@
 <div class="dgm-psp">
   <span class="dgm-psp-chip">PSP integration</span>
   <h4>The merchant never sees a card number</h4>
-  <p class="dgm-psp-sub">The hosted payment page keeps you out of PCI scope entirely.</p>
+  <p class="dgm-psp-sub">The card details go into the PSP's own form. The merchant's server learns the result from a webhook.</p>
 
   <div class="dgm-psp-actors">
     <div class="dgm-psp-actor u">User</div>
@@ -34,13 +34,13 @@
   </div>
 
   <div class="dgm-psp-msgs">
-    <div class="dgm-psp-msg"><span class="tag">1</span><span>Client → PSP: load hosted payment page</span></div>
-    <div class="dgm-psp-msg"><span class="tag">2</span><span>User → PSP: enter card details</span></div>
-    <div class="dgm-psp-msg"><span class="tag">3</span><span>PSP → Client: payment token (tok_xxx)</span></div>
-    <div class="dgm-psp-msg"><span class="tag">4</span><span>Client → Merchant: submit order + token</span></div>
-    <div class="dgm-psp-msg"><span class="tag">5</span><span>Merchant → PSP: charge token (amount, idempotency_key)</span></div>
-    <div class="dgm-psp-msg"><span class="tag">6</span><span>PSP → Merchant → Client: payment result, order confirmation</span></div>
+    <div class="dgm-psp-msg"><span class="tag">1</span><span>Client → Merchant: start checkout</span></div>
+    <div class="dgm-psp-msg"><span class="tag">2</span><span>Merchant → PSP: create payment (amount, currency, idempotency key)</span></div>
+    <div class="dgm-psp-msg"><span class="tag">3</span><span>PSP → Merchant → Client: client secret</span></div>
+    <div class="dgm-psp-msg"><span class="tag">4</span><span>User → PSP: enter card details in the PSP's form</span></div>
+    <div class="dgm-psp-msg"><span class="tag">5</span><span>Client → PSP: confirm payment</span></div>
+    <div class="dgm-psp-msg"><span class="tag">6</span><span>PSP → Merchant: webhook, payment succeeded or failed; Merchant → Client: order confirmation</span></div>
   </div>
 
-  <div class="dgm-psp-note">This keeps the merchant out of PCI scope — they never see, store, or transmit card numbers.</div>
+  <div class="dgm-psp-note">Fewer of the merchant's systems are in PCI DSS scope, and merchants who qualify can use the SAQ A self-assessment. It does not remove it: ASV scans apply either way, and script protection applies where the merchant's page embeds the PSP's form.</div>
 </div>

@@ -240,6 +240,13 @@ LANDING = """<!doctype html>
       <p>Why the eval set is the product spec for a non-deterministic system, the order
       to build the stack in, who decides pass or fail, and how far to trust a model judge.</p>
     </a>
+    <a class="card" href="system-design/index.html">
+      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
+      <h3>System design →</h3>
+      <p>How real systems are designed at scale — from rate limiters to stock exchanges —
+      with the architecture, tradeoffs, and failure modes that shape product decisions.
+      38 designs across 15 lessons, from distributed data and caching to ML and GenAI systems, social media and reliability, plus a question bank, runnable code and diagrams.</p>
+    </a>
     <a class="card" href="ai/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
       <h3>AI engineering →</h3>
@@ -367,13 +374,6 @@ LANDING = """<!doctype html>
       <p>Which lever fixes which cost driver, the build-vs-buy breakeven done as
       arithmetic, and the FinOps practice that turns attribution into governance
       before the invoice, not after.</p>
-    </a>
-    <a class="card" href="system-design/index.html">
-      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
-      <h3>System design →</h3>
-      <p>How real systems are designed at scale — from rate limiters to stock exchanges —
-      with the architecture, tradeoffs, and failure modes that shape product decisions.
-      28 systems plus lessons on distributed data, caching, ML and GenAI systems, social media and reliability, a question bank and runnable code, diagrams included.</p>
     </a>
     <a class="card" href="access-control/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>

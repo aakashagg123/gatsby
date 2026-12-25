@@ -16,10 +16,10 @@ CFG = {
     "brand": "System Design",
     "tagline": "a systems module",
     "title": "System design for the technical PM",
-    "lede": "How real systems are designed at scale — from rate limiters to stock exchanges — "
-            "with the architecture, tradeoffs, and failure modes that shape product decisions.",
-    "insight": "Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.",
-    "meta": ["16 lessons", "+ recap", "28 systems", "runnable code", "diagrams included"],
+    "lede": "How real systems are designed at scale, from rate limiters to stock exchanges and LLM serving, "
+            "with the numbers, tradeoffs and failure modes that shape product decisions.",
+    "insight": "Start with the numbers, not the technology. They drive the architecture, and every operation must choose between correctness and throughput.",
+    "meta": ["15 lessons", "+ question bank and recap", "38 designs", "runnable code", "diagrams included"],
     "callout": "For the technical PM",
     "lessons": [
         "foundations-and-framework",

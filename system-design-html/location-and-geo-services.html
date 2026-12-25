@@ -8,35 +8,21 @@
 <body><header class="topbar">
   <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>System Design</span><em>a systems module</em></a>
   <nav class="topnav"><a class="Button" data-variant="ghost" data-color="secondary" data-size="sm" data-pill href="../index.html"><span class="ButtonInner">← All courses</span></a></nav>
-</header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink" href="foundations-and-framework.html">1 · Foundations &amp; framework</a><a class="modlink" href="numbers-and-formulas.html">2 · Numbers, formulas and papers to know</a><a class="modlink" href="traffic-caching-apis-and-storage-choice.html">3 · Traffic, caching, APIs and storage choice</a><a class="modlink" href="core-building-blocks.html">4 · Core building blocks</a><a class="modlink" href="distributed-data-and-consistency.html">5 · Distributed data and consistency</a><a class="modlink" href="web-scale-services.html">6 · Web-scale services</a><a class="modlink" href="real-time-systems.html">7 · Real-time systems</a><a class="modlink" href="storage-and-sync.html">8 · Storage &amp; sync</a><a class="modlink active" href="location-and-geo-services.html">9 · Location &amp; geo services</a><a class="modlink" href="data-infrastructure.html">10 · Data infrastructure</a><a class="modlink" href="transactional-and-financial.html">11 · Transactional &amp; financial systems</a><a class="modlink" href="ml-system-design.html">12 · ML system design: recommendations, ads and search</a><a class="modlink" href="genai-and-agent-platforms.html">13 · GenAI and agent platforms</a><a class="modlink" href="social-and-media-systems.html">14 · Social and media systems</a><a class="modlink" href="reliability-and-operations.html">15 · Reliability and operations</a><a class="modlink" href="question-bank.html">16 · Question bank: 50 design questions mapped to the lessons</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
+</header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink" href="foundations-and-framework.html">1 · Foundations &amp; framework</a><a class="modlink" href="numbers-and-formulas.html">2 · Numbers, formulas and papers to know</a><a class="modlink" href="traffic-caching-apis-and-storage-choice.html">3 · Traffic, caching, APIs and storage choice</a><a class="modlink" href="core-building-blocks.html">4 · Core building blocks</a><a class="modlink" href="distributed-data-and-consistency.html">5 · Distributed data and consistency</a><a class="modlink" href="web-scale-services.html">6 · Web-scale services</a><a class="modlink" href="real-time-systems.html">7 · Real-time systems</a><a class="modlink" href="storage-and-sync.html">8 · Storage &amp; sync</a><a class="modlink active" href="location-and-geo-services.html">9 · Location &amp; geo services</a><a class="modlink" href="data-infrastructure.html">10 · Data infrastructure</a><a class="modlink" href="transactional-and-financial.html">11 · Transactional &amp; financial systems</a><a class="modlink" href="ml-system-design.html">12 · ML system design: recommendations, ads and search</a><a class="modlink" href="genai-and-agent-platforms.html">13 · GenAI and agent platforms</a><a class="modlink" href="social-and-media-systems.html">14 · Social and media systems</a><a class="modlink" href="reliability-and-operations.html">15 · Reliability and operations</a><a class="modlink" href="question-bank.html">16 · Question bank: 53 design questions mapped to the lessons</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
   <div class="hero">
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 09</span>
     <h1>Location &amp; geo services</h1>
   </div>
-  <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: stable</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>Location-aware systems face a fundamental challenge: mapping the continuous, curved surface of the Earth onto discrete, queryable data structures. <strong>Proximity search</strong> (find businesses near me) uses geohashing to convert 2D coordinates into sortable 1D strings. This enables efficient range queries on standard databases. <strong>Nearby friends</strong> (real-time location sharing) adds the streaming dimension — 334K location updates per second flowing through WebSocket servers and Redis pub/sub channels. <strong>Google Maps</strong> stacks multiple geospatial problems: tiling the planet into a hierarchy of pre-rendered images, routing through continent-scale road graphs, and computing adaptive ETAs from live traffic. The common thread: spatial indexing is the bottleneck. The choice of index structure — geohash, quadtree, S2 cells — determines every downstream tradeoff.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — Any feature involving "nearby," "around me," or "estimated arrival" depends on spatial indexing. The choice of geospatial data structure determines query latency, update cost, and whether your system can scale to millions of moving entities.</p>
-<p><strong>What it changes in your decisions</strong> — You stop treating location as just a lat/long column with a distance filter. You budget for the infrastructure to handle continuous location streams (WebSockets, pub/sub), and you size your tile/routing CDN for the coverage area.</p>
-<p><strong>Ask your eng team</strong> — <em>"Are we using geohash or quadtree for spatial indexing, and how do we handle queries at geohash boundaries?"</em></p>
-<p><strong>Risk if ignored</strong> — Your "find nearby" feature scans every record in the database, your real-time location sharing drains phone batteries, or your routing engine gives ETAs that are 30% off because it ignores live traffic.</p>
-</blockquote>
-<hr />
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: stable</em></p>
+<!-- voice: human -->
+
+<p>Your food delivery app launches "restaurants near you" in a dense city (an invented example). In testing it was instant. On launch night it takes four seconds, because for every search the database measures the distance from the user to every restaurant it holds, then throws almost all of them away. The fix is not a faster database. It is an index that knows which restaurants are near each other before anyone asks.</p>
+<p>Every feature that says "nearby", "around me" or "arriving in 6 minutes" rests on that kind of index. This lesson walks through three designs that use one. A proximity search finds places near a point. A nearby-friends feature streams live locations between people. A maps-like service draws the map, finds routes and estimates arrival times. All three are reference designs modelled on the topics of chapters in the <em>System Design Interview</em> books listed by ByteByteGo, "Proximity Service", "Nearby Friends" and "Google Maps", as <a href="https://blog.bytebytego.com/p/system-design-interview-books-volume">ByteByteGo's listing of the chapters</a> names them. This lesson could not open the chapters themselves, so it attributes nothing in them to their authors. Every scale figure below is an assumption for teaching, not a fact about any real company. By the end you should be able to ask how your team finds nearby things, what radius it searches, and what happens at the edges of its grid.</p>
 <h2 id="proximity-service">Proximity service</h2>
-<h3 id="scale-and-requirements">Scale and requirements</h3>
-<ul>
-<li>100M daily active users</li>
-<li>200M businesses in the database</li>
-<li>Users search for businesses within a radius (500m to 5km)</li>
-<li>Read-heavy: business data changes infrequently; searches happen constantly</li>
-<li>Latency target: results in under 200ms</li>
-</ul>
-<h3 id="the-spatial-indexing-problem">The spatial indexing problem</h3>
-<p>The naive approach — scan all 200M businesses, compute the distance to the user, filter by radius — is O(n) per query. At 100M DAU, that's unacceptable.</p>
-<p>The problem is that standard database indexes (B-trees) work on one dimension. Latitude and longitude are two dimensions. You need a way to convert 2D spatial proximity into something a 1D index can handle.</p>
-<h3 id="approaches-compared">Approaches compared</h3>
+<p>Assume 100 million daily active users searching 200 million businesses within a radius of 500 metres to 5 kilometres. Business data changes rarely and searches never stop, so the system is read-heavy. Results should come back in under 200 milliseconds. Those numbers are invented.</p>
+<h3 id="why-an-ordinary-index-does-not-help">Why an ordinary index does not help</h3>
+<p>Scanning all 200 million businesses for every search means the work grows with the size of the database, and at this scale that is hopeless. The usual database index, a B-tree, sorts on one value, and a location is two values, latitude and longitude. An index on latitude finds everything in a thin band around the world at that latitude, which is still far too much. What you need is a way to turn "near each other on a map" into "near each other in one sorted list".</p>
+<h3 id="the-options">The options</h3>
 <table>
 <thead>
 <tr>
@@ -68,20 +54,26 @@
 <tr>
 <td><strong>Quadtree</strong></td>
 <td>Recursively subdivide space; split cells that exceed a threshold</td>
-<td>Adaptive density</td>
-<td>In-memory only; hard to distribute</td>
+<td>Adapts to density</td>
+<td>Usually built in memory; changes reshape the tree</td>
 </tr>
 <tr>
 <td><strong>Google S2</strong></td>
-<td>Map sphere to cube faces, then use Hilbert curves</td>
-<td>Handles poles and antimeridian; tunable cell levels</td>
-<td>Complex implementation</td>
+<td>Project the six faces of a cube onto the sphere, then order cells along a Hilbert curve</td>
+<td>Works on the sphere, and its geodesic edges have no special cases at the poles or the 180° meridian; levels 0 to 30</td>
+<td>More concepts to learn</td>
+</tr>
+<tr>
+<td><strong>H3</strong></td>
+<td>Cover the sphere with mostly hexagons (plus 12 pentagons at each resolution) in a hierarchy of resolutions</td>
+<td>Hexagons have six neighbours at the same distance; the 12 five-sided pentagons have five</td>
+<td>Hexagons do not split exactly into smaller hexagons</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Geohash is the standard choice</strong> for most proximity services: it's simple, works with any database that supports range queries, and handles the common case well.</p>
-<h3 id="how-geohashing-works">How geohashing works</h3>
-<p>Geohash recursively bisects the world, alternating between longitude and latitude, encoding each decision as a bit. The bits are then encoded as a base-32 string:</p>
+<p>This lesson's judgment is that geohash is a sensible first choice when your database already supports range queries on a string column, because it needs no new infrastructure. S2 and H3 earn their extra concepts when you need to work on the sphere rather than a flat map, want less variation in cell size than geohash gives at high latitudes, or analyse movement between cells. Geohash cell width shrinks with the cosine of latitude, as derived below, so its cells get ever narrower toward the poles. H3's resolution table puts its largest hexagon at about 1.2 times the smallest at resolution 0, rising to about 2 times at fine resolutions. S2's documentation says its projection is designed to make cells roughly the same size on the sphere. Neither page compares itself with geohash.</p>
+<h3 id="how-geohash-works">How geohash works</h3>
+<p>Geohash halves the world again and again, alternating between longitude and latitude, and writes down one bit for each choice. The first bit says west or east half, the second says south or north half of that, and so on. Every five bits become one character from a 32-character alphabet.</p>
 <style>
 .sd-geo{background:var(--color-surface);border:1px solid var(--color-border);
   border-radius:16px;padding:28px 24px 24px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04);
@@ -96,7 +88,7 @@
 .sd-geo-grid-label .tag{font-size:9px;font-weight:700;border-radius:20px;
   padding:2px 10px;color:var(--white);background:var(--color-background-discovery-solid);letter-spacing:.6px}
 .sd-geo-grid-container{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
-.sd-geo-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;width:fit-content}
+.sd-geo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;width:fit-content}
 .sd-geo-cell{width:56px;height:42px;border-radius:4px;display:flex;flex-direction:column;
   align-items:center;justify-content:center;font-size:9.5px;font-weight:600;
   transition:background .15s}
@@ -159,34 +151,47 @@
 <div class="sd-geo">
   <div class="sd-geo-title">Geospatial indexing - geohash grid + neighbor lookup</div>
 
+  <!-- Bit split -->
+  <div class="sd-geo-grid-wrap">
+    <div class="sd-geo-grid-label">
+      <span class="tag">Bit split</span>
+      Halve the world: west (0) or east (1), then south (0) or north (1), and repeat
+    </div>
+    <div class="sd-geo-grid-container">
+      <div class="sd-geo-grid" style="grid-template-columns:repeat(2,1fr)">
+        <div class="sd-geo-cell sd-geo-cell-neighbor">01<small>northwest</small></div>
+        <div class="sd-geo-cell sd-geo-cell-neighbor">11<small>northeast</small></div>
+        <div class="sd-geo-cell sd-geo-cell-neighbor">00<small>southwest</small></div>
+        <div class="sd-geo-cell sd-geo-cell-neighbor">10<small>southeast</small></div>
+      </div>
+      <div class="sd-geo-precision" style="margin:0">
+        <strong>First bit:</strong> longitude, west half 0, east half 1.<br>
+        <strong>Second bit:</strong> latitude, south half 0, north half 1.<br>
+        Every 5 bits become one character from a 32-character alphabet.
+      </div>
+    </div>
+  </div>
+
   <!-- Geohash grid visualization -->
   <div class="sd-geo-grid-wrap">
     <div class="sd-geo-grid-label">
       <span class="tag">Geohash</span>
-      Recursive subdivision of the map into grid cells
+      The real 3 x 3 block of six-character cells around one point
     </div>
     <div class="sd-geo-grid-container">
       <div>
         <div class="sd-geo-grid">
-          <div class="sd-geo-cell sd-geo-cell-far">9q8w<small>far</small></div>
-          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8x<small>neighbor</small></div>
-          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8y<small>neighbor</small></div>
-          <div class="sd-geo-cell sd-geo-cell-far">9q8z<small>far</small></div>
+          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8yyh<small>neighbor</small></div>
+          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8yyk<small>neighbor</small></div>
+          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8yys<small>neighbor</small></div>
 
-          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8t<small>neighbor</small></div>
-          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8v<small>neighbor</small></div>
-          <div class="sd-geo-cell sd-geo-cell-center">9q8s<small>you are here</small></div>
-          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8u<small>neighbor</small></div>
+          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8yy5<small>neighbor</small></div>
+          <div class="sd-geo-cell sd-geo-cell-center">9q8yy7<small>you are here</small></div>
+          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8yye<small>neighbor</small></div>
 
-          <div class="sd-geo-cell sd-geo-cell-far">9q8e<small>far</small></div>
-          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8g<small>neighbor</small></div>
-          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8f<small>neighbor</small></div>
-          <div class="sd-geo-cell sd-geo-cell-far">9q8d<small>far</small></div>
-
-          <div class="sd-geo-cell sd-geo-cell-far">9q87<small></small></div>
-          <div class="sd-geo-cell sd-geo-cell-far">9q86<small></small></div>
-          <div class="sd-geo-cell sd-geo-cell-far">9q85<small></small></div>
-          <div class="sd-geo-cell sd-geo-cell-far">9q84<small></small></div>
+          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8yy4<small>neighbor</small></div>
+          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8yy6<small>neighbor</small></div>
+          <div class="sd-geo-cell sd-geo-cell-neighbor">9q8yyd<small>neighbor</small></div>
         </div>
       </div>
       <div>
@@ -199,14 +204,10 @@
             <div class="sd-geo-legend-swatch sd-geo-legend-swatch-neighbor"></div>
             <span>8 neighbors (always queried)</span>
           </div>
-          <div class="sd-geo-legend-item">
-            <div class="sd-geo-legend-swatch sd-geo-legend-swatch-far"></div>
-            <span>Outside search radius</span>
-          </div>
         </div>
         <div class="sd-geo-precision">
           <strong>Precision vs. area:</strong><br>
-          4 chars = ~39km &middot; 5 chars = ~5km &middot; 6 chars = ~1.2km<br>
+          4 chars &asymp; 39 &times; 19 km &middot; 5 chars &asymp; 4.9 &times; 4.9 km &middot; 6 chars &asymp; 1.2 &times; 0.6 km (at the equator)<br>
           More chars = smaller cell = finer search
         </div>
       </div>
@@ -222,19 +223,19 @@
     <div class="sd-geo-pipe">
       <div class="sd-geo-step sd-geo-s-input">lat, lng<small>37.77, -122.42</small></div>
       <div class="sd-geo-arr-wrap"><span class="sd-geo-arr">→</span></div>
-      <div class="sd-geo-step sd-geo-s-compute">Compute<small>geohash(lat,lng,6)</small></div>
+      <div class="sd-geo-step sd-geo-s-compute">Compute<small>geohash(lat, lng, 6)</small></div>
       <div class="sd-geo-arr-wrap">
         <span class="sd-geo-arr">→</span>
-        <span class="sd-geo-arr-lbl">"9q8s"</span>
+        <span class="sd-geo-arr-lbl">"9q8yy7"</span>
       </div>
       <div class="sd-geo-step sd-geo-s-expand">Expand<small>cell + 8 neighbors</small></div>
       <div class="sd-geo-arr-wrap">
         <span class="sd-geo-arr">→</span>
         <span class="sd-geo-arr-lbl">9 keys</span>
       </div>
-      <div class="sd-geo-step sd-geo-s-store">Redis<small>ZRANGEBYSCORE</small></div>
+      <div class="sd-geo-step sd-geo-s-store">Redis<small>9 cache reads</small></div>
       <div class="sd-geo-arr-wrap"><span class="sd-geo-arr">→</span></div>
-      <div class="sd-geo-step sd-geo-s-result">Sort<small>by distance</small></div>
+      <div class="sd-geo-step sd-geo-s-result">Filter<small>exact distance</small></div>
     </div>
   </div>
 
@@ -243,11 +244,11 @@
     <div class="sd-geo-compare-card">
       <div class="sd-geo-compare-name">
         Geohash
-        <span class="badge badge-rec">Recommended</span>
+        <span class="badge badge-rec">Simple start</span>
       </div>
       <div class="sd-geo-compare-pts">
         <span>+ Simple string prefix matching</span>
-        <span>+ Easy to store in Redis sorted sets</span>
+        <span>+ Works on any index that sorts strings</span>
         <span>+ Incrementally refine precision</span>
         <span>- Edge cases at cell boundaries</span>
       </div>
@@ -257,58 +258,53 @@
       <div class="sd-geo-compare-pts">
         <span>+ Dynamic subdivision by density</span>
         <span>+ Natural spatial indexing</span>
-        <span>- Must rebuild on updates</span>
-        <span>- Harder to distribute</span>
+        <span>- Usually built in memory; changes reshape the tree</span>
       </div>
     </div>
   </div>
 </div>
 
-<p>Key properties:</p>
-<ul>
-<li><strong>Prefix sharing</strong> — points with the same geohash prefix are spatially close (with caveats at boundaries).</li>
-<li><strong>Precision control</strong> — longer geohash = smaller cell. A 6-character geohash covers ~1.2 km x 0.6 km.</li>
-<li><strong>Range queryable</strong> — "find all businesses in cell 9q8yyk" is a simple string prefix query on a B-tree index.</li>
-</ul>
+<p>Three properties follow. Points that share a prefix lie in the same cell, so they are usually close, with a catch at the edges that the next section covers. A longer hash means a smaller cell. And "everything in cell <code>9q8yy7</code>" becomes a prefix search on an ordinary sorted index. A point in San Francisco, at latitude 37.77 and longitude −122.42, is <code>9q8yy7</code> at six characters.</p>
+<p>The cell sizes follow from the bit split. Four characters are 20 bits, 10 for longitude and 10 for latitude, so a cell is 360° ÷ 2¹⁰ wide and 180° ÷ 2¹⁰ tall. The table converts those angles to kilometres at the equator. East-west widths shrink as you move toward the poles, by the cosine of the latitude. At San Francisco that factor is about 0.79, so a six-character cell is about 0.97 km wide there.</p>
 <table>
 <thead>
 <tr>
 <th>Geohash length</th>
-<th>Cell width</th>
-<th>Cell height</th>
-<th>Use case</th>
+<th>Width at the equator</th>
+<th>Height</th>
+<th>Fits a search of about</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>4</td>
-<td>~39 km</td>
-<td>~20 km</td>
-<td>Regional search</td>
+<td>39.1 km</td>
+<td>19.4 km</td>
+<td>a region</td>
 </tr>
 <tr>
 <td>5</td>
-<td>~5 km</td>
-<td>~5 km</td>
-<td>City district</td>
+<td>4.9 km</td>
+<td>4.9 km</td>
+<td>a city district</td>
 </tr>
 <tr>
 <td>6</td>
-<td>~1.2 km</td>
-<td>~0.6 km</td>
-<td>Neighborhood</td>
+<td>1.2 km</td>
+<td>0.6 km</td>
+<td>a neighbourhood</td>
 </tr>
 <tr>
 <td>7</td>
-<td>~150 m</td>
-<td>~150 m</td>
-<td>Block level</td>
+<td>153 m</td>
+<td>152 m</td>
+<td>a block</td>
 </tr>
 </tbody>
 </table>
-<h3 id="the-boundary-problem-and-8-neighbor-lookup">The boundary problem and 8-neighbor lookup</h3>
-<p>Geohash has a well-known edge case: two points on opposite sides of a cell boundary can be very close geographically but have completely different geohash prefixes.</p>
-<p>The solution: query the target cell <strong>and all 8 neighboring cells</strong>:</p>
+<p>These sizes are derived from the bit counts, and <code>geo_grid.py</code> in <code>system-design/code/</code> computes and checks them.</p>
+<h3 id="the-edge-problem-search-nine-cells">The edge problem: search nine cells</h3>
+<p>Two restaurants can sit 50 metres apart on either side of a cell boundary and share no prefix at all. So the search never looks at the user's cell alone. It looks at that cell and its 8 neighbours.</p>
 <style>
 .dgm-nb{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -337,20 +333,19 @@
     <div class="dgm-nb-cell">SW</div><div class="dgm-nb-cell">S</div><div class="dgm-nb-cell">SE</div>
   </div>
 
-  <div class="dgm-nb-note">9 prefix lookups, still fast on an indexed column — any point within the search radius falls within one of these 9 cells.</div>
+  <div class="dgm-nb-note">9 prefix lookups, still fast on an indexed column. The 9 cells cover any point within one cell's shorter side of the user, so the radius picks the cell size.</div>
 </div>
 
-<p>This guarantees coverage: any point within the search radius falls within one of these 9 cells (assuming the cell size is chosen to match the search radius). The query becomes 9 prefix lookups — still fast on an indexed column.</p>
-<h3 id="caching-with-redis">Caching with Redis</h3>
-<p>Business data changes slowly (new restaurant listings, address updates), but searches are extremely frequent. Cache businesses by geohash key in Redis:</p>
+<p>The nine cells cover every point within one cell's shorter side of the user, wherever the user stands inside the centre cell. So the radius picks the hash length. A 500-metre search fits six characters, whose cells are 0.6 km tall. A 5 km search does not fit five characters at San Francisco, where those cells are only about 3.9 km wide, so it needs four characters and many more candidates to filter. That is nine prefix lookups on an indexed column, followed by an exact distance check on what comes back.</p>
+<h3 id="a-cache-keyed-by-cell">A cache keyed by cell</h3>
+<p>Businesses change slowly and searches are constant, so the design caches business IDs by cell in Redis, an in-memory key-value store.</p>
 <ul>
-<li><strong>Key:</strong> <code>geohash:{precision}:{geohash_value}</code> (e.g., <code>geohash:6:9q8yyk</code>)</li>
-<li><strong>Value:</strong> list of business IDs in that cell</li>
-<li><strong>TTL:</strong> long (hours), because business locations rarely change</li>
-<li><strong>Invalidation:</strong> when a business is added/updated/removed, recompute its geohash and update the relevant key</li>
+<li><strong>Key:</strong> <code>geohash:{precision}:{geohash_value}</code>, for example <code>geohash:6:9q8yy7</code></li>
+<li><strong>Value:</strong> the IDs of the businesses in that cell</li>
+<li><strong>Time to live:</strong> hours, because locations rarely change</li>
+<li><strong>Updates:</strong> when a business is added, moved or removed, recompute its cell and update that key</li>
 </ul>
-<p>A search query resolves to 9 Redis lookups (the target cell + 8 neighbors), each returning a list of business IDs. Client-side or API-side filtering then computes exact distances and applies the radius filter.</p>
-<h3 id="architecture">Architecture</h3>
+<p>A search becomes 9 cache reads, one for each cell, then an exact distance filter on the results.</p>
 <style>
 .dgm-pa2{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -390,27 +385,12 @@
   <div class="dgm-pa2-bg">Background worker — rebuilds cache on business changes, fed by the DB's change stream</div>
 </div>
 
-<hr />
 <h2 id="nearby-friends">Nearby friends</h2>
-<h3 id="scale-and-requirements_1">Scale and requirements</h3>
-<ul>
-<li>1 billion total users, 10% concurrent (~100M online at any time)</li>
-<li>10M actively sharing location simultaneously</li>
-<li>Location updates every 30 seconds per active user</li>
-<li>Update rate: 10M / 30 = <strong>~334K location updates per second</strong></li>
-<li>Show friends within 5 miles, refresh every 30 seconds</li>
-<li>Average user has 400 friends, ~10% are nearby at any time</li>
-</ul>
-<h3 id="why-http-polling-fails">Why HTTP polling fails</h3>
-<p>At 334K updates/sec, if each update requires:</p>
-<ol>
-<li>Client sends location to server (HTTP request)</li>
-<li>Server queries all friends' locations</li>
-<li>Server returns nearby friends list</li>
-</ol>
-<p>This is request-heavy, latency-heavy, and wasteful — most updates won't change the nearby-friends list.</p>
-<h3 id="websocket-servers-stateful">WebSocket servers (stateful)</h3>
-<p>The solution: <strong>persistent WebSocket connections</strong> between each client and a WebSocket server. The server holds in-memory state mapping user_id to their connection:</p>
+<p>Now the points move. Assume 1 billion users, 100 million online at any time and 10 million sharing their location at once. Each sharing phone reports every 30 seconds, so the servers receive 10,000,000 ÷ 30 ≈ 333,333 location updates a second. The feature shows friends within 5 miles, and the average user has 400 friends. All of these numbers are invented.</p>
+<h3 id="why-polling-falls-over">Why polling falls over</h3>
+<p>With plain requests, every phone would send its location and then ask "which of my friends are near me now?" every 30 seconds. Each of those 333,333 requests a second would trigger a lookup of hundreds of friends' locations, and most answers would be the same as last time. The work grows with friends times updates, and nearly all of it is wasted.</p>
+<h3 id="holding-a-connection-open">Holding a connection open</h3>
+<p>So each phone keeps a <strong>WebSocket</strong> open, a connection that stays up so the server can push data at any time. The server keeps a map in memory from each user ID to that user's connection.</p>
 <style>
 .dgm-ws{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -439,11 +419,11 @@
     <div class="dgm-ws-srv">
       <span class="tag">Server 1</span>
       <div class="dgm-ws-conn">User A connection</div>
-      <div class="dgm-ws-conn">User B connection</div>
       <div class="dgm-ws-conn">User C connection</div>
     </div>
     <div class="dgm-ws-srv">
       <span class="tag">Server 2</span>
+      <div class="dgm-ws-conn">User B connection</div>
       <div class="dgm-ws-conn">User D connection</div>
       <div class="dgm-ws-conn">User E connection</div>
     </div>
@@ -452,21 +432,9 @@
   <div class="dgm-ws-note">User A's friends may connect to a <em>different</em> server — Server 1 needs a way to notify Server 2 that User A moved.</div>
 </div>
 
-<p>When User A sends a location update:</p>
-<ol>
-<li>The WebSocket server receives it.</li>
-<li>It looks up User A's friend list.</li>
-<li>For each friend, it checks: is that friend nearby?</li>
-<li>If yes, it pushes User A's new location to the friend's WebSocket connection.</li>
-</ol>
-<p>The problem: User A's friends may be connected to <em>different</em> WebSocket servers. You need a way for Server 1 to notify Server 2 that User A moved.</p>
-<h3 id="redis-pubsub-for-cross-server-communication">Redis pub/sub for cross-server communication</h3>
-<p>Each user gets a <strong>Redis pub/sub channel</strong> named after their user_id. When User A comes online:</p>
-<ul>
-<li>User A's WebSocket server subscribes to the channels of all of User A's friends.</li>
-<li>When a friend sends a location update, it publishes to their own channel.</li>
-<li>User A's server receives the publish, computes the distance, and pushes the update to User A if the friend is within range.</li>
-</ul>
+<p>When User A's phone reports a new location, the server should tell each of A's friends who is close enough. The trouble is that those friends are spread over many servers. Server 1 needs a way to tell Server 2 that A moved.</p>
+<h3 id="a-channel-per-user">A channel per user</h3>
+<p>The design gives each user a <strong>pub/sub channel</strong> in Redis, named after their user ID. Publishers write to a channel, and every subscriber to that channel receives the message. When User A comes online, A's server subscribes to the channels of all A's friends. When a friend reports a location, the friend's server publishes it to the friend's channel. A's server receives it, computes the distance, and pushes it to A only if the friend is within range.</p>
 <style>
 .dgm-ps3{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -506,62 +474,16 @@
   </div>
 </div>
 
-<h3 id="scaling-redis-pubsub">Scaling Redis pub/sub</h3>
-<p>With 10M concurrent users each subscribing to ~400 friend channels, the total subscription count is 4 billion. A single Redis instance cannot handle this.</p>
-<p><strong>Consistent hashing</strong> distributes users across a Redis pub/sub cluster:</p>
-<ul>
-<li>Hash(user_id) determines which Redis node holds that user's channel.</li>
-<li>When a new Redis node is added, only ~1/N of channels need to migrate.</li>
-<li>The WebSocket server maintains connections to multiple Redis nodes (one per friend's assigned node).</li>
-</ul>
-<h3 id="redis-location-cache">Redis location cache</h3>
-<p>Separate from the pub/sub layer, a <strong>Redis location cache</strong> stores the latest known position of every active user:</p>
-<ul>
-<li><strong>Key:</strong> <code>loc:{user_id}</code></li>
-<li><strong>Value:</strong> <code>{lat, lng, timestamp}</code></li>
-<li><strong>TTL:</strong> 10 minutes (if no update arrives, the user is assumed offline/inactive)</li>
-</ul>
-<p>This cache serves two purposes:</p>
-<ol>
-<li>When a user first comes online, it bootstraps their nearby-friends list without waiting for individual friend updates.</li>
-<li>It provides a fallback when pub/sub messages are lost.</li>
-</ol>
-<h3 id="alternative-erlang-distributed-processes">Alternative: Erlang distributed processes</h3>
-<p>An alternative architecture uses Erlang/Elixir (or similar actor-model systems) where each user is a lightweight process:</p>
-<ul>
-<li>Each user process holds their state (location, friend list, subscriptions).</li>
-<li>Erlang's built-in distributed messaging replaces Redis pub/sub.</li>
-<li>The BEAM VM handles millions of concurrent processes per node.</li>
-<li>Processes are location-transparent — they can migrate between nodes.</li>
-</ul>
-<p>This eliminates the Redis layer but couples you to the Erlang ecosystem. WhatsApp famously used this approach to handle 2M connections per server.</p>
-<hr />
-<h2 id="google-maps">Google Maps</h2>
-<h3 id="scale-and-requirements_2">Scale and requirements</h3>
-<ul>
-<li>1 billion daily active users</li>
-<li>Global coverage: roads, transit, walking, cycling</li>
-<li>Petabytes of map data (satellite imagery, street data, POIs)</li>
-<li>Sub-second tile loading</li>
-<li>Real-time traffic-aware routing and ETA</li>
-</ul>
-<h3 id="web-mercator-projection">Web Mercator projection</h3>
-<p>Maps display a spherical planet on a flat screen. <strong>Web Mercator</strong> (EPSG:3857) projects the sphere onto a cylinder, then unrolls it:</p>
-<ul>
-<li>The world becomes a square at zoom level 0.</li>
-<li>Each zoom level divides each tile into 4 sub-tiles.</li>
-<li>At zoom level N, there are 4^N tiles total.</li>
-<li>Zoom 0 = 1 tile (whole world). Zoom 21 = ~4 trillion tiles (building-level detail).</li>
-</ul>
-<p>The projection distorts area near the poles (Greenland looks enormous) but preserves angles and shapes locally, which is what navigation needs.</p>
-<h3 id="geohashing-for-tile-addressing">Geohashing for tile addressing</h3>
-<p>Each tile is addressed by (zoom_level, x, y), but the system uses geohashing principles for spatial indexing:</p>
-<ul>
-<li>A tile's geohash-like address enables efficient CDN caching (nearby tiles share prefixes, enabling prefix-based cache grouping).</li>
-<li>Tile requests are the dominant read pattern — pre-render and cache aggressively.</li>
-</ul>
-<h3 id="static-pre-rendered-tiles-cdn">Static pre-rendered tiles + CDN</h3>
-<p>Map tiles are <strong>pre-rendered</strong> at all zoom levels and served as static images from a CDN:</p>
+<p>The subscriptions add up quickly. With 10 million sharing users each subscribed to 400 friends' channels, that is 10,000,000 × 400 = 4 billion subscriptions, far more than one Redis server should hold. The design spreads channels over a cluster of Redis servers with consistent hashing. A hash of the user ID picks the server for that user's channel, and adding a server moves only a small share of the channels. The <a href="core-building-blocks.html">Core building blocks</a> lesson gives the ideal share from Karger and colleagues' paper. Since Redis 7.0, Redis also offers sharded pub/sub, which assigns channels to cluster slots the same way it assigns keys.</p>
+<p>Redis pub/sub keeps nothing. Its documentation describes at-most-once delivery: a message reaches a subscriber once or not at all, and a subscriber that is disconnected at that moment loses it for good. So the design also keeps the last known position of each active user in a separate cache, under <code>loc:{user_id}</code>, with a 10-minute expiry (the design's setting). A phone that comes online reads its friends' last positions from there instead of waiting for each friend's next update, and a lost message is corrected by the next report.</p>
+<h3 id="another-way-one-process-per-user">Another way: one process per user</h3>
+<p>Erlang and Elixir offer a different shape. Each user is a lightweight process that holds its own state, and processes send messages to each other directly, even across machines. That replaces the Redis layer, at the cost of tying the team to that ecosystem. WhatsApp's engineering blog reported in January 2012 that it could push its systems past 2 million simultaneous Transmission Control Protocol (TCP) connections. It showed one FreeBSD machine with 24 logical central processing units (CPUs), reported as hw.ncpu 24, running Erlang with about 2.28 million open sockets. That is what one well-tuned machine handled in 2012, not what yours will.</p>
+<h2 id="google-maps">A maps-like service (reference design)</h2>
+<p>The third design draws the map, finds routes and predicts arrival times. Assume global coverage for driving, transit, walking and cycling, with map tiles that load in well under a second and routes that react to live traffic. Every scale figure is invented.</p>
+<h3 id="flattening-the-planet">Flattening the planet</h3>
+<p>A screen is flat and the Earth is not. OpenStreetMap's tile scheme uses the <strong>Web Mercator</strong> projection. It wraps the sphere onto a cylinder and unrolls it. In the common zoom/x/y tile convention, which OpenStreetMap's <a href="https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames">slippy map tilenames page</a> describes, one square tile covers the world at zoom level 0. Each zoom level splits every tile into 4, so zoom N has 2^N × 2^N = 4^N tiles. Zoom 0 is 1 tile, and zoom 21 is 4²¹, about 4.4 trillion tiles. The projection stretches areas near the poles, which is why Greenland looks huge, but shapes stay recognisable at street scale, which is what navigation needs.</p>
+<h3 id="tiles-drawn-ahead-of-time">Tiles drawn ahead of time</h3>
+<p>In that convention each tile has an address of zoom, x and y, and the four tiles under (x, y) at the next zoom are (2x, 2y), (2x+1, 2y), (2x, 2y+1) and (2x+1, 2y+1). The tile set is a quadtree, so a tile's address tells you its parent and children with simple arithmetic. In this design the tiles are drawn in advance and served as static images from a CDN (content delivery network).</p>
 <style>
 .dgm-ct{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -582,8 +504,8 @@
 </style>
 <div class="dgm-ct">
   <span class="dgm-ct-chip">Static pre-rendered tiles + CDN</span>
-  <h4>Tile requests are the dominant read pattern — pre-render and cache aggressively</h4>
-  <p class="dgm-ct-sub">Most users look at a few cities; those tiles are always cached at the edge.</p>
+  <h4>In this design, tile requests are assumed to dominate reads, so tiles are pre-rendered and cached</h4>
+  <p class="dgm-ct-sub">This design assumes most users look at a few cities, so those tiles stay cached at the edge.</p>
 
   <div class="dgm-ct-row">
     <div class="dgm-ct-n">Client — tile request: zoom/x/y.png</div>
@@ -597,14 +519,9 @@
   </div>
 </div>
 
-<p>At Google's scale, the tile set is hundreds of petabytes. But the access pattern is highly skewed:</p>
-<ul>
-<li>Most users look at a few cities → those tiles are always cached at the edge.</li>
-<li>Remote areas are rarely accessed → cache misses are rare and acceptable.</li>
-<li>Tiles change infrequently (road networks update weekly/monthly) → long TTLs.</li>
-</ul>
-<h3 id="hierarchical-routing-tiles">Hierarchical routing tiles</h3>
-<p>Road network routing at global scale cannot use a single graph — the full graph has billions of nodes. Instead, the road network is partitioned into <strong>routing tiles</strong> at multiple hierarchy levels:</p>
+<p>The design assumes traffic is very uneven. Most people look at a handful of cities, so those tiles stay in the edge caches, while remote tiles are fetched rarely and a slow first load there is acceptable. Roads change on a scale of days or weeks, so tiles can be cached for a long time. That last point is also the design's weak spot, as the failure list shows.</p>
+<h3 id="routing-levels-and-shortcuts">Routing: levels and shortcuts</h3>
+<p>A road network for a continent has millions of junctions, and searching all of them for every route is too slow. The design stacks the road network in levels, with local roads at the bottom, then arterial roads, then highways, each cut into tiles.</p>
 <style>
 .dgm-rt{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -622,7 +539,7 @@
 </style>
 <div class="dgm-rt">
   <span class="dgm-rt-chip">Hierarchical routing tiles</span>
-  <h4>Billions of nodes reduced to thousands per query</h4>
+  <h4>Full detail only near the two ends of a route</h4>
   <p class="dgm-rt-sub">Local roads for the last mile, highways for the middle, local roads again at the destination.</p>
 
   <div class="dgm-rt-chain">
@@ -634,36 +551,12 @@
   </div>
 </div>
 
-<p>For a cross-country route:</p>
-<ol>
-<li>Route locally from origin to the nearest highway (Level 0).</li>
-<li>Route on highways to near the destination (Level 2).</li>
-<li>Route locally from highway to destination (Level 0).</li>
-</ol>
-<p>This hierarchical decomposition reduces the search space from billions of nodes to thousands per query.</p>
-<h3 id="a-shortest-path">A* shortest path</h3>
-<p>Within each routing tile, the system uses <strong>A* search</strong> — a variant of Dijkstra's algorithm that uses a heuristic (straight-line distance to destination) to prioritize exploring nodes in the direction of the goal:</p>
-<ul>
-<li><strong>Edge weights</strong> incorporate distance, speed limit, road type, and real-time traffic.</li>
-<li><strong>Pre-computed contractions</strong> (Contraction Hierarchies) shortcut through low-importance nodes, reducing the graph size by 10-100x.</li>
-<li>The combination of hierarchical tiles + A* + contraction hierarchies makes continent-scale routing possible in milliseconds.</li>
-</ul>
-<h3 id="client-side-gps-batching">Client-side GPS batching</h3>
-<p>Mobile clients send GPS coordinates, but not every reading:</p>
-<ul>
-<li>GPS readings arrive at 1 Hz (once per second).</li>
-<li>Sending every reading wastes bandwidth and battery.</li>
-<li>The client <strong>batches</strong> readings and sends them every 15-30 seconds, or when significant movement is detected.</li>
-<li>The batch includes timestamps for each reading, enabling the server to reconstruct the path.</li>
-</ul>
-<h3 id="adaptive-eta-via-tile-based-traffic-tracking">Adaptive ETA via tile-based traffic tracking</h3>
-<p>Real-time ETA depends on current traffic conditions, computed from the aggregate behavior of all map users:</p>
-<ol>
-<li>Every active navigation client reports its (tile, speed, timestamp) via GPS batches.</li>
-<li>A traffic processing service aggregates speeds per road segment per time window.</li>
-<li>The aggregated speeds update edge weights in the routing graph.</li>
-<li>ETA computation for new routes uses these live-updated weights.</li>
-</ol>
+<p>A long route goes up and down the levels. It uses local roads from the start to the nearest highway, highways for most of the distance, and local roads again near the end. The search only needs full detail near the two ends.</p>
+<p>Two search methods matter here. <strong>A*</strong> is Dijkstra's shortest-path search with a hint. It tries roads that head toward the destination first, using the straight-line distance as a guide. <strong>Contraction hierarchies</strong>, presented by Robert Geisberger, Peter Sanders, Dominik Schultes and Daniel Delling at the 7th International Workshop on Experimental Algorithms (WEA), do the hierarchy automatically. Before any query, they rank every junction by importance and remove the least important one at a time. Each time a junction is removed, they add a <strong>shortcut edge</strong> between its neighbours wherever the shortest path ran through it. The graph keeps every original road and gains shortcuts. A query then searches from both ends at once and only ever climbs toward more important junctions, so it touches a tiny part of the map. On a Western Europe road network of about 18 million junctions, the paper reports queries well under a millisecond on one core of a 2.0 GHz Opteron processor. It also reports that the data structure for computing distances needed less space than the input graph. The cost is the preprocessing, which has to be redone, or patched, when travel times change.</p>
+<h3 id="phones-send-location-in-batches">Phones send location in batches</h3>
+<p>A phone's Global Positioning System (GPS) receiver can give a fix every second in this design, but sending each one would drain the battery and waste data. So the client collects readings and sends a batch every 15 to 30 seconds, or sooner when the phone has moved a lot. Each reading keeps its own timestamp, so the server can rebuild the path. These intervals are the design's settings.</p>
+<h3 id="arrival-times-from-everyones-speeds">Arrival times from everyone's speeds</h3>
+<p>The estimated time of arrival (ETA) comes from what all the other navigating phones are doing right now.</p>
 <style>
 .dgm-eta{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -673,7 +566,7 @@
   border-radius:20px;padding:3px 12px;box-shadow:0 2px 6px color-mix(in oklab, var(--color-background-warning-solid) 28%, transparent)}
 .dgm-eta h4{margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--color-text-secondary)}
 .dgm-eta-sub{font-size:12px;color:var(--color-text-secondary);margin:0 0 16px}
-.dgm-eta-pipe{display:grid;grid-template-columns:1fr 16px 1fr 16px 1fr 16px 1fr 16px 1fr;align-items:center;gap:3px;margin-bottom:10px}
+.dgm-eta-pipe{display:grid;grid-template-columns:1fr 16px 1fr 16px 1fr 16px 1fr;align-items:center;gap:3px;margin-bottom:10px}
 .dgm-eta-node{background:var(--color-surface-tertiary);border:1px solid var(--color-border);border-radius:9px;padding:8px 6px;text-align:center;
   font-size:8.5px;font-weight:700;color:var(--color-text);line-height:1.25}
 .dgm-eta-node.kafka{background:var(--color-background-warning-surface);border-color:var(--color-border-warning-outline);color:var(--color-text-warning)}
@@ -684,8 +577,8 @@
 </style>
 <div class="dgm-eta">
   <span class="dgm-eta-chip">Adaptive ETA via traffic tracking</span>
-  <h4>The more users navigate, the more accurate the ETAs</h4>
-  <p class="dgm-eta-sub">GPS batches feed a live-updated routing graph.</p>
+  <h4>Live speeds from navigating phones become edge weights</h4>
+  <p class="dgm-eta-sub">GPS batches feed a live-updated routing graph. It is weakest where few people drive.</p>
 
   <div class="dgm-eta-pipe">
     <div class="dgm-eta-node">Millions of navigation clients — GPS batches</div>
@@ -700,69 +593,91 @@
   <div class="dgm-eta-loop">↓ updates edge weights → Routing graph → ETA computation for new route requests</div>
 </div>
 
-<p>The feedback loop is powerful: the more users navigate with the system, the better the traffic data, the more accurate the ETAs, the more users trust and use the system.</p>
-<hr />
+<p>Navigating phones report where they are and how fast they move. A stream processor averages speeds for each road segment over 5-minute windows, a setting in this design, and writes them into the routing graph as edge weights. New routes and arrival times use those weights. The loop gets better as more people use it, which is also why it is weakest where few people drive. It carries a privacy cost too: the service is collecting a stream of where its users are.</p>
+<h2 id="worked-example-190-candidates-instead-of-50000">Worked example: 190 candidates instead of 50,000</h2>
+<p><em>An invented example: the drivers are seeded random points, and every result is script output from <code>geo_grid.py</code> in <code>system-design/code/</code>.</em></p>
+<p>Spread 50,000 drivers over a square half a degree on a side near San Francisco's latitude, about 56 km north to south and 44 km east to west. Cut it into cells 0.01 degrees on a side, about 1.1 km tall and 0.9 km wide at that latitude. A rider in the middle asks for drivers within 0.01 degrees, measured as if the small area were flat. In kilometres that is not a circle but an oval, reaching about 1.11 km north or south and 0.89 km east or west. The 3 by 3 search looks at 190 candidates instead of 50,000, which is 0.38% of the drivers. Exactly 65 drivers are within range, and the search misses none of them. The figures hang together. 50,000 drivers over 50 × 50 = 2,500 cells is 20 a cell, so nine cells should hold about 180. A circle with a radius of one cell covers about 3.14 cells, which should hold about 63 drivers.</p>
+<p>A square grid has one quirk worth knowing. A cell's corner neighbours are farther away than its side neighbours, so a ring of cells is a poor stand-in for a circle. Uber's H3 documentation makes the comparison. Squares have 8 neighbours at two different distances, and hexagons have 6 neighbours all at the same distance, which it says "allows for simpler analysis of movement".</p>
+<h2 id="delivery-routing">Delivery routing</h2>
+<p>A delivery company must plan routes for many vans from a list of addresses. That is the <strong>vehicle routing problem</strong>. Speaking generally, it is a hard optimisation problem with no known fast exact method for large cases, so real systems use heuristics and optimisation solvers, under constraints such as delivery windows, van capacity, driver hours and traffic. Planning happens in batch before the vans leave, using predicted travel times. During the day, a driver app shows the stops, live tracking and proof of delivery, and the plan is adjusted for failed deliveries, traffic and new orders. On the customer side, models estimate the promised delivery time.</p>
+<p>The script <code>vrp.py</code> in <code>system-design/code/</code> shows why heuristics help (script output, invented stops). It places 40 stops in a 20 km square. A nearest-neighbour tour, which always drives to the closest unvisited stop, is 116.0 km. Repeated 2-opt passes, which reverse a stretch of the tour whenever that makes it shorter and stop when no reversal helps, bring it to 103.0 km, 11.2% shorter. Real solvers add constraints and much stronger search, and the pattern is the same: build a quick plan, then improve it.</p>
+<h2 id="from-the-show">From the show</h2>
+<p>Anuj Rathi, introduced in his episode as a former senior vice president (SVP) of product and growth at the Indian food delivery company Swiggy, gave an example of the choices a product team faces. In his hypothetical, 1,000 customers are at the app's door but there are only 500 users to serve them, and he lists the options:</p>
+<blockquote>
+<p>"should I apply surge or should I change, remove or reduce the radius of delivery or should I apply delivery fees or should I re-rank? How do you choose that?"
+— Anuj Rathi, <a href="https://www.youtube.com/watch?v=uq68g8iROWk"><em>How Swiggy Went From 30K to 1 Million Orders Per DAY With Fmr SVP of Product + Growth, Anuj Rathi</em></a>, The Growth Podcast, around 24:13</p>
+</blockquote>
+<p>That is his example of a hard product choice, not a general rule. It makes a point this lesson's diagrams hide, though. The search radius is not only an engineering setting. It is a product lever that sits beside price, fees and ranking. Shrinking it changes which restaurants a customer sees and how far riders travel. Because the radius also picks the geohash length and the number of candidates, a team that wants to pull that lever during a rush needs an index that can change radius cheaply.</p>
+<h2 id="the-tradeoffs-with-their-costs">The tradeoffs, with their costs</h2>
+<ul>
+<li><strong>Geohash against S2 or H3:</strong> Geohash runs on the database you already have, and you pay with distorted cells near the poles and awkward edges. S2 and H3 keep cell sizes within a narrower range than geohash at high latitudes, and you pay with a new library and new concepts for the team.</li>
+<li><strong>A small radius against a large one:</strong> A small radius keeps queries cheap and delivery times short, and you pay with fewer choices for the customer. A large radius shows more, and you pay with more candidates to filter and longer trips.</li>
+<li><strong>Pushed locations against polling:</strong> Open connections deliver moves at once, and you pay with stateful servers to run, balance and restart.</li>
+<li><strong>Redis pub/sub against a durable stream:</strong> Pub/sub is simple and fast, and you pay with lost messages whenever a subscriber blinks. A durable stream keeps them, and you pay with more storage and more moving parts.</li>
+<li><strong>Precomputed shortcuts against plain search:</strong> Contraction hierarchies make queries fast, and you pay with preprocessing that must be redone or patched when travel times change.</li>
+<li><strong>Pre-drawn tiles against drawing on demand:</strong> Pre-drawn tiles are cheap to serve, and you pay with stale maps until the re-render catches up.</li>
+</ul>
 <h2 id="under-the-hood">Under the hood</h2>
-<p>The file is <code>system-design/code/geo_grid.py</code>. It puts 50,000 drivers into square cells, then looks only at the rider's cell and its 8 neighbours. A plain grid stands in for geohash, S2 or H3. The idea is the same.</p>
+<p>The file is <code>system-design/code/geo_grid.py</code>. Its <code>near</code> function finds the rider's cell and gathers the drivers in that cell and the 8 around it. A plain grid stands in for geohash, S2 or H3, and the idea is the same.</p>
 <pre><code class="language-python">def near(index, lat, lon, ring=1):
     cx, cy = cell(lat, lon)
     found = []
     for dx in range(-ring, ring + 1):
         for dy in range(-ring, ring + 1):
-            found += index.get((cx + dx, cy + dy), [])
+            for d in index.get((cx + dx, cy + dy), []):
+                found.append(d)
     return found
 </code></pre>
-<h2 id="worked-example-190-candidates-instead-of-50000">Worked example: 190 candidates instead of 50,000</h2>
-<p><em>The drivers are random points. The numbers come from <code>geo_grid.py</code>.</em></p>
-<p>50,000 drivers are spread over a square about 50 km on a side. The cells are about 1.1 km wide. A rider asks for drivers within one cell width. The 3 by 3 search looks at 190 candidates instead of 50,000. 65 drivers are actually within one cell width, and the search missed none of them.</p>
-<p>A square grid has a flaw: a cell's neighbours are not all the same distance away, because corners are farther than edges. Hexagonal grids, such as H3, make all six neighbours equally near. That is why ride-hailing systems prefer them.</p>
-<h2 id="delivery-routing">Delivery routing</h2>
-<p>A delivery company must plan routes for many vans from geocoded addresses. This is the <strong>vehicle routing problem</strong>. It is NP-hard, so production systems use heuristics and optimization solvers under constraints: delivery time windows, vehicle capacity, driver hours and traffic.</p>
+<p>The same file has a short geohash encoder. It halves the longitude range, then the latitude range, and turns every five bits into a character. It checks the result against a commonly quoted test value, taken from the <a href="https://en.wikipedia.org/wiki/Geohash">Wikipedia geohash page</a>, a secondary source: the point (57.64911, 10.40744) gives the 11-character geohash <code>u4pruydqqvj</code>, which the script asserts. It also computes the cell sizes in the table above and the nine cells around <code>9q8yy7</code>.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li><strong>Planning.</strong> Optimize routes in batch before the vans leave, using predicted travel times.</li>
-<li><strong>Execution.</strong> A driver app shows turn-by-turn stops, live tracking and proof of delivery.</li>
-<li><strong>Re-planning.</strong> Adjust in real time for failed deliveries, traffic and new orders.</li>
-<li><strong>Customer side.</strong> Models estimate delivery promises and arrival times.</li>
+<li><strong>Only the centre cell is searched.</strong> A business 50 metres away across a boundary never appears. Always search the 8 neighbours too.</li>
+<li><strong>The radius outgrows the cell.</strong> Someone widens the search to 5 km but the code still uses six-character cells, so results quietly thin out beyond about 0.6 km.</li>
+<li><strong>A WebSocket server crashes.</strong> Thousands of users reconnect at once, re-subscribe to every friend's channel and reload their friends' positions. Plan for that burst.</li>
+<li><strong>Pub/sub drops a message.</strong> A subscriber was disconnected for a moment and the update is gone. The location cache catches it up, but the map is stale until the next report.</li>
+<li><strong>The phone's location is off.</strong> The US government's GPS site says GPS-enabled smartphones are typically accurate to within 4.9 metres under open sky, and worse near buildings, bridges and trees. In a dense city a friend can appear on the wrong street.</li>
+<li><strong>Traffic data lags.</strong> If the speed pipeline falls behind, arrival times use old weights, and the error is worst right after an accident, when it matters most.</li>
+<li><strong>Tile re-rendering backs up.</strong> A map data update means many tiles to redraw. If the render pipeline cannot keep up, users see stale roads for days.</li>
+<li><strong>One cell gets hot.</strong> A stadium at the end of a match puts thousands of users in one cell, and that cache key becomes a hot spot. Split hot cells into smaller ones or copy the key.</li>
 </ul>
-<p>The file <code>system-design/code/vrp.py</code> shows why heuristics help. It places 40 stops in a 20 km square. A nearest-neighbour tour, which always drives to the closest unvisited stop, is 116.0 km. A 2-opt pass, which reverses segments of the tour whenever that shortens it, brings it to 103.0 km, 11% shorter. Real solvers add constraints and much stronger search, and the pattern is the same: build a quick plan, then improve it.</p>
-<h2 id="failure-modes">Failure modes</h2>
+<h2 id="what-to-do-next">What to do next</h2>
 <ul>
-<li><strong>Geohash boundary misses</strong> — a business 50m away sits across a geohash boundary and is missed because only the center cell was queried. Always query 8 neighbors.</li>
-<li><strong>WebSocket server failure</strong> — a server crash disconnects thousands of users. They must reconnect (to a different server), re-subscribe to all friend channels, and re-bootstrap their nearby list. Design for fast reconnection.</li>
-<li><strong>Redis pub/sub message loss</strong> — Redis pub/sub is fire-and-forget; if the subscriber is temporarily disconnected, messages are lost. The location cache provides eventual consistency, but real-time accuracy degrades.</li>
-<li><strong>GPS drift in indoor/urban environments</strong> — GPS accuracy drops to 10-50m near tall buildings or indoors. Nearby-friends may show a friend "nearby" who is actually several blocks away, inside a building.</li>
-<li><strong>Stale traffic data</strong> — if the traffic aggregation pipeline lags (processing backlog, pipeline failure), ETA computation uses outdated edge weights. On fast-changing roads (accident, event), the ETA drifts.</li>
-<li><strong>Tile rendering backlog</strong> — when map data updates, millions of tiles need re-rendering. If the render pipeline can't keep up, users see stale map tiles for days or weeks.</li>
-<li><strong>Hot geohash cells</strong> — Times Square, Shibuya Crossing, or a stadium during an event creates extreme load on one geohash cell. The Redis key for that cell becomes a hotspot. Mitigation: split hot cells into sub-cells or replicate the key.</li>
-</ul>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
-<ul>
-<li class="task todo">Have you chosen a spatial index (geohash, quadtree, S2) and justified the choice against your data distribution and query pattern?</li>
-<li class="task todo">For geohash: are you querying 8 neighbors plus the target cell to avoid boundary misses?</li>
-<li class="task todo">For real-time location: are you using persistent connections (WebSocket) rather than polling?</li>
-<li class="task todo">Is the pub/sub layer scaled with consistent hashing, and is there a fallback for lost messages?</li>
-<li class="task todo">For mapping: are tiles pre-rendered and CDN-cached, with appropriate TTLs?</li>
-<li class="task todo">Is the routing graph hierarchically decomposed to avoid full-graph searches?</li>
-<li class="task todo">Are GPS updates batched client-side to preserve battery and bandwidth?</li>
-<li class="task todo">Is there a traffic aggregation feedback loop for adaptive ETA?</li>
-<li class="task todo">Have you tested behavior under GPS drift, stale data, and pub/sub message loss?</li>
+<li class="task todo">Ask your team: "Which spatial index do we use, what cell size, and what is the largest radius it covers without missing results?"</li>
+<li class="task todo">Check that every search covers the 8 neighbouring cells, and that the hash length follows the radius.</li>
+<li class="task todo">Decide who owns the search radius. If it is a product lever, as Rathi's list of options suggests, make sure it can change at runtime.</li>
+<li class="task todo">For live locations, ask how lost pub/sub messages are corrected, and how long a friend's position can be stale.</li>
+<li class="task todo">Ask how often tiles are re-rendered after a map data change, and how users see the delay.</li>
+<li class="task todo">Ask what happens to arrival times when the traffic pipeline falls behind.</li>
+<li class="task todo">Test with phones indoors and between tall buildings, not only in open sky.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="core-building-blocks.html">Core building blocks</a> — consistent hashing for distributing Redis pub/sub channels; key-value stores for the location cache</li>
-<li><a href="real-time-systems.html">Real-time systems</a> — WebSocket connection management patterns from the chat system design</li>
-<li><a href="data-infrastructure.html">Data infrastructure</a> — Kafka-based stream processing for the traffic aggregation pipeline</li>
-<li><a href="storage-and-sync.html">Storage &amp; sync</a> — notification via long polling as an alternative to WebSockets</li>
+<li><a href="core-building-blocks.html">Core building blocks</a> covers consistent hashing for spreading pub/sub channels, and key-value stores for the location cache.</li>
+<li><a href="real-time-systems.html">Real-time systems</a> covers WebSocket connection management in the chat design.</li>
+<li><a href="data-infrastructure.html">Data infrastructure</a> covers the stream processing behind traffic aggregation.</li>
+<li><a href="storage-and-sync.html">Storage and sync</a> uses long polling for change notices, an alternative to WebSocket.</li>
+<li><a href="../technical-product-sense/latency-scale-performance.html">Latency, scale and performance</a> explains latency budgets from the product side.</li>
+<li><a href="social-and-media-systems.html">Social and media systems</a> has a short take on delivery routing.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Uber Engineering, H3: a hexagonal hierarchical geospatial indexing system, h3geo.org.</li>
-<li>Google, S2 Geometry library, s2geometry.io.</li>
-<li>Alex Xu, <em>System Design Interview</em>, volume 2: proximity service, nearby friends and Google Maps chapters.</li>
-<li>These sources were not re-opened during this revision, and the lesson's fact-check is pending. Numbers in the worked examples are invented or estimated, and come from the code in <code>system-design/code/</code>.</li>
+<li>Robert Geisberger, Peter Sanders, Dominik Schultes and Daniel Delling, <a href="https://ae.iti.kit.edu/1536.php"><em>Contraction Hierarchies: Faster and Simpler Hierarchical Routing in Road Networks</em></a>, 7th International Workshop on Experimental Algorithms (WEA), as of 2026-12-17. No opened page states the year, so none is given here. It covers nodes contracted in order of importance, with shortcut edges replacing paths through them, and bidirectional queries that only climb. It also gives the Western Europe network of 18,029,721 nodes, query times in microseconds in Table 1, and the negative space overhead. The venue is from the authors' <a href="https://ae.iti.kit.edu/1537.php">talk slides</a>.</li>
+<li>Uber Technologies, <a href="https://h3geo.org/docs/">H3 documentation</a>, as of 2026-12-17: "developed to address the challenges of Uber's data science needs". The <a href="https://h3geo.org/docs/highlights/aggregation">aggregation page</a> compares neighbour counts and distances for triangles, squares and hexagons. The <a href="https://h3geo.org/docs/highlights/indexing">indexing page</a> notes that hexagons do not cleanly subdivide.</li>
+<li>Uber Technologies, <a href="https://h3geo.org/docs/core-library/overview">H3 core library overview</a>, as of 2026-12-18: every resolution contains exactly 12 pentagons, one centred on each icosahedron vertex. That a five-sided cell has five neighbours is this lesson's geometry, not a quote from the page.</li>
+<li>Uber Technologies, <a href="https://h3geo.org/docs/core-library/restable">H3 table of cell statistics across resolutions</a>, as of 2026-12-18: cell area varies with position relative to the icosahedron vertices; the largest hexagon is about 1.21 times the smallest at resolution 0 and about 1.99 times from resolution 8 on.</li>
+<li>Google, <a href="https://s2geometry.io/devguide/s2cell_hierarchy">S2 cell hierarchy</a> and <a href="https://s2geometry.io/about/overview">S2 overview</a>, as of 2026-12-17 (cell hierarchy page re-read 2026-12-18 for the transformation meant "to make the cells roughly the same size on the sphere"): the six cube faces projected onto the sphere, the Hilbert-curve ordering, levels 0 to 30, spherical projections, and geodesic edges with no special cases near the poles or the 180° meridian.</li>
+<li>Redis, <a href="https://redis.io/docs/latest/develop/pubsub/">Redis Pub/sub</a>, as of 2026-12-17: at-most-once delivery, messages lost when a subscriber cannot handle them, and sharded pub/sub from Redis 7.0.</li>
+<li>WhatsApp, <a href="https://blog.whatsapp.com/1-million-is-so-2011"><em>1 million is so 2011</em></a>, 6 January 2012, as of 2026-12-17: "over 2 million tcp connections", and machine output showing 2,277,845 open sockets on a host with 24 logical CPUs (hw.ncpu 24) running FreeBSD 8.2 and Erlang R14B03.</li>
+<li>US government, <a href="https://archive.gps.gov/systems/gps/performance/accuracy/">GPS accuracy</a>, archived gps.gov page, as of 2026-12-17: smartphones typically within 4.9 m under open sky, worse near buildings, bridges and trees. The site says its contents have not been updated since February 2025.</li>
+<li>Wikipedia, <a href="https://en.wikipedia.org/wiki/Geohash"><em>Geohash</em></a>, secondary source, as of 2026-12-18: the example point 57.64911, 10.40744 and its hash <code>u4pruydqqvj</code>, used only as a test value.</li>
+<li>OpenStreetMap Wiki, <a href="https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames"><em>Slippy map tilenames</em></a>, as of 2026-12-18: one tile for the world at zoom 0, 2^n × 2^n tiles at zoom n, and the subtiles 2x,2y; 2x+1,2y; 2x,2y+1; 2x+1,2y+1. It describes a common convention, not a formal standard.</li>
+<li>Geohash cell sizes, the tile counts (4^N) and the San Francisco geohash are derived by arithmetic, and <code>system-design/code/geo_grid.py</code> checks them.</li>
+<li><em>System Design Interview</em> books, as listed by ByteByteGo: the "Proximity Service", "Nearby Friends" and "Google Maps" chapters, whose topics the three reference designs are modelled on. The chapter titles are from ByteByteGo's <a href="https://blog.bytebytego.com/p/system-design-interview-books-volume">listing of the books' chapters</a>, as of 2026-12-18. The chapters themselves could not be opened for this revision, and the lesson takes no facts from them. The scale figures and settings are the designs' assumptions.</li>
+<li>Quotes from The Growth Podcast with Aakash Gupta (<a href="https://www.news.aakashg.com">news.aakashg.com</a>), used under its <a href="https://github.com/aakashg/growth-podcast-transcripts/blob/main/LICENSE">licence</a>. The transcript text is machine-made and the quotes have not been checked against the audio.</li>
+<li>The opening is an illustration, not a real event. The worked example's results are script output from <code>system-design/code/geo_grid.py</code>, and the routing figures are script output from <code>system-design/code/vrp.py</code>.</li>
 </ul></div>
-  <div class="pagenav"><a class="navcard prev" href="storage-and-sync.html"><span class="lbl">← Previous</span><span class="ttl">Storage &amp; sync</span></a><a class="navcard next" href="data-infrastructure.html"><span class="lbl">→ Next</span><span class="ttl">Data infrastructure</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#proximity-service">Proximity service</a><a class="h3" href="#scale-and-requirements">Scale and requirements</a><a class="h3" href="#the-spatial-indexing-problem">The spatial indexing problem</a><a class="h3" href="#approaches-compared">Approaches compared</a><a class="h3" href="#how-geohashing-works">How geohashing works</a><a class="h3" href="#the-boundary-problem-and-8-neighbor-lookup">The boundary problem and 8-neighbor lookup</a><a class="h3" href="#caching-with-redis">Caching with Redis</a><a class="h3" href="#architecture">Architecture</a><a class="h2" href="#nearby-friends">Nearby friends</a><a class="h3" href="#scale-and-requirements_1">Scale and requirements</a><a class="h3" href="#why-http-polling-fails">Why HTTP polling fails</a><a class="h3" href="#websocket-servers-stateful">WebSocket servers (stateful)</a><a class="h3" href="#redis-pubsub-for-cross-server-communication">Redis pub/sub for cross-server communication</a><a class="h3" href="#scaling-redis-pubsub">Scaling Redis pub/sub</a><a class="h3" href="#redis-location-cache">Redis location cache</a><a class="h3" href="#alternative-erlang-distributed-processes">Alternative: Erlang distributed processes</a><a class="h2" href="#google-maps">Google Maps</a><a class="h3" href="#scale-and-requirements_2">Scale and requirements</a><a class="h3" href="#web-mercator-projection">Web Mercator projection</a><a class="h3" href="#geohashing-for-tile-addressing">Geohashing for tile addressing</a><a class="h3" href="#static-pre-rendered-tiles-cdn">Static pre-rendered tiles + CDN</a><a class="h3" href="#hierarchical-routing-tiles">Hierarchical routing tiles</a><a class="h3" href="#a-shortest-path">A* shortest path</a><a class="h3" href="#client-side-gps-batching">Client-side GPS batching</a><a class="h3" href="#adaptive-eta-via-tile-based-traffic-tracking">Adaptive ETA via tile-based traffic tracking</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-190-candidates-instead-of-50000">Worked example: 190 candidates instead of 50,000</a><a class="h2" href="#delivery-routing">Delivery routing</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  <div class="pagenav"><a class="navcard prev" href="storage-and-sync.html"><span class="lbl">← Previous</span><span class="ttl">Storage &amp; sync</span></a><a class="navcard next" href="data-infrastructure.html"><span class="lbl">→ Next</span><span class="ttl">Data infrastructure</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the numbers, not the technology. They drive the architecture, and every operation must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#proximity-service">Proximity service</a><a class="h3" href="#why-an-ordinary-index-does-not-help">Why an ordinary index does not help</a><a class="h3" href="#the-options">The options</a><a class="h3" href="#how-geohash-works">How geohash works</a><a class="h3" href="#the-edge-problem-search-nine-cells">The edge problem: search nine cells</a><a class="h3" href="#a-cache-keyed-by-cell">A cache keyed by cell</a><a class="h2" href="#nearby-friends">Nearby friends</a><a class="h3" href="#why-polling-falls-over">Why polling falls over</a><a class="h3" href="#holding-a-connection-open">Holding a connection open</a><a class="h3" href="#a-channel-per-user">A channel per user</a><a class="h3" href="#another-way-one-process-per-user">Another way: one process per user</a><a class="h2" href="#google-maps">A maps-like service (reference design)</a><a class="h3" href="#flattening-the-planet">Flattening the planet</a><a class="h3" href="#tiles-drawn-ahead-of-time">Tiles drawn ahead of time</a><a class="h3" href="#routing-levels-and-shortcuts">Routing: levels and shortcuts</a><a class="h3" href="#phones-send-location-in-batches">Phones send location in batches</a><a class="h3" href="#arrival-times-from-everyones-speeds">Arrival times from everyone&#x27;s speeds</a><a class="h2" href="#worked-example-190-candidates-instead-of-50000">Worked example: 190 candidates instead of 50,000</a><a class="h2" href="#delivery-routing">Delivery routing</a><a class="h2" href="#from-the-show">From the show</a><a class="h2" href="#the-tradeoffs-with-their-costs">The tradeoffs, with their costs</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

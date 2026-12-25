@@ -72,71 +72,62 @@
 }
 </style>
 <div class="sd-mq">
-  <div class="sd-mq-title">Distributed message queue - broker architecture</div>
+  <div class="sd-mq-title">Distributed message queue - broker architecture (illustrative)</div>
 
   <div class="sd-mq-arch">
     <!-- Producers -->
     <div class="sd-mq-col">
-      <div class="sd-mq-node sd-mq-n-producer">Producer 1<small>order-service</small></div>
-      <div class="sd-mq-node sd-mq-n-producer">Producer 2<small>payment-service</small></div>
-      <div class="sd-mq-node sd-mq-n-producer">Producer 3<small>user-service</small></div>
+      <div class="sd-mq-node sd-mq-n-producer">Producer A<small>writes to P0 and P1</small></div>
+      <div class="sd-mq-node sd-mq-n-producer">Producer B<small>writes to P2</small></div>
     </div>
 
     <div class="sd-mq-arr-h">
-      <span class="sd-mq-arr-lbl">partition key</span>
+      <span class="sd-mq-arr-lbl">same key</span>
       <span class="sd-mq-arr-char">⟶</span>
-      <span class="sd-mq-arr-lbl">hash(key) % N</span>
+      <span class="sd-mq-arr-lbl">same partition</span>
     </div>
 
     <!-- Broker cluster -->
     <div class="sd-mq-broker">
-      <div class="sd-mq-broker-title">Broker Cluster (3 nodes)</div>
+      <div class="sd-mq-broker-title">Broker cluster (3 brokers)</div>
 
       <div class="sd-mq-topic">
         <div class="sd-mq-topic-name">
-          topic: orders
-          <span class="badge">replication = 3</span>
+          topic: user-events
+          <span class="badge">3 partitions</span>
         </div>
         <div class="sd-mq-partitions">
-          <div class="sd-mq-partition sd-mq-p-leader">P0<small>Broker 1</small></div>
-          <div class="sd-mq-partition sd-mq-p-follower">P0<small>Broker 2</small></div>
-          <div class="sd-mq-partition sd-mq-p-follower">P0<small>Broker 3</small></div>
+          <div class="sd-mq-partition sd-mq-p-leader">P0<small>leader on broker 1</small></div>
+          <div class="sd-mq-partition sd-mq-p-leader">P1<small>leader on broker 2</small></div>
+          <div class="sd-mq-partition sd-mq-p-leader">P2<small>leader on broker 3</small></div>
         </div>
       </div>
       <div class="sd-mq-topic">
         <div class="sd-mq-topic-name">
-          topic: payments
-          <span class="badge">replication = 3</span>
+          followers
+          <span class="badge">copies on the other brokers</span>
         </div>
         <div class="sd-mq-partitions">
-          <div class="sd-mq-partition sd-mq-p-follower">P0<small>Broker 1</small></div>
-          <div class="sd-mq-partition sd-mq-p-leader">P0<small>Broker 2</small></div>
-          <div class="sd-mq-partition sd-mq-p-leader">P1<small>Broker 3</small></div>
+          <div class="sd-mq-partition sd-mq-p-follower">P0<small>brokers 2, 3</small></div>
+          <div class="sd-mq-partition sd-mq-p-follower">P1<small>brokers 1, 3</small></div>
+          <div class="sd-mq-partition sd-mq-p-follower">P2<small>brokers 1, 2</small></div>
         </div>
       </div>
     </div>
 
     <div class="sd-mq-arr-h">
-      <span class="sd-mq-arr-lbl">pull / long poll</span>
+      <span class="sd-mq-arr-lbl">consumers pull</span>
       <span class="sd-mq-arr-char">⟶</span>
-      <span class="sd-mq-arr-lbl">per partition</span>
+      <span class="sd-mq-arr-lbl">one reader per partition</span>
     </div>
 
-    <!-- Consumer groups -->
+    <!-- Consumer group -->
     <div class="sd-mq-col">
       <div class="sd-mq-cg">
-        <div class="sd-mq-cg-name">Group: analytics</div>
+        <div class="sd-mq-cg-name">Group: analytics<br>C1 reads P0, C2 reads P1 and P2</div>
         <div class="sd-mq-cg-members">
           <div class="sd-mq-cg-member sd-mq-cg-m1">C1</div>
           <div class="sd-mq-cg-member sd-mq-cg-m2">C2</div>
-        </div>
-      </div>
-      <div class="sd-mq-cg">
-        <div class="sd-mq-cg-name">Group: search</div>
-        <div class="sd-mq-cg-members">
-          <div class="sd-mq-cg-member sd-mq-cg-m1">C1</div>
-          <div class="sd-mq-cg-member sd-mq-cg-m2">C2</div>
-          <div class="sd-mq-cg-member sd-mq-cg-m3">C3</div>
         </div>
       </div>
     </div>
@@ -155,8 +146,8 @@
     <div class="sd-mq-detail-card">
       <div class="sd-mq-detail-title">ISR replication</div>
       <div class="sd-mq-detail-content">
-        <span class="chip chip-warm">In-Sync Replicas</span> = followers caught up to leader<br>
-        Write <strong>acks</strong>: 0 (fire+forget), 1 (leader), all (ISR)<br>
+        <span class="chip chip-warm">In-sync replicas</span> = the leader plus followers that are caught up<br>
+        Write <strong>acks</strong>: 0 (no wait), 1 (leader), all (every in-sync replica)<br>
         Leader fails → ISR member elected
       </div>
     </div>
@@ -165,7 +156,7 @@
       <div class="sd-mq-detail-content">
         Each group tracks offset <span class="chip chip-blue">per partition</span><br>
         <strong>At-least-once</strong>: commit after processing<br>
-        <strong>Exactly-once</strong>: transactional produce + consume
+        <strong>Exactly-once</strong>: Kafka transactions, within Kafka only
       </div>
     </div>
   </div>

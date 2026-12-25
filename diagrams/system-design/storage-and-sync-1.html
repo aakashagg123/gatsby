@@ -23,7 +23,7 @@
 <div class="dgm-ul">
   <span class="dgm-ul-chip">Upload flow</span>
   <h4>Pre-signed URLs keep block data off the API servers</h4>
-  <p class="dgm-ul-sub">Two-phase commit: pending until all blocks land, then uploaded.</p>
+  <p class="dgm-ul-sub">A status flag on one row, not two-phase commit: pending until all blocks land, then uploaded.</p>
 
   <div class="dgm-ul-actors">
     <div class="dgm-ul-actor c">Client</div>
@@ -37,8 +37,8 @@
     <div class="dgm-ul-msg"><span class="tag">1</span><span>Client → API: upload request (file metadata)</span></div>
     <div class="dgm-ul-msg"><span class="tag">2</span><span>API → Metadata DB: create file entry, status=pending</span></div>
     <div class="dgm-ul-msg"><span class="tag">3</span><span>API → Client: pre-signed upload URLs</span></div>
-    <div class="dgm-ul-msg"><span class="tag">4</span><span>Client → Block servers: upload modified blocks</span></div>
-    <div class="dgm-ul-msg"><span class="tag">5</span><span>Block servers: hash, compress, encrypt → Cloud storage</span></div>
+    <div class="dgm-ul-msg"><span class="tag">4</span><span>Client → Block servers: upload new blocks, compressed, encrypted, then hashed (a simplification: real S3 pre-signed links go straight to S3)</span></div>
+    <div class="dgm-ul-msg"><span class="tag">5</span><span>Block servers: recompute each encrypted block's hash → Cloud storage</span></div>
     <div class="dgm-ul-msg"><span class="tag">6</span><span>Block servers → Metadata DB: update block refs, status=uploaded</span></div>
     <div class="dgm-ul-msg"><span class="tag">7</span><span>Metadata DB → Notification service → other devices</span></div>
   </div>

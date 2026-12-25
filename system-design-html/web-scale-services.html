@@ -8,57 +8,46 @@
 <body><header class="topbar">
   <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>System Design</span><em>a systems module</em></a>
   <nav class="topnav"><a class="Button" data-variant="ghost" data-color="secondary" data-size="sm" data-pill href="../index.html"><span class="ButtonInner">← All courses</span></a></nav>
-</header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink" href="foundations-and-framework.html">1 · Foundations &amp; framework</a><a class="modlink" href="numbers-and-formulas.html">2 · Numbers, formulas and papers to know</a><a class="modlink" href="traffic-caching-apis-and-storage-choice.html">3 · Traffic, caching, APIs and storage choice</a><a class="modlink" href="core-building-blocks.html">4 · Core building blocks</a><a class="modlink" href="distributed-data-and-consistency.html">5 · Distributed data and consistency</a><a class="modlink active" href="web-scale-services.html">6 · Web-scale services</a><a class="modlink" href="real-time-systems.html">7 · Real-time systems</a><a class="modlink" href="storage-and-sync.html">8 · Storage &amp; sync</a><a class="modlink" href="location-and-geo-services.html">9 · Location &amp; geo services</a><a class="modlink" href="data-infrastructure.html">10 · Data infrastructure</a><a class="modlink" href="transactional-and-financial.html">11 · Transactional &amp; financial systems</a><a class="modlink" href="ml-system-design.html">12 · ML system design: recommendations, ads and search</a><a class="modlink" href="genai-and-agent-platforms.html">13 · GenAI and agent platforms</a><a class="modlink" href="social-and-media-systems.html">14 · Social and media systems</a><a class="modlink" href="reliability-and-operations.html">15 · Reliability and operations</a><a class="modlink" href="question-bank.html">16 · Question bank: 50 design questions mapped to the lessons</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
+</header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink" href="foundations-and-framework.html">1 · Foundations &amp; framework</a><a class="modlink" href="numbers-and-formulas.html">2 · Numbers, formulas and papers to know</a><a class="modlink" href="traffic-caching-apis-and-storage-choice.html">3 · Traffic, caching, APIs and storage choice</a><a class="modlink" href="core-building-blocks.html">4 · Core building blocks</a><a class="modlink" href="distributed-data-and-consistency.html">5 · Distributed data and consistency</a><a class="modlink active" href="web-scale-services.html">6 · Web-scale services</a><a class="modlink" href="real-time-systems.html">7 · Real-time systems</a><a class="modlink" href="storage-and-sync.html">8 · Storage &amp; sync</a><a class="modlink" href="location-and-geo-services.html">9 · Location &amp; geo services</a><a class="modlink" href="data-infrastructure.html">10 · Data infrastructure</a><a class="modlink" href="transactional-and-financial.html">11 · Transactional &amp; financial systems</a><a class="modlink" href="ml-system-design.html">12 · ML system design: recommendations, ads and search</a><a class="modlink" href="genai-and-agent-platforms.html">13 · GenAI and agent platforms</a><a class="modlink" href="social-and-media-systems.html">14 · Social and media systems</a><a class="modlink" href="reliability-and-operations.html">15 · Reliability and operations</a><a class="modlink" href="question-bank.html">16 · Question bank: 53 design questions mapped to the lessons</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
   <div class="hero">
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 06</span>
     <h1>Web-scale services</h1>
   </div>
-  <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: stable</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>Four systems that define "internet scale." A <strong>URL shortener</strong> maps 100 million new short links per day, using a distributed ID generator and Base62 encoding. It chooses between 301 redirects (faster, cached) and 302 redirects (trackable, measurable). A <strong>web crawler</strong> systematically downloads billions of pages, using BFS traversal, a URL frontier with politeness and priority queues, and deduplication at every layer. A <strong>notification system</strong> routes 16 million daily notifications across push (APNS/FCM), SMS (Twilio), and email (SendGrid). Each channel gets its own message queue, with templating, rate limiting, and retry logic. And a <strong>news feed system</strong> serves a personalized timeline by combining fanout-on-write for normal users with fanout-on-read for celebrities, backed by a five-layer cache architecture.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — These are the systems your product decisions directly shape. The URL shortener's redirect choice (301 vs 302) determines whether you can track click analytics. The crawler's politeness settings determine whether you get blocked by every major site. The notification system's rate limiter is the difference between engagement and user churn from spam. The news feed's fanout strategy determines whether celebrity posts take minutes or milliseconds to appear.</p>
-<p><strong>What it changes in your decisions</strong> — You define SLAs with numbers attached: redirect latency under 20ms, notification delivery within 30 seconds, feed refresh under 500ms. You make explicit tradeoffs between features (analytics tracking vs redirect speed) and know the engineering cost of each.</p>
-<p><strong>Ask your eng team</strong> — <em>"What's our P99 notification delivery latency, and what happens to the queue when a single notification targets 10 million followers?"</em></p>
-<p><strong>Risk if ignored</strong> — Short URLs that can't be tracked because you chose the wrong redirect code. A crawler that gets IP-banned from target sites within hours. Notifications that arrive minutes late because a celebrity mention flooded the queue. A news feed where new posts take 30 seconds to appear for users following popular accounts.</p>
-</blockquote>
-<hr />
-<h2 id="url-shortener">URL shortener</h2>
-<p>The product: given a long URL, produce a short one (e.g., <code>tinyurl.com/abc123</code>). Given the short URL, redirect to the original. At 100 million new URLs per day with a 10:1 read-to-write ratio, that's 1 billion redirects per day — roughly 11,600 reads/second average, 23,000+ at peak.</p>
-<h3 id="the-encoding-decision">The encoding decision</h3>
-<p>Two approaches to generating the short code:</p>
-<p><strong>Hash + collision resolution</strong> — Hash the long URL (e.g., CRC32 or MD5), take the first 7 characters. If there's a collision (another URL already mapped to that code), append a predefined string and re-hash. Problem: checking for collisions requires a database query on every write, and the collision rate grows as the table fills.</p>
-<p><strong>Distributed ID generator + Base62</strong> — Generate a unique numeric ID (using the Snowflake approach from <a href="core-building-blocks.html">lesson 2</a>), then encode it in Base62 (a-z, A-Z, 0-9). A 7-character Base62 string supports 62^7 = 3.5 trillion unique URLs. No collision checking needed — the ID is guaranteed unique.</p>
-<p>The Base62 approach wins for high-throughput systems because it eliminates collision resolution and the database lookup on every write.</p>
-<h3 id="the-redirect-decision">The redirect decision</h3>
-<p>This seemingly minor HTTP choice has major product implications:</p>
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: stable</em></p>
+<!-- voice: human -->
+
+<p>Say your growth team puts short links in a campaign email to two million customers (an invented example). On day one the click dashboard looks healthy. By day three it has nearly flatlined, yet orders from the campaign keep arriving. Nothing broke. The link shortener answered every click with a 301 redirect, which tells the browser the move is permanent and allows it to cache the answer. Repeat clicks went straight to the shop without touching your server. The analytics team was counting requests that never came.</p>
+<p>This lesson walks through four designs that come up whenever people talk about internet scale: a URL shortener, a web crawler, a notification system and a news feed. The shortener, the crawler and the feed are reference designs drawn from chapters of the <em>System Design Interview</em> books listed by ByteByteGo. The notification design is this lesson's own, in the same style, built from Apple's and Google's documentation. Every scale figure here is an assumption for teaching, not a measurement of a real company. Each design hides a product decision that looks like an engineering detail. Which redirect code do you send, how hard may you hit other sites, how many messages may one user get in an hour, and who pays when a celebrity posts? By the end you should be able to make each of those calls on purpose and say what it costs.</p>
+<h2 id="a-url-shortener-reference-design">A URL shortener (reference design)</h2>
+<p>The product is simple. Given a long URL, return a short one such as <code>tinyurl.com/zn9edcu</code>, and when someone opens the short one, send them on to the original. Assume 100 million new links a day and ten redirects for every new link, which are the chapter's assumptions. That gives 100,000,000 ÷ 86,400 ≈ 1,160 writes a second and about 11,600 redirects a second on average. If you also assume the busiest hour runs at twice the average, plan for about 23,000 redirects a second at peak.</p>
+<p>Storage is just as easy to estimate. Ten years of links is 100 million × 365 × 10 = 365 billion records, and at about 100 bytes each that comes to 36.5 terabytes (TB). That fits a sharded relational database, or a key-value store split across machines with consistent hashing.</p>
+<h3 id="making-the-short-code">Making the short code</h3>
+<p>There are two ways to make the code. The first runs the long URL through a checksum such as CRC32 (cyclic redundancy check) or a hash such as MD5 (Message Digest 5) and keeps the first seven characters. Two different addresses can land on the same seven characters. So every write has to ask the database whether the code is taken, and retry with a changed input when it is. That check gets more expensive as the table fills.</p>
+<p>The second asks a distributed ID generator for a unique number, using the Snowflake approach from <a href="core-building-blocks.html">Core building blocks</a>. It writes that number in Base62, the 62 characters 0-9, a-z and A-Z. In the chapter's example, ID 2009215674938 becomes <code>zn9edcu</code>. Seven characters give 62^7 codes, about 3.52 trillion, and the ID is unique already, so there is no collision check at all. You pay for it in two ways. You now run an ID service, and codes made from time-ordered IDs are easy to guess, which matters if a short link points at something private.</p>
+<h3 id="the-redirect-code-is-a-product-decision">The redirect code is a product decision</h3>
+<p>The choice between two status codes decides what your analytics can see. The definitions come from RFC 9110, the HTTP standard.</p>
 <table>
 <thead>
 <tr>
 <th>Code</th>
-<th>Meaning</th>
-<th>Browser behavior</th>
-<th>Analytics impact</th>
+<th>What the standard says</th>
+<th>What it means for your product</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>301</strong></td>
-<td>Moved Permanently</td>
-<td>Browser caches; future visits skip your server</td>
-<td>You lose visibility — can't count clicks after first visit</td>
+<td><strong>301 Moved Permanently</strong></td>
+<td>Future requests ought to use the new URL, and the response is "heuristically cacheable", so a browser may store it with no cache header</td>
+<td>Repeat clicks can skip your server, so you undercount them</td>
 </tr>
 <tr>
-<td><strong>302</strong></td>
-<td>Found (Temporary)</td>
-<td>Browser always hits your server first</td>
-<td>Every click is tracked — essential for analytics</td>
+<td><strong>302 Found</strong></td>
+<td>The move is temporary, and the client ought to keep using the original URL</td>
+<td>Every click reaches you and can be counted, and you pay to serve each one</td>
 </tr>
 </tbody>
 </table>
-<p>If click tracking and analytics are part of your product (they usually are), use 302. If pure redirect speed matters and you have no analytics requirement, use 301.</p>
-<h3 id="system-architecture">System architecture</h3>
+<p>If clicks feed analytics, billing or fraud checks, send a 302 and size the redirect path for it. Send a 301 only when you have no reason to see repeat visits. A 301 is also hard to take back, because a browser that cached it won't ask you again until its copy expires. The team in the opening picked the faster code without asking who needed the numbers.</p>
 <style>
 .sd-url{background:var(--color-surface);border:1px solid var(--color-border);
   border-radius:16px;padding:28px 24px 24px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04);
@@ -140,7 +129,7 @@
   <div class="sd-url-flow">
     <div class="sd-url-flow-label">
       <span class="tag tag-read">Read</span>
-      <span style="color:var(--color-text-secondary);font-size:11px;font-weight:500">Redirect (100:1 read-heavy)</span>
+      <span style="color:var(--color-text-secondary);font-size:11px;font-weight:500">Redirect (10:1 read-heavy, an assumed ratio)</span>
     </div>
     <div class="sd-url-pipe">
       <div class="sd-url-node sd-url-node-client">Client<small>GET /zn9edcu</small></div>
@@ -179,22 +168,17 @@
       <code>tinyurl.com/zn9edcu</code>
     </div>
     <div style="font-size:10px;color:var(--color-text-secondary);margin-top:4px">
-      62 chars (a-z A-Z 0-9) &middot; 7 chars = 62<sup>7</sup> = 3.5 trillion URLs
+      62 characters (0-9, then a-z, then A-Z) &middot; 7 characters = 62<sup>7</sup> &asymp; 3.52 trillion codes
     </div>
   </div>
 </div>
 
-<p><strong>Write flow:</strong> Client submits a long URL. The system generates a unique ID via the distributed ID generator and converts it to Base62. It stores the <code>(shortCode, longURL)</code> mapping in the database and returns the short URL.</p>
-<p><strong>Read flow:</strong> Client visits a short URL. The system checks the cache (Redis) first. On a cache hit, it issues a 302 redirect immediately. On a cache miss, it queries the database, populates the cache, then redirects. Given the 10:1 read-to-write ratio, the cache hit rate should be high — popular short links will stay hot in cache.</p>
-<h3 id="storage-estimation">Storage estimation</h3>
-<p>At 100M new URLs/day for 10 years: 365 billion records. Each record is ~100 bytes (short code + long URL + metadata). Total: ~36 TB. This is within the range of a sharded relational database or a distributed KV store partitioned via consistent hashing.</p>
-<hr />
-<h2 id="web-crawler">Web crawler</h2>
-<p>A web crawler systematically browses the web by downloading pages, extracting links, and following them. At scale (billions of pages), the challenge isn't downloading — it's doing so politely, efficiently, and without getting stuck in loops or traps.</p>
-<h3 id="traversal-strategy">Traversal strategy</h3>
-<p><strong>BFS is preferred</strong> over DFS because DFS can get trapped in deep link chains on a single domain (forums, paginated archives, infinite calendars). BFS explores breadth-first, discovering more domains and more diverse content early.</p>
-<h3 id="url-frontier-architecture">URL frontier architecture</h3>
-<p>The URL frontier is the heart of the crawler — a sophisticated queue that manages which URLs to crawl next, balancing politeness, priority, and freshness.</p>
+<p>On the write path, the service gets a new ID, encodes it, stores the pair of short code and long URL, and returns the short link. On the read path, it checks the cache first and redirects on a hit. On a miss, it reads the database, fills the cache and then redirects. Popular links are read over and over, so a cache in front of the database catches most redirects. What happens when a hot link's cache entry expires is part of the worked example below.</p>
+<h2 id="a-web-crawler-reference-design">A web crawler (reference design)</h2>
+<p>A crawler downloads a page, pulls out its links, and adds their addresses, the uniform resource locators (URLs), to the list of pages to fetch next. The chapter sizes one at a billion pages a month. At that size the hard part isn't downloading. It is staying polite to the sites you visit, not fetching the same thing twice, and not getting stuck in a loop.</p>
+<p>The crawl usually runs breadth-first, a breadth-first search (BFS) that fetches the pages nearest the starting points before going deeper. A depth-first search (DFS) can wander for hours down one site's endless archive or calendar, while breadth-first reaches many sites early.</p>
+<h3 id="the-url-frontier">The URL frontier</h3>
+<p>The <strong>URL frontier</strong> is the queue of pages waiting to be fetched, and it does two jobs. The first is priority. A prioritizer scores each URL by how useful the page is likely to be. The chapter's examples of that are PageRank, which counts links from other pages, the site's web traffic and how often the page changes. Then it puts the URL in a queue for its priority level. A selector reads from the high-priority queues more often than the low ones, so news pages get refreshed before an old forum thread.</p>
 <style>
 .dgm-crawl{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -227,7 +211,7 @@
     <div class="dgm-crawl-arr">↓</div>
     <div class="dgm-crawl-node">HTML Parser</div>
     <div class="dgm-crawl-arr">↓</div>
-    <div class="dgm-crawl-node">Content Dedup — checksums/simhash</div>
+    <div class="dgm-crawl-node">Content Dedup — checksums</div>
     <div class="dgm-crawl-arr">↓</div>
     <div class="dgm-crawl-node">URL Extractor → URL Filter (robots.txt, blocklist)</div>
   </div>
@@ -235,85 +219,52 @@
   <div class="dgm-crawl-loop">URL seen? No → back to the Frontier · Yes → discard</div>
 </div>
 
-<h3 id="priority">Priority</h3>
-<p>Not all URLs are equal. The frontier maintains <strong>priority queues</strong> that rank URLs by:</p>
-<ul>
-<li><strong>PageRank</strong> — pages linked to by many other pages are more important</li>
-<li><strong>Content type</strong> — known high-quality domains get priority</li>
-<li><strong>Freshness</strong> — pages that change frequently (news sites) should be re-crawled sooner</li>
-<li><strong>Depth</strong> — pages discovered earlier in the BFS tend to be more important</li>
-</ul>
-<p>A <strong>prioritizer</strong> assigns each URL a priority score and routes it to the appropriate queue. The front-end selector picks from higher-priority queues more frequently.</p>
-<h3 id="politeness">Politeness</h3>
-<p>Hammering a single domain will get you blocked. The politeness layer ensures:</p>
-<ul>
-<li><strong>Per-host queues</strong> — all URLs for the same host go into the same queue, processed sequentially</li>
-<li><strong>Configurable delay</strong> — a minimum time between requests to the same host (typically 1-2 seconds)</li>
-<li><strong>robots.txt compliance</strong> — the crawler checks and caches each site's robots.txt before crawling</li>
-</ul>
-<p>This means the crawler maintains hundreds of thousands of per-host queues. A queue-router maps each URL's hostname to its queue, and worker threads pull from different host queues in parallel.</p>
-<h3 id="deduplication">Deduplication</h3>
-<p>Deduplication happens at two levels:</p>
-<ol>
-<li>
-<p><strong>URL dedup</strong> — a set (often backed by a Bloom filter for memory efficiency) tracks which URLs have been seen. Before adding a URL to the frontier, check the set. This prevents crawl loops (A links to B, B links to A).</p>
-</li>
-<li>
-<p><strong>Content dedup</strong> — different URLs can serve identical content (mirrors, syndication, URL parameters). Compute a content hash (or simhash for near-duplicate detection) and skip pages whose content matches a previously crawled page.</p>
-</li>
-</ol>
-<h3 id="robustness">Robustness</h3>
-<p>Production crawlers handle dozens of edge cases:</p>
-<ul>
-<li><strong>Spider traps</strong> — URLs that generate infinite content (e.g., <code>/calendar/2025/01</code>, <code>/calendar/2025/02</code>, ...). Set a maximum URL depth or detect pattern repetition.</li>
-<li><strong>DNS resolution</strong> — DNS lookups are slow. Cache DNS results aggressively (locally and in a shared cache).</li>
-<li><strong>Timeouts</strong> — set aggressive timeouts. A crawler that waits 30 seconds for a response wastes precious throughput.</li>
-<li><strong>Content types</strong> — skip binary files, images, and non-HTML content unless specifically needed.</li>
-<li><strong>Distributed coordination</strong> — multiple crawler instances must partition the URL space (by domain hash) to avoid duplicate work.</li>
-</ul>
-<hr />
-<h2 id="notification-system">Notification system</h2>
-<p>The product: deliver 10 million mobile push notifications, 1 million SMS messages, and 5 million emails per day — 16 million total, across three channels with different providers, latency expectations, and failure modes.</p>
-<h3 id="provider-landscape">Provider landscape</h3>
-<p>Each channel has its own delivery infrastructure:</p>
+<p>The second job is politeness. Every URL for one host goes into that host's own queue, one worker drains it, and the worker waits between requests. How long to wait is a judgment call. This lesson's assumed rule of thumb, not a sourced figure, is one to two seconds between requests to the same host, and longer if the site slows down. The crawler also reads each site's robots.txt file, which says what it may fetch. Since September 2022 the format has been written down in RFC 9309, a Standards Track RFC. It says a crawler should not rely on a cached copy for more than 24 hours unless the file can't be reached. A crawler that caps how much of the file it reads must still read at least 500 kibibytes.</p>
+<h3 id="not-doing-the-same-work-twice">Not doing the same work twice</h3>
+<p>The crawler checks for duplicates at two levels. Before a URL joins the frontier, a "URL seen?" check looks it up in a set, and the chapter names a Bloom filter or a hash table as the usual tools. A <strong>Bloom filter</strong> is a compact bit array that can say "seen" for a URL it has never seen, though never the reverse. So its cost is that a small share of new pages get skipped, while no page gets fetched twice. After download, a content check catches different URLs that serve the same page. The chapter says hashes or checksums help detect these copies. This lesson adds one more option that is not from the chapter: for near copies, a fingerprint where similar pages get similar values, such as a simhash.</p>
+<h3 id="traps-and-slow-spots">Traps and slow spots</h3>
+<p>Some sites generate pages forever, such as a calendar where every month links to the next. These are <strong>spider traps</strong>. The chapter's fix is a maximum URL length, and it notes that no single rule catches every trap. This lesson adds its own advice: cap the crawl depth per site and watch for URL patterns that repeat. Lookups in the Domain Name System (DNS), which turns a host name into an address, are slow, so the crawler caches them. Short timeouts keep one slow server from holding a worker for long. And when many crawler machines share the work, a hash of each host's name assigns it to one machine. That avoids duplicate fetches and keeps each host's politeness rules in one place.</p>
+<h2 id="a-notification-system-example-design">A notification system (example design)</h2>
+<p>Say your product sends 10 million push notifications, 1 million text messages over the Short Message Service (SMS) and 5 million emails a day, 16 million in all (invented figures). Each channel has its own providers, speed, cost and ways to fail, and the push channels have both changed under teams that weren't watching. In the table, the push rows come from Apple's and Google's documentation, while the SMS and email rows are general descriptions, not claims about any one vendor.</p>
 <table>
 <thead>
 <tr>
 <th>Channel</th>
-<th>Provider</th>
-<th>Protocol</th>
-<th>Characteristics</th>
+<th>Example provider</th>
+<th>How you send</th>
+<th>Details that shape the design</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>iOS push</strong></td>
-<td>APNS (Apple)</td>
-<td>HTTP/2, certificate-based</td>
-<td>Token-based auth, payload ≤ 4 KB</td>
+<td>iOS push</td>
+<td>Apple Push Notification service (APNs)</td>
+<td>HTTP/2 request, authenticated with a signed token or with a provider certificate</td>
+<td>Payload up to 4 KB (4,096 bytes), or 5 KB for Voice over Internet Protocol (VoIP) calls. Status 410 means the device token is no longer active</td>
 </tr>
 <tr>
-<td><strong>Android push</strong></td>
-<td>FCM (Google)</td>
-<td>HTTP/JSON</td>
-<td>API-key auth, payload ≤ 4 KB</td>
+<td>Android push</td>
+<td>Firebase Cloud Messaging (FCM)</td>
+<td>HTTP v1 API, authorized with an OAuth 2.0 access token</td>
+<td>Error <code>UNREGISTERED</code> means the token is no longer valid and a new one is needed</td>
 </tr>
 <tr>
-<td><strong>SMS</strong></td>
-<td>Twilio, Nexmo</td>
-<td>REST API</td>
-<td>Per-message cost, carrier variability</td>
+<td>SMS</td>
+<td>Vonage, or another SMS provider</td>
+<td>Web API</td>
+<td>In general, each message costs money and delivery depends on the carrier</td>
 </tr>
 <tr>
-<td><strong>Email</strong></td>
-<td>SendGrid, SES</td>
-<td>SMTP/API</td>
-<td>Deliverability reputation, bounce handling</td>
+<td>Email</td>
+<td>An email provider</td>
+<td>Mail protocol or web API</td>
+<td>In general, sender reputation and bounce handling decide whether mail reaches the inbox</td>
 </tr>
 </tbody>
 </table>
-<h3 id="architecture-per-channel-message-queues">Architecture: per-channel message queues</h3>
-<p>The critical design insight: <strong>each channel gets its own message queue and worker pool</strong>. This prevents a slow channel (SMS, which depends on carrier networks) from blocking a fast channel (push, which is near-instant).</p>
+<p>The Android row is the one to ask about. Firebase's migration guide says sending through the legacy FCM APIs was deprecated on 20 June 2023, and that shutdown begins on 22 July 2024. The newer HTTP v1 API replaces the old server key with an OAuth 2.0 access token. A push service built years ago and never touched since may still depend on the old path, so it is worth asking which API yours uses. Apple made an earlier change: its documentation says APNs doesn't support the legacy binary protocol as of 31 March 2021, so senders must use the HTTP/2 interface. Apple's service gives you two ways in: a signed token, where one token can serve all of your apps, or a separate certificate for each app.</p>
+<h3 id="one-queue-per-channel">One queue per channel</h3>
+<p>The core idea of this example design is that each channel gets its own message queue and its own pool of workers. A text message waits on carrier networks, while a push request usually returns much faster. In one shared queue, a slow SMS provider would hold up every push behind it. With separate queues, the SMS backlog grows on its own and push keeps flowing.</p>
 <style>
 .dgm-notif{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -337,7 +288,7 @@
 <div class="dgm-notif">
   <span class="dgm-notif-chip">Per-channel message queues</span>
   <h4>A slow channel never blocks a fast one</h4>
-  <p class="dgm-notif-sub">SMS depends on carrier networks; push is near-instant — each gets its own queue and workers.</p>
+  <p class="dgm-notif-sub">SMS depends on carrier networks and push usually returns faster, so each channel gets its own queue and workers.</p>
 
   <div class="dgm-notif-row">
     <div class="dgm-notif-n">Service / Trigger</div>
@@ -349,62 +300,22 @@
 
   <div class="dgm-notif-channels">
     <div class="dgm-notif-ch"><div class="q">Push Queue</div><div class="w">Push Workers — APNS / FCM</div></div>
-    <div class="dgm-notif-ch"><div class="q">SMS Queue</div><div class="w">SMS Workers — Twilio</div></div>
-    <div class="dgm-notif-ch"><div class="q">Email Queue</div><div class="w">Email Workers — SendGrid</div></div>
+    <div class="dgm-notif-ch"><div class="q">SMS Queue</div><div class="w">SMS Workers — SMS provider</div></div>
+    <div class="dgm-notif-ch"><div class="q">Email Queue</div><div class="w">Email Workers — email provider</div></div>
   </div>
 
   <div class="dgm-notif-track">All three workers → Event Tracking</div>
 </div>
 
-<h3 id="notification-templates">Notification templates</h3>
-<p>At 16M notifications/day, you don't craft individual messages. Templates define the structure:</p>
-<pre><code>Hello {{user.first_name}}, your order {{order.id}} has shipped!
-Tracking: {{tracking.url}}
-</code></pre>
-<p>Templates are stored, versioned, and cached. The notification service merges the template with user-specific data at send time. This enables A/B testing (different templates for different cohorts), localization (language-specific templates), and rapid iteration without code deployments.</p>
-<h3 id="rate-limiting">Rate limiting</h3>
-<p>Without rate limiting, a bug or misconfigured campaign can blast millions of users with duplicate notifications — the fastest way to destroy app engagement. The notification system applies rate limits at multiple levels:</p>
-<ul>
-<li><strong>Per-user</strong> — no more than <em>n</em> notifications per channel per hour (e.g., max 3 push per hour)</li>
-<li><strong>Per-campaign</strong> — a marketing campaign has a total send budget</li>
-<li><strong>Per-channel</strong> — respect provider rate limits (APNS throttles per-device, SendGrid has hourly sending limits)</li>
-</ul>
-<p>The rate limiter uses the same algorithms from <a href="core-building-blocks.html">lesson 2</a> — typically sliding window counter backed by Redis.</p>
-<h3 id="retry-and-failure-handling">Retry and failure handling</h3>
-<p>Notifications fail: APNS returns an invalid token, Twilio gets a carrier error, SendGrid bounces an email. The system must:</p>
-<ol>
-<li><strong>Retry with exponential backoff</strong> — first retry after 1s, then 2s, 4s, 8s, up to a maximum (e.g., 1 hour)</li>
-<li><strong>Dead letter queue</strong> — after <em>n</em> retries, move the notification to a DLQ for manual investigation</li>
-<li><strong>Token invalidation</strong> — if APNS returns "invalid token," remove the device token from the user's record to stop future failures</li>
-<li><strong>Bounce handling</strong> — hard email bounces (invalid address) should permanently suppress the address; soft bounces (mailbox full) can be retried</li>
-</ol>
-<h3 id="event-tracking">Event tracking</h3>
-<p>The notification system tracks the full lifecycle:</p>
-<ul>
-<li><strong>Created</strong> — notification request received</li>
-<li><strong>Queued</strong> — placed in channel queue</li>
-<li><strong>Sent</strong> — delivered to provider (APNS, Twilio, SendGrid)</li>
-<li><strong>Delivered</strong> — provider confirmed delivery (not available for all channels)</li>
-<li><strong>Opened</strong> — user opened the notification (via tracking pixel for email, or app callback for push)</li>
-<li><strong>Clicked</strong> — user tapped a link (via redirect URL with tracking parameter)</li>
-</ul>
-<p>This data feeds analytics dashboards and enables product decisions: which notification types drive engagement, which channels perform best for which user segments, when to send for maximum open rates.</p>
-<hr />
-<h2 id="news-feed-system">News feed system</h2>
-<p>The product: show each user a personalized timeline of posts from people they follow. Facebook's news feed, Twitter's timeline, Instagram's feed. The core challenge: when a user with 10 million followers posts, how do you make that post appear in all 10 million feeds quickly?</p>
-<h3 id="the-fanout-problem">The fanout problem</h3>
-<p>Two fundamental approaches:</p>
-<p><strong>Fanout on write (push model)</strong> — When a user publishes a post, immediately write it to every follower's feed cache. The feed is pre-computed. Reading is instant — just fetch the cache.</p>
-<ul>
-<li><strong>Pro:</strong> Feed reads are O(1) — read from the pre-computed cache. Feed loads are fast.</li>
-<li><strong>Con:</strong> Writes are expensive. A user with 10M followers triggers 10M cache writes. Inactive users' feeds are computed but never read — wasted work.</li>
-</ul>
-<p><strong>Fanout on read (pull model)</strong> — When a user opens their feed, the system fetches posts from all followed users on the fly, merges, ranks, and returns.</p>
-<ul>
-<li><strong>Pro:</strong> Writes are O(1). No wasted work for inactive users.</li>
-<li><strong>Con:</strong> Feed reads are expensive — must fetch from many sources and merge. Slow for users following thousands of accounts.</li>
-</ul>
-<p><strong>Hybrid approach (the production answer):</strong> Use fanout-on-write for most users (fast reads for the common case). For users with massive followings (celebrities, verified accounts), use fanout-on-read — their posts are fetched and merged into the feed at read time rather than pushed to millions of caches.</p>
+<p>Messages come from stored, versioned templates such as <code>Your order {{order.id}} has shipped</code>, filled in with each user's data at send time. Templates let you translate, test two wordings against each other, and change copy without a code release.</p>
+<h3 id="limits-retries-and-clean-up">Limits, retries and clean-up</h3>
+<p>A bug or a badly set campaign can send millions of people the same message several times, and that is a quick way to get your app's notifications turned off. So the system applies limits at three levels. Each user gets a cap per channel, such as three marketing pushes an hour (an invented setting). Each campaign gets a total budget. And each provider has limits of its own. APNs returns status 429 when "too many requests were made consecutively to the same device token". FCM returns <code>QUOTA_EXCEEDED</code> when the sending limit for a target is exceeded. The rate limiter itself is the building block from <a href="core-building-blocks.html">Core building blocks</a>.</p>
+<p>Sends fail all the time, so the retry plan matters as much as the happy path. Retry with exponential backoff, for example after 1, 2, 4 and 8 seconds, up to a ceiling. After a set number of tries, move the message to a <strong>dead-letter queue</strong>, a holding queue where failed messages wait for a person or a repair job. When APNs answers 410 or FCM answers <code>UNREGISTERED</code>, delete that device token, because every later send to it is wasted. A hard email bounce, such as an address that doesn't exist, should suppress the address for good, while a soft bounce, such as a full mailbox, can be retried. And give every notification an idempotency key, so a retry after a lost acknowledgement doesn't reach the user twice. <a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a> covers how idempotency keys work.</p>
+<p>The system records each message as it moves from created to queued, sent, delivered, opened and clicked. "Delivered" exists only where the provider reports it, so don't compare delivery rates across channels as if they meant the same thing.</p>
+<h2 id="a-news-feed-reference-design">A news feed (reference design)</h2>
+<p>Each user sees a timeline of posts from the accounts they follow. The hard case is an account with 5 million followers that posts during the evening peak. How do you get that post into 5 million feeds quickly, without the rest of the system grinding to a halt?</p>
+<p>There are two basic answers, and each one pays in a different place. <strong>Fan-out on write</strong> copies the post's ID into every follower's feed cache the moment it is posted. Reading a feed is then one cache lookup, which is fast. Writing costs one copy per follower, though, and you also build feeds for followers who never open the app. <strong>Fan-out on read</strong> does nothing at post time. When a user opens the app, the system fetches recent posts from everyone they follow, merges them and ranks them. Writing is cheap, and reading is slow for someone who follows thousands of accounts.</p>
+<p>The chapter's design mixes the two. Most accounts use fan-out on write. Accounts above a follower threshold, the celebrities, skip it, and their posts are pulled and merged in when a follower opens the feed. The threshold is a setting your team chooses, and the worked example shows what the mix saves with its invented numbers: mostly the size of write bursts and the width of each read, more than the daily total. The price of the hybrid is two code paths and a merge step on every read. What the work costs in money is covered in <a href="../technical-product-sense/economics-of-infrastructure.html">Economics of infrastructure</a>.</p>
 <style>
 .dgm-fan{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -431,7 +342,7 @@ Tracking: {{tracking.url}}
 <div class="dgm-fan">
   <span class="dgm-fan-chip">Fanout on write vs. fanout on read</span>
   <h4>Hybrid: push for normal users, pull for celebrities</h4>
-  <p class="dgm-fan-sub">A user with 10M followers can't trigger 10M cache writes on every post.</p>
+  <p class="dgm-fan-sub">A reference design: an account with 5M followers would otherwise cost 5M cache writes per post.</p>
 
   <div class="dgm-fan-col write">
     <span class="tag">Fanout on write — normal users</span>
@@ -459,144 +370,149 @@ Tracking: {{tracking.url}}
   </div>
 </div>
 
-<h3 id="feed-publishing-flow">Feed publishing flow</h3>
-<ol>
-<li>User creates a post via the API</li>
-<li>Post is stored in the <strong>post database</strong> and the <strong>post cache</strong></li>
-<li>The <strong>fanout service</strong> queries the <strong>social graph cache</strong> for the user's followers</li>
-<li>For each follower, the post ID is inserted into their <strong>feed cache</strong> (a sorted set in Redis, ordered by timestamp or ranking score)</li>
-<li>If the poster is a celebrity (follower count above threshold), skip fanout — the post stays only in the post store</li>
-</ol>
-<h3 id="feed-retrieval-flow">Feed retrieval flow</h3>
-<ol>
-<li>User opens their feed</li>
-<li>The system reads the user's <strong>feed cache</strong> (pre-computed post IDs)</li>
-<li>For each celebrity the user follows, fetch their recent posts from the <strong>post store</strong></li>
-<li>Merge the cached feed with celebrity posts</li>
-<li>Rank (by time, engagement, ML model) and return the top <em>N</em> posts</li>
-<li>For each post ID, hydrate the full content from the <strong>post cache</strong> and <strong>user cache</strong> (author name, avatar)</li>
-</ol>
-<h3 id="the-five-layer-cache">The five-layer cache</h3>
-<p>Feed performance depends entirely on cache architecture. Production news feed systems use five distinct cache layers:</p>
+<p>When a user posts, the post is saved and the fan-out service asks the social graph who follows the author. The post ID then goes into each follower's feed cache. If the author is over the threshold, that step is skipped. When a user opens the feed, the system reads their cached list of post IDs and fetches recent posts from the celebrities they follow. It merges and ranks the two, then fills in each post's text, images and author details from other caches.</p>
+<p>The chapter's design splits that caching into five layers and says what each one stores. The reasons for keeping them apart in the table are this lesson's design reasoning, and running each layer with its own cluster, eviction rule and expiry time is one way to act on them. Treat it as one sensible layout, not a description of how any particular company runs its feed.</p>
 <table>
 <thead>
 <tr>
 <th>Cache layer</th>
-<th>What it stores</th>
-<th>Why it's separate</th>
+<th>What it holds</th>
+<th>Why it stays separate</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>News feed cache</strong></td>
-<td>Pre-computed feed (list of post IDs per user)</td>
-<td>The hottest data — every feed load hits this</td>
+<td><strong>News feed</strong></td>
+<td>The list of post IDs for each user</td>
+<td>Every feed load reads it</td>
 </tr>
 <tr>
-<td><strong>Content cache</strong></td>
-<td>Post bodies, images, metadata</td>
-<td>Large objects; different eviction pattern from feed IDs</td>
+<td><strong>Content</strong></td>
+<td>Post bodies and metadata</td>
+<td>Large objects that age differently from ID lists</td>
 </tr>
 <tr>
-<td><strong>Social graph cache</strong></td>
-<td>Follow/friend relationships</td>
-<td>Queried on every fanout; rarely changes</td>
+<td><strong>Social graph</strong></td>
+<td>Who follows whom</td>
+<td>Read on every fan-out, and changes rarely</td>
 </tr>
 <tr>
-<td><strong>Action cache</strong></td>
-<td>Likes, comments, shares per post</td>
-<td>High write rate; separate to avoid invalidating content cache</td>
+<td><strong>Action</strong></td>
+<td>Whether a user liked or replied to a post</td>
+<td>Changes often, so it shouldn't push out content</td>
 </tr>
 <tr>
-<td><strong>Counter cache</strong></td>
-<td>Like counts, comment counts, share counts</td>
-<td>Extremely high write rate; often approximate</td>
+<td><strong>Counters</strong></td>
+<td>Like, reply and follower counts</td>
+<td>Written constantly, and often fine to approximate</td>
 </tr>
 </tbody>
 </table>
-<p>Each layer has its own cluster, eviction policy, and TTL. Mixing them in a single cache would cause hot data (counters) to evict warm data (social graph), degrading overall hit rates.</p>
-<h3 id="social-graph-cache">Social graph cache</h3>
-<p>The social graph (who follows whom) is read on every fanout and every feed fetch. It changes rarely (follows/unfollows are infrequent compared to posts and reads). Storing it in a dedicated cache with long TTLs and lazy invalidation keeps fanout latency low. The data structure is typically a hash map: <code>user_id → set of follower_ids</code>.</p>
-<hr />
-<h2 id="under-the-hood">Under the hood</h2>
-<ul>
-<li><code>fanout.py</code> counts the daily cost of fan-out on write, fan-out on read and a hybrid, for an invented mix of accounts.</li>
-<li><code>stampede.py</code> counts database reads when a hot key expires, with and without request coalescing, and shows how a random jitter on the time to live spreads expiry.</li>
-<li><code>estimator.py</code> gives the Base62 and capacity numbers for the URL shortener.</li>
-</ul>
-<pre><code class="language-python">def hybrid_cost(accounts, users, threshold=1_000_000):
-    pushed = sum(f * p for _, f, p in accounts if f &lt; threshold)        # normal accounts: copy into feeds
-    pulled = users * READS_PER_USER_PER_DAY * CELEBRITIES_FOLLOWED      # celebrities: merge at read time
-    return pushed + pulled
-</code></pre>
-<h2 id="worked-example-why-feeds-are-hybrid">Worked example: why feeds are hybrid</h2>
-<p><em>The accounts and rates are invented. The numbers come from <code>fanout.py</code>, <code>stampede.py</code> and <code>estimator.py</code>.</em></p>
-<p><strong>Feed fan-out.</strong> 10 million users. 99,000 regular accounts have 200 followers and post twice a day. 900 popular accounts have 50,000 followers. 100 celebrities have 20 million followers.</p>
+<p>Mixing them in one cache lets the busiest data push out the data that changes least, and hit rates fall for everything.</p>
+<h2 id="worked-example-what-the-hybrid-feed-actually-saves">Worked example: what the hybrid feed actually saves</h2>
+<p><em>An invented example: the accounts, rates and keys are invented, and the results are script output from <code>fanout.py</code>, <code>stampede.py</code> and <code>estimator.py</code> in <code>system-design/code/</code>.</em></p>
+<p><strong>Feed fan-out.</strong> Take 100 million accounts, of which 10 million open the feed on a given day, 30 times each. Followers here are follow edges, so one account can follow many others, and no account has more followers than there are accounts. 990,000 regular accounts have 200 followers and post twice a day. 9,000 popular accounts have 50,000 followers and post three times a day. 100 celebrities have 5 million followers and post five times a day. That is 198M + 450M + 500M = 1,148M follow edges, or 11.48 follows per account on average, 5 of them celebrities. The celebrity threshold is 1 million followers.</p>
 <table>
 <thead>
 <tr>
 <th>Strategy</th>
+<th>How it adds up</th>
 <th>Operations per day</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Fan-out on write for everyone</td>
-<td>about 10.2 billion feed writes, and 98% of them come from the 100 celebrities</td>
+<td>990,000 × 200 × 2 + 9,000 × 50,000 × 3 + 100 × 5,000,000 × 5 = 396M + 1,350M + 2,500M</td>
+<td>about 4.25 billion feed writes, and 58.9% of them come from the 100 celebrities</td>
 </tr>
 <tr>
 <td>Fan-out on read for everyone</td>
-<td>about 60 billion post lookups</td>
+<td>10,000,000 readers × 30 reads × 11.48 follows</td>
+<td>about 3.44 billion lookups</td>
 </tr>
 <tr>
-<td>Hybrid: push for normal accounts, pull for celebrities</td>
-<td>about 1.7 billion</td>
+<td>Hybrid, with celebrities pulled</td>
+<td>396M + 1,350M pushed, plus 10,000,000 × 30 × 5 = 1,500M pulled</td>
+<td>about 3.25 billion</td>
 </tr>
 </tbody>
 </table>
-<p>The hybrid costs a sixth of pure push and a thirtieth of pure pull.</p>
-<p><strong>Cache stampede.</strong> A hot key expires while 1,000 requests are waiting. Naively that is 1,000 database reads. With request coalescing, one request refills the cache and the rest wait: 1 read. A second trap is synchronized expiry. 5,000 keys with the same 600-second TTL all expire in the same second. With 20% random jitter the busiest second has 59.</p>
-<p><strong>URL shortener.</strong> 7 Base62 characters give about 3.52 trillion codes. At 100 million new links a day, that lasts about 96 years.</p>
-<h2 id="failure-modes">Failure modes</h2>
+<p>On total work the three are close. The hybrid does about 1.31 times less than pure push (4,246 ÷ 3,246) and about 1.06 times less than pure pull (3,444 ÷ 3,246). So with these inputs the case for the hybrid isn't the daily total. It is the shape of the work. Under pure push, one celebrity post means 5,000,000 feed writes in one burst, while under the hybrid the biggest burst from any post is 50,000. Under pure pull, every feed open merges the posts of 11.48 accounts on average, while the hybrid reads one ready-made feed plus the recent posts of about 5 celebrities. Change the inputs and the totals move, which is why the threshold should come from your real follower counts and read rates rather than from this table.</p>
+<p><strong>Cache stampede.</strong> A hot key expires while 1,000 requests are waiting for it. Done naively, that is 1,000 database reads at once. With request coalescing, one request refills the cache while the others wait, so the database sees 1 read. A second trap is expiry that lines up. 5,000 keys created together with the same 600-second time to live (TTL) all expire in the same second. Add up to 20% random jitter to each TTL, and in this run, with a fixed random seed, the busiest second has 59 expiries.</p>
+<p><strong>Short codes.</strong> Seven Base62 characters give 62^7 = 3,521,614,606,208 codes. At 100 million new links a day, that is 3,521,614,606,208 ÷ 100,000,000 ≈ 35,216 days, and 35,216 ÷ 365.25 ≈ 96.4 years.</p>
+<h2 id="the-tradeoffs-with-their-costs">The tradeoffs, with their costs</h2>
 <ul>
-<li><strong>URL shortener hash collision</strong> — If using hash+collision resolution, high write rates increase collision frequency, degrading write latency. Monitor collision rate; switch to ID-based encoding if it exceeds 1%.</li>
-<li><strong>URL shortener cache stampede</strong> — A popular short URL expires from cache, and thousands of concurrent redirects hit the database simultaneously. Use cache warming or probabilistic early expiration.</li>
-<li><strong>Crawler politeness violation</strong> — A bug in the per-host delay logic causes aggressive crawling, getting your IP range blocked by major sites. Monitor per-host request rates with hard circuit breakers.</li>
-<li><strong>Crawler infinite loops</strong> — Spider traps (auto-generated calendars, session-ID URLs) create infinite URL generation. Set maximum crawl depth per domain and detect URL pattern repetition.</li>
-<li><strong>Notification thundering herd</strong> — A system event (e.g., "service restored") triggers notifications to all users simultaneously, overwhelming the provider. Jitter the send times across a window.</li>
-<li><strong>Notification duplicate delivery</strong> — Retry logic without idempotency causes users to receive the same notification multiple times. Use idempotency keys per notification.</li>
-<li><strong>News feed celebrity bottleneck</strong> — A celebrity with 50M followers posts during peak hours. Even with the hybrid approach, the fan-on-read merge at read time can spike latency. Pre-compute celebrity feeds on a schedule rather than on-demand.</li>
-<li><strong>News feed stale cache</strong> — A user unfollows someone, but the social graph cache hasn't been invalidated. The unfollowed user's posts continue appearing in the feed until the cache expires.</li>
+<li><strong>301 against 302:</strong> A 301 saves you traffic, and you pay with clicks you can't count. A 302 counts every click, and you pay to serve every one.</li>
+<li><strong>Hashed codes against ID-based codes:</strong> Hashing needs no ID service, and you pay with a collision check on every write. IDs never collide, and you pay with an extra service and codes that are easy to guess.</li>
+<li><strong>Politeness against freshness:</strong> Waiting between requests keeps you from being blocked, and you pay with a slower, staler crawl.</li>
+<li><strong>A Bloom filter against an exact set:</strong> The filter saves memory, and you pay by never fetching a few pages it wrongly thinks it has seen.</li>
+<li><strong>Separate channel queues against one queue:</strong> Separate queues keep a slow channel from blocking a fast one, and you pay with more queues and workers to run.</li>
+<li><strong>Hybrid fan-out against one strategy:</strong> The hybrid removes the huge write bursts and keeps reads narrow, and you pay with two code paths, a merge on every read and a threshold to tune.</li>
+<li><strong>Separate cache layers against one cache:</strong> Separate layers protect hit rates, and you pay with more clusters to run and watch.</li>
 </ul>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<h2 id="under-the-hood">Under the hood</h2>
 <ul>
-<li class="task todo">Does your URL shortener use 301 or 302 redirects, and does the product team understand the analytics implications?</li>
-<li class="task todo">Is the short-code generation collision-free (ID-based), or does it require collision resolution?</li>
-<li class="task todo">Does your crawler respect robots.txt and enforce per-host request delays?</li>
-<li class="task todo">Is crawl deduplication happening at both the URL level and the content level?</li>
-<li class="task todo">Does each notification channel have its own message queue and worker pool?</li>
-<li class="task todo">Are per-user notification rate limits in place to prevent spam?</li>
-<li class="task todo">Does the notification system retry with exponential backoff and have a dead letter queue?</li>
-<li class="task todo">Is the news feed fanout strategy hybrid (push for normal users, pull for celebrities)?</li>
-<li class="task todo">Can you name all five cache layers and their eviction strategies?</li>
-<li class="task todo">What's the P99 latency for feed retrieval, and is it within your product SLA?</li>
+<li><code>fanout.py</code> counts the daily cost of fan-out on write, fan-out on read and a hybrid, for an invented and consistent population of accounts, and the largest write burst from one post.</li>
+<li><code>stampede.py</code> counts database reads when a hot key expires, with and without request coalescing, and shows how random jitter on the time to live spreads expiry.</li>
+<li><code>estimator.py</code> gives the Base62 numbers for the URL shortener.</li>
+</ul>
+<pre><code class="language-python">def hybrid_cost(accounts):
+    pushed = sum(f * p for _, f, p in accounts if f &lt; THRESHOLD)                       # copy into feeds
+    pulled = DAILY_READERS * READS_PER_READER_PER_DAY * follows_per_account(accounts, True)  # merge at read time
+    return pushed + pulled
+</code></pre>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
+<ul>
+<li><strong>Collisions pile up.</strong> With hashed codes, a busy shortener spends more and more writes on retries. This lesson's assumed rule of thumb is to switch to ID-based codes once retries pass about 1% of writes.</li>
+<li><strong>A hot link expires.</strong> Thousands of redirects miss the cache at once and land on the database. Coalesce the refills and add jitter to expiry times.</li>
+<li><strong>The crawler gets blocked.</strong> A bug in the per-host delay sends a burst of requests, and sites block your address range. Watch requests per host and stop a host's queue when it crosses a hard limit.</li>
+<li><strong>The crawler loops forever.</strong> A calendar or session-ID URL generates endless pages. Set a maximum URL length, and, as this lesson's own advice, cap depth per site and detect repeating URL patterns.</li>
+<li><strong>Everyone gets notified at once.</strong> A "service restored" message goes to every user in the same minute and overwhelms the provider. Spread the sends over a window.</li>
+<li><strong>A user gets the same message twice.</strong> A retry without an idempotency key sends again after a lost acknowledgement.</li>
+<li><strong>Dead tokens pile up.</strong> The system keeps sending to device tokens that APNs or FCM has already rejected, which wastes quota and invites throttling.</li>
+<li><strong>Android push rests on a retired API.</strong> A sender still on the legacy FCM API depends on APIs that Firebase deprecated in 2023, with shutdown beginning in July 2024. Check which API your service calls, and check Firebase's current status before relying on the legacy API.</li>
+<li><strong>A celebrity post slows feeds.</strong> Even with the hybrid, merging celebrity posts at read time can push feed latency up at peak. Some designs cache each celebrity's recent posts so the merge reads one hot list.</li>
+<li><strong>Unfollowed posts keep appearing.</strong> The social graph cache still lists the follow, so the posts show until the entry expires.</li>
+</ul>
+<h2 id="what-to-do-next">What to do next</h2>
+<ul>
+<li class="task todo">Ask which redirect code your short links send, and who downstream depends on the click counts.</li>
+<li class="task todo">Check that short codes come from an ID service, or that someone watches the collision rate.</li>
+<li class="task todo">Check that the crawler honours robots.txt, keeps per-host delays and limits URL length or crawl depth.</li>
+<li class="task todo">Ask your team: "If our SMS provider stalls for an hour, what happens to push and email?" The answer should be that nothing happens to them.</li>
+<li class="task todo">Ask which FCM API your Android push uses, and whether APNs uses a token or a certificate, including when the certificate expires.</li>
+<li class="task todo">Check that per-user notification caps exist, and that dead device tokens are removed on 410 or <code>UNREGISTERED</code>.</li>
+<li class="task todo">Ask what the celebrity threshold is for the feed, and what data it came from.</li>
+<li class="task todo">Ask for the 99th-percentile feed load time, and compare it with what the product promises.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="core-building-blocks.html">Core building blocks</a> — the rate limiter, consistent hashing, and ID generator that these services are built on</li>
-<li><a href="foundations-and-framework.html">Foundations &amp; framework</a> — the estimation and scaling techniques used to size these systems</li>
-<li><a href="real-time-systems.html">Real-time systems</a> — chat and autocomplete systems that share the queue-and-worker pattern with notifications</li>
-<li><a href="data-infrastructure.html">Data infrastructure</a> — distributed message queues that underpin the notification and feed architectures</li>
+<li><a href="core-building-blocks.html">Core building blocks</a> covers the rate limiter, consistent hashing and the ID generator these designs use.</li>
+<li><a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a> covers cache failures and idempotency keys.</li>
+<li><a href="../technical-product-sense/economics-of-infrastructure.html">Economics of infrastructure</a> prices fan-out and the other scaling steps.</li>
+<li><a href="real-time-systems.html">Real-time systems</a> applies the queue-and-worker pattern to chat, and fan-out to group messages.</li>
+<li><a href="data-infrastructure.html">Data infrastructure</a> covers the message queues under notifications and feeds.</li>
+<li><a href="social-and-media-systems.html">Social and media systems</a> covers the social graph and ranking behind a feed.</li>
+<li><a href="foundations-and-framework.html">Foundations and framework</a> covers the estimation used to size these systems.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Nathan Bronson et al., <em>TAO: Facebook's Distributed Data Store for the Social Graph</em>, USENIX ATC 2013: the social graph behind feeds.</li>
-<li>Stripe API documentation, "Idempotent requests", stripe.com/docs/api/idempotent_requests: idempotency keys.</li>
-<li>Alex Xu, <em>System Design Interview</em>, volume 1: URL shortener, web crawler, notification system and news feed chapters.</li>
-<li>These sources were not re-opened during this revision, and the lesson's fact-check is pending. Numbers in the worked examples are invented or estimated, and come from the code in <code>system-design/code/</code>.</li>
+<li><a href="https://bytebytego.com/courses/system-design-interview/design-a-url-shortener"><em>Design a URL shortener</em></a>, a chapter of the <em>System Design Interview</em> course at ByteByteGo, which ByteByteGo's own listing, <a href="https://blog.bytebytego.com/p/system-design-interview-books-volume">"System Design Interview Books: Volume 1 vs Volume 2"</a>, places in Volume 1 (listing as of 2026-12-23): the 10:1 ratio, 100 million links a day, 365 billion records, 36.5 TB and the <code>zn9edcu</code> example, as of 2026-12-16.</li>
+<li><a href="https://bytebytego.com/courses/system-design-interview/design-a-web-crawler"><em>Design a web crawler</em></a>, another chapter of the same course, which the same listing places in Volume 1: a billion pages a month, the frontier and the "URL seen?" check, as of 2026-12-16.</li>
+<li><a href="https://bytebytego.com/courses/system-design-interview/design-a-news-feed-system"><em>Design a news feed system</em></a>, another chapter of the same course, which the same listing places in Volume 1: the hybrid fan-out and the five cache layers, as of 2026-12-16. The notification chapter was not reachable online, and this lesson takes no figures from it. The opened chapter pages name no author, so this lesson credits none.</li>
+<li>Roy Fielding, Mark Nottingham and Julian Reschke, <a href="https://www.rfc-editor.org/rfc/rfc9110.html"><em>HTTP Semantics</em></a>, RFC 9110, June 2022, sections 15.4.2 and 15.4.3: what 301 and 302 mean, and 301 being heuristically cacheable, as of 2026-12-16.</li>
+<li>Martijn Koster, Gary Illyes, Henner Zeller and Lizzi Sassman, <a href="https://www.rfc-editor.org/rfc/rfc9309.html"><em>Robots Exclusion Protocol</em></a>, RFC 9309, September 2022: the 24-hour cache rule and the 500-kibibyte parsing minimum, as of 2026-12-16.</li>
+<li>Apple Developer, <a href="https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns"><em>Sending notification requests to APNs</em></a>: HTTP/2, token or certificate authentication, and the payload limits, as of 2026-12-16; no legacy binary protocol support as of 31 March 2021, as of 2026-12-17.</li>
+<li>Apple Developer, <a href="https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns"><em>Establishing a token-based connection to APNs</em></a> and <a href="https://developer.apple.com/documentation/usernotifications/establishing-a-certificate-based-connection-to-apns"><em>Establishing a certificate-based connection to APNs</em></a>: one token across apps, or a certificate per app, as of 2026-12-16.</li>
+<li>Apple Developer, <a href="https://developer.apple.com/documentation/usernotifications/handling-notification-responses-from-apns"><em>Handling notification responses from APNs</em></a>: status 410 and 429, as of 2026-12-16.</li>
+<li>Firebase, <a href="https://firebase.google.com/docs/cloud-messaging/migrate-v1"><em>Migrate from legacy FCM APIs to HTTP v1</em></a>: deprecation on 20 June 2023, shutdown from 22 July 2024, and OAuth 2.0 access tokens in place of the server key. The web page returned an error, and the facts were read from Firebase's own plain-text copy at <a href="https://firebase.google.com/docs/cloud-messaging/migrate-v1.md.txt">migrate-v1.md.txt</a>, as of 2026-12-16.</li>
+<li>Firebase, <a href="https://firebase.google.com/docs/reference/fcm/rest/v1/ErrorCode.md.txt">FCM <code>ErrorCode</code> reference</a>: <code>UNREGISTERED</code> and <code>QUOTA_EXCEEDED</code>, as of 2026-12-16.</li>
+<li>Vonage, <a href="https://developer.vonage.com/en/messaging/sms/overview">SMS API overview</a>, as of 2026-12-16.</li>
+<li>The opening is an illustration, not a real event. The worked example's inputs are invented, and its results are script output from <code>system-design/code/</code>. The short-code day and year counts are arithmetic with a 365.25-day year.</li>
 </ul></div>
-  <div class="pagenav"><a class="navcard prev" href="distributed-data-and-consistency.html"><span class="lbl">← Previous</span><span class="ttl">Distributed data and consistency</span></a><a class="navcard next" href="real-time-systems.html"><span class="lbl">→ Next</span><span class="ttl">Real-time systems</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#url-shortener">URL shortener</a><a class="h3" href="#the-encoding-decision">The encoding decision</a><a class="h3" href="#the-redirect-decision">The redirect decision</a><a class="h3" href="#system-architecture">System architecture</a><a class="h3" href="#storage-estimation">Storage estimation</a><a class="h2" href="#web-crawler">Web crawler</a><a class="h3" href="#traversal-strategy">Traversal strategy</a><a class="h3" href="#url-frontier-architecture">URL frontier architecture</a><a class="h3" href="#priority">Priority</a><a class="h3" href="#politeness">Politeness</a><a class="h3" href="#deduplication">Deduplication</a><a class="h3" href="#robustness">Robustness</a><a class="h2" href="#notification-system">Notification system</a><a class="h3" href="#provider-landscape">Provider landscape</a><a class="h3" href="#architecture-per-channel-message-queues">Architecture: per-channel message queues</a><a class="h3" href="#notification-templates">Notification templates</a><a class="h3" href="#rate-limiting">Rate limiting</a><a class="h3" href="#retry-and-failure-handling">Retry and failure handling</a><a class="h3" href="#event-tracking">Event tracking</a><a class="h2" href="#news-feed-system">News feed system</a><a class="h3" href="#the-fanout-problem">The fanout problem</a><a class="h3" href="#feed-publishing-flow">Feed publishing flow</a><a class="h3" href="#feed-retrieval-flow">Feed retrieval flow</a><a class="h3" href="#the-five-layer-cache">The five-layer cache</a><a class="h3" href="#social-graph-cache">Social graph cache</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-why-feeds-are-hybrid">Worked example: why feeds are hybrid</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  <div class="pagenav"><a class="navcard prev" href="distributed-data-and-consistency.html"><span class="lbl">← Previous</span><span class="ttl">Distributed data and consistency</span></a><a class="navcard next" href="real-time-systems.html"><span class="lbl">→ Next</span><span class="ttl">Real-time systems</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the numbers, not the technology. They drive the architecture, and every operation must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#a-url-shortener-reference-design">A URL shortener (reference design)</a><a class="h3" href="#making-the-short-code">Making the short code</a><a class="h3" href="#the-redirect-code-is-a-product-decision">The redirect code is a product decision</a><a class="h2" href="#a-web-crawler-reference-design">A web crawler (reference design)</a><a class="h3" href="#the-url-frontier">The URL frontier</a><a class="h3" href="#not-doing-the-same-work-twice">Not doing the same work twice</a><a class="h3" href="#traps-and-slow-spots">Traps and slow spots</a><a class="h2" href="#a-notification-system-example-design">A notification system (example design)</a><a class="h3" href="#one-queue-per-channel">One queue per channel</a><a class="h3" href="#limits-retries-and-clean-up">Limits, retries and clean-up</a><a class="h2" href="#a-news-feed-reference-design">A news feed (reference design)</a><a class="h2" href="#worked-example-what-the-hybrid-feed-actually-saves">Worked example: what the hybrid feed actually saves</a><a class="h2" href="#the-tradeoffs-with-their-costs">The tradeoffs, with their costs</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

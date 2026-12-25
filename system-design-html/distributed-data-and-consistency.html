@@ -8,23 +8,16 @@
 <body><header class="topbar">
   <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>System Design</span><em>a systems module</em></a>
   <nav class="topnav"><a class="Button" data-variant="ghost" data-color="secondary" data-size="sm" data-pill href="../index.html"><span class="ButtonInner">← All courses</span></a></nav>
-</header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink" href="foundations-and-framework.html">1 · Foundations &amp; framework</a><a class="modlink" href="numbers-and-formulas.html">2 · Numbers, formulas and papers to know</a><a class="modlink" href="traffic-caching-apis-and-storage-choice.html">3 · Traffic, caching, APIs and storage choice</a><a class="modlink" href="core-building-blocks.html">4 · Core building blocks</a><a class="modlink active" href="distributed-data-and-consistency.html">5 · Distributed data and consistency</a><a class="modlink" href="web-scale-services.html">6 · Web-scale services</a><a class="modlink" href="real-time-systems.html">7 · Real-time systems</a><a class="modlink" href="storage-and-sync.html">8 · Storage &amp; sync</a><a class="modlink" href="location-and-geo-services.html">9 · Location &amp; geo services</a><a class="modlink" href="data-infrastructure.html">10 · Data infrastructure</a><a class="modlink" href="transactional-and-financial.html">11 · Transactional &amp; financial systems</a><a class="modlink" href="ml-system-design.html">12 · ML system design: recommendations, ads and search</a><a class="modlink" href="genai-and-agent-platforms.html">13 · GenAI and agent platforms</a><a class="modlink" href="social-and-media-systems.html">14 · Social and media systems</a><a class="modlink" href="reliability-and-operations.html">15 · Reliability and operations</a><a class="modlink" href="question-bank.html">16 · Question bank: 50 design questions mapped to the lessons</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
+</header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink" href="foundations-and-framework.html">1 · Foundations &amp; framework</a><a class="modlink" href="numbers-and-formulas.html">2 · Numbers, formulas and papers to know</a><a class="modlink" href="traffic-caching-apis-and-storage-choice.html">3 · Traffic, caching, APIs and storage choice</a><a class="modlink" href="core-building-blocks.html">4 · Core building blocks</a><a class="modlink active" href="distributed-data-and-consistency.html">5 · Distributed data and consistency</a><a class="modlink" href="web-scale-services.html">6 · Web-scale services</a><a class="modlink" href="real-time-systems.html">7 · Real-time systems</a><a class="modlink" href="storage-and-sync.html">8 · Storage &amp; sync</a><a class="modlink" href="location-and-geo-services.html">9 · Location &amp; geo services</a><a class="modlink" href="data-infrastructure.html">10 · Data infrastructure</a><a class="modlink" href="transactional-and-financial.html">11 · Transactional &amp; financial systems</a><a class="modlink" href="ml-system-design.html">12 · ML system design: recommendations, ads and search</a><a class="modlink" href="genai-and-agent-platforms.html">13 · GenAI and agent platforms</a><a class="modlink" href="social-and-media-systems.html">14 · Social and media systems</a><a class="modlink" href="reliability-and-operations.html">15 · Reliability and operations</a><a class="modlink" href="question-bank.html">16 · Question bank: 53 design questions mapped to the lessons</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
   <div class="hero">
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 05</span>
     <h1>Distributed data and consistency</h1>
   </div>
-  <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: stable</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>One machine cannot hold or serve all the data of a large product, so data is copied and split across machines. Copying is <strong>replication</strong>. Splitting is <strong>sharding</strong>. Both create a new problem: copies can disagree, and the network between machines can fail.</p>
-<p>Every design here is a choice about what to give up. During a network partition, a system must choose between <strong>consistency</strong> and <strong>availability</strong>. When there is no partition, it still trades <strong>latency</strong> against consistency. The useful skill is to say which operation needs which guarantee. A payment needs the latest value. A like count can lag.</p>
-<p>Across services, you cannot rely on one database transaction. You use <strong>sagas</strong>, which undo completed steps when a later step fails, and the <strong>transactional outbox</strong>, which makes "update the database and publish an event" safe. And you cannot trust wall-clock time to order events, so systems use logical clocks.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — These choices decide what users see after they act: the old profile photo, a missing message, a double charge. They also decide how the product behaves when a region fails.</p>
-<p><strong>What it changes in your decisions</strong> — You write consistency promises per feature, in plain words. You ask which reads can be stale, and for how long. You accept that some failures show a delay rather than an error.</p>
-<p><strong>Ask your eng team</strong> — <em>"For each key flow, what guarantee do we give after a write, what happens during a partition, and how do we avoid duplicates when a step fails halfway?"</em></p>
-<p><strong>Risk if ignored</strong> — Users who change a setting and see the old one. Orders charged but not created. Lost updates that nobody can explain.</p>
-</blockquote>
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: stable</em></p>
+<!-- voice: human -->
+
+<p>A user uploads a new profile photo, sees "saved", and refreshes the page half a second later. The old photo is back. They upload it again, and a support ticket follows. Nothing crashed, and every server did what it was told. The write went to one copy of the data, the refresh read another copy that hadn't caught up yet, and nobody had decided what the product should promise in that half second.</p>
+<p>That gap is the subject of this lesson. One machine can't hold or serve all the data of a large product, so the data is copied across machines, which is <strong>replication</strong>, and split across them, which is <strong>sharding</strong>. Once there are copies, they can disagree, and the network between them can fail. <a href="../technical-product-sense/data-and-the-data-model.html">Data and the data model</a> makes the product point that consistency is a setting somebody chose. This lesson covers the mechanics behind that setting: how copies are kept, what each consistency promise means, and what to use when one business action spans several services. By the end you should be able to write a consistency promise for each feature, and know what it costs.</p>
 <h2 id="the-mental-model-a-ladder-of-promises">The mental model: a ladder of promises</h2>
 <style>
 .dgm-dc{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-discovery-outline);
@@ -66,20 +59,23 @@
   <p class="dgm-dc-foot">Label operations, not whole systems: payments need the top, like counts can sit at the bottom.</p>
 </div>
 
-<p>Higher rungs are easier to reason about and cost more latency and availability. Lower rungs are faster and cheaper, and the application must tolerate surprises. Choose the lowest rung each feature can live with.</p>
-<h2 id="mechanics">Mechanics</h2>
-<h3 id="replication">Replication</h3>
+<p>The rungs near the top are easier to reason about, and they cost more latency and less availability, because the copies have to talk before they answer. The rungs near the bottom are faster and cheaper, and the application has to live with surprises. So choose the lowest rung each feature can live with. The ladder is a simplification, though. Real systems mix these promises, and read-your-writes and monotonic reads are promises to one user's session rather than to everyone, so treat the order as a rough guide rather than a strict hierarchy.</p>
+<h2 id="replication-who-takes-the-writes">Replication: who takes the writes</h2>
+<p>There are three common shapes, and the difference between them is how many copies accept writes.</p>
 <ul>
-<li><strong>Leader-follower.</strong> Writes go to one leader, which streams changes to followers that serve reads. It is simple. Followers can lag, and the system needs a failover plan when the leader dies.</li>
-<li><strong>Multi-leader.</strong> Several leaders, often one per region, accept writes. It gives low write latency in each region. Concurrent writes to the same data conflict, and the system must resolve them.</li>
-<li><strong>Leaderless.</strong> Clients write to and read from several replicas using quorums, as in Dynamo-style stores. It is highly available. Conflict handling is part of the design.</li>
+<li><strong>Leader-follower.</strong> All writes go to one leader, which streams changes to followers, and the followers serve reads. It is the simplest to reason about. Followers can lag behind, and you need a plan for promoting a follower when the leader dies.</li>
+<li><strong>Multi-leader.</strong> Several leaders accept writes, often one per region, so writes are fast wherever the user is. Two leaders can accept conflicting writes to the same data, so the system needs a rule for resolving them.</li>
+<li><strong>Leaderless.</strong> Clients write to and read from several copies at once and count answers with quorums, as Dynamo-style stores do. It stays available when some copies are down, and conflict handling becomes part of the design.</li>
 </ul>
-<p><strong>Synchronous</strong> replication avoids data loss on failover and adds latency. <strong>Asynchronous</strong> replication is faster and can lose the last writes. Many systems use <strong>semi-synchronous</strong> replication: at least one follower confirms.</p>
-<h3 id="sharding">Sharding</h3>
-<p>Sharding splits data across machines by a key. <strong>Range</strong> sharding keeps neighbouring keys together, which suits range scans, and creates hot ranges such as "the latest time". <strong>Hash</strong> sharding spreads load evenly, and range queries must visit every shard. A <strong>directory</strong> (lookup service) decides placement, which allows moves at the cost of an extra hop. Choose a shard key that matches your most common query and spreads load. Plan for <strong>hot keys</strong>, such as a celebrity account, with caching or by splitting the key. Plan for <strong>resharding</strong> as data grows. <a href="core-building-blocks.html">Core building blocks</a> covers consistent hashing.</p>
-<h3 id="cap-and-pacelc">CAP and PACELC</h3>
-<p><strong>CAP</strong> says that when a network partition happens, a system must choose between consistency (every read sees the latest write) and availability (every request gets a non-error answer). Partitions are not optional, so the real choice is what to give up during one. <strong>PACELC</strong> adds the everyday case: if there is a Partition, choose Availability or Consistency; Else, choose Latency or Consistency. Do not label a whole system "CP" or "AP". Say which operations need which guarantee.</p>
-<h3 id="consistency-models">Consistency models</h3>
+<p>The second choice is when a write counts as done. <strong>Synchronous</strong> replication waits for followers to confirm, which means no data is lost on failover, and every write pays the extra wait. <strong>Asynchronous</strong> replication confirms as soon as the leader has the write, which is faster, and a failover can lose the last few writes. <strong>Semi-synchronous</strong> replication sits between them: the leader waits for at least one follower, not all of them.</p>
+<h2 id="sharding-who-holds-which-rows">Sharding: who holds which rows</h2>
+<p>Sharding splits data across machines by a key, and the choice of key shapes everything after it. <strong>Range</strong> sharding keeps neighbouring keys together, which suits range scans, and it creates hot ranges, because new writes all land at "now". <strong>Hash</strong> sharding spreads load evenly, and a range query then has to visit every shard. A <strong>directory</strong>, a lookup service that records where each key lives, lets you move data freely at the cost of an extra hop on every request. <a href="core-building-blocks.html">Core building blocks</a> covers consistent hashing, which limits how much data moves when you add a machine.</p>
+<p>Pick the shard key that matches your most common query and spreads load evenly. Then plan for the two things that will happen anyway. One is the <strong>hot key</strong>, such as a celebrity account that gets far more traffic than any shard can serve, which you handle with caching or by splitting that one key. The other is <strong>resharding</strong> as data grows, which moves data while users are still reading and writing it.</p>
+<h2 id="cap-and-pacelc-two-questions-not-two-labels">CAP and PACELC: two questions, not two labels</h2>
+<p>Eric Brewer stated the CAP idea in a keynote in July 2000, and Seth Gilbert and Nancy Lynch proved a formal version in 2002. It says that when a network partition splits the system, it must choose between consistency, where every read sees the latest write, and availability, where every request gets an answer that isn't an error. Partitions happen whether you plan for them or not, so the real question is what each operation gives up while one lasts.</p>
+<p>Daniel Abadi's PACELC, published in 2012, adds the case CAP leaves out, which is most of the time. If there is a Partition, choose Availability or Consistency. Else, when the system is running normally, choose Latency or Consistency. That second half matters more day to day, because even without a failure, a read that must see the latest write usually waits on more copies.</p>
+<p>So don't label a whole system "CP" or "AP". One database often serves a payment status, which should refuse or wait rather than show a stale value, and a like count, which can lag. Say which operations need which guarantee, and write that down.</p>
+<h2 id="consistency-models">Consistency models</h2>
 <table>
 <thead>
 <tr>
@@ -110,90 +106,97 @@
 </tr>
 </tbody>
 </table>
-<p>A familiar failure: a user changes a profile photo and refreshes. The read hits a lagging follower and shows the old photo. That breaks read-your-writes. One fix is to read from the leader for a short time after a user writes.</p>
-<h3 id="quorums">Quorums</h3>
-<p>With N replicas, a write waits for W acknowledgements and a read asks R replicas. If R + W &gt; N, every read set overlaps every write set, so a read sees the latest write. <a href="core-building-blocks.html">Core building blocks</a> shows the check. Quorums alone do not give linearizability: concurrent writes and sloppy quorums can still return stale or conflicting data.</p>
-<h3 id="consensus">Consensus</h3>
-<p><strong>Consensus</strong> lets a group of nodes agree on a sequence of values, such as a replicated log, despite failures. With 2f + 1 nodes it tolerates f failures, because every decision needs a majority. <strong>Raft</strong> was designed to be understandable: leader election, log replication and safety. It is used in systems such as etcd. <strong>Paxos</strong> is the older family, used in Google's Chubby and Spanner. Use consensus for small, critical state: leader election, configuration, locks and metadata. Do not use it for every high-volume write.</p>
-<h3 id="consistency-across-services">Consistency across services</h3>
+<p>The profile photo at the top of this lesson is a broken read-your-writes promise. The write went to the leader, and the refresh hit a follower that was behind. One common fix is to send a user's reads to the leader for a short time after that user writes, so their own changes are always visible, while everyone else keeps reading from followers. The cost is extra load on the leader, and you have to pick the window, which should be longer than the lag you normally see.</p>
+<h2 id="quorums">Quorums</h2>
+<p>With N copies, a write waits for W acknowledgements and a read asks R copies. If R + W &gt; N, every read set overlaps every write set, so a read reaches at least one copy that has the latest completed write. <a href="core-building-blocks.html">Core building blocks</a> shows the check and the common settings.</p>
+<p>Quorums alone do not give you linearizability. Two concurrent writes can land in different orders on different copies. A sloppy quorum, which writes to stand-in servers when the usual ones are down, can leave the read set and the write set with nothing in common. And a write that failed partway can sit on some copies and not others. So treat W + R &gt; N as a statement about overlap, and ask separately what happens with concurrent writes and failed writes.</p>
+<h2 id="consensus">Consensus</h2>
+<p><strong>Consensus</strong> lets a group of nodes agree on a sequence of values, such as a shared log of changes, even when some nodes fail. Every decision needs a majority, so a group of 2f + 1 nodes keeps working with f of them down. The Raft paper puts it plainly: "a typical cluster of five servers can tolerate the failure of any two servers". Raft, published in 2014, was designed to be easier to understand than Paxos, and splits the problem into leader election, log replication and safety. The etcd key-value store uses it. Paxos is the older family. Spanner replicates its data with Paxos, and the Raft paper notes that Google's Chubby lock service claims to be based on Paxos too.</p>
+<p>Use consensus for small, critical state: who the leader is, configuration, locks and metadata. Don't push every high-volume write through it, because every write then waits on a majority of a small group, and that group becomes your throughput ceiling.</p>
+<h2 id="consistency-across-services">Consistency across services</h2>
+<p>When one business action touches several services, each with its own database, no single database transaction covers it. There are three tools for this, and they fail in different ways.</p>
 <ul>
-<li><strong>Two-phase commit</strong> asks every participant to prepare, then to commit. It is atomic and blocking. If the coordinator fails at the wrong moment, participants hold locks.</li>
-<li>A <strong>saga</strong> splits a business transaction into local transactions, each with a compensating action. If charging a card fails after a flight and a hotel were reserved, the saga cancels the hotel and then the flight. Sagas are available and only eventually consistent.</li>
-<li>The <strong>transactional outbox</strong> makes "update the database and publish an event" atomic. The service writes the event to an outbox table in the same database transaction. A separate relay publishes it. Without it, a crash between the two steps loses the event.</li>
+<li><strong>Two-phase commit</strong> asks every participant to prepare, then tells them all to commit. It is atomic, and it blocks: if the coordinator fails at the wrong moment, participants hold their locks until it recovers.</li>
+<li>A <strong>saga</strong> splits the action into local transactions, each with a compensating action that undoes it. The idea comes from a 1987 paper by Hector Garcia-Molina and Kenneth Salem, where either every step completes or compensating transactions "amend a partial execution". If charging a card fails after a flight and a hotel were reserved, the saga cancels the hotel and then the flight. Sagas keep services available, and other readers can see the half-finished state until compensation runs.</li>
+<li>The <strong>transactional outbox</strong> makes "update the database and publish an event" safe. The service writes the event into an outbox table in the same database transaction as the change. A separate relay publishes it afterwards. Without it, a crash between the two steps loses the event, and other services never hear about the change.</li>
 </ul>
-<h3 id="time">Time</h3>
-<p>Clocks drift, and NTP adjusts them, so timestamps from different machines cannot safely order events. "Last write wins" by timestamp can silently drop the newest write. Use <strong>logical clocks</strong> (Lamport), <strong>vector clocks</strong> or <strong>hybrid logical clocks</strong> to order events. Spanner's TrueTime goes further and exposes clock uncertainty, then waits it out.</p>
-<h2 id="tradeoffs-and-decisions">Tradeoffs and decisions</h2>
+<h2 id="time">Time</h2>
+<p>Clocks on different machines drift, and time-sync corrections move them, so timestamps from two machines can't safely order events. "Last write wins" by timestamp can quietly drop the newest write if the older one came from a fast clock. Leslie Lamport's 1978 paper showed how to order events with <strong>logical clocks</strong> instead, counters that move forward on each event and jump ahead when a message arrives. <strong>Vector clocks</strong> go further and can tell when two events are concurrent, and <strong>hybrid logical clocks</strong> combine a logical counter with physical time. Spanner takes a different path: its TrueTime interface reports the clock's uncertainty as an interval, and Spanner waits that uncertainty out before it commits. The Spanner paper says the uncertainty is generally kept under 10 ms.</p>
+<h2 id="worked-example-four-failures-four-fixes">Worked example: four failures, four fixes</h2>
+<p><em>An invented example: the data, delays and failures are invented, and the results are script output from <code>replication_lag.py</code>, <code>saga.py</code>, <code>outbox.py</code> and <code>lamport.py</code> in <code>system-design/code/</code>.</em></p>
+<p><strong>Read-your-writes.</strong> The follower lags 2 seconds behind the leader. A user uploads a new photo and refreshes half a second later. A read from the follower returns the old photo. A read from the leader, which the product uses for 5 seconds after a user's own write, returns the new one. Three seconds after the upload, the follower has caught up and returns the new photo too. The 5-second window is longer than the 2-second lag, which is why the fix works here, and a lag spike past 5 seconds would break it again.</p>
+<p><strong>Saga.</strong> A trip books a flight, then a hotel, then charges a card, and the charge fails. The saga cancels the hotel, then the flight, in reverse order. The final state shows no flight, no hotel and no charge.</p>
+<p><strong>Outbox.</strong> Ten orders are placed, and the process crashes after storing order 6 but before publishing its event. With a dual write, 10 orders are stored and only 9 events are published, so one order is never announced. With an outbox, 10 are stored and 10 are published, because the relay finds the pending record after the restart and publishes it.</p>
+<p><strong>Clocks.</strong> Server A sends a message at logical time 2. B receives it, moves its clock to 3, then replies at 4, and the order 2 &lt; 3 &lt; 4 matches cause and effect. With wall clocks, a server that runs 2 seconds fast stamps an earlier write as 7.0, and a later write on a correct clock gets 6.0. "Last write wins" keeps the earlier write and drops the later one.</p>
+<h2 id="the-tradeoffs-with-their-costs">The tradeoffs, with their costs</h2>
 <ul>
-<li><strong>Consistency vs. latency.</strong> Stronger guarantees need more round trips.</li>
-<li><strong>Consistency vs. availability.</strong> During a partition, refuse or diverge.</li>
-<li><strong>Leader vs. leaderless.</strong> Simple reasoning against write availability.</li>
-<li><strong>Sync vs. async replication.</strong> Durability on failover against write latency.</li>
-<li><strong>Range vs. hash sharding.</strong> Scans against even load.</li>
-<li><strong>2PC vs. saga.</strong> Atomicity with blocking against availability with compensation.</li>
-<li><strong>Wall clock vs. logical clock.</strong> Human-readable time against correct ordering.</li>
-</ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>Stale reads.</strong> A follower or cache lags behind the leader.</li>
-<li><strong>Lost updates.</strong> Concurrent writes resolved by a wall-clock timestamp.</li>
-<li><strong>Split brain.</strong> Two leaders both accept writes after a failover.</li>
-<li><strong>Lost events.</strong> A service updates its database, crashes before publishing, and downstream systems never learn.</li>
-<li><strong>Hot shard.</strong> One key or range takes most of the load.</li>
-<li><strong>Resharding outage.</strong> A data move that takes the system down.</li>
-<li><strong>Compensation that cannot undo.</strong> An email already sent, or money already moved out.</li>
-<li><strong>Consensus used as a database.</strong> High-volume writes pushed through a small consensus group.</li>
+<li><strong>Stronger consistency against latency:</strong> Reading the latest value needs more round trips, so you pay on every request, not only during failures.</li>
+<li><strong>Consistency against availability during a partition:</strong> Refusing protects correctness, and you pay with errors. Answering keeps users moving, and you pay with stale or conflicting data.</li>
+<li><strong>Leader against leaderless:</strong> A single leader is easy to reason about, and you pay with a failover plan and lower write availability.</li>
+<li><strong>Synchronous against asynchronous replication:</strong> Synchronous loses nothing on failover, and you pay with slower writes.</li>
+<li><strong>Range against hash sharding:</strong> Range makes scans cheap, and you pay with hot ranges. Hash spreads load, and you pay with scatter-gather queries.</li>
+<li><strong>Two-phase commit against a saga:</strong> Two-phase commit is atomic, and you pay with blocking. A saga stays available, and you pay with compensations to build and a visible half-finished state.</li>
+<li><strong>Wall clock against logical clock:</strong> Wall-clock time is readable by people, and you pay with wrong ordering when clocks drift.</li>
 </ul>
 <h2 id="under-the-hood">Under the hood</h2>
 <p>Four files in <code>system-design/code/</code> run the ideas on small models.</p>
 <ul>
-<li><code>replication_lag.py</code> shows a read-your-writes violation on a lagging follower and a fix.</li>
+<li><code>replication_lag.py</code> shows a read-your-writes violation on a lagging follower and the read-from-leader fix.</li>
 <li><code>saga.py</code> runs a three-step saga and compensates in reverse order when the last step fails.</li>
-<li><code>outbox.py</code> compares a dual write with an outbox when a process crashes between the two steps.</li>
-<li><code>lamport.py</code> orders events with logical clocks and shows last-write-wins under a clock skew.</li>
+<li><code>outbox.py</code> compares a dual write with an outbox when the process crashes between the two steps.</li>
+<li><code>lamport.py</code> orders events with logical clocks, and shows last-write-wins losing a write under clock skew.</li>
 </ul>
 <pre><code class="language-python">def receive(self, remote):            # Lamport clock: take the later clock, then count the event
     self.t = max(self.t, remote) + 1
     return self.t
 </code></pre>
-<h2 id="worked-example-four-failures-four-fixes">Worked example: four failures, four fixes</h2>
-<p><em>The data is invented. The numbers come from the four files above.</em></p>
-<p><strong>Read-your-writes.</strong> The follower lags by 2 seconds. A user uploads a new photo and refreshes half a second later. A read from the follower returns the old photo. A read from the leader, used for 5 seconds after the user's own write, returns the new one. Three seconds later, the follower has caught up.</p>
-<p><strong>Saga.</strong> A trip books a flight, then a hotel, then charges a card. The charge fails. The saga cancels the hotel, then the flight, in reverse order. The final state shows no reservation and no charge.</p>
-<p><strong>Outbox.</strong> Ten orders are placed. The process crashes before publishing the event for order 6. With a dual write, 10 orders are stored and only 9 events are published, so one order is never announced. With an outbox, 10 are stored and 10 are published, because the relay publishes the pending record after it restarts.</p>
-<p><strong>Clocks.</strong> A sends a message with logical time 2. B receives it and moves to time 3, then replies at time 4. The order 2 &lt; 3 &lt; 4 matches cause and effect. With wall clocks, a server that runs 2 seconds fast stamps an earlier write as 7.0. A later write on a correct clock gets 6.0. "Last write wins" keeps the older write.</p>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li class="task todo">Is the consistency promise written for each key flow, in plain words?</li>
-<li class="task todo">Do we know the replication lag in normal and bad conditions?</li>
-<li class="task todo">Is read-your-writes handled for settings and profile edits?</li>
-<li class="task todo">Is the shard key tied to the main query, with a plan for hot keys and resharding?</li>
-<li class="task todo">Is every cross-service flow a saga or an outbox, not a dual write?</li>
-<li class="task todo">Does every compensation exist, and is it tested?</li>
-<li class="task todo">Do we order events with logical clocks, not wall-clock timestamps?</li>
-<li class="task todo">Is consensus used only for small, critical state?</li>
+<li><strong>Stale reads.</strong> A follower or a cache lags behind the leader, and a user sees old data right after changing it.</li>
+<li><strong>Lost updates.</strong> Concurrent writes are resolved by wall-clock timestamp, and the newer one disappears.</li>
+<li><strong>Split brain.</strong> After a failover, two nodes both believe they are the leader and both accept writes.</li>
+<li><strong>Lost events.</strong> A service updates its database, crashes before publishing, and downstream systems never learn about the change.</li>
+<li><strong>A hot shard.</strong> One key or range takes most of the load while the other shards sit idle.</li>
+<li><strong>A resharding outage.</strong> A data move meant to add capacity takes the system down instead.</li>
+<li><strong>A compensation that can't undo.</strong> The saga's undo step meets an email already sent or money already paid out.</li>
+<li><strong>Consensus used as a database.</strong> High-volume writes go through a small consensus group, which becomes the bottleneck.</li>
+</ul>
+<h2 id="what-to-do-next">What to do next</h2>
+<ul>
+<li class="task todo">For each key flow, write the consistency promise in plain words: what a user sees after their own write, and what everyone else sees.</li>
+<li class="task todo">Ask what replication lag looks like on a normal day and on a bad one, and check that any read-from-leader window is longer than the bad day.</li>
+<li class="task todo">Check that settings and profile edits honour read-your-writes.</li>
+<li class="task todo">Ask what the shard key is, which query it serves, and what the plan is for hot keys and resharding.</li>
+<li class="task todo">Check that every flow across services is a saga or uses an outbox, not two separate writes.</li>
+<li class="task todo">Ask whether every compensation exists and is tested, and what happens for steps that can't be undone.</li>
+<li class="task todo">Check that events are ordered by logical clocks or versions, not wall-clock timestamps.</li>
+<li class="task todo">Check that consensus guards only small, critical state.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="core-building-blocks.html">Core building blocks</a> — consistent hashing, quorums and vector clocks in a key-value store.</li>
-<li><a href="transactional-and-financial.html">Transactional and financial systems</a> — payments, ledgers and exchanges.</li>
-<li><a href="data-infrastructure.html">Data infrastructure</a> — logs, delivery semantics and idempotent consumers.</li>
-<li><a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a> — caches and replicas as sources of staleness.</li>
-<li><a href="reliability-and-operations.html">Reliability and operations</a> — what to do when a region fails.</li>
+<li><a href="core-building-blocks.html">Core building blocks</a> covers consistent hashing, quorums and vector clocks inside a key-value store.</li>
+<li><a href="../technical-product-sense/data-and-the-data-model.html">Data and the data model</a> treats consistency as a product setting someone chooses.</li>
+<li><a href="transactional-and-financial.html">Transactional and financial systems</a> applies these ideas to payments, ledgers and exchanges.</li>
+<li><a href="data-infrastructure.html">Data infrastructure</a> covers logs, delivery guarantees and idempotent consumers.</li>
+<li><a href="traffic-caching-apis-and-storage-choice.html">Traffic, caching, APIs and storage choice</a> covers caches and replicas as sources of stale data.</li>
+<li><a href="reliability-and-operations.html">Reliability and operations</a> covers what to do when a region fails.</li>
+<li><a href="../technical-product-sense/reliability-and-failure.html">Reliability and failure</a> reads failover and degraded modes from the product side.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Seth Gilbert and Nancy Lynch, <em>Brewer's Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services</em>, ACM SIGACT News, 2002: CAP.</li>
-<li>Daniel Abadi, <em>Consistency Tradeoffs in Modern Distributed Database System Design</em>, IEEE Computer, 2012: PACELC.</li>
-<li>Diego Ongaro and John Ousterhout, <em>In Search of an Understandable Consensus Algorithm</em>, USENIX ATC 2014: Raft.</li>
-<li>Hector Garcia-Molina and Kenneth Salem, <em>Sagas</em>, SIGMOD 1987.</li>
-<li>Leslie Lamport, <em>Time, Clocks, and the Ordering of Events in a Distributed System</em>, CACM 1978.</li>
-<li>James Corbett et al., <em>Spanner: Google's Globally-Distributed Database</em>, OSDI 2012: TrueTime.</li>
-<li>Martin Kleppmann, <em>Designing Data-Intensive Applications</em>, O'Reilly, 2017: replication, consistency and consensus.</li>
-<li>The data and failures in the worked example are invented. The numbers come from <code>system-design/code/</code>. These sources were not re-opened during this revision, and the lesson's fact-check is pending.</li>
+<li>Eric Brewer, <a href="https://people.eecs.berkeley.edu/~brewer/cs262b-2004/PODC-keynote.pdf">keynote slides</a>, Principles of Distributed Computing conference, 19 July 2000, as of 2026-12-14.</li>
+<li>Seth Gilbert and Nancy Lynch, <em>Brewer's Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services</em>, SIGACT News, the newsletter of the Association for Computing Machinery (ACM) Special Interest Group on Algorithms and Computation Theory (SIGACT), June 2002. The ACM page was not reachable. The citation is as the authors list it in their <a href="https://groups.csail.mit.edu/tds/papers/Gilbert/Brewer2.pdf"><em>Perspectives on the CAP Theorem</em></a>, as of 2026-12-14.</li>
+<li>Daniel Abadi, <a href="https://www.cs.umd.edu/~abadi/papers/abadi-pacelc.pdf"><em>Consistency Tradeoffs in Modern Distributed Database System Design</em></a>, <em>Computer</em>, the magazine of the Institute of Electrical and Electronics Engineers (IEEE) Computer Society, February 2012: PACELC, as of 2026-12-14.</li>
+<li>Diego Ongaro and John Ousterhout, <a href="https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro"><em>In Search of an Understandable Consensus Algorithm</em></a>, Annual Technical Conference (ATC) of the Advanced Computing Systems Association (USENIX), 2014: Raft, and the <a href="https://raft.github.io/raft.pdf">extended version</a> for five servers tolerating two failures and for Chubby and Spanner being based on Paxos, as of 2026-12-14.</li>
+<li>etcd, <a href="https://github.com/etcd-io/etcd">project page</a>: etcd uses Raft to manage a replicated log, as of 2026-12-16.</li>
+<li>Hector Garcia-Molina and Kenneth Salem, <a href="https://www.cs.princeton.edu/techreports/1987/070.pdf"><em>Sagas</em></a>, Princeton University technical report, January 1987, as of 2026-12-14.</li>
+<li>Leslie Lamport, <a href="https://lamport.azurewebsites.net/pubs/time-clocks.pdf"><em>Time, Clocks, and the Ordering of Events in a Distributed System</em></a>, Communications of the ACM 21(7), July 1978, as of 2026-12-14.</li>
+<li>James Corbett et al., <a href="https://static.googleusercontent.com/media/research.google.com/en//archive/spanner-osdi2012.pdf"><em>Spanner: Google's Globally-Distributed Database</em></a>, USENIX Symposium on Operating Systems Design and Implementation (OSDI), 2012: Paxos replication, TrueTime's uncertainty interval, and uncertainty generally under 10 ms, as of 2026-12-14.</li>
+<li>Martin Kleppmann, <a href="https://dataintensive.net/"><em>Designing Data-Intensive Applications</em></a>, O'Reilly: background on replication, consistency models and consensus, as of 2026-12-14.</li>
+<li>The opening and the worked example are invented. Their results are script output from <code>system-design/code/</code>.</li>
 </ul></div>
-  <div class="pagenav"><a class="navcard prev" href="core-building-blocks.html"><span class="lbl">← Previous</span><span class="ttl">Core building blocks</span></a><a class="navcard next" href="web-scale-services.html"><span class="lbl">→ Next</span><span class="ttl">Web-scale services</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-a-ladder-of-promises">The mental model: a ladder of promises</a><a class="h2" href="#mechanics">Mechanics</a><a class="h3" href="#replication">Replication</a><a class="h3" href="#sharding">Sharding</a><a class="h3" href="#cap-and-pacelc">CAP and PACELC</a><a class="h3" href="#consistency-models">Consistency models</a><a class="h3" href="#quorums">Quorums</a><a class="h3" href="#consensus">Consensus</a><a class="h3" href="#consistency-across-services">Consistency across services</a><a class="h3" href="#time">Time</a><a class="h2" href="#tradeoffs-and-decisions">Tradeoffs and decisions</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-four-failures-four-fixes">Worked example: four failures, four fixes</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  <div class="pagenav"><a class="navcard prev" href="core-building-blocks.html"><span class="lbl">← Previous</span><span class="ttl">Core building blocks</span></a><a class="navcard next" href="web-scale-services.html"><span class="lbl">→ Next</span><span class="ttl">Web-scale services</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the numbers, not the technology. They drive the architecture, and every operation must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#the-mental-model-a-ladder-of-promises">The mental model: a ladder of promises</a><a class="h2" href="#replication-who-takes-the-writes">Replication: who takes the writes</a><a class="h2" href="#sharding-who-holds-which-rows">Sharding: who holds which rows</a><a class="h2" href="#cap-and-pacelc-two-questions-not-two-labels">CAP and PACELC: two questions, not two labels</a><a class="h2" href="#consistency-models">Consistency models</a><a class="h2" href="#quorums">Quorums</a><a class="h2" href="#consensus">Consensus</a><a class="h2" href="#consistency-across-services">Consistency across services</a><a class="h2" href="#time">Time</a><a class="h2" href="#worked-example-four-failures-four-fixes">Worked example: four failures, four fixes</a><a class="h2" href="#the-tradeoffs-with-their-costs">The tradeoffs, with their costs</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

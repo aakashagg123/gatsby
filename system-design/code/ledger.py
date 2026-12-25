@@ -33,4 +33,5 @@ if __name__ == "__main__":
     print(f"balances in cents: merchant {l.balance('merchant')}, fees {l.balance('fees')}, card {l.balance('card')}; sum of all entries {total}")
     print(f"retry of t1 posted again: {again}; unbalanced entry rejected: {unbalanced}")
     assert not again and unbalanced and total == 0 and l.balance("merchant") == 1940
+    assert l.balance("fees") == 60 and l.balance("card") == -2000 and len(l.entries) == 3
     print("ledger ok")

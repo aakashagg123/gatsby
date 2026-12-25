@@ -25,7 +25,7 @@
 @media (max-width:480px){.dgm-tc-grid{grid-template-columns:1fr}}
 </style>
 <div class="dgm-tc">
-  <span class="dgm-tc-chip">A request passes four doors</span>
+  <span class="dgm-tc-chip">A request passes five doors</span>
   <h4>The deeper it goes, the slower and costlier it gets</h4>
   <p class="dgm-tc-sub">Each door tries to answer before the request goes deeper.</p>
   <div class="dgm-tc-grid">
@@ -35,5 +35,5 @@
     <div class="dgm-tc-c dgm-tc-caution"><h5><span class="dgm-tc-n">4</span>Cache</h5><span class="dgm-tc-t">memory</span><p>Cache-aside, write-through or write-back.</p></div>
     <div class="dgm-tc-c dgm-tc-danger"><h5><span class="dgm-tc-n">5</span>Database</h5><span class="dgm-tc-t">source of truth</span><p>Chosen by access pattern.</p></div>
   </div>
-  <p class="dgm-tc-foot">Design for most requests to stop at the first or second door.</p>
+  <p class="dgm-tc-foot">Design for most requests to stop at the first or second door, and for the database to survive when the cache door is empty.</p>
 </div>

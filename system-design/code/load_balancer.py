@@ -57,6 +57,6 @@ if __name__ == "__main__":
     p.draining.add("c")
     after_drain = {p.pick_round_robin() for _ in range(9)}
     print(f"after a failed health check on b, round robin used {sorted(picks)}; after draining c it used {sorted(after_drain)}")
-    assert lc < rr and rr >= 4
+    assert rr == 17 and lc == 6
     assert picks == {"a", "c"} and after_drain == {"a"}
     print("load balancer ok")

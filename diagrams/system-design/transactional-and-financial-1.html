@@ -19,13 +19,13 @@
 </style>
 <div class="dgm-lb">
   <span class="dgm-lb-chip">Redis sorted sets</span>
-  <h4>Increment, rank, and top-N — all O(log N)</h4>
-  <p class="dgm-lb-sub">At 25M members, that's ~25 comparisons — sub-millisecond on Redis.</p>
+  <h4>Increment and rank cost O(log N); top 10 costs O(log N + M)</h4>
+  <p class="dgm-lb-sub">At 25M members, log₂ is about 24.6: the cost grows slowly with the number of players.</p>
 
   <div class="dgm-lb-row">
     <div class="dgm-lb-n">Game server</div>
     <span class="dgm-lb-arr">→</span>
-    <div class="dgm-lb-n redis">Redis sorted set — leaderboard:2024-10</div>
+    <div class="dgm-lb-n redis">Redis sorted set — leaderboard:2026-10</div>
     <span class="dgm-lb-arr">←</span>
     <div class="dgm-lb-n">Client</div>
   </div>
@@ -33,6 +33,6 @@
   <div class="dgm-lb-ops">
     <div class="dgm-lb-op">ZINCRBY +50 points</div>
     <div class="dgm-lb-op">ZREVRANK — my rank?</div>
-    <div class="dgm-lb-op">ZREVRANGE 0 9 — top 10?</div>
+    <div class="dgm-lb-op">ZRANGE 0 9 REV — top 10?</div>
   </div>
 </div>

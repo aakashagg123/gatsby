@@ -47,4 +47,5 @@ if __name__ == "__main__":
     std = 1.04 / math.sqrt(M)
     print(f"{M:,} registers; 100,000 distinct items counted as {ea:,.0f} (error {err:.2%}); expected standard error {std:.2%}; union of two overlapping sets {eu:,.0f} (true 150,000)")
     assert err < 3 * std and abs(eu - 150_000) / 150_000 < 3 * std and abs(eb - 100_000) / 100_000 < 3 * std
+    assert (round(ea), round(100 * err, 2), round(100 * std, 2), round(eu)) == (99583, 0.42, 0.81, 150032)   # pinned for the lesson
     print("hyperloglog ok")

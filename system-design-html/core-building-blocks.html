@@ -8,55 +8,48 @@
 <body><header class="topbar">
   <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>System Design</span><em>a systems module</em></a>
   <nav class="topnav"><a class="Button" data-variant="ghost" data-color="secondary" data-size="sm" data-pill href="../index.html"><span class="ButtonInner">← All courses</span></a></nav>
-</header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink" href="foundations-and-framework.html">1 · Foundations &amp; framework</a><a class="modlink" href="numbers-and-formulas.html">2 · Numbers, formulas and papers to know</a><a class="modlink" href="traffic-caching-apis-and-storage-choice.html">3 · Traffic, caching, APIs and storage choice</a><a class="modlink active" href="core-building-blocks.html">4 · Core building blocks</a><a class="modlink" href="distributed-data-and-consistency.html">5 · Distributed data and consistency</a><a class="modlink" href="web-scale-services.html">6 · Web-scale services</a><a class="modlink" href="real-time-systems.html">7 · Real-time systems</a><a class="modlink" href="storage-and-sync.html">8 · Storage &amp; sync</a><a class="modlink" href="location-and-geo-services.html">9 · Location &amp; geo services</a><a class="modlink" href="data-infrastructure.html">10 · Data infrastructure</a><a class="modlink" href="transactional-and-financial.html">11 · Transactional &amp; financial systems</a><a class="modlink" href="ml-system-design.html">12 · ML system design: recommendations, ads and search</a><a class="modlink" href="genai-and-agent-platforms.html">13 · GenAI and agent platforms</a><a class="modlink" href="social-and-media-systems.html">14 · Social and media systems</a><a class="modlink" href="reliability-and-operations.html">15 · Reliability and operations</a><a class="modlink" href="question-bank.html">16 · Question bank: 50 design questions mapped to the lessons</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
+</header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink" href="foundations-and-framework.html">1 · Foundations &amp; framework</a><a class="modlink" href="numbers-and-formulas.html">2 · Numbers, formulas and papers to know</a><a class="modlink" href="traffic-caching-apis-and-storage-choice.html">3 · Traffic, caching, APIs and storage choice</a><a class="modlink active" href="core-building-blocks.html">4 · Core building blocks</a><a class="modlink" href="distributed-data-and-consistency.html">5 · Distributed data and consistency</a><a class="modlink" href="web-scale-services.html">6 · Web-scale services</a><a class="modlink" href="real-time-systems.html">7 · Real-time systems</a><a class="modlink" href="storage-and-sync.html">8 · Storage &amp; sync</a><a class="modlink" href="location-and-geo-services.html">9 · Location &amp; geo services</a><a class="modlink" href="data-infrastructure.html">10 · Data infrastructure</a><a class="modlink" href="transactional-and-financial.html">11 · Transactional &amp; financial systems</a><a class="modlink" href="ml-system-design.html">12 · ML system design: recommendations, ads and search</a><a class="modlink" href="genai-and-agent-platforms.html">13 · GenAI and agent platforms</a><a class="modlink" href="social-and-media-systems.html">14 · Social and media systems</a><a class="modlink" href="reliability-and-operations.html">15 · Reliability and operations</a><a class="modlink" href="question-bank.html">16 · Question bank: 53 design questions mapped to the lessons</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
   <div class="hero">
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 04</span>
     <h1>Core building blocks</h1>
   </div>
-  <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: stable</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>Every large-scale system assembles from a small set of reusable primitives. <strong>Rate limiters</strong> protect services from being overwhelmed by users, by bugs, or by attacks. They use algorithms that trade precision for memory and latency. <strong>Consistent hashing</strong> distributes data across a changing set of servers without triggering full re-mappings. Virtual nodes smooth out the inevitable hot spots. <strong>Distributed key-value stores</strong> force you to choose between consistency and availability (the CAP theorem). They then give you dials — quorum parameters, vector clocks, gossip protocols — to fine-tune that choice. <strong>Unique ID generators</strong> seem trivial until you need 10,000 IDs per second across five datacenters with no coordination. Twitter's Snowflake shows how a 64-bit integer can encode time, location, and sequence without a single network call.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — These four primitives show up inside almost every system in this track. If you don't understand how your rate limiter works, you can't reason about why legitimate users get throttled. If you don't understand consistent hashing, you can't evaluate your team's data-migration plan. If you don't understand quorum math, you'll set the wrong expectations about data freshness.</p>
-<p><strong>What it changes in your decisions</strong> — You stop treating rate limits as "just a number" and start asking which algorithm fits your traffic shape. You evaluate storage migrations by how many keys get remapped. You define product SLAs by understanding the consistency model underneath.</p>
-<p><strong>Ask your eng team</strong> — <em>"What happens to in-flight requests when we add or remove a storage node — how many keys get remapped, and what's the latency during rebalancing?"</em></p>
-<p><strong>Risk if ignored</strong> — Rate limits that either block legitimate traffic or fail to stop abuse. Storage rebalancing that takes the system offline. Stale reads that corrupt business logic because nobody checked the quorum configuration.</p>
-</blockquote>
-<hr />
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: stable</em></p>
+<!-- voice: human -->
+
+<p>Say your team runs a public API, and on a Thursday one customer ships a mobile release with a retry bug (an invented example). Their app now sends about forty times its normal traffic, the shared database slows, and every other customer's dashboard starts to spin. The postmortem turns up three more puzzles. When operations added two cache servers to absorb the load, the hit rate fell instead of rising. A few users saw their old balance after an update had succeeded. And order IDs from two servers came back out of time order in a report.</p>
+<p>Each puzzle belongs to one of four small parts inside almost every system in this track. A <strong>rate limiter</strong> stops one client from using up capacity that everyone shares. <strong>Consistent hashing</strong> decides which server holds which key, so adding a server moves only a slice of the data. A <strong>distributed key-value store</strong> keeps copies on several machines, with settings that decide how fresh a read is. A <strong>unique ID generator</strong> hands out IDs on many machines without a central counter. By the end, "we rate-limit at 1,000 a minute" should sound like half an answer to you.</p>
 <h2 id="rate-limiter">Rate limiter</h2>
-<p>A rate limiter controls the rate of traffic a client can send to a system. It sits in the request path — usually as middleware or at the API gateway — and rejects requests that exceed a defined threshold. Without it, a single misbehaving client (or a DDoS attack, or a retry storm from a buggy mobile app) can saturate a service and take down everything behind it.</p>
-<h3 id="where-to-place-it">Where to place it</h3>
-<p>Three options, each with tradeoffs:</p>
+<p>A rate limiter caps how many requests a client can send in a period of time. It sits in the request path and refuses requests over the limit, usually with the status <code>429 Too Many Requests</code>. Without one, a client with a bug, a retry storm or an attack can fill a service and take down everything behind it, as it did on Thursday.</p>
+<h3 id="where-to-put-it">Where to put it</h3>
 <table>
 <thead>
 <tr>
 <th>Placement</th>
-<th>Pros</th>
-<th>Cons</th>
+<th>What you get</th>
+<th>What it costs</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Client-side</strong></td>
-<td>Zero server load</td>
-<td>Easily forged or bypassed; can't enforce across clients</td>
+<td><strong>Client</strong></td>
+<td>No server load</td>
+<td>Easy to bypass, and it can't count across clients</td>
 </tr>
 <tr>
-<td><strong>Server-side</strong></td>
-<td>Full control; sees real request</td>
-<td>Adds latency to every request; tied to app deployment</td>
+<td><strong>Server</strong></td>
+<td>Full control over the real request</td>
+<td>Work on every request, shipped with each app deploy</td>
 </tr>
 <tr>
-<td><strong>Middleware / API gateway</strong></td>
-<td>Decoupled from app; centralized policy</td>
-<td>Separate infrastructure to operate; may lack app context</td>
+<td><strong>API gateway</strong></td>
+<td>One policy, kept apart from the app</td>
+<td>Another system to run, with less app context</td>
 </tr>
 </tbody>
 </table>
-<p>In practice, most production systems use middleware or a dedicated API gateway (AWS API Gateway, Kong, Envoy) that applies rate limiting before traffic reaches application servers. If you already have an API gateway, put rate limiting there rather than building a second layer.</p>
-<h3 id="algorithms">Algorithms</h3>
-<p>Five algorithms dominate production use. Each trades off memory, precision, and burst tolerance:</p>
+<p>The gateway is a common home, because it sees every request before the application does. Amazon Web Services (AWS) documents that its API Gateway throttles with a token bucket, and that clients may get a <code>429</code> once they pass the rate and the burst. If you already run a gateway, this lesson's advice is to put the limit there rather than build a second layer.</p>
+<h3 id="the-algorithms">The algorithms</h3>
+<p>Five algorithms come up again and again. They differ in memory, in how exactly they count, and in whether they let a short burst through.</p>
 <style>
 .sd-bb{background:var(--color-surface);border:1px solid var(--color-border);
   border-radius:16px;padding:28px 24px 24px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04);
@@ -189,7 +182,7 @@
       <div class="sd-bb-details">
         <span class="sd-bb-detail sd-bb-detail-green">Virtual nodes</span>
         <span class="sd-bb-detail sd-bb-detail-green">Minimal rebalance</span>
-        <span class="sd-bb-detail sd-bb-detail-neutral">Uniform load</span>
+        <span class="sd-bb-detail sd-bb-detail-neutral">Spreads load (with virtual nodes)</span>
       </div>
     </div>
     <!-- KV Store -->
@@ -198,7 +191,7 @@
         <div class="sd-bb-card-icon">KV</div>
         <div>
           <div class="sd-bb-card-name">Key-Value Store</div>
-          <div class="sd-bb-card-sub">Quorum consensus (W + R > N)</div>
+          <div class="sd-bb-card-sub">Quorum reads and writes (W + R > N)</div>
         </div>
       </div>
       <div class="sd-bb-visual" style="padding:6px 0">
@@ -234,11 +227,11 @@
           <div class="sd-bb-sf-seg sd-bb-sf-seq">sequence (12)</div>
         </div>
         <div style="display:flex;justify-content:space-between;font-size:8.5px;color:var(--color-text-secondary);margin-top:3px;padding:0 2px">
-          <span>1 bit</span><span>41 bits = 69 years</span><span>5+5 bits</span><span>12 bits = 4096/ms</span>
+          <span>1 bit left at 0</span><span>41 bits = 69 years</span><span>5+5 bits</span><span>12 bits = 4096/ms</span>
         </div>
       </div>
       <div class="sd-bb-details">
-        <span class="sd-bb-detail sd-bb-detail-neutral">Time-sortable</span>
+        <span class="sd-bb-detail sd-bb-detail-neutral">Roughly time-sorted</span>
         <span class="sd-bb-detail sd-bb-detail-neutral">No coordination</span>
         <span class="sd-bb-detail sd-bb-detail-neutral">~4M IDs/sec/machine</span>
       </div>
@@ -249,28 +242,28 @@
     <div class="sd-bb-conn-row">
       <span style="color:var(--color-text-info);font-weight:600">Rate Limiter</span>
       <span class="sd-bb-conn-arrow">→</span>
-      uses <strong style="color:var(--color-text-success)">Consistent Hashing</strong> to distribute counters across Redis nodes
+      keeps one shared <strong style="color:var(--color-text)">counter per client</strong> in a store every server can reach
     </div>
     <div class="sd-bb-conn-row">
       <span style="color:var(--color-text-discovery);font-weight:600">KV Store</span>
       <span class="sd-bb-conn-arrow">→</span>
-      uses <strong style="color:var(--color-text-success)">Consistent Hashing</strong> to partition data and <strong style="color:var(--color-text)">Snowflake IDs</strong> for write ordering
+      uses <strong style="color:var(--color-text-success)">Consistent Hashing</strong> to place keys and copies, as Dynamo and Cassandra do
     </div>
     <div class="sd-bb-conn-row">
       <span style="color:var(--color-text-success);font-weight:600">Consistent Hashing</span>
       <span class="sd-bb-conn-arrow">→</span>
-      underpins every distributed system that needs <strong style="color:var(--color-text)">horizontal scaling</strong>
+      moves only a slice of the keys when a server <strong style="color:var(--color-text)">joins or leaves</strong>
     </div>
   </div>
 </div>
 
-<p><strong>Token bucket</strong> — A bucket holds up to <em>b</em> tokens. Tokens are added at rate <em>r</em> per second. Each request consumes one token (or more for expensive operations). If the bucket is empty, the request is rejected. This naturally allows short bursts (up to <em>b</em> requests) while enforcing the long-term rate <em>r</em>. Used by Amazon and Stripe. Two parameters per rule: bucket size and refill rate.</p>
-<p><strong>Leaking bucket</strong> — Requests enter a FIFO queue of fixed size. The queue drains at a constant rate. If the queue is full, new requests are dropped. Unlike token bucket, this produces a perfectly smooth output rate — no bursts. Useful when the downstream service can't handle spikes. Shopify uses this via their Leaky Bucket library.</p>
-<p><strong>Fixed window counter</strong> — Divide time into windows (e.g., 60-second intervals). Maintain a counter per window. Increment on each request. Reject when the counter exceeds the threshold. Simple, low memory (one counter per window). Problem: a burst at the boundary between two windows can allow 2x the intended rate. 100 requests in the last 500ms of window 1, plus 100 requests in the first 500ms of window 2, gives 200 requests in a one-second span — despite a 100/minute limit.</p>
-<p><strong>Sliding window log</strong> — Keep a sorted set of timestamps for each request. When a new request arrives, remove all timestamps older than the window. If the remaining count exceeds the threshold, reject. Precise, but memory-intensive — every request is logged.</p>
-<p><strong>Sliding window counter</strong> — A hybrid: take the weighted count from the previous window and add the current window's count. If the previous window had 70 requests, and the current window is 30% elapsed, the weighted count is <code>70 * 0.70 + current_count</code>. Only two counters per window, near-zero memory, and the boundary spike problem is smoothed. This is the most common choice in production.</p>
-<h3 id="distributed-rate-limiting-with-redis">Distributed rate limiting with Redis</h3>
-<p>In a distributed system, rate limit counters must be shared across all application instances. Redis is the standard choice: its <code>INCR</code> and <code>EXPIRE</code> commands are atomic, fast, and cluster-friendly.</p>
+<p>A <strong>token bucket</strong> holds up to <em>b</em> tokens and refills at <em>r</em> tokens a second. Each request spends a token, and a request that finds the bucket empty is refused. So a client can burst up to <em>b</em> requests while the long-run rate stays at <em>r</em>. Stripe wrote in 2017 that it uses the token bucket for its rate limiting.</p>
+<p>A <strong>leaking bucket</strong> puts requests in a first-in, first-out (FIFO) queue and drains it at a constant rate, dropping requests when the queue is full. Its output is perfectly smooth, which suits a downstream service that can't take spikes. The cost is that a well-behaved client's short burst waits in line or gets dropped.</p>
+<p>A <strong>fixed window counter</strong> keeps one counter per window, such as one per minute. It is cheap, and it has a known flaw: a burst just before a boundary and another just after it count in different windows, so both pass.</p>
+<p>A <strong>sliding window log</strong> stores a timestamp for every request and counts those inside the window. It is exact, and it stores one entry per request.</p>
+<p>A <strong>sliding window counter</strong> keeps fixed-window counters but weights the previous window by how much of it still overlaps. If the last window had 70 requests and the current one is 30% over, the estimate is <code>70 × 0.70 + current_count</code>. It needs two counters per client and smooths away most of the boundary burst. This lesson's default for a per-client limit without bursts is the sliding window counter. The cost is that its count is an estimate.</p>
+<h3 id="sharing-the-count-across-servers">Sharing the count across servers</h3>
+<p>If ten application servers each keep their own counter, a client gets ten times the limit. So the count has to live where every server can see it. Redis is a common choice, because its <code>INCR</code> command adds one atomically, and Stripe's post says it builds its limiters on Redis.</p>
 <style>
 .dgm-rl{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -294,7 +287,7 @@
 <div class="dgm-rl">
   <span class="dgm-rl-chip">Distributed rate limiting with Redis</span>
   <h4>Counters must be shared across all application instances</h4>
-  <p class="dgm-rl-sub">Redis's atomic INCR and EXPIRE keep counters correct under concurrent requests.</p>
+  <p class="dgm-rl-sub">Redis's atomic INCR, with EXPIRE in the same MULTI/EXEC block or Lua script, keeps counters correct under concurrent requests.</p>
 
   <div class="dgm-rl-row">
     <div class="dgm-rl-n">Client request</div>
@@ -310,25 +303,15 @@
   </div>
 </div>
 
-<p>Two race conditions emerge in distributed setups:</p>
-<ol>
-<li><strong>Read-then-write race</strong> — Two processes read the same counter, both see it below the limit, both increment. Fix: use Redis's atomic <code>INCR</code> or a Lua script that reads, checks, and increments in a single operation.</li>
-<li><strong>Synchronization across rate-limiter instances</strong> — If you run multiple rate-limiter nodes, each with its own Redis connection, they may disagree on the current count during network partitions. Fix: use a single Redis cluster as the source of truth, or accept slight over-admission during brief partitions.</li>
-</ol>
-<h3 id="response-headers">Response headers</h3>
-<p>Clients need to know their rate-limit status. Standard headers returned with every response:</p>
-<ul>
-<li><code>X-Ratelimit-Remaining</code> — allowed requests left in the current window</li>
-<li><code>X-Ratelimit-Limit</code> — total calls the client can make per window</li>
-<li><code>X-Ratelimit-Retry-After</code> — seconds to wait before retrying (returned with 429)</li>
-</ul>
-<p>These headers are essential for well-behaved clients to implement backoff. Without them, clients either retry blindly (making the overload worse) or give up entirely (degrading user experience unnecessarily).</p>
-<hr />
+<p>Two races appear once the count is shared. In the first, two servers read the counter, both see it under the limit, and both let a request through. The fix is one atomic step, either <code>INCR</code> alone or a short Lua script that Redis runs as one command. The second race is in the expiry. Redis's documentation warns that if a client runs <code>INCR</code> but never runs <code>EXPIRE</code>, the key is leaked until the same IP address shows up again, which may be never. It suggests a <code>MULTI</code> and <code>EXEC</code> block, or a Lua script, so both happen together.</p>
+<h3 id="telling-clients-when-to-come-back">Telling clients when to come back</h3>
+<p>A client needs to know how close it is to the limit, and how long to wait after a refusal. Without that, clients retry at once and make the overload worse, or give up and the user sees an outage. RFC 6585 defines <code>429</code> and says the response may include a <code>Retry-After</code> header. RFC 9110 defines <code>Retry-After</code> as either a date or a number of seconds, so <code>Retry-After: 120</code> means wait two minutes.</p>
+<p>The headers that report the remaining quota are a convention, not a standard. Many APIs send <code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code> and <code>X-RateLimit-Reset</code>, and the meanings vary between APIs. The Internet Engineering Task Force (IETF) is drafting standard <code>RateLimit</code> and <code>RateLimit-Policy</code> header fields. As of December 2026 that is still an Internet-Draft, at revision 12. So check what your clients actually read before you rename a header, and document the headers as part of the API contract.</p>
 <h2 id="consistent-hashing">Consistent hashing</h2>
-<p>When you have <em>n</em> servers and need to decide which server stores a given key, the naive approach is <code>hash(key) % n</code>. This works until you add or remove a server. Then <em>n</em> changes, and almost every key maps to a different server. In a cache layer, that means a mass cache miss. In a database, it means a full data migration.</p>
-<p>Consistent hashing solves this: when a server is added or removed, only <code>k/n</code> keys need to move (where <em>k</em> is the total number of keys), rather than nearly all of them.</p>
+<p>With <em>n</em> servers, the obvious way to place a key is <code>hash(key) % n</code>. It works until a server joins or leaves. Then <em>n</em> changes and almost every key maps to a different server. In a cache, that means a mass of misses just as you added capacity, which is Thursday's second puzzle. In a database, it means moving nearly all the data.</p>
+<p>Consistent hashing, from a 1997 paper by David Karger and colleagues, fixes this. They describe a consistent hash function as one that "changes minimally as the range of the function changes". The paper's Theorem 4.4 puts a number on it for the class of hash functions it calls monotonic and universal, which its proofs apply to an idealised random construction rather than to the ring as such: between two sets of servers, the expected share of keys that keep their server is the number of servers in both sets divided by the number in either. Going from <em>n</em> to <em>n</em> + 1 servers, that is <em>n</em>/(<em>n</em> + 1), so about 1/(<em>n</em> + 1) of the keys move, and removing one of <em>n</em> servers moves about 1/<em>n</em>. Treat those figures as the ideal, which a ring with many points per server approximates. The ring picture below shows why, and the worked example measures 9.7% against the ideal 9.1%.</p>
 <h3 id="the-hash-ring">The hash ring</h3>
-<p>Imagine the output space of a hash function (SHA-1 gives 0 to 2^160) bent into a circle — a ring. Both servers and keys are hashed onto this ring. To find which server owns a key, start at the key's position and walk clockwise until you hit a server.</p>
+<p>Picture the output of the hash function bent into a circle. Dynamo, Amazon's internal key-value store described in a 2007 paper, hashes each key with MD5 to a 128-bit number and treats that range as a ring. Servers and keys are both placed on the ring, and a key belongs to the first server clockwise from it.</p>
 <style>
 .dgm-hr{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -360,11 +343,11 @@
 
   <div class="dgm-hr-ring">
     <div class="dgm-hr-srv" style="top:0%;left:50%">A</div>
-    <div class="dgm-hr-srv" style="top:75%;left:93%">B</div>
-    <div class="dgm-hr-srv" style="top:83%;left:15%">C</div>
-    <div class="dgm-hr-key" style="top:12%;left:80%">K1</div>
-    <div class="dgm-hr-key" style="top:55%;left:97%">K2</div>
-    <div class="dgm-hr-key" style="top:35%;left:8%">K3</div>
+    <div class="dgm-hr-srv" style="top:50%;left:100%">B</div>
+    <div class="dgm-hr-srv" style="top:93%;left:25%">C</div>
+    <div class="dgm-hr-key" style="top:15%;left:85%">K1</div>
+    <div class="dgm-hr-key" style="top:82%;left:88%">K2</div>
+    <div class="dgm-hr-key" style="top:7%;left:25%">K3</div>
   </div>
   <div class="dgm-hr-legend">
     <span><i class="dgm-hr-dot" style="background:var(--color-background-warning-solid)"></i>Server</span>
@@ -378,103 +361,82 @@
   </div>
 </div>
 
-<p><strong>Adding a server:</strong> Only keys between the new server and its counter-clockwise neighbor need to move. Everything else stays put.</p>
-<p><strong>Removing a server:</strong> Only that server's keys move — they walk clockwise to the next server. The rest of the ring is undisturbed.</p>
-<h3 id="the-problem-with-basic-consistent-hashing">The problem with basic consistent hashing</h3>
-<p>With a small number of servers, the ring can be badly unbalanced. Three servers won't divide a ring into three equal arcs — their hash positions are effectively random. One server might own 60% of the key space while another owns 10%. Worse, when a server is removed, its entire load transfers to a single neighbor, potentially doubling that neighbor's traffic.</p>
+<p>Adding a server moves only the keys between it and the server before it. Removing a server moves only its own keys, to the next server clockwise.</p>
 <h3 id="virtual-nodes">Virtual nodes</h3>
-<p>The fix: map each physical server to multiple positions on the ring. Server A gets <code>hash("A-0")</code>, <code>hash("A-1")</code>, ... <code>hash("A-199")</code>. With 200 virtual nodes per physical server, the distribution becomes nearly uniform. Removing a server spreads its load across many neighbors rather than one.</p>
-<p>The tradeoff is space: you need to store the mapping from virtual node to physical server. With 200 virtual nodes per server and 1,000 servers, that's 200,000 ring entries — trivially small.</p>
-<h3 id="where-its-used">Where it's used</h3>
-<p>Consistent hashing is everywhere in distributed infrastructure:</p>
-<ul>
-<li><strong>Amazon DynamoDB</strong> — partitions data across storage nodes</li>
-<li><strong>Apache Cassandra</strong> — distributes data across the cluster ring</li>
-<li><strong>Discord</strong> — routes users to chat servers</li>
-<li><strong>Akamai CDN</strong> — maps content to edge servers</li>
-<li><strong>Maglev (Google)</strong> — load balancing with consistent hashing for connection affinity</li>
-</ul>
-<hr />
+<p>With a few servers, the ring is badly unbalanced, because their positions are random. One server may own most of the ring, and a departing server dumps its whole load on one neighbour. The fix is to give each server many positions. Dynamo calls them virtual nodes, and a new node gets "multiple positions (henceforth, 'tokens') in the ring". Load spreads more evenly, and a departing server's keys scatter across many neighbours. The cost is a bigger map, though it stays small: 200 virtual nodes on each of 1,000 servers (an invented setting) is 200 × 1,000 = 200,000 entries.</p>
+<h3 id="where-youll-meet-it">Where you'll meet it</h3>
+<p>Dynamo's paper describes this scheme with virtual nodes. Apache Cassandra's documentation says it partitions data "using a special form of hashing called consistent hashing", also with virtual nodes. Discord wrote in 2017 that it uses a consistent hash ring to find the node that hosts each guild, which is what Discord calls a server. Google's Maglev load balancer, presented at the 2016 Symposium on Networked Systems Design and Implementation (NSDI), uses consistent hashing and connection tracking to keep connections on the same backend. Dynamo the paper is not DynamoDB the AWS product, and this lesson makes no claim about how DynamoDB places data.</p>
 <h2 id="distributed-key-value-store">Distributed key-value store</h2>
-<p>A key-value store maps keys to values — <code>put(key, value)</code> and <code>get(key)</code>. At small scale, this is a hash map in memory. At large scale, it's a distributed system that must handle node failures, network partitions, and concurrent writes. That forces you into the most fundamental tradeoff in distributed computing.</p>
-<h3 id="cap-theorem">CAP theorem</h3>
-<p>The CAP theorem (Brewer, 2000) states that a distributed system can deliver at most two of three guarantees simultaneously:</p>
-<ul>
-<li><strong>Consistency</strong> — every read returns the most recent write</li>
-<li><strong>Availability</strong> — every request receives a (non-error) response</li>
-<li><strong>Partition tolerance</strong> — the system continues operating despite network partitions between nodes</li>
-</ul>
-<p>Since network partitions are unavoidable in any real distributed system, the practical choice is between <strong>CP</strong> (consistency + partition tolerance) and <strong>AP</strong> (availability + partition tolerance):</p>
+<p>A key-value store does <code>put(key, value)</code> and <code>get(key)</code>. On one machine it is a hash map. Across many machines it must survive failures, network splits and concurrent writes to one key, and that forces the central choice in distributed data.</p>
+<h3 id="a-partition-forces-a-choice-one-operation-at-a-time">A partition forces a choice, one operation at a time</h3>
+<p>Eric Brewer stated it in a keynote in July 2000: a shared-data system can have at most two of consistency, availability and tolerance to network partitions. Seth Gilbert and Nancy Lynch proved a formal version in 2002. Partitions happen anyway, so the real question is what an operation does during one. It can refuse to answer, or answer with data that may be stale.</p>
+<p><a href="distributed-data-and-consistency.html">Distributed data and consistency</a> covers this theorem, CAP, and its extension PACELC. The point here is that you shouldn't label a whole system "CP" or "AP", because one database often serves both kinds of operation. Cassandra, for example, offers "a per-operation tradeoff between consistency and availability". So decide per operation.</p>
 <table>
 <thead>
 <tr>
-<th>Choice</th>
-<th>Behavior during partition</th>
-<th>Example</th>
-<th>Good for</th>
+<th>Operation (illustrative)</th>
+<th>During a partition</th>
+<th>What it costs</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>CP</strong></td>
-<td>Rejects writes to maintain consistency</td>
-<td>HBase, MongoDB (default)</td>
-<td>Banking, inventory</td>
+<td>Payment status, or the last unit of stock</td>
+<td>Refuse or wait until the copies agree</td>
+<td>Some users see an error or a delay</td>
 </tr>
 <tr>
-<td><strong>AP</strong></td>
-<td>Accepts writes, resolves conflicts later</td>
-<td>Cassandra, DynamoDB</td>
-<td>Social feeds, session stores</td>
+<td>A cart, a like count, a feed</td>
+<td>Accept the write and reconcile later</td>
+<td>Users may see stale or conflicting values</td>
 </tr>
 </tbody>
 </table>
-<p>This isn't a one-time architectural decision — many systems let you choose per-operation or per-table.</p>
-<h3 id="data-partitioning">Data partitioning</h3>
-<p>Data is distributed across nodes using consistent hashing with virtual nodes (see above). Each key hashes to a position on the ring and is stored on the first <em>N</em> nodes encountered clockwise.</p>
-<h3 id="data-replication">Data replication</h3>
-<p>For durability, each key is replicated across <em>N</em> nodes. After hashing a key to its position on the ring, the system walks clockwise and places replicas on the next <em>N-1</em> distinct physical servers (skipping virtual nodes that map to the same physical machine).</p>
-<h3 id="consistency-quorum-consensus">Consistency: quorum consensus</h3>
-<p>Three parameters control the consistency-availability tradeoff:</p>
+<p>Dynamo's paper gives a real case for the second row. Amazon's shopping cart needed "Add to Cart" never to be forgotten or rejected, so divergent carts are merged later. The paper names the cost too: "deleted items can resurface".</p>
+<h3 id="partitioning-and-replication">Partitioning and replication</h3>
+<p>The store places each key on the ring, as above, and keeps <em>N</em> copies on the next <em>N</em> distinct physical servers clockwise. Dynamo calls that list the preference list. With virtual nodes, the next few positions can belong to one machine, so the list skips positions until it has <em>N</em> different servers.</p>
+<h3 id="quorums-overlap-not-a-guarantee">Quorums: overlap, not a guarantee</h3>
+<p>Three settings control how fresh a read is.</p>
 <ul>
-<li><strong>N</strong> — number of replicas</li>
-<li><strong>W</strong> — number of replicas that must acknowledge a write for it to succeed</li>
-<li><strong>R</strong> — number of replicas that must respond to a read</li>
+<li><strong>N</strong> is the number of copies.</li>
+<li><strong>W</strong> is how many copies must confirm a write before it counts.</li>
+<li><strong>R</strong> is how many copies a read asks.</li>
 </ul>
-<p>The rule: <strong>if W + R &gt; N, strong consistency is guaranteed</strong> — at least one node in the read set will have the latest write.</p>
+<p>If W + R &gt; N, every write set overlaps every read set. So a read reaches at least one copy with the latest completed write. Dynamo's paper is careful to call this "a quorum-like system", and Cassandra's documentation says writes will "generally" be visible to later reads. Overlap is not linearizability, where the system acts like one copy. Concurrent writes can still conflict, and a sloppy quorum (below) can write outside the usual set. <a href="distributed-data-and-consistency.html#quorums">Distributed data and consistency</a> covers what quorums alone don't give you.</p>
 <table>
 <thead>
 <tr>
-<th>Configuration</th>
-<th>Guarantee</th>
-<th>Use case</th>
+<th>Setting</th>
+<th>What you get</th>
+<th>When it fits</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>W=1, R=N</td>
+<td>W = 1, R = N</td>
 <td>Fast writes, slow reads</td>
 <td>Write-heavy workloads</td>
 </tr>
 <tr>
-<td>W=N, R=1</td>
-<td>Slow writes, fast reads</td>
+<td>W = N, R = 1</td>
+<td>Fast reads, and one dead copy blocks writes</td>
 <td>Read-heavy workloads</td>
 </tr>
 <tr>
-<td>W=N/2+1, R=N/2+1</td>
-<td>Balanced</td>
-<td>General purpose</td>
+<td>W and R both a majority</td>
+<td>Balanced, and reads overlap writes</td>
+<td>A common starting point, such as Dynamo's usual (3,2,2)</td>
 </tr>
 <tr>
-<td>W=1, R=1</td>
-<td>Fast but eventually consistent</td>
-<td>Caching, analytics</td>
+<td>W = 1, R = 1</td>
+<td>Fast, and reads can miss the latest write</td>
+<td>Caches and analytics</td>
 </tr>
 </tbody>
 </table>
-<h3 id="conflict-resolution-with-vector-clocks">Conflict resolution with vector clocks</h3>
-<p>When two replicas accept concurrent writes to the same key, you have a conflict. <strong>Vector clocks</strong> track causality: each replica maintains a vector of <code>[server, version]</code> pairs. When vectors are ordered (one is a strict superset), the superset wins. When they're concurrent (neither is a superset), the system presents both versions to the application for resolution.</p>
+<p>Dynamo's paper says its common setting was N = 3, R = 2, W = 2, the third row.</p>
+<h3 id="conflicts-and-vector-clocks">Conflicts and vector clocks</h3>
+<p>When two copies accept different writes to one key, the store has a conflict. A <strong>vector clock</strong> is a list of <code>[server, counter]</code> pairs recording which server has seen which version. If one clock is at least as high on every counter, its version descends from the other and replaces it. If neither is ahead on every counter, the writes were concurrent, and the application merges them.</p>
 <style>
 .dgm-vc{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -500,7 +462,7 @@
 <div class="dgm-vc">
   <span class="dgm-vc-chip">Vector clocks</span>
   <h4>Track causality, not just time · concurrent writes need a human or a rule</h4>
-  <p class="dgm-vc-sub">When vectors are ordered, the superset wins. When they're concurrent, both versions surface.</p>
+  <p class="dgm-vc-sub">When one clock is ahead on every counter, its version wins. When neither is, both versions surface.</p>
 
   <div class="dgm-vc-root">D([S1,1]) — initial write</div>
   <div class="dgm-vc-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div>
@@ -516,28 +478,20 @@
   <div class="dgm-vc-res">Application resolves — e.g. last-writer-wins or merge</div>
 </div>
 
-<p>Vector clocks grow in size as more servers handle writes. In practice, a clock-truncation threshold removes the oldest entries when the vector exceeds a limit — a rare source of reconciliation errors, but unavoidable for bounded memory.</p>
-<h3 id="failure-detection-gossip-protocol">Failure detection: gossip protocol</h3>
-<p>How does the system know when a node is down? Heartbeats to a central monitor create a single point of failure. Instead, distributed KV stores use the <strong>gossip protocol</strong>:</p>
-<p>Each node maintains a membership list with heartbeat counters. Periodically, each node increments its own counter and sends its list to a random subset of peers. If a node's counter hasn't increased for a configurable period, it's considered offline. The protocol converges quickly — information spreads exponentially, like gossip in a social network.</p>
-<h3 id="handling-temporary-failures">Handling temporary failures</h3>
-<p><strong>Sloppy quorum</strong> — when a node in the designated replica set is unreachable, the system temporarily routes writes to the next healthy node on the hash ring. This node holds the data in a <strong>hinted handoff</strong> — when the original node recovers, the temporary holder ships the data back and deletes its copy.</p>
-<h3 id="permanent-failure-recovery-merkle-trees">Permanent failure recovery: Merkle trees</h3>
-<p>When a replica comes back after a prolonged outage, how do you know which keys are out of date? Comparing every key is expensive. <strong>Merkle trees</strong> (hash trees) solve this: each node maintains a tree where leaves are hashes of key ranges and parent nodes are hashes of children. Two replicas compare their root hashes. If they match, the data is identical. If not, they recurse down the tree, comparing children until they find the divergent key ranges. This reduces the data transferred during synchronization from <em>O(n)</em> to <em>O(log n)</em>.</p>
+<p>Vector clocks grow as more servers handle writes to a key. Dynamo caps them at a threshold, "say 10" pairs, and then drops the oldest pair. The paper admits this can make reconciliation less accurate, and says the problem "has not surfaced in production".</p>
+<h3 id="noticing-failures-gossip">Noticing failures: gossip</h3>
+<p>A central monitor that pings every server is a single point of failure. So stores like this spread news by <strong>gossip</strong>: each node regularly swaps what it knows with a random peer, and news reaches everyone after a few rounds. In Dynamo, each node contacts a random peer every second to reconcile membership changes. Cassandra uses gossip too. The cost is the delay, because until the news spreads, clients can still send requests to a dead server.</p>
+<h3 id="sloppy-quorum-and-hinted-handoff">Sloppy quorum and hinted handoff</h3>
+<p>A strict quorum refuses writes when too many of a key's usual servers are down. Dynamo uses a <strong>sloppy quorum</strong> instead, writing to the first <em>N</em> healthy servers on the preference list. A stand-in server keeps a hint naming the intended owner and hands the data back when the owner recovers, which is <strong>hinted handoff</strong>. It keeps writes available, and it is why a sloppy W + R &gt; N doesn't promise that a read sees the write.</p>
+<h3 id="catching-up-merkle-trees">Catching up: Merkle trees</h3>
+<p>When a copy returns after a long outage, comparing every key is slow. A <strong>Merkle tree</strong> is a tree of hashes: leaves hash individual keys, and each parent hashes its children. Two servers compare the top hashes. If they match, the data matches. If not, they walk down only the branches that differ. Dynamo's paper says Merkle trees "minimize the amount of data that needs to be transferred for synchronization and reduce the number of disk reads". Each Dynamo server keeps one tree per key range it hosts.</p>
 <h3 id="write-and-read-paths">Write and read paths</h3>
-<p>The internal storage engine follows the <strong>LSM-tree</strong> (Log-Structured Merge-Tree) pattern:</p>
-<p><strong>Write path:</strong></p>
-<ol>
-<li>Write is appended to a <strong>commit log</strong> on disk (for durability)</li>
-<li>Data is inserted into an in-memory <strong>memtable</strong> (sorted structure, typically a red-black tree or skip list)</li>
-<li>When the memtable exceeds a size threshold, it's flushed to disk as an <strong>SSTable</strong> (Sorted String Table) — an immutable, sorted file</li>
-</ol>
-<p><strong>Read path:</strong></p>
-<ol>
-<li>Check the <strong>memtable</strong> first (most recent writes)</li>
-<li>If not found, check a <strong>Bloom filter</strong> — a probabilistic data structure that tells you if a key is <em>definitely not</em> in an SSTable (avoiding disk reads for keys that don't exist)</li>
-<li>If the Bloom filter says "maybe," read the SSTable from disk</li>
-</ol>
+<p>Many stores like this use a <strong>log-structured merge (LSM) tree</strong>. Cassandra's documentation describes its version.</p>
+<ul>
+<li><strong>Write:</strong> append to a commit log on disk, so the write survives a crash. Add it to a sorted table in memory, the memtable. When the memtable fills, flush it to disk as an immutable sorted file, an SSTable (sorted string table).</li>
+<li><strong>Read:</strong> merge what the memtable holds for the key with what the SSTables on disk hold, because pieces of one row can sit in several places. Each SSTable has a <strong>Bloom filter</strong>, which can say a key is definitely not in that file, so the read skips that file. A "probably" answer can be wrong, so a read sometimes opens a file and finds nothing.</li>
+</ul>
+<p>The diagram below is a simplified picture of a generic log-structured store, not Cassandra's exact read path: it shows a read that stops early when the newest value is in memory, and a Bloom filter ruling out a file.</p>
 <style>
 .dgm-lsm{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -564,8 +518,8 @@
 </style>
 <div class="dgm-lsm">
   <span class="dgm-lsm-chip">The LSM-tree write &amp; read path</span>
-  <h4>Writes are always sequential · reads check memory first, then disk</h4>
-  <p class="dgm-lsm-sub">Bloom filters avoid disk reads for keys that don't exist.</p>
+  <h4>Writes append to a commit log, then flush to an immutable SSTable · simplified generic picture, not Cassandra's exact read</h4>
+  <p class="dgm-lsm-sub">A Bloom filter rules out one SSTable at a time. Real reads merge memtable and SSTable data.</p>
 
   <div class="dgm-lsm-cols">
     <div class="dgm-lsm-col w">
@@ -582,40 +536,27 @@
       <span class="tag">Read path</span>
       <div class="dgm-lsm-step">Client read</div>
       <div class="dgm-lsm-arr">↓</div>
-      <div class="dgm-lsm-step">In memtable? Yes → return</div>
+      <div class="dgm-lsm-step">In memtable? Newest value found → return (simplified)</div>
       <div class="dgm-lsm-arr">↓ no</div>
-      <div class="dgm-lsm-step">Bloom filter: definitely not → key not found</div>
+      <div class="dgm-lsm-step">Each SSTable's Bloom filter: definitely not → skip that file</div>
       <div class="dgm-lsm-arr">↓ maybe</div>
-      <div class="dgm-lsm-step">Read SSTable from disk</div>
+      <div class="dgm-lsm-step">Read SSTables that might hold the key, then merge</div>
     </div>
   </div>
 </div>
 
-<p>This design optimizes for write throughput: writes are always sequential (append to log, then sequential flush). Reads may require checking multiple SSTables, but Bloom filters and compaction (periodically merging SSTables) keep read amplification manageable.</p>
-<hr />
+<p>Writes are cheap because they append to the commit log and land in memory, and the flush writes a new immutable file rather than changing old ones. Reads can touch several SSTables, so the store runs <strong>compaction</strong>, merging SSTables into fewer, larger ones. The cost is disk and processor time spent merging.</p>
 <h2 id="unique-id-generator">Unique ID generator</h2>
-<p>Generating unique IDs seems trivial — <code>auto_increment</code> in a single database does the job. But at scale, you need IDs that are:</p>
-<ul>
-<li><strong>Globally unique</strong> across all servers, datacenters, and time</li>
-<li><strong>Sortable by time</strong> (so IDs roughly correspond to creation order)</li>
-<li><strong>64-bit</strong> (fits in a long integer, database-friendly, network-efficient)</li>
-<li><strong>Generated at high throughput</strong> (10,000+ IDs/second) without coordination</li>
-</ul>
-<p>No single approach satisfies all requirements. Here are the options and their tradeoffs:</p>
-<h3 id="multi-master-replication">Multi-master replication</h3>
-<p>Use the database's <code>auto_increment</code>, but with a step size equal to the number of servers. With 3 servers: server 1 generates 1, 4, 7, 10...; server 2 generates 2, 5, 8, 11...; server 3 generates 3, 6, 9, 12...</p>
-<p><strong>Pros:</strong> Simple, uses existing infrastructure.
-<strong>Cons:</strong> Does not scale with multiple datacenters. IDs don't sort by time across servers (server 1's ID 7 may be generated after server 2's ID 8). Adding or removing servers requires changing the step on all nodes — operationally dangerous.</p>
-<h3 id="uuid">UUID</h3>
-<p>A 128-bit universally unique identifier. Generated independently on any server with near-zero collision probability (2^122 random bits in v4). No coordination needed.</p>
-<p><strong>Pros:</strong> Simple, no coordination, scales to any number of servers.
-<strong>Cons:</strong> 128 bits, not 64. Not sortable by time. Not numeric — bad for database index performance. The string representation (<code>550e8400-e29b-41d4-a716-446655440000</code>) is 36 characters, wasteful in URLs and logs.</p>
+<p>On one database, <code>auto_increment</code> hands out IDs. Across many servers you usually want IDs that are unique everywhere and sort roughly by time. You also want them to fit in 64 bits and to need no coordination. No option gives you all four for free.</p>
+<h3 id="database-counters-with-a-step">Database counters with a step</h3>
+<p>Each database counts with a step equal to the number of servers. With three servers, one issues 1, 4, 7, the next 2, 5, 8, and the last 3, 6, 9. It is simple. The IDs don't sort by time across servers, and adding a server means changing the step everywhere at once.</p>
+<h3 id="uuids-version-4-and-version-7">UUIDs, version 4 and version 7</h3>
+<p>A universally unique identifier (UUID) is 128 bits, and any server can make one alone. Version 4 fills 122 bits at random, so collisions are vanishingly unlikely, and new values land at random places in a database index. RFC 9562, published in May 2024, replaced the old standard, RFC 4122, and added <strong>version 7</strong>. It puts a 48-bit Unix timestamp in milliseconds at the front and fills 74 of the other bits with random data or a counter. The RFC says time-ordered UUIDs "benefit from greater database-index locality", and it recommends version 7 over the older time-based versions 1 and 6.</p>
+<p>So the old complaint that "UUIDs don't sort by time" is true of version 4, not of version 7. Both still take 128 bits, twice a 64-bit integer. The standard text form is 32 hexadecimal digits and four hyphens, 36 characters in all, which is long in a URL.</p>
 <h3 id="ticket-server">Ticket server</h3>
-<p>A centralized service (Flickr's approach) that hands out IDs from a single <code>auto_increment</code> counter. Simple, numeric, sequential.</p>
-<p><strong>Pros:</strong> Numeric, easy to implement, IDs are ordered.
-<strong>Cons:</strong> Single point of failure. If you run two ticket servers with even/odd allocation, you lose global ordering. Becomes a throughput bottleneck at high scale.</p>
-<h3 id="twitter-snowflake-the-winner-for-most-use-cases">Twitter Snowflake (the winner for most use cases)</h3>
-<p>A 64-bit ID with a structured layout that encodes time, location, and sequence:</p>
+<p>Flickr described its approach in 2010: a dedicated database that hands out the next number from an <code>auto_increment</code> counter. The IDs are numeric and in order. One server would be a single point of failure, so Flickr ran two, one issuing odd numbers and one even. That gives up strict global order, and Flickr wrote that the two sides drifted apart, which "hurts no one".</p>
+<h3 id="snowflake">Snowflake</h3>
+<p>Twitter's open-source Snowflake project, archived in 2021, packs time, machine and a counter into one 64-bit ID. Its project description asked for at least 10,000 IDs a second per process, under 64 bits, and "k-sorted", meaning roughly in time order.</p>
 <style>
 .dgm-sf2{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -643,7 +584,7 @@
 <div class="dgm-sf2">
   <span class="dgm-sf2-chip">Twitter Snowflake — 64-bit layout</span>
   <h4>Time, location, and sequence, zero coordination</h4>
-  <p class="dgm-sf2-sub">Sortable by time, globally unique, 4,096,000 IDs/second per machine.</p>
+  <p class="dgm-sf2-sub">Roughly sorted by time, unique without coordination, up to 4,096,000 IDs/second per machine.</p>
 
   <div class="dgm-sf2-bits">
     <div class="dgm-sf2-seg sign">0</div>
@@ -655,31 +596,34 @@
   <div class="dgm-sf2-labels"><span>1 bit</span><span>~69 years</span><span>0–31</span><span>0–31</span><span>0–4095</span></div>
 
   <div class="dgm-sf2-notes">
-    <div class="dgm-sf2-note"><b>1 sign bit</b> — always 0 (unsigned)</div>
+    <div class="dgm-sf2-note"><b>1 top bit</b> — left at 0, since the fields use 63 of 64 bits (derived), so the ID stays positive</div>
     <div class="dgm-sf2-note"><b>41-bit timestamp</b> — ms since a custom epoch, ~69 years before wraparound</div>
-    <div class="dgm-sf2-note"><b>5+5 bits</b> — datacenter ID (32) and machine ID (32)</div>
+    <div class="dgm-sf2-note"><b>5+5 bits</b> — datacenter ID (32) and worker ID (32): the 10-bit machine ID</div>
     <div class="dgm-sf2-note"><b>12-bit sequence</b> — 4,096 IDs per millisecond per machine, zero coordination</div>
   </div>
 </div>
 
-<p><strong>How it works:</strong></p>
 <ul>
-<li><strong>1 sign bit</strong> — always 0 (unsigned)</li>
-<li><strong>41 bits for timestamp</strong> — milliseconds since a custom epoch. 2^41 ms = ~69 years of IDs before wraparound</li>
-<li><strong>5 bits for datacenter ID</strong> — supports 32 datacenters</li>
-<li><strong>5 bits for machine ID</strong> — supports 32 machines per datacenter</li>
-<li><strong>12 bits for sequence number</strong> — allows 4,096 IDs per millisecond per machine. That's 4,096,000 IDs/second per machine, or 4 billion per second across 1,024 machines</li>
+<li><strong>Top bit:</strong> derived from the layout rather than stated by Twitter. The fields use 41 + 10 + 12 = 63 bits, so the top bit of 64 is left at 0, and the ID stays positive in a signed 64-bit integer.</li>
+<li><strong>Timestamp, 41 bits:</strong> milliseconds since a custom epoch, which Twitter says "gives us 69 years".</li>
+<li><strong>Machine, 10 bits:</strong> up to 1,024 machines. Twitter's code splits it into a 5-bit data centre ID and a 5-bit worker ID.</li>
+<li><strong>Sequence, 12 bits:</strong> 4,096 IDs per millisecond per machine, or 4,096 × 1,000 = 4,096,000 a second in theory.</li>
 </ul>
-<p><strong>Why this wins:</strong> IDs are 64-bit (database-friendly), sortable by time (the timestamp is the most significant bits after the sign), globally unique (datacenter + machine + sequence), and generated with zero coordination (each machine generates independently). The custom epoch can be set to your system's launch date to maximize the 69-year range.</p>
-<p><strong>The clock dependency:</strong> Snowflake IDs assume clocks are roughly synchronized (NTP). If a machine's clock goes backward (NTP correction), it could generate duplicate IDs. Production implementations refuse to generate IDs when the clock moves backward, and alert operations.</p>
-<hr />
+<p>The timestamp leads, so IDs sort roughly by time, and the machine and sequence bits keep them apart without coordination. That makes Snowflake a strong fit when you need compact keys made on many machines. The cost is a hard dependence on the clock. If a clock jumps backward, the machine could reissue an ID. Twitter's code refuses instead, with the error "Clock moved backwards. Refusing to generate id".</p>
+<h2 id="worked-example-five-claims-checked">Worked example: five claims, checked</h2>
+<p><em>An invented example: the traffic, keys and clock times are invented, and the results are script output from <code>rate_limiter.py</code>, <code>consistent_hash.py</code>, <code>quorum.py</code> and <code>snowflake.py</code> in <code>system-design/code/</code>.</em></p>
+<p><strong>Token bucket.</strong> The rate is 5 tokens a second and the bucket holds 10. Twenty requests arrive at once, and 10 get through, because only 10 tokens are saved. A steady 10 requests a second for 10 seconds gets 59 through. That is the 10 saved tokens plus 49 refilled over the 9.9 seconds between first and last request (5 × 9.9 = 49.5).</p>
+<p><strong>Fixed window against sliding counter.</strong> The limit is 100 requests per 10 seconds. A client sends 100 just before a window boundary and 100 just after. The fixed-window counter allows all 200, because each half lands in a fresh window. The sliding-window counter allows 101, because the first 100 still weigh on the second window.</p>
+<p><strong>Consistent hashing.</strong> Add an 11th server to 10, with 20,000 keys. With <code>hash mod N</code>, 91% of keys change server. On a ring with 100 virtual nodes per server, 9.7% move, close to the ideal 1/11, which is 9.1%. The busiest server holds 2.69 times the average load with 1 virtual node each, 1.25 times with 10, and 1.08 times with 100.</p>
+<p><strong>Quorums.</strong> With 3 copies, W = 2 and R = 2 always overlap, and so do W = 3 and R = 1. W = 1 and R = 1 can miss the latest write. The script checks every read set against every write set for every N up to 7. Overlap holds exactly when R + W &gt; N, which proves overlap, not linearizability.</p>
+<p><strong>IDs.</strong> 41 timestamp bits last about 69.7 years of 365.25 days. From Twitter's epoch in November 2010, they run out in July 2080. If the clock moves back 5 ms, the generator refuses to issue an ID. Then UUIDs: the script makes 1,000 of each kind, one millisecond apart. The first UUIDv7 is stamped 1,700,000,000,000 ms after 1 January 1970, which is 14 November 2023. In hexadecimal that number is <code>18bcfe56800</code>, so the ID starts <code>018bcfe5-6800-7</code>, and the next one starts <code>018bcfe5-6801-7</code>. Sorted as text, all 999 neighbouring pairs of UUIDv7 values are in creation order. For UUIDv4 it is 510 of 999, about half, which is what random order gives you.</p>
 <h2 id="under-the-hood">Under the hood</h2>
-<p>Four small files check the four building blocks.</p>
+<p>Four small files test the four building blocks.</p>
 <ul>
 <li><code>rate_limiter.py</code> has a token bucket and a sliding-window counter, driven by a fake clock.</li>
-<li><code>consistent_hash.py</code> builds a ring, adds a node, and counts how many keys move.</li>
-<li><code>quorum.py</code> checks every read set against every write set for a few settings of N, W and R.</li>
-<li><code>snowflake.py</code> builds a 64-bit ID from a timestamp, a machine number and a sequence, and refuses to issue IDs when the clock moves back.</li>
+<li><code>consistent_hash.py</code> builds a ring, adds a server and counts how many keys move.</li>
+<li><code>quorum.py</code> checks every read set against every write set for a range of N, W and R.</li>
+<li><code>snowflake.py</code> builds 64-bit IDs, refuses to issue them when the clock moves back, and compares UUIDv4 and UUIDv7 order.</li>
 </ul>
 <pre><code class="language-python">def allow(self, now):                      # token bucket
     self.tokens = min(self.capacity, self.tokens + (now - self.last) * self.rate)
@@ -688,53 +632,77 @@
         self.tokens -= 1
         return True
     return False
+
+def uuid7(ms, rand_a, rand_b):             # RFC 9562 layout: 48 + 4 + 12 + 2 + 62 bits
+    return uuid.UUID(int=(ms &lt;&lt; 80) | (0x7 &lt;&lt; 76) | (rand_a &lt;&lt; 64) | (0b10 &lt;&lt; 62) | rand_b)
 </code></pre>
-<h2 id="worked-example-four-claims-measured">Worked example: four claims, measured</h2>
-<p><em>The numbers come from the four files in <code>system-design/code/</code>. The traffic and keys are invented.</em></p>
-<p><strong>Token bucket.</strong> With a rate of 5 per second and a capacity of 10, 20 requests in the same instant get 10 answers and 10 refusals. A steady 10 requests per second for 10 seconds gets 59 answers: the 10 saved tokens plus the refill.</p>
-<p><strong>Fixed window versus sliding counter.</strong> The limit is 100 requests per 10 seconds. 100 requests arrive just before a window boundary and 100 just after. A fixed-window counter allows all 200. The sliding-window counter allows 101.</p>
-<p><strong>Consistent hashing.</strong> Add an 11th server to 10. With <code>hash mod N</code>, 91% of keys change servers. On a ring with 100 virtual nodes per server, 9.7% move, close to the ideal 1/11 (9.1%). Balance improves with virtual nodes: the busiest server holds 2.69 times the average with 1 virtual node, 1.25 times with 10 and 1.08 times with 100.</p>
-<p><strong>Quorums.</strong> With 3 replicas, W = 2 and R = 2 always overlap, so a read sees the latest write. W = 1 and R = 1 can miss it. The code checks every combination, and it agrees with the rule R + W &gt; N.</p>
-<p><strong>Snowflake.</strong> 41 timestamp bits last about 69.7 years. 10 machine bits allow 1,024 machines. 12 sequence bits allow 4,096 IDs per millisecond per machine. IDs sort by time. If the clock moves back by 5 ms, the generator refuses to issue an ID.</p>
-<h2 id="failure-modes">Failure modes</h2>
+<h2 id="the-tradeoffs-with-their-costs">The tradeoffs, with their costs</h2>
 <ul>
-<li><strong>Rate limiter bypassed by client IP rotation</strong> — IP-based rate limiting fails against distributed attacks. Combine with user-ID, API-key, and behavioral-pattern limiting.</li>
-<li><strong>Rate limiter as a bottleneck</strong> — If the rate limiter (or its Redis backend) fails, you must choose: fail open (allow all traffic, losing protection) or fail closed (reject all traffic, causing an outage). Neither is safe by default — this must be an explicit design decision.</li>
-<li><strong>Consistent hashing with too few virtual nodes</strong> — Uneven distribution causes hot spots. Monitor per-node load and increase virtual node count if skew exceeds 20%.</li>
-<li><strong>Vector clock explosion</strong> — In a KV store with many writers, vector clocks grow unbounded. Truncation is necessary but can cause incorrect conflict resolution in rare cases.</li>
-<li><strong>Gossip protocol slow convergence</strong> — In large clusters (1000+ nodes), gossip can take seconds to propagate a failure. During that window, clients may route requests to a dead node.</li>
-<li><strong>Snowflake clock skew</strong> — NTP corrections or leap seconds can cause a machine's clock to jump backward, producing duplicate or out-of-order IDs. Monitor clock drift; halt ID generation if the clock moves backward.</li>
-<li><strong>Quorum misconfiguration</strong> — Setting W=1, R=1 with N=3 gives you speed but no consistency guarantee. If the product requires read-your-writes consistency, this configuration will produce bugs that are almost impossible to reproduce.</li>
+<li><strong>Token bucket against leaking bucket:</strong> The token bucket lets clients burst, and you pay with spikes downstream. The leaking bucket smooths output, and bursty clients pay with delay or drops.</li>
+<li><strong>Shared counter against local counters:</strong> A shared store counts correctly, and you pay with a network call per request and one more thing that can fail.</li>
+<li><strong>More virtual nodes against fewer:</strong> More gives better balance, and you pay with a bigger ring map.</li>
+<li><strong>Larger W or R against smaller:</strong> Larger values overlap more. You pay in latency, since each call waits for the slowest copy it needs, and in availability.</li>
+<li><strong>Sloppy quorum against strict quorum:</strong> Sloppy keeps writes available during failures, and you pay with reads that can miss them.</li>
+<li><strong>Snowflake against UUIDv7:</strong> Snowflake fits in 64 bits, and you pay with machine IDs to assign and a clock to trust. UUIDv7 needs neither, and you pay with 128-bit keys.</li>
 </ul>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li class="task todo">Is your rate limiter algorithm matched to your traffic pattern? (Bursty traffic needs token bucket; smooth output needs leaking bucket.)</li>
-<li class="task todo">Are rate-limit counters shared across all application instances via a central store (Redis)?</li>
-<li class="task todo">Do your rate-limit responses include <code>X-Ratelimit-Remaining</code> and <code>Retry-After</code> headers?</li>
-<li class="task todo">Does your consistent hashing use virtual nodes? How many per physical node?</li>
-<li class="task todo">Have you measured the actual key distribution across nodes, not just the theoretical distribution?</li>
-<li class="task todo">Is your KV store configured as CP or AP, and does the product team understand what that means for user-visible behavior?</li>
-<li class="task todo">Do your quorum parameters (N, W, R) satisfy W + R &gt; N if you need strong consistency?</li>
-<li class="task todo">Is your unique ID generator resilient to clock skew? What happens when NTP corrects the clock?</li>
-<li class="task todo">Can your ID generator sustain the peak throughput you estimated in <a href="foundations-and-framework.html">lesson 1</a>?</li>
+<li><strong>Limits keyed on the wrong thing.</strong> A limit per Internet Protocol (IP) address fails against an attack from many addresses, and it hurts everyone behind one office network. Key limits on the account or API key too.</li>
+<li><strong>The limiter's store goes down.</strong> The limiter must fail open, with no protection, or fail closed, which is an outage. Neither is safe by default, so make it a written decision.</li>
+<li><strong>Too few virtual nodes.</strong> One server carries far more keys than the rest. This lesson's rule of thumb is to look again if the busiest server runs more than 20% above the average.</li>
+<li><strong>Truncated vector clocks.</strong> Dropping old pairs can make related versions look concurrent, though Dynamo's paper says this did not surface in production.</li>
+<li><strong>Slow gossip.</strong> In a big cluster, news of a dead server takes several rounds to spread, and requests keep going to it.</li>
+<li><strong>Clock jumps.</strong> A clock correction moves time backward, and an ID generator that doesn't check issues duplicates.</li>
+<li><strong>Quorums mistaken for a promise.</strong> With N = 3, W = 1 and R = 1, reads miss writes, and the bugs are hard to reproduce. Even with W + R &gt; N, a sloppy quorum can show stale data.</li>
+<li><strong>Headers clients don't read.</strong> A client ignores an unfamiliar <code>X-RateLimit-*</code> name and hammers the service anyway.</li>
+</ul>
+<h2 id="what-to-do-next">What to do next</h2>
+<ul>
+<li class="task todo">Ask which rate-limit algorithm you use, what it is keyed on, and whether it fails open or closed.</li>
+<li class="task todo">Check that all servers share one counter per client, updated in one atomic step.</li>
+<li class="task todo">Check that <code>429</code> responses carry <code>Retry-After</code>, and write down which quota headers your API sends.</li>
+<li class="task todo">Ask how many keys move when a node is added, and what users see during rebalancing.</li>
+<li class="task todo">Ask for the real key distribution across nodes, not the theory.</li>
+<li class="task todo">For each key operation, write down what it does during a partition: refuse, or answer stale.</li>
+<li class="task todo">Ask what N, W and R are, and whether the quorum is strict or sloppy.</li>
+<li class="task todo">Ask what the ID generator does when the clock moves back, and whether it meets the peak from <a href="foundations-and-framework.html">Foundations and framework</a>.</li>
+<li class="task todo">For a new database key, compare UUIDv7 and a Snowflake-style ID before reaching for UUIDv4.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="foundations-and-framework.html">Foundations &amp; framework</a> — the scaling path and estimation techniques these building blocks support</li>
-<li><a href="web-scale-services.html">Web-scale services</a> — URL shortener, web crawler, and news feed that use these primitives directly</li>
-<li><a href="data-infrastructure.html">Data infrastructure</a> — distributed message queues and metrics systems built on the same KV store and hashing primitives</li>
-<li><a href="transactional-and-financial.html">Transactional &amp; financial systems</a> — payment systems where quorum configuration is a business-critical decision</li>
+<li><a href="foundations-and-framework.html">Foundations and framework</a> covers the growth path and the estimates these blocks support.</li>
+<li><a href="distributed-data-and-consistency.html">Distributed data and consistency</a> covers CAP, PACELC, consistency models and the limits of quorums.</li>
+<li><a href="web-scale-services.html">Web-scale services</a> puts the limiter, the ring and the ID generator to work.</li>
+<li><a href="data-infrastructure.html">Data infrastructure</a> builds queues and metrics systems on the same parts.</li>
+<li><a href="transactional-and-financial.html">Transactional and financial systems</a> treats quorum settings as a business decision.</li>
+<li><a href="../technical-product-sense/how-systems-are-built.html">How systems are built</a> reads these boxes from the product side.</li>
+<li><a href="../technical-product-sense/data-and-the-data-model.html">Data and the data model</a> treats consistency as a product setting.</li>
+<li><a href="../technical-product-sense/apis-and-contracts.html">APIs and contracts</a> treats rate limits and headers as part of the contract.</li>
+<li><a href="../technical-product-sense/reliability-and-failure.html">Reliability and failure</a> covers retry storms and graceful failure.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>David Karger et al., <em>Consistent Hashing and Random Trees</em>, STOC 1997: the ring.</li>
-<li>Giuseppe DeCandia et al., <em>Dynamo: Amazon's Highly Available Key-value Store</em>, SOSP 2007: virtual nodes, quorums, vector clocks, gossip, Merkle trees.</li>
-<li>Twitter, "Announcing Snowflake", 2010: the 64-bit ID layout.</li>
-<li>Lamport, <em>Time, Clocks, and the Ordering of Events in a Distributed System</em>, CACM 1978.</li>
-<li>These sources were not re-opened during this revision, and the lesson's fact-check is pending. Numbers in the worked examples are invented or estimated, and come from the code in <code>system-design/code/</code>.</li>
+<li>David Karger, Eric Lehman, Tom Leighton, Rina Panigrahy and others, <a href="https://people.csail.mit.edu/karger/Papers/web.pdf"><em>Consistent Hashing and Random Trees</em></a>, authors' copy. The venue, the 1997 Association for Computing Machinery (ACM) Symposium on Theory of Computing, is as the Dynamo paper cites it. As of 2026-12-14.</li>
+<li>Giuseppe DeCandia et al., <a href="https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"><em>Dynamo: Amazon's Highly Available Key-value Store</em></a>, ACM Symposium on Operating Systems Principles, 2007. Ring, virtual nodes, preference list, quorums, the (3,2,2) setting, vector clocks, sloppy quorum, Merkle trees, gossip and the shopping cart, as of 2026-12-14.</li>
+<li>Apache Cassandra, <a href="https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html">"Dynamo"</a>: consistent hashing, virtual nodes, per-operation consistency, gossip, as of 2026-12-14.</li>
+<li>Apache Cassandra, <a href="https://cassandra.apache.org/doc/latest/cassandra/architecture/storage-engine.html">"Storage engine"</a>: commit log, memtable, immutable SSTables and compaction, as of 2026-12-14.</li>
+<li>Apache Cassandra, <a href="https://cassandra.apache.org/doc/latest/cassandra/managing/operating/bloom_filters.html">"Bloom filters"</a>: the read merges data in memtables with data in SSTables, and each filter says a key is definitely not, or probably, in one SSTable, as of 2026-12-16.</li>
+<li>Eric Brewer, <a href="https://people.eecs.berkeley.edu/~brewer/cs262b-2004/PODC-keynote.pdf">keynote slides</a>, Principles of Distributed Computing conference, 19 July 2000, as of 2026-12-14. Gilbert and Lynch's 2002 proof is cited as they list it in <a href="https://groups.csail.mit.edu/tds/papers/Gilbert/Brewer2.pdf"><em>Perspectives on the CAP Theorem</em></a>, as of 2026-12-14.</li>
+<li>Paul Tarjan, <a href="https://stripe.com/blog/rate-limiters">"Scaling your API with rate limiters"</a>, Stripe, 30 March 2017: token bucket and Redis, as of 2026-12-14.</li>
+<li>AWS, <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html">"Throttle requests to your REST APIs"</a>, API Gateway Developer Guide, as of 2026-12-14.</li>
+<li>Redis, <a href="https://redis.io/docs/latest/commands/incr/">"INCR"</a>: atomic increment and the rate limiter patterns, as of 2026-12-14.</li>
+<li>Mark Nottingham and Roy Fielding, <a href="https://www.rfc-editor.org/rfc/rfc6585.html">RFC 6585</a>, April 2012, section 4: <code>429</code> and <code>Retry-After</code>, as of 2026-12-14.</li>
+<li>Roy Fielding, Mark Nottingham and Julian Reschke, <a href="https://www.rfc-editor.org/rfc/rfc9110.html">RFC 9110, <em>HTTP Semantics</em></a>, June 2022, section 10.2.3: <code>Retry-After</code>, as of 2026-12-14.</li>
+<li>IETF HTTP API working group, <a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/"><em>RateLimit header fields for HTTP</em></a>, Internet-Draft, revision 12, 20 November 2026. Its appendix lists the <code>X-RateLimit-*</code> names in common use. As of 2026-12-14.</li>
+<li>Kyzer Davis, Brad Peabody and Paul Leach, <a href="https://www.rfc-editor.org/rfc/rfc9562.html">RFC 9562, <em>Universally Unique IDentifiers (UUIDs)</em></a>, May 2024, as of 2026-12-14.</li>
+<li>Twitter, <a href="https://github.com/twitter-archive/snowflake/tree/snowflake-2010">Snowflake project description and code</a>, <code>snowflake-2010</code> branch, archived 18 September 2021, as of 2026-12-14. Twitter's announcement post returned an error when opened, so the project itself is cited.</li>
+<li>Kay Kremerskothen, <a href="https://code.flickr.net/2010/02/08/ticket-servers-distributed-unique-primary-keys-on-the-cheap/">"Ticket Servers: Distributed Unique Primary Keys on the Cheap"</a>, Flickr, 8 February 2010, as of 2026-12-14.</li>
+<li>Stanislav Vishnevskiy, <a href="https://discord.com/blog/how-discord-scaled-elixir-to-5-000-000-concurrent-users">"How Discord Scaled Elixir to 5,000,000 Concurrent Users"</a>, Discord, 6 July 2017, as of 2026-12-14.</li>
+<li>Danielle Eisenbud et al., <a href="https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud"><em>Maglev: A Fast and Reliable Software Network Load Balancer</em></a>, NSDI 2016, as of 2026-12-14.</li>
+<li>The opening incident is an illustration, not a real event. The worked example's inputs are invented, and its results are script output from <code>system-design/code/</code>.</li>
 </ul></div>
-  <div class="pagenav"><a class="navcard prev" href="traffic-caching-apis-and-storage-choice.html"><span class="lbl">← Previous</span><span class="ttl">Traffic, caching, APIs and storage choice</span></a><a class="navcard next" href="distributed-data-and-consistency.html"><span class="lbl">→ Next</span><span class="ttl">Distributed data and consistency</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the constraints, not the technology. The numbers drive the architecture, and every design must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#rate-limiter">Rate limiter</a><a class="h3" href="#where-to-place-it">Where to place it</a><a class="h3" href="#algorithms">Algorithms</a><a class="h3" href="#distributed-rate-limiting-with-redis">Distributed rate limiting with Redis</a><a class="h3" href="#response-headers">Response headers</a><a class="h2" href="#consistent-hashing">Consistent hashing</a><a class="h3" href="#the-hash-ring">The hash ring</a><a class="h3" href="#the-problem-with-basic-consistent-hashing">The problem with basic consistent hashing</a><a class="h3" href="#virtual-nodes">Virtual nodes</a><a class="h3" href="#where-its-used">Where it&#x27;s used</a><a class="h2" href="#distributed-key-value-store">Distributed key-value store</a><a class="h3" href="#cap-theorem">CAP theorem</a><a class="h3" href="#data-partitioning">Data partitioning</a><a class="h3" href="#data-replication">Data replication</a><a class="h3" href="#consistency-quorum-consensus">Consistency: quorum consensus</a><a class="h3" href="#conflict-resolution-with-vector-clocks">Conflict resolution with vector clocks</a><a class="h3" href="#failure-detection-gossip-protocol">Failure detection: gossip protocol</a><a class="h3" href="#handling-temporary-failures">Handling temporary failures</a><a class="h3" href="#permanent-failure-recovery-merkle-trees">Permanent failure recovery: Merkle trees</a><a class="h3" href="#write-and-read-paths">Write and read paths</a><a class="h2" href="#unique-id-generator">Unique ID generator</a><a class="h3" href="#multi-master-replication">Multi-master replication</a><a class="h3" href="#uuid">UUID</a><a class="h3" href="#ticket-server">Ticket server</a><a class="h3" href="#twitter-snowflake-the-winner-for-most-use-cases">Twitter Snowflake (the winner for most use cases)</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-four-claims-measured">Worked example: four claims, measured</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  <div class="pagenav"><a class="navcard prev" href="traffic-caching-apis-and-storage-choice.html"><span class="lbl">← Previous</span><span class="ttl">Traffic, caching, APIs and storage choice</span></a><a class="navcard next" href="distributed-data-and-consistency.html"><span class="lbl">→ Next</span><span class="ttl">Distributed data and consistency</span></a></div><footer class="foot"><strong>Core insight:</strong> Start with the numbers, not the technology. They drive the architecture, and every operation must choose between correctness and throughput.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#rate-limiter">Rate limiter</a><a class="h3" href="#where-to-put-it">Where to put it</a><a class="h3" href="#the-algorithms">The algorithms</a><a class="h3" href="#sharing-the-count-across-servers">Sharing the count across servers</a><a class="h3" href="#telling-clients-when-to-come-back">Telling clients when to come back</a><a class="h2" href="#consistent-hashing">Consistent hashing</a><a class="h3" href="#the-hash-ring">The hash ring</a><a class="h3" href="#virtual-nodes">Virtual nodes</a><a class="h3" href="#where-youll-meet-it">Where you&#x27;ll meet it</a><a class="h2" href="#distributed-key-value-store">Distributed key-value store</a><a class="h3" href="#a-partition-forces-a-choice-one-operation-at-a-time">A partition forces a choice, one operation at a time</a><a class="h3" href="#partitioning-and-replication">Partitioning and replication</a><a class="h3" href="#quorums-overlap-not-a-guarantee">Quorums: overlap, not a guarantee</a><a class="h3" href="#conflicts-and-vector-clocks">Conflicts and vector clocks</a><a class="h3" href="#noticing-failures-gossip">Noticing failures: gossip</a><a class="h3" href="#sloppy-quorum-and-hinted-handoff">Sloppy quorum and hinted handoff</a><a class="h3" href="#catching-up-merkle-trees">Catching up: Merkle trees</a><a class="h3" href="#write-and-read-paths">Write and read paths</a><a class="h2" href="#unique-id-generator">Unique ID generator</a><a class="h3" href="#database-counters-with-a-step">Database counters with a step</a><a class="h3" href="#uuids-version-4-and-version-7">UUIDs, version 4 and version 7</a><a class="h3" href="#ticket-server">Ticket server</a><a class="h3" href="#snowflake">Snowflake</a><a class="h2" href="#worked-example-five-claims-checked">Worked example: five claims, checked</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#the-tradeoffs-with-their-costs">The tradeoffs, with their costs</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

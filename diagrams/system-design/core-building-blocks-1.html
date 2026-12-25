@@ -21,7 +21,7 @@
 <div class="dgm-rl">
   <span class="dgm-rl-chip">Distributed rate limiting with Redis</span>
   <h4>Counters must be shared across all application instances</h4>
-  <p class="dgm-rl-sub">Redis's atomic INCR and EXPIRE keep counters correct under concurrent requests.</p>
+  <p class="dgm-rl-sub">Redis's atomic INCR, with EXPIRE in the same MULTI/EXEC block or Lua script, keeps counters correct under concurrent requests.</p>
 
   <div class="dgm-rl-row">
     <div class="dgm-rl-n">Client request</div>

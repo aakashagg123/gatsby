@@ -228,7 +228,7 @@ The AI Engineering modules above teach the *stack*. Twenty-eight further tracks 
 
 | Track | What it teaches | Start here |
 | :-- | :-- | :-- |
-| [**System design**](./system-design/README.md) | How real systems are designed at scale — from rate limiters to stock exchanges — with the architecture, tradeoffs, and failure modes that shape product decisions. 28 systems across 8 lessons. | [Foundations & framework](./system-design/foundations-and-framework.md) |
+| [**System design**](./system-design/README.md) | How real systems are designed at scale — from rate limiters to stock exchanges — with the architecture, tradeoffs, and failure modes that shape product decisions. 38 designs across 15 lessons, plus a question bank. | [Foundations & framework](./system-design/foundations-and-framework.md) |
 | [**Harness engineering**](./harness-engineering/README.md) | Build a coding agent's harness from scratch — loop, tools, context, permissions, subagents, evals — in 10 hands-on phases. | [Roadmap](./harness-engineering/ROADMAP.md) |
 | [**Flowable**](./flowable/README.md) | Process automation from scratch — build a token engine, wait states, and a job executor by hand, then run real BPMN on Flowable. Concept-first for PMs, build layer for engineers. | [Roadmap](./flowable/ROADMAP.md) |
 

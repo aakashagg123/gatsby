@@ -53,6 +53,6 @@ if __name__ == "__main__":
     sw_ok = count_allowed(sw, edge)
     print(f"edge burst of 200 around a window boundary, limit 100 per 10 s: fixed window allows {ok}, sliding counter allows {sw_ok}")
     assert count_allowed(TokenBucket(5, 10), burst) == 10
-    assert 55 <= count_allowed(TokenBucket(5, 10), steady) <= 61
-    assert ok == 200 and sw_ok < 110
+    assert count_allowed(TokenBucket(5, 10), steady) == 59
+    assert ok == 200 and sw_ok == 101
     print("rate limiter ok")

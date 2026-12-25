@@ -1,36 +1,29 @@
-# Question bank: 50 design questions mapped to the lessons
+# Question bank: 53 design questions mapped to the lessons
 
 *Part of [System design for the technical PM](./README.md)*
 
-*Last reviewed: 2026-10 · Volatility: stable*
+*Last reviewed: 2026-12 · Volatility: stable*
 
-## TL;DR
+<!-- voice: human -->
 
-This page is a practice list. It holds 50 questions that come up in design reviews and interviews, grouped by the kind of knowledge each one tests. Each row says how hard the question is and which lesson answers it. All 50 are now covered by at least one lesson.
+Next week you're in a design review for a feature that touches payments, notifications and a new data store. You've read most of this track, and it all felt familiar while you were reading. Could you explain, out loud and without notes, what happens to a payment when the client retries after a timeout?
 
-The best way to use it is recall. Pick a question. Answer it aloud, on a blank page, in about five minutes. Then read the lesson and mark what you missed. Recalling an answer teaches more than reading one again.
+Familiar is not the same as known, and this page exists to show you the difference. It holds 53 questions that come up in design reviews and interviews, grouped by the kind of knowledge each one tests. Each row says how hard the question is and which lesson answers it. The way to use it is recall: pick a question, answer it aloud on a blank page in about five minutes, then read the lesson and mark what you missed. Pulling an answer out of your own head teaches far more than reading it a second time.
 
-> 🎯 **For the technical PM**
->
-> **Why it matters** — The questions show what engineers are expected to know. They also show the gaps in your own mental map, before a design review finds them for you.
->
-> **What it changes in your decisions** — You can tell which questions your team has answered with evidence and which they have answered with a favourite tool.
->
-> **Ask your eng team** — *"Which three of these questions would we struggle to answer for our own system?"*
->
-> **Risk if ignored** — Gaps you did not know you had show up first in production.
+## From the show
 
-## The mental model: one map from question to lesson
+Lewis C. Lin, whom his episode introduces as the author of the interview book *Decode and Conquer*, described the kind of question this page collects when he sorted technical interview questions into categories:
 
-Think of the list as an index into the track. The levels are a guide: junior questions test fundamentals, mid questions test core designs, senior questions test depth and trade-offs. A strong answer at any level states its assumptions, gives numbers and names what happens when something fails.
+> "system design questions, which is like, hey, I want you to build Instagram Go, where it's really focused on the how, the technical how, and less about the what"
+> — Lewis C. Lin, [*500,000 Professionals Have Used His Book To Crack Interviews at Big Companies*](https://www.youtube.com/watch?v=jkTPnrqs1zw), The Growth Podcast, around 40:02
 
-## Mechanics
+That split between the how and the what is a useful test for a PM too. A product design question asks what to build and for whom. Every question below asks how it works and how it fails, which is the part a design review will press you on.
 
-### How the list is organized
+## How the list is organized
 
-The rows run in five groups, in order. Questions 1 to 10 cover building blocks. Questions 11 to 20 cover data and distributed systems. Questions 21 to 34 are classic product designs. Questions 35 to 42 cover ML and GenAI systems. Questions 43 to 50 cover reliability and operations.
+Think of the list as an index into the track. The levels are this track's judgment, not a standard: junior questions test fundamentals, mid questions test core designs, and senior questions test depth and tradeoffs. A strong answer at any level states its assumptions, gives numbers and says what happens when something fails.
 
-### The bank
+The rows run in groups. Questions 1 to 10 cover building blocks, and 11 to 20 cover data and distributed systems. Questions 21 to 34 are classic product designs, 35 to 42 cover machine learning (ML) and generative AI systems, and 43 to 49 cover reliability and operations. Question 50 is the classic "type a URL" question from the foundations lesson, and questions 51 to 53 cover IDs, email delivery and configuration changes.
 
 | # | Question | Level | Where |
 | --- | --- | --- | --- |
@@ -84,51 +77,53 @@ The rows run in five groups, in order. Questions 1 to 10 cover building blocks. 
 | 48 | How do you limit the blast radius of human error? | Mid | [Read](./reliability-and-operations.md) |
 | 49 | What does a backup strategy that works look like? | Mid | [Read](./reliability-and-operations.md) |
 | 50 | What happens when you type a URL and press Enter? | Junior | [Read](./foundations-and-framework.md) |
+| 51 | Why might you choose a time-ordered ID such as UUIDv7 over a random UUIDv4 as a database key? | Mid | [Read](./core-building-blocks.md) |
+| 52 | Design bulk email sending that mailbox providers accept rather than mark as spam. | Mid | [Read](./data-infrastructure.md) |
+| 53 | One configuration change took down every region at once. How would you stage configuration changes so that can't happen again? | Senior | [Read](./reliability-and-operations.md) |
 
-### How to answer well
+## How to answer well
 
-Use the same steps every time: scope the problem, estimate the load, sketch the design, go deep on the hardest part, and close with trade-offs and failure. The [foundations lesson](./foundations-and-framework.md) has the full framework.
+Use the same steps every time. Scope the problem, estimate the load, sketch the design, go deep on the hardest part, and close with the tradeoffs and how it fails. The [foundations lesson](./foundations-and-framework.md) has the full framework, and [Numbers, formulas and papers](./numbers-and-formulas.md) has the figures most answers lean on.
 
-## Tradeoffs and decisions
-
-- **Breadth vs. depth.** Cover many questions lightly or a few deeply. Depth shows in the senior rows.
-- **Memorized answers vs. reasoning.** An answer you can derive from numbers beats one you recall.
-- **Coverage.** A lesson covers a question at the depth of a design review. For a question that matters to you, follow the lesson's sources.
-
-## Failure modes
-
-- **Reading instead of recalling.** The answer feels familiar, so you think you know it.
-- **Skipping numbers.** A design with no estimate cannot be judged.
-- **Naming tools.** "Use Kafka" is not a design until you say which problem it solves.
-- **Ignoring failure.** A design that never says what breaks.
-
-## Under the hood
-
-The levels and the coverage column are a plain table in this file. Each link points to the lesson with the closest answer. If you add a lesson, link it from the matching row. The code behind most answers is in `system-design/code/`. Run `python3 system-design/code/test_examples.py` to check all of it.
+Breadth and depth pull against each other. Covering many questions lightly shows range, and going deep on a few shows judgment, so mix both, and expect the senior rows to need depth. An answer you can derive from numbers beats one you remember, because a reviewer can push on a derivation and it holds. Each lesson covers its questions at the depth of a design review, so for a question that matters to your product, follow the lesson's sources further.
 
 ## Worked example: answering question 9
 
-*The numbers come from `system-design/code/estimator.py`.*
+*An invented example: the inputs are assumed, and the results are script output from `system-design/code/estimator.py`.*
 
-The question is "Estimate the load and storage for a Twitter-like service." Say your assumptions: 200 million daily users, 2 posts each, 300 bytes per post, 100 reads per write. Then compute. 400 million posts a day is about 4,630 writes per second. Reads are about 463,000 per second. Post text is about 120 GB a day, or about 43.8 TB a year. The conclusion that drives the design: reads dominate, so cache and precompute feeds. Text is small, and media will dominate storage.
+The question is "Estimate the load and storage for a Twitter-like service." Start by saying your assumptions: 200 million daily users, 2 posts each, 300 bytes per post and 100 reads per write. Then compute. 400 million posts a day divided by 86,400 seconds is about 4,630 writes per second, and reads are 100 times that, about 463,000 per second. Post text is 400 million × 300 bytes, about 120 gigabytes (GB) a day, or about 43.8 terabytes (TB) over a 365-day year.
 
-## Practitioner checklist
+Then say what the numbers mean, which is the part most answers skip. Reads dominate, so the design caches and precomputes feeds. Text is small, so storage will be dominated by media, which belongs in object storage behind a CDN. That conclusion is what a reviewer is listening for, more than the digits.
 
-- [ ] Have you answered ten questions aloud without notes?
-- [ ] Did every answer include an estimate with units?
-- [ ] Did every answer say what happens on failure?
-- [ ] Have you marked the rows you missed and read those lessons?
-- [ ] Have you asked a colleague to grade one answer?
+## Under the hood
+
+The levels and the coverage column are a plain table in this file. Each link points to the lesson with the closest answer, so if you add a lesson, link it from the matching row. The code behind most answers is in `system-design/code/`, and `python3 system-design/code/test_examples.py` runs all of it.
+
+## Where it goes wrong
+
+- **Reading instead of recalling:** The answer feels familiar on the page, so you think you know it, and the gap shows up in the meeting.
+- **Skipping the numbers:** A design with no estimate can't be judged, by you or by anyone else.
+- **Naming tools:** "Use Kafka" is not a design until you say which problem it solves here and what it costs.
+- **Ignoring failure:** An answer that never says what breaks, and what the user sees when it does, is half an answer.
+
+## What to do next
+
+- [ ] Answer ten questions aloud without notes, and time each one to about five minutes.
+- [ ] Check that every answer included an estimate with units and said what happens on failure.
+- [ ] Mark the rows you missed, and read those lessons first.
+- [ ] Ask an engineer you trust to grade one answer.
+- [ ] Ask your team which three of these questions they would struggle to answer for your own system.
 
 ## Related lessons
 
-- [Foundations and framework](./foundations-and-framework.md) — the answer framework and a seven-stage practice plan.
-- [Numbers, formulas and papers](./numbers-and-formulas.md) — the figures every answer uses.
-- [Recap](./recap.md) — the systems at a glance and a self-test.
-- [Technical product sense](../technical-product-sense/README.md) — reading systems rather than designing them.
-- [Evaluation and observability](../evaluation-and-observability/README.md) — measuring what you build.
+- [Foundations and framework](./foundations-and-framework.md) has the answer framework and a seven-stage practice plan.
+- [Numbers, formulas and papers](./numbers-and-formulas.md) has the figures every answer uses.
+- [Recap](./recap.md) has the systems at a glance and a self-test.
+- [Technical product sense](../technical-product-sense/README.md) is about reading systems rather than designing them.
+- [Evaluation and observability](../evaluation-and-observability/README.md) covers measuring what you build.
 
 ## Sources
 
-- Alex Xu, *System Design Interview*, volumes 1 and 2, and Martin Kleppmann, *Designing Data-Intensive Applications*: the topics the questions cover.
-- The question wording, the levels and the coverage column are this track's own. The levels are a judgement, not a standard.
+- The question wording, the levels and the coverage column are this track's own. The levels are a judgment, not a standard.
+- The worked example's inputs are invented, and its results are script output from `system-design/code/estimator.py`.
+- Quotes from The Growth Podcast with Aakash Gupta ([news.aakashg.com](https://www.news.aakashg.com)), used under its [licence](https://github.com/aakashg/growth-podcast-transcripts/blob/main/LICENSE). The transcript text is machine-made and the quotes have not been checked against the audio.

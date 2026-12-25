@@ -489,6 +489,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Launches, rollouts & migrations](./technical-product-management/launches-rollouts-and-migrations.md).
 
+**Bloom filter** — A compact bit array that answers "definitely not seen" or "probably seen" for a key.
+
+*In plain terms.* It never misses a key it has stored, but it sometimes says yes for a key it has not, which is a false positive. A database keeps one per file so a read can skip files that cannot hold the key. A crawler uses one to skip URLs it has seen, at the cost of skipping a few new pages. Used to remove repeat ad clicks, each false positive throws away a real click, so the bill comes out too low.
+
+*For example.* Cassandra keeps a Bloom filter for each SSTable, so a read skips the files that definitely do not hold the key.
+
+*Where it shows up:* Skipping disk reads; Duplicate checks; Deciding when an exact set is worth its memory.
+
+*See:* [Core building blocks](./system-design/core-building-blocks.md).
+
 **Blue-green deployment** — Running the old and new versions side by side and switching traffic between them.
 
 *In plain terms.* The old version stays ready, so rollback is an instant switch.
@@ -909,6 +919,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Core building blocks](./system-design/core-building-blocks.md).
 
+**Content-defined chunking** — Cutting a file into chunks wherever a rolling hash of the bytes matches a chosen pattern, instead of at fixed positions.
+
+*In plain terms.* With fixed blocks, inserting one byte near the start shifts every boundary after it, so every block changes and the whole file is uploaded again. Cut points that depend on content move with the bytes, so an insert changes only the chunk it lands in. The cost is more work on the client and chunks of uneven size.
+
+*For example.* In the lesson's script, a one-byte insert at the start of a 400 KB file re-sends all 101 fixed blocks but only 1 of 76 content-defined chunks.
+
+*Where it shows up:* File sync; Deduplicated storage and backup.
+
+*See:* [Storage and sync](./system-design/storage-and-sync.md).
+
 **Context contract** — A spec section naming what an AI feature must know, remember, and retrieve to be trustworthy — next to its eval bar.
 
 *In plain terms.* A behavior-only spec says what a feature should do and how it's graded, but skips the layer in between: what does the model need to see? A context contract fills that gap by naming, up front, the instructions, retrieved facts, memory, and live state a decision requires — so context sourcing is a scoped build item, not a guess made during implementation.
@@ -998,6 +1018,16 @@ Which words get an entry — and why — is defined by the rubric in
 *Where it shows up:* Designing promotions and cash-back; Reading net revenue after incentives.
 
 *See:* [The language of money: reading the three statements](./business-acumen/the-language-of-money.md).
+
+**Contraction hierarchies** — A road-routing method that adds shortcut edges ahead of time, so each route query searches only a small part of the map.
+
+*In plain terms.* Before any query, every junction is ranked by importance and removed one at a time. Each time, a shortcut edge is added between its neighbours wherever the shortest path ran through it. A query then searches from both ends and only climbs toward more important junctions. The cost is preprocessing that must be redone or patched when travel times change.
+
+*For example.* Geisberger and colleagues report queries well under a millisecond on a Western Europe road network of about 18 million junctions.
+
+*Where it shows up:* Maps and navigation; Arrival-time estimates.
+
+*See:* [Location and geo services](./system-design/location-and-geo-services.md).
 
 **Contribution margin** — Price minus variable cost, per unit or per customer: what each sale contributes to fixed costs and profit.
 
@@ -1239,6 +1269,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Foundations and framework](./system-design/foundations-and-framework.md).
 
+**Dead-letter queue** — A holding queue for messages that failed too many times, where they wait for a person or a repair job.
+
+*In plain terms.* Retries with backoff handle brief faults. After a set number of tries, moving the message aside stops it from retrying for ever and keeps it for investigation. Someone has to own that queue and act on what lands there.
+
+*For example.* In this track's payment design, a payment that still fails after 3 to 5 retries goes to a dead-letter queue for manual investigation.
+
+*Where it shows up:* Notifications; Payments; Any queue-driven work.
+
+*See:* [Web-scale services](./system-design/web-scale-services.md).
+
 **Decision threshold** — The score above which a model's output becomes an action, such as flag, block or call.
 
 *In plain terms.* A model gives each case a score. A threshold turns the score into a yes or no. Moving it changes who is flagged without changing the model. Pick it from what each mistake costs and how many cases your team can act on. The default of 0.5 is rarely right.
@@ -1339,6 +1379,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Vision foundation models](./cnns/vision-foundation-models.md).
 
+**Disaggregated serving (prefill/decode split)** — Running the prefill and decode phases of LLM inference on separate pools of accelerators.
+
+*In plain terms.* Users judge prefill by the time to first token and decode by the time per output token. When both share hardware, a long prefill can stall everyone's decode. Splitting removes that interference, and you pay with two pools to size and a KV cache to move from one pool to the other for each conversation.
+
+*For example.* The DistServe paper (OSDI 2024) reports serving 7.4 times more requests, or meeting an SLO 12.6 times tighter, than the systems it compared against.
+
+*Where it shows up:* LLM serving capacity plans; Latency targets for chat products.
+
+*See:* [GenAI and agent platforms](./system-design/genai-and-agent-platforms.md).
+
 **Distillation** — Training a smaller 'student' model to imitate a larger 'teacher' model's behaviour.
 
 *In plain terms.* Instead of compressing a big model's numbers, you train a smaller model to copy what the big one does. The student is cheaper and faster to run, and often good enough for a narrow task — but it learns the teacher's habits, good and bad.
@@ -1351,7 +1401,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Double-entry ledger** — A bookkeeping log where every transaction posts equal debits and credits and balances are derived.
 
-*In plain terms.* The invariant that entries sum to zero catches bugs. Entries are immutable, and money is held as integers in minor units.
+*In plain terms.* The invariant that entries sum to zero catches one-sided or malformed entries, though a wrong amount posted on both sides still balances. In this track's design, entries are only appended, and money is held as integer cents.
 
 *For example.* A $20 charge posts -2,000 to the card, +1,940 to the merchant and +60 to fees.
 
@@ -1439,6 +1489,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [The language of money: reading the three statements](./business-acumen/the-language-of-money.md).
 
+**Email authentication (SPF, DKIM, DMARC)** — Three checks published in DNS that let a receiving mail server trust that a message comes from the domain it claims.
+
+*In plain terms.* Sender Policy Framework (SPF) lists the servers that may send for a domain. DomainKeys Identified Mail (DKIM) signs each message with a private key and publishes the matching public key in DNS, and receivers use that public key to check the signature. DMARC passes a message only when SPF or DKIM passes for a domain that aligns with the From address people see, and tells receivers what to do with mail that fails. Gmail and Yahoo have enforced sender requirements built on these checks since February 2024.
+
+*For example.* Google's sender guidelines ask bulk senders, those sending more than 5,000 messages a day to Gmail accounts, for SPF and DKIM, a DMARC record and From alignment, and one-click unsubscribe in marketing and subscribed messages.
+
+*Where it shows up:* Email deliverability; Bulk and transactional email.
+
+*See:* [Data infrastructure](./system-design/data-infrastructure.md).
+
 **Embedding** — A numeric fingerprint of a piece of text (a vector) so that similar meanings land near each other in space.
 
 *In plain terms.* Computers compare numbers, not meaning. An embedding turns text into a list of numbers positioned so that things which mean similar things sit close together. That's what lets you search by meaning rather than exact keywords.
@@ -1483,7 +1543,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 *In plain terms.* It uses less space than full copies for the same durability, but repair and reads cost more compute and network. It suits warm and cold data.
 
-*For example.* Storing 1.4 to 2 times the data instead of 3 copies.
+*For example.* With 8+4 coding, an object becomes 8 data pieces and 4 parity pieces. Any 8 rebuild it, so it survives the loss of any 4, and it takes 1.5 times its size instead of 3 times for three copies.
 
 *Where it shows up:* Object storage; Cost control.
 
@@ -1578,6 +1638,16 @@ Which words get an entry — and why — is defined by the rubric in
 *Where it shows up:* Adding a quality loop to one high-stakes step; Setting a round limit and a stop rule; Choosing between a critic model and a rule-based check.
 
 *See:* [Choosing a workflow pattern](./agentic-workflows/choosing-a-workflow-pattern.md).
+
+**Event sourcing** — Storing every change as an appended event, and working out current state by replaying the events.
+
+*In plain terms.* A balance becomes a projection of the event log rather than a value that gets overwritten. You can rebuild any past state and fix a mistake by appending a reversal. The cost is replay time, which grows with history until you add snapshots. It is one way to keep a complete history of money movements, not the only way.
+
+*For example.* A wallet appends {type: "transfer", from: A, to: B, amount: 50} instead of overwriting two balances.
+
+*Where it shows up:* Wallets and ledgers; Audit trails; Replaying history through new logic.
+
+*See:* [Transactional and financial systems](./system-design/transactional-and-financial.md).
 
 **Eventual consistency** — A design where different parts of a system may briefly disagree, then converge — trading instant agreement for scale and availability.
 
@@ -3539,6 +3609,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Specs, PRDs & RFCs](./technical-product-management/specs-prds-and-rfcs.md).
 
+**Pre-signed URL** — A link that carries a signature allowing one operation on one object in storage for a limited time.
+
+*In plain terms.* The client uploads or downloads straight to object storage, so large files skip your servers and the client never sees your storage credentials. Amazon S3's documentation says such a link can be used multiple times until it expires, and anyone holding it can use it. So keep the expiry short and give each upload its own key.
+
+*For example.* An app asks its API for an upload link for one new video key, and the phone sends the file straight to storage.
+
+*Where it shows up:* Large uploads and downloads; Keeping credentials off clients.
+
+*See:* [Real-time systems](./system-design/real-time-systems.md).
+
 **Predictive AI** — AI that scores, ranks, or classifies something that already exists, returning an answer from a fixed set of possibilities.
 
 *In plain terms.* A predictive model is a judge: given a case, it returns a verdict from a list decided in advance — fraud or not fraud, spam or not spam, rank 1 or rank 2. It never creates content that wasn't already implicit in its training. That makes it fast, cheap, and easy to test against a labeled answer key.
@@ -4489,6 +4569,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Core building blocks](./system-design/core-building-blocks.md).
 
+**Simhash** — A fingerprint for near-duplicate detection, where similar documents get similar values.
+
+*In plain terms.* An exact hash or checksum changes completely when one character changes, so it only catches identical copies. A similarity fingerprint lets a crawler notice pages that are almost the same, which an exact check would treat as new.
+
+*For example.* An illustration: two copies of an article that differ only in a date stamp get nearly equal fingerprints, so the crawler keeps one.
+
+*Where it shows up:* Web crawling; Content deduplication.
+
+*See:* [Web-scale services](./system-design/web-scale-services.md).
+
 **SLA / SLO** — An SLO is the reliability/performance target you aim for internally; an SLA is the promise (with penalties) you make to customers.
 
 *In plain terms.* An SLO (objective) is your internal goal — '99.9% of requests succeed'. An SLA (agreement) is the external contract with consequences if you miss it. You set SLOs stricter than SLAs so you have headroom before you owe a customer money.
@@ -5109,6 +5199,16 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Unit economics: from one transaction to a cohort](./business-acumen/unit-economics.md).
 
+**UUIDv7** — A 128-bit unique ID, defined in RFC 9562 (May 2024), that starts with a 48-bit Unix timestamp in milliseconds.
+
+*In plain terms.* Any server can make one alone, like a random version 4 UUID. Version 7 values also sort roughly by creation time, which RFC 9562 says gives better database-index locality. The cost against a 64-bit Snowflake ID is size: 128 bits, or 36 characters as text.
+
+*For example.* In the lesson's script, all 999 neighbouring pairs of UUIDv7 values sort in creation order, against 510 of 999 for UUIDv4.
+
+*Where it shows up:* Database keys made on many machines; Choosing between UUIDs and Snowflake IDs.
+
+*See:* [Core building blocks](./system-design/core-building-blocks.md).
+
 **Valuation multiple** — A shortcut investors use to value a company: enterprise value or share price divided by one metric, such as revenue, gross profit or EBITDA.
 
 *In plain terms.* A multiple stands in for discounting future profit. Durable, growing profit earns a higher multiple than one-off profit. Multiples move with interest rates and market mood, so treat any number as illustrative.
@@ -5218,6 +5318,16 @@ Which words get an entry — and why — is defined by the rubric in
 *Where it shows up:* Understanding a lender's cost of funds; Seeing why credit quality is a funding risk.
 
 *See:* [Business cases, capital and valuation](./business-acumen/business-cases-and-valuation.md).
+
+**Watermark (stream processing)** — A moving point in event time after which a stream processor expects no older events, so it can close a window.
+
+*In plain terms.* Events can arrive late, from a phone that was offline for example. A window is counted when the watermark passes its end, and a later event goes to a side output for correction or is dropped. How long to wait is a product decision: a short wait shows numbers sooner and misses more late events.
+
+*For example.* An illustration: with a five-minute wait, advertisers see each minute's count about five minutes late, and a click that arrives after its window has closed goes to a correction path.
+
+*Where it shows up:* Billing from event counts; Real-time dashboards.
+
+*See:* [Data infrastructure](./system-design/data-infrastructure.md).
 
 **Webhook** — A URL you register in advance that another service calls to deliver a result to you, instead of you repeatedly asking whether it's ready.
 

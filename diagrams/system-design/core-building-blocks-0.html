@@ -130,7 +130,7 @@
       <div class="sd-bb-details">
         <span class="sd-bb-detail sd-bb-detail-green">Virtual nodes</span>
         <span class="sd-bb-detail sd-bb-detail-green">Minimal rebalance</span>
-        <span class="sd-bb-detail sd-bb-detail-neutral">Uniform load</span>
+        <span class="sd-bb-detail sd-bb-detail-neutral">Spreads load (with virtual nodes)</span>
       </div>
     </div>
     <!-- KV Store -->
@@ -139,7 +139,7 @@
         <div class="sd-bb-card-icon">KV</div>
         <div>
           <div class="sd-bb-card-name">Key-Value Store</div>
-          <div class="sd-bb-card-sub">Quorum consensus (W + R > N)</div>
+          <div class="sd-bb-card-sub">Quorum reads and writes (W + R > N)</div>
         </div>
       </div>
       <div class="sd-bb-visual" style="padding:6px 0">
@@ -175,11 +175,11 @@
           <div class="sd-bb-sf-seg sd-bb-sf-seq">sequence (12)</div>
         </div>
         <div style="display:flex;justify-content:space-between;font-size:8.5px;color:var(--color-text-secondary);margin-top:3px;padding:0 2px">
-          <span>1 bit</span><span>41 bits = 69 years</span><span>5+5 bits</span><span>12 bits = 4096/ms</span>
+          <span>1 bit left at 0</span><span>41 bits = 69 years</span><span>5+5 bits</span><span>12 bits = 4096/ms</span>
         </div>
       </div>
       <div class="sd-bb-details">
-        <span class="sd-bb-detail sd-bb-detail-neutral">Time-sortable</span>
+        <span class="sd-bb-detail sd-bb-detail-neutral">Roughly time-sorted</span>
         <span class="sd-bb-detail sd-bb-detail-neutral">No coordination</span>
         <span class="sd-bb-detail sd-bb-detail-neutral">~4M IDs/sec/machine</span>
       </div>
@@ -190,17 +190,17 @@
     <div class="sd-bb-conn-row">
       <span style="color:var(--color-text-info);font-weight:600">Rate Limiter</span>
       <span class="sd-bb-conn-arrow">→</span>
-      uses <strong style="color:var(--color-text-success)">Consistent Hashing</strong> to distribute counters across Redis nodes
+      keeps one shared <strong style="color:var(--color-text)">counter per client</strong> in a store every server can reach
     </div>
     <div class="sd-bb-conn-row">
       <span style="color:var(--color-text-discovery);font-weight:600">KV Store</span>
       <span class="sd-bb-conn-arrow">→</span>
-      uses <strong style="color:var(--color-text-success)">Consistent Hashing</strong> to partition data and <strong style="color:var(--color-text)">Snowflake IDs</strong> for write ordering
+      uses <strong style="color:var(--color-text-success)">Consistent Hashing</strong> to place keys and copies, as Dynamo and Cassandra do
     </div>
     <div class="sd-bb-conn-row">
       <span style="color:var(--color-text-success);font-weight:600">Consistent Hashing</span>
       <span class="sd-bb-conn-arrow">→</span>
-      underpins every distributed system that needs <strong style="color:var(--color-text)">horizontal scaling</strong>
+      moves only a slice of the keys when a server <strong style="color:var(--color-text)">joins or leaves</strong>
     </div>
   </div>
 </div>

@@ -7,7 +7,7 @@
   border-radius:20px;padding:3px 12px;box-shadow:0 2px 6px color-mix(in oklab, var(--color-background-warning-solid) 28%, transparent)}
 .dgm-eta h4{margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--color-text-secondary)}
 .dgm-eta-sub{font-size:12px;color:var(--color-text-secondary);margin:0 0 16px}
-.dgm-eta-pipe{display:grid;grid-template-columns:1fr 16px 1fr 16px 1fr 16px 1fr 16px 1fr;align-items:center;gap:3px;margin-bottom:10px}
+.dgm-eta-pipe{display:grid;grid-template-columns:1fr 16px 1fr 16px 1fr 16px 1fr;align-items:center;gap:3px;margin-bottom:10px}
 .dgm-eta-node{background:var(--color-surface-tertiary);border:1px solid var(--color-border);border-radius:9px;padding:8px 6px;text-align:center;
   font-size:8.5px;font-weight:700;color:var(--color-text);line-height:1.25}
 .dgm-eta-node.kafka{background:var(--color-background-warning-surface);border-color:var(--color-border-warning-outline);color:var(--color-text-warning)}
@@ -18,8 +18,8 @@
 </style>
 <div class="dgm-eta">
   <span class="dgm-eta-chip">Adaptive ETA via traffic tracking</span>
-  <h4>The more users navigate, the more accurate the ETAs</h4>
-  <p class="dgm-eta-sub">GPS batches feed a live-updated routing graph.</p>
+  <h4>Live speeds from navigating phones become edge weights</h4>
+  <p class="dgm-eta-sub">GPS batches feed a live-updated routing graph. It is weakest where few people drive.</p>
 
   <div class="dgm-eta-pipe">
     <div class="dgm-eta-node">Millions of navigation clients — GPS batches</div>

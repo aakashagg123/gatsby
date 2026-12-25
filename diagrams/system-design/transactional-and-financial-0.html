@@ -1,202 +1,52 @@
 <style>
-.sd-fin{background:var(--color-surface);border:1px solid var(--color-border);
-  border-radius:16px;padding:28px 24px 24px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04);
-  margin:26px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
-.sd-fin-title{font-size:10.5px;letter-spacing:1.1px;text-transform:uppercase;
-  color:var(--color-text-secondary);font-weight:700;margin:0 0 6px}
-.sd-fin-subtitle{font-size:11.5px;color:var(--color-text-secondary);margin:0 0 18px;line-height:1.4}
-/* Shared patterns bar */
-.sd-fin-patterns{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
-.sd-fin-pattern{font-size:10.5px;font-weight:600;border-radius:8px;padding:6px 12px;
-  display:inline-flex;align-items:center;gap:5px}
-.sd-fin-p-acid{background:var(--color-background-info-surface);border:1px solid var(--color-border-info-surface);color:var(--color-text-info)}
-.sd-fin-p-idemp{background:var(--color-background-success-surface);border:1px solid var(--color-border-success-surface);color:var(--color-text-success)}
-.sd-fin-p-event{background:var(--color-background-discovery-surface);border:1px solid var(--color-border-discovery-surface);color:var(--color-text-discovery)}
-.sd-fin-p-recon{background:var(--color-surface-tertiary);border:1px solid var(--color-border);color:var(--color-text)}
-.sd-fin-pattern small{font-size:9px;font-weight:450;color:var(--color-text-secondary)}
-/* System grid */
-.sd-fin-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.sd-fin-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:12px;padding:14px;
-  position:relative;display:flex;flex-direction:column}
-.sd-fin-card-head{display:flex;align-items:center;gap:8px;margin:0 0 10px}
-.sd-fin-card-num{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;
-  justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;
-  box-shadow:0 1px 4px color-mix(in oklab, var(--color-background-info-solid) 15%, transparent)}
-.sd-fin-card:nth-child(1) .sd-fin-card-num{background:var(--color-background-info-solid);color:var(--white)}
-.sd-fin-card:nth-child(2) .sd-fin-card-num{background:var(--color-background-success-solid);color:var(--white)}
-.sd-fin-card:nth-child(3) .sd-fin-card-num{background:var(--color-background-discovery-solid);color:var(--white)}
-.sd-fin-card:nth-child(4) .sd-fin-card-num{background:var(--color-background-caution-solid);color:var(--white)}
-.sd-fin-card:nth-child(5) .sd-fin-card-num{background:var(--color-background-discovery-solid);color:var(--white)}
-.sd-fin-card-name{font-size:12.5px;font-weight:650;color:var(--color-text);line-height:1.2}
-.sd-fin-card-sub{font-size:9.5px;color:var(--color-text-secondary);font-weight:450}
-/* Key mechanism highlight */
-.sd-fin-mechanism{background:var(--color-background-info-surface);border:1px solid var(--color-border-info-surface);border-radius:8px;
-  padding:8px 10px;margin:0 0 8px;flex:1}
-.sd-fin-mech-label{font-size:8.5px;font-weight:700;text-transform:uppercase;
-  letter-spacing:.7px;color:var(--color-text-secondary);margin:0 0 4px}
-.sd-fin-mech-content{font-size:10.5px;color:var(--color-text-info);line-height:1.5;font-weight:500}
-.sd-fin-mech-content code{font-family:'SF Mono',Menlo,Consolas,monospace;font-size:9.5px;
-  background:var(--color-background-info-surface);border:1px solid var(--color-border-info-surface);border-radius:3px;padding:0 4px;color:var(--color-text-info)}
-/* Tags */
-.sd-fin-tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:auto;padding-top:6px}
-.sd-fin-tag{font-size:9px;font-weight:600;border-radius:5px;padding:2px 6px}
-.sd-fin-tag-acid{background:var(--color-background-info-surface);border:1px solid var(--color-border-info-surface);color:var(--color-text-info)}
-.sd-fin-tag-idemp{background:var(--color-background-success-surface);border:1px solid var(--color-border-success-surface);color:var(--color-text-success)}
-.sd-fin-tag-event{background:var(--color-background-discovery-surface);border:1px solid var(--color-border-discovery-surface);color:var(--color-text-discovery)}
-.sd-fin-tag-recon{background:var(--color-surface-tertiary);border:1px solid var(--color-border);color:var(--color-text)}
-/* Connector bar at bottom */
-.sd-fin-connector{margin:14px 0 0;padding:12px 14px;background:var(--color-surface);
-  border:1px solid var(--color-border);border-radius:10px}
-.sd-fin-conn-title{font-size:10px;font-weight:700;text-transform:uppercase;
-  letter-spacing:.8px;color:var(--color-text-secondary);margin:0 0 8px}
-.sd-fin-conn-flow{font-size:10.5px;color:var(--color-text-secondary);line-height:1.7}
-.sd-fin-conn-flow strong{color:var(--color-text);font-weight:600}
-.sd-fin-conn-flow .arr{color:var(--color-text-tertiary);font-weight:700;margin:0 2px}
-.sd-fin-conn-flow .chip{display:inline-block;font-size:9.5px;font-weight:600;
-  border-radius:5px;padding:1px 6px;margin:1px 0}
-.sd-fin-conn-flow .chip-w{background:var(--color-background-info-surface);border:1px solid var(--color-border-info-surface);color:var(--color-text-info)}
-.sd-fin-conn-flow .chip-g{background:var(--color-background-success-surface);border:1px solid var(--color-border-success-surface);color:var(--color-text-success)}
-@media (max-width:640px){
-  .sd-fin{padding:18px 14px 16px}
-  .sd-fin-grid{grid-template-columns:1fr}
-  .sd-fin-patterns{gap:4px}
-}
+.dgm-ht{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-warning-outline);
+  border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
+  margin:26px 0;max-width:100%;font-family:inherit;text-align:left;position:relative}
+.dgm-ht-chip{position:absolute;top:-11px;left:24px;background:var(--color-background-warning-solid);color:var(--white);
+  font-size:10.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  border-radius:20px;padding:3px 12px;box-shadow:0 2px 6px color-mix(in oklab, var(--color-background-warning-solid) 28%, transparent)}
+.dgm-ht h4{margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--color-text-secondary)}
+.dgm-ht-sub{font-size:12px;color:var(--color-text-secondary);margin:0 0 16px}
+.dgm-ht-lane{border-radius:11px;padding:11px 13px;margin-bottom:8px;position:relative}
+.dgm-ht-lane.book{background:var(--color-background-warning-surface);border:1.5px solid var(--color-border-warning-outline)}
+.dgm-ht-lane.checkin{background:var(--color-background-info-surface);border:1.5px solid var(--color-border-info-surface)}
+.dgm-ht-lane .tag{position:absolute;top:-9px;left:13px;background:var(--color-surface);border:1px solid var(--color-border);
+  font-size:9px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:2px 7px;border-radius:5px;color:var(--color-text-secondary)}
+.dgm-ht-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.dgm-ht-n{background:var(--color-surface);border:1px solid var(--color-border);border-radius:9px;padding:8px 10px;text-align:center;
+  font-size:10px;font-weight:700;color:var(--color-text);line-height:1.3}
+.dgm-ht-n small{display:block;font-size:9px;font-weight:500;color:var(--color-text-secondary)}
+.dgm-ht-arr{color:var(--color-text-tertiary);font-size:12px}
+.dgm-ht-note{margin-top:8px;padding:9px 14px;background:var(--color-surface-tertiary);border-radius:10px;
+  font-size:10px;color:var(--color-text-secondary);line-height:1.4;text-align:center}
+@media (max-width:640px){.dgm-ht{padding:20px 16px 18px}.dgm-ht-row{flex-direction:column}.dgm-ht-arr{transform:rotate(90deg)}}
 </style>
-<div class="sd-fin">
-  <div class="sd-fin-title">Transactional and financial systems</div>
-  <div class="sd-fin-subtitle">Five systems, four shared patterns that make money safe</div>
+<div class="dgm-ht">
+  <span class="dgm-ht-chip">Hotel reservation</span>
+  <h4>Book a room type, assign a room at check-in</h4>
+  <p class="dgm-ht-sub">Availability becomes a counter per hotel, room type and night, not a scan of individual rooms.</p>
 
-  <!-- Shared patterns -->
-  <div class="sd-fin-patterns">
-    <span class="sd-fin-pattern sd-fin-p-acid">ACID Transactions<small>correctness</small></span>
-    <span class="sd-fin-pattern sd-fin-p-idemp">Idempotency<small>safe retries</small></span>
-    <span class="sd-fin-pattern sd-fin-p-event">Event Sourcing<small>audit trail</small></span>
-    <span class="sd-fin-pattern sd-fin-p-recon">Reconciliation<small>consistency check</small></span>
-  </div>
-
-  <!-- System cards -->
-  <div class="sd-fin-grid">
-    <!-- Payment System -->
-    <div class="sd-fin-card">
-      <div class="sd-fin-card-head">
-        <div class="sd-fin-card-num">1</div>
-        <div>
-          <div class="sd-fin-card-name">Payment System</div>
-          <div class="sd-fin-card-sub">PSP integration, ledger</div>
-        </div>
-      </div>
-      <div class="sd-fin-mechanism">
-        <div class="sd-fin-mech-label">Key mechanism</div>
-        <div class="sd-fin-mech-content">
-          Double-entry ledger: every payment creates a <code>debit</code> + <code>credit</code> row that must sum to zero. Idempotency key prevents duplicate charges on retry.
-        </div>
-      </div>
-      <div class="sd-fin-tags">
-        <span class="sd-fin-tag sd-fin-tag-acid">ACID</span>
-        <span class="sd-fin-tag sd-fin-tag-idemp">Idempotency</span>
-        <span class="sd-fin-tag sd-fin-tag-event">Events</span>
-        <span class="sd-fin-tag sd-fin-tag-recon">Reconcile</span>
-      </div>
-    </div>
-
-    <!-- Digital Wallet -->
-    <div class="sd-fin-card">
-      <div class="sd-fin-card-head">
-        <div class="sd-fin-card-num">2</div>
-        <div>
-          <div class="sd-fin-card-name">Digital Wallet</div>
-          <div class="sd-fin-card-sub">Balance management</div>
-        </div>
-      </div>
-      <div class="sd-fin-mechanism">
-        <div class="sd-fin-mech-label">Key mechanism</div>
-        <div class="sd-fin-mech-content">
-          Event-sourced balance: current balance is <code>SUM(events)</code>, never stored directly. Transfer = atomic debit from wallet A + credit to wallet B in one transaction.
-        </div>
-      </div>
-      <div class="sd-fin-tags">
-        <span class="sd-fin-tag sd-fin-tag-acid">ACID</span>
-        <span class="sd-fin-tag sd-fin-tag-event">Events</span>
-        <span class="sd-fin-tag sd-fin-tag-recon">Reconcile</span>
-      </div>
-    </div>
-
-    <!-- Stock Exchange -->
-    <div class="sd-fin-card">
-      <div class="sd-fin-card-head">
-        <div class="sd-fin-card-num">3</div>
-        <div>
-          <div class="sd-fin-card-name">Stock Exchange</div>
-          <div class="sd-fin-card-sub">Matching engine</div>
-        </div>
-      </div>
-      <div class="sd-fin-mechanism">
-        <div class="sd-fin-mech-label">Key mechanism</div>
-        <div class="sd-fin-mech-content">
-          Order book with price-time priority. Matching engine processes orders sequentially on a single thread for determinism. Sequencer assigns global order IDs.
-        </div>
-      </div>
-      <div class="sd-fin-tags">
-        <span class="sd-fin-tag sd-fin-tag-acid">ACID</span>
-        <span class="sd-fin-tag sd-fin-tag-event">Events</span>
-      </div>
-    </div>
-
-    <!-- Auction System -->
-    <div class="sd-fin-card">
-      <div class="sd-fin-card-head">
-        <div class="sd-fin-card-num">4</div>
-        <div>
-          <div class="sd-fin-card-name">Auction System</div>
-          <div class="sd-fin-card-sub">Real-time bidding</div>
-        </div>
-      </div>
-      <div class="sd-fin-mechanism">
-        <div class="sd-fin-mech-label">Key mechanism</div>
-        <div class="sd-fin-mech-content">
-          Optimistic locking on <code>current_price</code>: bid accepted only if <code>bid > version_price</code>. WebSocket push for live price updates. Escrow holds funds until auction closes.
-        </div>
-      </div>
-      <div class="sd-fin-tags">
-        <span class="sd-fin-tag sd-fin-tag-acid">ACID</span>
-        <span class="sd-fin-tag sd-fin-tag-idemp">Idempotency</span>
-      </div>
-    </div>
-
-    <!-- Ticket System -->
-    <div class="sd-fin-card">
-      <div class="sd-fin-card-head">
-        <div class="sd-fin-card-num">5</div>
-        <div>
-          <div class="sd-fin-card-name">Ticket Booking</div>
-          <div class="sd-fin-card-sub">Inventory + reservations</div>
-        </div>
-      </div>
-      <div class="sd-fin-mechanism">
-        <div class="sd-fin-mech-label">Key mechanism</div>
-        <div class="sd-fin-mech-content">
-          Two-phase reservation: <code>HOLD</code> (TTL) then <code>CONFIRM</code> or expire. <code>SELECT ... FOR UPDATE</code> prevents double-booking the same seat.
-        </div>
-      </div>
-      <div class="sd-fin-tags">
-        <span class="sd-fin-tag sd-fin-tag-acid">ACID</span>
-        <span class="sd-fin-tag sd-fin-tag-idemp">Idempotency</span>
-        <span class="sd-fin-tag sd-fin-tag-recon">Reconcile</span>
-      </div>
+  <div class="dgm-ht-lane book">
+    <span class="tag">Booking flow</span>
+    <div class="dgm-ht-row">
+      <div class="dgm-ht-n">Guest<small>Hotel X, king room, nights of Oct 15, 16, 17</small></div>
+      <span class="dgm-ht-arr">→</span>
+      <div class="dgm-ht-n">Reservation API</div>
+      <span class="dgm-ht-arr">→</span>
+      <div class="dgm-ht-n">MySQL<small>room type KNG: at least 1 free on each of the 3 nights</small></div>
+      <span class="dgm-ht-arr">→</span>
+      <div class="dgm-ht-n">Reserve 1 unit<small>3 rows, one per night, one transaction</small></div>
     </div>
   </div>
 
-  <!-- Shared connector -->
-  <div class="sd-fin-connector">
-    <div class="sd-fin-conn-title">The universal safety net</div>
-    <div class="sd-fin-conn-flow">
-      Every request carries an <span class="chip chip-w">idempotency_key</span>
-      <span class="arr">→</span> checked before processing
-      <span class="arr">→</span> if seen, return cached result<br>
-      Every state change emits an <span class="chip chip-g">event</span>
-      <span class="arr">→</span> append to immutable log
-      <span class="arr">→</span> nightly reconciliation job diffs events vs. balances
-      <span class="arr">→</span> alerts on mismatch
+  <div class="dgm-ht-lane checkin">
+    <span class="tag">Check-in flow</span>
+    <div class="dgm-ht-row">
+      <div class="dgm-ht-n">Front desk</div>
+      <span class="dgm-ht-arr">→</span>
+      <div class="dgm-ht-n">Room assignment<small>room 412 for reservation R-1234</small></div>
     </div>
   </div>
+
+  <div class="dgm-ht-note">The counter must never go below zero. Guard it with a lock, a version check or a database constraint.</div>
 </div>

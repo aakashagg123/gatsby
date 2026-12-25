@@ -59,7 +59,7 @@
         <div class="sd-chips">
           <span class="sd-chip sd-chip-primary">Load balancer<small>distribute requests</small></span>
           <span class="sd-chip sd-chip-primary">Horizontal web servers<small>stateless, auto-scale</small></span>
-          <span class="sd-chip sd-chip-secondary">DB replication<small>master → slaves, read fan-out</small></span>
+          <span class="sd-chip sd-chip-secondary">DB replication<small>leader → followers, read fan-out</small></span>
         </div>
       </div>
     </div>
@@ -68,7 +68,7 @@
       <div class="sd-tier-label">Speed</div>
       <div class="sd-tier-content">
         <div class="sd-chips">
-          <span class="sd-chip sd-chip-accent">Cache tier<small>Redis / Memcached — read-through</small></span>
+          <span class="sd-chip sd-chip-accent">Cache tier<small>Redis / Memcached — cache-aside</small></span>
           <span class="sd-chip sd-chip-accent">CDN<small>static assets at the edge</small></span>
           <span class="sd-chip sd-chip-secondary">Stateless sessions<small>shared store → any server</small></span>
         </div>
@@ -84,7 +84,7 @@
           <span class="sd-chip sd-chip-accent">Database sharding<small>partition by shard key</small></span>
         </div>
         <div class="sd-tradeoff">
-          <strong>Tradeoff:</strong> sharding trades join capability for write throughput — resharding needs consistent hashing (lesson 2)
+          <strong>Tradeoff:</strong> sharding trades joins across shards for write capacity, and consistent hashing limits how much data moves when you add a shard
         </div>
       </div>
     </div>

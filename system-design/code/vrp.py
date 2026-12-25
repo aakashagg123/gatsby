@@ -36,6 +36,7 @@ if __name__ == "__main__":
     nn = nearest_neighbour(pts)
     opt = two_opt(pts, nn)
     ln, lo = length(pts, nn), length(pts, opt)
-    print(f"40 stops: nearest-neighbour tour {ln:.1f} km, after 2-opt {lo:.1f} km ({1 - lo / ln:.0%} shorter)")
+    print(f"40 stops: nearest-neighbour tour {ln:.1f} km, after 2-opt {lo:.1f} km ({1 - lo / ln:.1%} shorter)")
     assert sorted(opt) == list(range(40)) and lo < ln
+    assert (round(ln, 1), round(lo, 1), round(100 * (1 - lo / ln), 1)) == (116.0, 103.0, 11.2)   # pinned for the lesson
     print("vrp ok")

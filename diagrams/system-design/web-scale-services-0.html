@@ -79,7 +79,7 @@
   <div class="sd-url-flow">
     <div class="sd-url-flow-label">
       <span class="tag tag-read">Read</span>
-      <span style="color:var(--color-text-secondary);font-size:11px;font-weight:500">Redirect (100:1 read-heavy)</span>
+      <span style="color:var(--color-text-secondary);font-size:11px;font-weight:500">Redirect (10:1 read-heavy, an assumed ratio)</span>
     </div>
     <div class="sd-url-pipe">
       <div class="sd-url-node sd-url-node-client">Client<small>GET /zn9edcu</small></div>
@@ -118,7 +118,7 @@
       <code>tinyurl.com/zn9edcu</code>
     </div>
     <div style="font-size:10px;color:var(--color-text-secondary);margin-top:4px">
-      62 chars (a-z A-Z 0-9) &middot; 7 chars = 62<sup>7</sup> = 3.5 trillion URLs
+      62 characters (0-9, then a-z, then A-Z) &middot; 7 characters = 62<sup>7</sup> &asymp; 3.52 trillion codes
     </div>
   </div>
 </div>

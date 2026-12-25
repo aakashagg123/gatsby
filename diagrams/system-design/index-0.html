@@ -12,7 +12,8 @@
   text-align:center;margin-bottom:8px}
 .dgm-sd-row{display:grid;gap:6px}
 .dgm-sd-row.f{grid-template-columns:repeat(3,1fr)}
-.dgm-sd-row.b{grid-template-columns:repeat(4,1fr)}
+.dgm-sd-row.b{grid-template-columns:repeat(2,1fr)}
+.dgm-sd-row.o{grid-template-columns:repeat(1,1fr)}
 .dgm-sd-row.s{grid-template-columns:repeat(3,1fr)}
 .dgm-sd-n{background:var(--color-surface);border:1px solid var(--color-border-warning-outline);border-radius:8px;padding:7px 6px;text-align:center;
   font-size:9.5px;font-weight:700;color:var(--color-text-warning)}
@@ -22,30 +23,26 @@
 </style>
 <div class="dgm-sd">
   <span class="dgm-sd-chip">System design for the technical PM</span>
-  <h4>Foundations → building blocks → systems · 28 real-world systems across eight lessons</h4>
+  <h4>Foundations → building blocks → systems → operations · 38 designs across 15 lessons</h4>
   <p class="dgm-sd-sub">This track covers the architecture, tradeoffs, and failure modes that shape product decisions.</p>
 
   <div class="dgm-sd-stage">
     <div class="dgm-sd-lbl">Foundations</div>
     <div class="dgm-sd-row f">
-      <div class="dgm-sd-n">Scaling</div>
       <div class="dgm-sd-n">Estimation</div>
-      <div class="dgm-sd-n">Framework</div>
+      <div class="dgm-sd-n">Numbers</div>
+      <div class="dgm-sd-n">Traffic and caching</div>
     </div>
   </div>
   <div class="dgm-sd-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div>
-
   <div class="dgm-sd-stage">
     <div class="dgm-sd-lbl">Building blocks</div>
     <div class="dgm-sd-row b">
-      <div class="dgm-sd-n">Rate limiting</div>
-      <div class="dgm-sd-n">Consistent hashing</div>
-      <div class="dgm-sd-n">KV stores</div>
-      <div class="dgm-sd-n">Unique IDs</div>
+      <div class="dgm-sd-n">Rate limits, hashing and IDs</div>
+      <div class="dgm-sd-n">Distributed data</div>
     </div>
   </div>
   <div class="dgm-sd-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div>
-
   <div class="dgm-sd-stage">
     <div class="dgm-sd-lbl">Systems</div>
     <div class="dgm-sd-row s">
@@ -55,6 +52,16 @@
       <div class="dgm-sd-n">Location</div>
       <div class="dgm-sd-n">Data infra</div>
       <div class="dgm-sd-n">Transactional</div>
+      <div class="dgm-sd-n">ML</div>
+      <div class="dgm-sd-n">GenAI and agents</div>
+      <div class="dgm-sd-n">Social and media</div>
+    </div>
+  </div>
+  <div class="dgm-sd-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div>
+  <div class="dgm-sd-stage">
+    <div class="dgm-sd-lbl">Operations</div>
+    <div class="dgm-sd-row o">
+      <div class="dgm-sd-n">Reliability</div>
     </div>
   </div>
 </div>

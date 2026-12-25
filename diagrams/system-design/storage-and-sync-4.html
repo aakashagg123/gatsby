@@ -22,14 +22,14 @@
 
   <div class="dgm-walm-in">
     <div class="dgm-walm-o">obj-a · 2 KB</div>
-    <div class="dgm-walm-o">obj-b · 500 B</div>
+    <div class="dgm-walm-o">obj-b · 500 B (padded to 512 B)</div>
     <div class="dgm-walm-o">obj-c · 8 KB</div>
   </div>
   <div class="dgm-walm-arr">↓ appended sequentially ↓</div>
 
   <div class="dgm-walm-file">
     offset 0: obj-a (2 KB)<br/>
-    offset 2048: obj-b (512 B)<br/>
+    offset 2048: obj-b (500 B + 12 B padding)<br/>
     offset 2560: obj-c (8 KB)
   </div>
 </div>
