@@ -162,7 +162,7 @@
 </tbody>
 </table>
 <p>The AUC starts falling in month 1, but with a 30-day label you'd learn that a month later. Both input scores pass 0.10 in month 3 and 0.25 in month 4, by which time the AUC is down 10.9 and then 11.7 points. Neither alarm was quick here.</p>
-<p><strong>Pull the two drifts apart.</strong> Because we built the data, we can apply one change at a time to the month 5 customers. We can also rank them by the true churn risk the generator used, which shows roughly the best any model could do with these four columns.</p>
+<p><strong>Pull the two drifts apart.</strong> Because we built the data, we can draw a fresh sample of 3,000 customers and apply the month 5 changes one at a time, then both together. The "Both" row uses all the month 5 settings, but it reads 0.594 where the month table reads 0.611 because these are different customers. We can also rank them by the true churn risk the generator used, which shows roughly the best any model could do with these four columns.</p>
 <table>
 <thead>
 <tr>
@@ -194,7 +194,7 @@
 </tbody>
 </table>
 <p>The first row is worth a pause. The AUC is well below 0.756, yet the old model ranks these customers as well as the true risk does, so retraining could hardly help. They're simply harder to tell apart. In the second row there's room to recover, and the PSI on tickets sees nothing, because the column is spread as before and only its meaning for churn has changed.</p>
-<p><strong>Retrain.</strong> We train a new model on the month 5 customers and their outcomes, then score both models on 3,000 fresh ones. The old model gets 0.594 and the new one 0.613, a gain of 1.9 points that takes it close to the 0.615 ceiling. It doesn't get back to 0.756. If you'd promised the launch number on the roadmap, this is the conversation you'd need to have.</p>
+<p><strong>Retrain.</strong> We train a new model on the month 5 customers and their outcomes, then score both models on the same fresh 3,000 as in the table above. The old model gets 0.594 and the new one 0.613, a gain of 1.9 points that takes it close to the 0.615 ceiling. It doesn't get back to 0.756. If you'd promised the launch number on the roadmap, this is the conversation you'd need to have.</p>
 <h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
 <li><strong>No owner:</strong> the model keeps running and nobody is paid to see it decline.</li>

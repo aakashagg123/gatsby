@@ -87,7 +87,7 @@ An input check would have flagged it on the first batch. The PSI for tenure is 7
 
 The AUC starts falling in month 1, but with a 30-day label you'd learn that a month later. Both input scores pass 0.10 in month 3 and 0.25 in month 4, by which time the AUC is down 10.9 and then 11.7 points. Neither alarm was quick here.
 
-**Pull the two drifts apart.** Because we built the data, we can apply one change at a time to the month 5 customers. We can also rank them by the true churn risk the generator used, which shows roughly the best any model could do with these four columns.
+**Pull the two drifts apart.** Because we built the data, we can draw a fresh sample of 3,000 customers and apply the month 5 changes one at a time, then both together. The "Both" row uses all the month 5 settings, but it reads 0.594 where the month table reads 0.611 because these are different customers. We can also rank them by the true churn risk the generator used, which shows roughly the best any model could do with these four columns.
 
 | What changed | Original model's AUC | Ranking by true risk | PSI of tickets |
 | --- | --- | --- | --- |
@@ -97,7 +97,7 @@ The AUC starts falling in month 1, but with a 30-day label you'd learn that a mo
 
 The first row is worth a pause. The AUC is well below 0.756, yet the old model ranks these customers as well as the true risk does, so retraining could hardly help. They're simply harder to tell apart. In the second row there's room to recover, and the PSI on tickets sees nothing, because the column is spread as before and only its meaning for churn has changed.
 
-**Retrain.** We train a new model on the month 5 customers and their outcomes, then score both models on 3,000 fresh ones. The old model gets 0.594 and the new one 0.613, a gain of 1.9 points that takes it close to the 0.615 ceiling. It doesn't get back to 0.756. If you'd promised the launch number on the roadmap, this is the conversation you'd need to have.
+**Retrain.** We train a new model on the month 5 customers and their outcomes, then score both models on the same fresh 3,000 as in the table above. The old model gets 0.594 and the new one 0.613, a gain of 1.9 points that takes it close to the 0.615 ceiling. It doesn't get back to 0.756. If you'd promised the launch number on the roadmap, this is the conversation you'd need to have.
 
 ## Where it goes wrong
 
