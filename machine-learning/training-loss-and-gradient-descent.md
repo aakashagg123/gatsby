@@ -49,7 +49,7 @@ The steps shrink without anyone asking them to, because the slope gets flatter a
 
 The learning rate multiplies every step, and you choose it before training starts. Google's machine learning crash course puts the two failures simply. Set it too low and the model can take a long time to converge. Set it too high and the model never converges, because the loss bounces around or keeps rising. Somewhere between is a rate that falls fast and then flattens, and each model and dataset has its own.
 
-Two more words show up in status notes. An **epoch** is one pass over all the training rows. A **mini-batch** is a small group of rows that the model learns from before it updates, so one epoch can hold many updates. Mini-batches make the loss curve noisier, and they let you train on data that would be too large to process in one go. Some optimizers also adjust step sizes for you. Adam is a well-known one, and the paper that introduced it says it computes "individual adaptive learning rates for different parameters". You still set a starting rate.
+Two more words show up in status notes. An **epoch** is one pass over all the training rows. A **mini-batch** is a small group of rows that the model learns from before it updates, so one epoch can hold many updates. Mini-batches make the loss curve noisier than using all the rows at once. Some optimizers also adjust step sizes for you. Adam is a well-known one, and the paper that introduced it says it computes "individual adaptive learning rates for different parameters". You still set a starting rate.
 
 ## Reading the loss curve
 
