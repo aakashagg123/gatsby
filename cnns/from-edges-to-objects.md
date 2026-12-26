@@ -82,7 +82,7 @@ def receptive_field(layers):
     return r
 ```
 
-The file leaves out ResNet's 1 by 1 convolutions and shortcuts, since neither widens the view. It also checks that y = x + F(x) with all-zero weights returns its input, without the ReLU that Torchvision adds afterwards. To reuse a middle stage in Torchvision, you take the output of one of the named stages, `layer1` to `layer4`, instead of the final layer.
+The receptive-field calculation leaves out ResNet's 1 by 1 convolutions and shortcuts, since neither widens the view. It also checks that y = x + F(x) with all-zero weights returns its input, without the ReLU that Torchvision adds afterwards. To reuse a middle stage in Torchvision, you take the output of one of the named stages, `layer1` to `layer4`, instead of the final layer.
 
 ## What to do next
 

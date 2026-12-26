@@ -2719,7 +2719,7 @@ GLOSSARY = [
  "k":'mean-average-precision',"t":'Mean average precision',"aliases":['mAP'],"cs":True,"cat":"Convolutional networks",
  "short":'A summary score for a detector, averaged over classes and, in COCO style, over IoU thresholds from 0.50 to 0.95.',
  "fp":"Average precision summarises the precision-recall curve for one class. The mean takes it over all classes. COCO-style 'mAP 50-95' also averages over ten IoU thresholds, so it rewards boxes that fit tightly.",
- "example":'Ultralytics lists YOLO26n at 40.9 mAP 50-95 on COCO val2017, as of 2026-12-26.',
+ "example":'Ultralytics lists YOLO26n at 40.9 mAP 50-95 on COCO, as of 2026-12-26.',
  "uses":['Comparing detectors', 'Setting a launch bar for detection'],
  "see":('What computer vision does', 'cnns/what-computer-vision-does.md'),
  "related":['intersection-over-union', 'object-detection', 'recall-precision'],

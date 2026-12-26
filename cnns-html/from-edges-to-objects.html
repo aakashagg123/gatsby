@@ -128,7 +128,7 @@
         jump *= s
     return r
 </code></pre>
-<p>The file leaves out ResNet's 1 by 1 convolutions and shortcuts, since neither widens the view. It also checks that y = x + F(x) with all-zero weights returns its input, without the ReLU that Torchvision adds afterwards. To reuse a middle stage in Torchvision, you take the output of one of the named stages, <code>layer1</code> to <code>layer4</code>, instead of the final layer.</p>
+<p>The receptive-field calculation leaves out ResNet's 1 by 1 convolutions and shortcuts, since neither widens the view. It also checks that y = x + F(x) with all-zero weights returns its input, without the ReLU that Torchvision adds afterwards. To reuse a middle stage in Torchvision, you take the output of one of the named stages, <code>layer1</code> to <code>layer4</code>, instead of the final layer.</p>
 <h2 id="what-to-do-next">What to do next</h2>
 <ul>
 <li class="task todo">Set the receptive field at your chosen layer beside the size, in pixels, of what you need to detect.</li>
