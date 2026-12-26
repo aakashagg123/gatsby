@@ -53,7 +53,7 @@ picks the lowest tier number among due modules.
 | cnns | cnns/ | scripts/build_cnns.py | 3 | 90 | 2026-10-11 |
 | system-design | system-design/ | scripts/build_system_design.py | 3 | 90 | 2026-12-23 |
 | first-principles | first-principles/ | scripts/build_first_principles.py | 3 | 90 | 2026-09-21 |
-| machine-learning | machine-learning/ | scripts/build_machine_learning.py | 3 | 90 | 2026-10 |
+| machine-learning | machine-learning/ | scripts/build_machine_learning.py | 3 | 90 | 2026-12-26 |
 | tensors | tensors/ | scripts/build_tensors.py | 3 | 90 | 2026-10 |
 | access-control | access-control/ | scripts/build_access_control.py | 3 | 90 | 2026-10-01 |
 | learning-paths | learning-paths/ | scripts/build_learning_paths.py | 3 | 90 | 2026-10 |
@@ -1315,3 +1315,8 @@ and a link to the merged PR.)
   - Cut or narrowed: unsourced superlatives and most/usually claims, the Goodfellow book entries, the TabPFN Nature paper claims (the checker could not open the hosts; replaced by the developers' TabPFN-2.5 report, arXiv:2511.08667, labelled as a vendor claim), and two glossary random-forest claims.
   - The table's `last_refreshed` for machine-learning stays at 2026-10 until the last ML batch stamps.
 
+- 2026-12-26 — machine-learning — ML foundations voice rewrite, batch 5 (lessons 7, 8 and recap) done; module complete. `ml-in-production.md`, `learning-and-doing-ml-with-claude-code.md` and `recap.md` rewritten in the human voice with no podcast quotes; primary sources only; two diagrams and the matching glossary entries updated. Independent fact-checks: every flagged row was fixed or cut and re-checked; final results CLEAN (web ok). Stamps: lesson 7 and the recap `2026-12 · medium`, lesson 8 `2026-12 · fast`, following CONTENT_FRAMEWORK section 6. With batches 1 and 4, all eight lessons and the recap are stamped 2026-12; the README stays unstamped.
+  - Cut: the Zillow and Amazon war stories and the direct Nature citation on Google Flu Trends (sources not openable or not opened), the Gama concept-drift survey (the checker could not open any host), and unsourced claims about where ML costs sit, silent failures and Claude Code habits. PSI marks 0.10 and 0.25 are now labelled the lesson's own rule of thumb.
+  - Updated to current Claude Code docs (as of 2026-12-26): plan mode, permission modes and starting mode, deny rules, sandboxing, headless runs and output styles. Every number quoted from lesson 7 and 8 code is pinned by an exact assert.
+  - Landing page and knowledge graph: the machine-learning card and its `build_graph.py` TRACKS entry moved to right after transformers.
+  - check_module: PASS, avg sentence 16.8, 6% over 30 words, Flesch 66.

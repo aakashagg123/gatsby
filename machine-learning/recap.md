@@ -2,6 +2,8 @@
 
 *Part of [Machine learning for the product and technology leader](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: medium*
+
 Imagine you have ten minutes before a review of a model that somebody else built. You won't remember eight lessons, so this page keeps one idea and one question from each, a few cases that show what goes wrong outside the classroom, and a self-test.
 
 ## Real-world examples & war stories

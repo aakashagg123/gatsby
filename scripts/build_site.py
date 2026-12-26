@@ -254,6 +254,13 @@ LANDING = """<!doctype html>
       cost of context, the KV cache, and reading a model card as memory, compute and cost.
       Runnable code in every lesson.</p>
     </a>
+    <a class="card" href="machine-learning/index.html">
+      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Foundations</span>
+      <h3>Machine learning →</h3>
+      <p>What a learned system is, what it learns from, how it learns, how to trust its
+      score, which model family to pick, and how to keep it working after launch. Runnable
+      code in every lesson.</p>
+    </a>
     <a class="card" href="ai/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
       <h3>AI engineering →</h3>
@@ -284,13 +291,6 @@ LANDING = """<!doctype html>
       <h3>Knowledge graphs →</h3>
       <p>Treat what the company knows as a product — entities and ontologies, the
       construction pipeline, GraphRAG, governance, and the business case, in product leader language.</p>
-    </a>
-    <a class="card" href="machine-learning/index.html">
-      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Foundations</span>
-      <h3>Machine learning →</h3>
-      <p>What a learned system is, what it learns from, how it learns, how to trust its
-      score, which model family to pick, and how to keep it working after launch. Runnable
-      code in every lesson.</p>
     </a>
     <a class="card" href="tensors/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Foundations</span>
