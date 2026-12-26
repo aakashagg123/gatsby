@@ -50,7 +50,7 @@ picks the lowest tier number among due modules.
 | context-engineering | context-engineering/ | scripts/build_context_engineering.py | 2 | 30 | 2026-12-11 |
 | harness-engineering | harness-engineering/ | scripts/build_site.py | 3 | 90 | 2026-09-20 |
 | flowable | flowable/ | scripts/build_site.py | 3 | 90 | 2026-09-20 |
-| cnns | cnns/ | scripts/build_cnns.py | 3 | 90 | 2026-10-11 |
+| cnns | cnns/ | scripts/build_cnns.py | 3 | 90 | 2026-12-26 |
 | system-design | system-design/ | scripts/build_system_design.py | 3 | 90 | 2026-12-23 |
 | first-principles | first-principles/ | scripts/build_first_principles.py | 3 | 90 | 2026-09-21 |
 | machine-learning | machine-learning/ | scripts/build_machine_learning.py | 3 | 90 | 2026-12-26 |
@@ -1330,3 +1330,7 @@ and a link to the merged PR.)
 - 2026-12-26 — cnns — ML foundations voice rewrite, batch 7 done; module in progress. README and lessons 1 to 4 rewritten in the human voice with no podcast quotes; primary sources only; code asserts pin the computed numbers (new `lesson1_framing.py` and `lesson4_transfer.py`); module map subtitle, build tagline and glossary entries updated. Independent fact-checks: every flagged row was fixed or cut and re-checked; final results CLEAN (web ok). Stamps: lessons 1 to 4 `2026-12 · medium`, following CONTENT_FRAMEWORK section 6 (its only cnns exception is vision-foundation-models, fast); README unstamped. Lessons 5 to 7 and the recap are to follow and keep their 2026-10 stamps.
   - The table's `last_refreshed` for cnns stays at 2026-10-11 until the last CNN batch stamps. No card move.
 
+- 2026-12-26 — cnns — ML foundations voice rewrite, batch 8 done; module complete. `cnns-vs-vision-transformers.md`, `vision-foundation-models.md`, `shipping-vision-in-production.md` and `recap.md` rewritten in the human voice with no podcast quotes; primary sources only; code asserts pin the lesson 5 numbers; three diagrams and the matching glossary entries updated (new `visual-token` term); `GLOSSARY.md` regenerated. Independent fact-check: every flagged row was fixed and re-checked; final results CLEAN (web ok). Stamps: lesson 5, lesson 7 and the recap `2026-12 · medium`, lesson 6 `2026-12 · fast`, following CONTENT_FRAMEWORK section 6. With batch 7, all seven lessons and the recap are stamped 2026-12; the README stays unstamped.
+  - Added: a section on sending images to a multimodal LLM (Anthropic vision docs, read 2026-12-26), SAM 3.1, and the CC-BY-NC licence of the SWAG weights behind the 85.3% ViT row. Fixed: the lesson 6 example now trains its probe on photos separate from the test set.
+  - Landing page and knowledge graph: the cnns card and its `build_graph.py` TRACKS entry moved to right after tensors.
+  - check_module: PASS, avg sentence 16.7, 5% over 30 words, Flesch 61.

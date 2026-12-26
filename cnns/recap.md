@@ -2,6 +2,8 @@
 
 *Part of [Convolutional networks for the product and technology leader](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: medium*
+
 <!-- voice: human -->
 
 Picture the next meeting where someone proposes a vision feature and names a model in the same breath. You now have better questions to ask than which model is newest. This page gathers them, each with a documented case or a labelled illustration behind it.
