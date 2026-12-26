@@ -43,7 +43,7 @@ Each of these is a case of **training-serving skew**, where the live system prep
 
 For the convolution layers, doubling the side of the input costs about four times the compute, as [How a convolution sees](./how-a-convolution-sees.md) shows. Video multiplies that again by frames per second and number of cameras. So a resolution request is a capacity request, even when nobody calls it that.
 
-The hardware then limits which model you can run. TensorFlow's MobileNet page lists MobileNetV3-Large on a Pixel 1 phone at 51.2 ms per image in ordinary 32-bit form and 44 ms in 8-bit form, with ImageNet top-1 accuracy of 75.2% and 73.9%. So on that phone the 8-bit version saves 7.2 ms and gives up 1.3 points. Whether that trade is good depends on your images, and [Quantization formats](../content/01-inference-internals/quantization-formats.md) covers the idea in depth.
+The hardware then limits which model you can run. TensorFlow's MobileNet page lists MobileNetV3-Large on a Pixel 1 phone at 51.2 ms per image in floating-point form and 44 ms in 8-bit form, with ImageNet top-1 accuracy of 75.2% and 73.9%. So on that phone the 8-bit version saves 7.2 ms and gives up 1.3 points. Whether that trade is good depends on your images, and [Quantization formats](../content/01-inference-internals/quantization-formats.md) covers the idea in depth.
 
 ## Real pictures drift away from your test set
 
