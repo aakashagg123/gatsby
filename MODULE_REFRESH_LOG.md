@@ -54,7 +54,7 @@ picks the lowest tier number among due modules.
 | system-design | system-design/ | scripts/build_system_design.py | 3 | 90 | 2026-12-23 |
 | first-principles | first-principles/ | scripts/build_first_principles.py | 3 | 90 | 2026-09-21 |
 | machine-learning | machine-learning/ | scripts/build_machine_learning.py | 3 | 90 | 2026-12-26 |
-| tensors | tensors/ | scripts/build_tensors.py | 3 | 90 | 2026-10 |
+| tensors | tensors/ | scripts/build_tensors.py | 3 | 90 | 2026-12-26 |
 | access-control | access-control/ | scripts/build_access_control.py | 3 | 90 | 2026-10-01 |
 | learning-paths | learning-paths/ | scripts/build_learning_paths.py | 3 | 90 | 2026-10 |
 
@@ -1320,3 +1320,9 @@ and a link to the merged PR.)
   - Updated to current Claude Code docs (as of 2026-12-26): plan mode, permission modes and starting mode, deny rules, sandboxing, headless runs and output styles. Every number quoted from lesson 7 and 8 code is pinned by an exact assert.
   - Landing page and knowledge graph: the machine-learning card and its `build_graph.py` TRACKS entry moved to right after transformers.
   - check_module: PASS, avg sentence 16.8, 6% over 30 words, Flesch 66.
+
+- 2026-12-26 — tensors — ML foundations voice rewrite, batch 6 done; module complete. README, all five lessons and the recap rewritten in the human voice with no podcast quotes; primary sources only; code asserts pin the quoted numbers; four diagrams and the tensor glossary entries updated; tagline aligned to "an ML foundations module". Independent fact-checks: every flagged row was fixed or narrowed and re-checked; final results CLEAN (web ok). Stamps: all five lessons and the recap `2026-12 · medium`, following CONTENT_FRAMEWORK section 6; the README stays unstamped.
+  - Changed: the matrix-multiplication example now uses float16, so it can be compared with NVIDIA's V100 ratio; memory is in GiB (the invented 80 GiB device fits a batch of 130); stride-0 broadcasting is described as something a real library can do, not something the module's code does; the float32 master copy is no longer described as always required.
+  - Cut: unsourced superlatives and frequency claims, and the Rumelhart (Nature) and Goodfellow citations (not opened).
+  - Landing page and knowledge graph: the tensors card and its `build_graph.py` TRACKS entry moved to right after machine-learning. README.md track row narrowed.
+  - check_module: PASS, avg sentence 15.2, 4% over 30 words, Flesch 64 (before 10.9, 2, 70).

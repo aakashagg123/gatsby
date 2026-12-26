@@ -2,6 +2,8 @@
 
 *Part of [Tensors for the product and technology leader](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: medium*
+
 <!-- voice: human -->
 
 Suppose you have ten minutes before a planning review where someone will propose training a model on hardware you already own. What would you ask? This page collects the questions, with a documented case or a labelled illustration behind each one.

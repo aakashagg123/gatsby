@@ -261,6 +261,13 @@ LANDING = """<!doctype html>
       score, which model family to pick, and how to keep it working after launch. Runnable
       code in every lesson.</p>
     </a>
+    <a class="card" href="tensors/index.html">
+      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Foundations</span>
+      <h3>Tensors →</h3>
+      <p>What the objects every model works on are, what they cost in memory and compute,
+      how a shape error can run without complaint, and how a library gets the gradient. Runnable
+      code in every lesson.</p>
+    </a>
     <a class="card" href="ai/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
       <h3>AI engineering →</h3>
@@ -291,13 +298,6 @@ LANDING = """<!doctype html>
       <h3>Knowledge graphs →</h3>
       <p>Treat what the company knows as a product — entities and ontologies, the
       construction pipeline, GraphRAG, governance, and the business case, in product leader language.</p>
-    </a>
-    <a class="card" href="tensors/index.html">
-      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Foundations</span>
-      <h3>Tensors →</h3>
-      <p>What the objects every model works on are, what they cost in memory and compute,
-      how a shape error can run without complaint, and how a library gets the gradient. Runnable
-      code in every lesson.</p>
     </a>
     <a class="card" href="cnns/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Foundations</span>

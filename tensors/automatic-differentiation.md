@@ -2,7 +2,7 @@
 
 *Part of [Tensors for the product and technology leader](./README.md)*
 
-*Last reviewed: 2026-10 · Volatility: medium*
+*Last reviewed: 2026-12 · Volatility: medium*
 
 <!-- voice: human -->
 
@@ -128,5 +128,6 @@ Run `python3 tensors/code/lesson5_autograd.py`. The cut is one line, `h = Var(h.
 - PyTorch 2.16 documentation, [Autograd mechanics](https://docs.pytorch.org/docs/2.16/notes/autograd.html), as of 2026-12-26: the graph recreated at every iteration, "what you run is what you differentiate", saved tensors, gradients accumulated into `.grad`, and the version counter for in-place changes.
 - PyTorch 2.16 documentation, [torch.Tensor.detach](https://docs.pytorch.org/docs/2.16/generated/torch.Tensor.detach.html), as of 2026-12-26: a detached tensor is cut from the current graph, never requires a gradient and shares storage with the original.
 - PyTorch 2.16 documentation, [Optimizer.zero_grad](https://docs.pytorch.org/docs/2.16/generated/torch.optim.Optimizer.zero_grad.html), as of 2026-12-26: `set_to_none=True` is the default, and parameters that receive no gradient keep `.grad` as `None`.
+- PyTorch 2.16 documentation, [Extending PyTorch](https://docs.pytorch.org/docs/2.16/notes/extending.html), as of 2026-12-26: it recommends `torch.autograd.gradcheck` to check a custom function's `backward`.
 - Kaplan et al., [*Scaling Laws for Neural Language Models*](https://arxiv.org/abs/2001.08361), 2020, as of 2026-12-26: section 2.1, the backward pass at approximately twice the forward compute, and about `6N` per training token.
 - The data, the network and the computed values are invented and come from `tensors/code/lesson5_autograd.py`.

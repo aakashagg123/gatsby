@@ -13,7 +13,7 @@
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 05</span>
     <h1>Automatic differentiation</h1>
   </div>
-  <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: medium</em></p>
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: medium</em></p>
 <!-- voice: human -->
 
 <p>Picture a new model in training, where the loss curve slopes down nicely. Weeks later someone notices that one layer still holds exactly the numbers it started with. It never learned anything, the other layers worked around it, and no alarm fired. How can a part of a model sit idle while the headline number improves?</p>
@@ -179,6 +179,7 @@ def matmul(a, b):
 <li>PyTorch 2.16 documentation, <a href="https://docs.pytorch.org/docs/2.16/notes/autograd.html">Autograd mechanics</a>, as of 2026-12-26: the graph recreated at every iteration, "what you run is what you differentiate", saved tensors, gradients accumulated into <code>.grad</code>, and the version counter for in-place changes.</li>
 <li>PyTorch 2.16 documentation, <a href="https://docs.pytorch.org/docs/2.16/generated/torch.Tensor.detach.html">torch.Tensor.detach</a>, as of 2026-12-26: a detached tensor is cut from the current graph, never requires a gradient and shares storage with the original.</li>
 <li>PyTorch 2.16 documentation, <a href="https://docs.pytorch.org/docs/2.16/generated/torch.optim.Optimizer.zero_grad.html">Optimizer.zero_grad</a>, as of 2026-12-26: <code>set_to_none=True</code> is the default, and parameters that receive no gradient keep <code>.grad</code> as <code>None</code>.</li>
+<li>PyTorch 2.16 documentation, <a href="https://docs.pytorch.org/docs/2.16/notes/extending.html">Extending PyTorch</a>, as of 2026-12-26: it recommends <code>torch.autograd.gradcheck</code> to check a custom function's <code>backward</code>.</li>
 <li>Kaplan et al., <a href="https://arxiv.org/abs/2001.08361"><em>Scaling Laws for Neural Language Models</em></a>, 2020, as of 2026-12-26: section 2.1, the backward pass at approximately twice the forward compute, and about <code>6N</code> per training token.</li>
 <li>The data, the network and the computed values are invented and come from <code>tensors/code/lesson5_autograd.py</code>.</li>
 </ul></div>
