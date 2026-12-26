@@ -37,7 +37,7 @@ The practical conclusion comes from the same course's notes on transfer learning
 
 ## Why very deep networks use shortcuts
 
-A plain block of layers replaces its input with something new, written y = F(x). A **residual block** adds to its input instead, y = x + F(x), and Torchvision's ResNet code does this in one line, `out += identity`. If the weights inside a residual block were all zero, it would pass its input through untouched, whereas a plain block would pass on nothing. Each block therefore only has to learn a correction, which is the idea Kaiming He and colleagues used to train much deeper networks. Their paper reports that an ensemble of these networks, the **ResNet** family, took first place in the classification task of the 2015 ImageNet competition (ILSVRC).
+A plain block of layers replaces its input with something new, written y = F(x). A **residual block** adds to its input instead, y = x + F(x), and Torchvision's ResNet code does this in one line, `out += identity`. If the weights in F were all zero, the formula would pass the input through untouched, whereas a plain block would pass on nothing. Torchvision's block applies a ReLU after that addition, which zeroes any negative values. Each block therefore only has to learn a correction, which is the idea Kaiming He and colleagues used to train much deeper networks. Their paper reports that an ensemble of these networks, the **ResNet** family, took first place in the classification task of the 2015 ImageNet competition (ILSVRC).
 
 ## Worked example: how far does each stage see?
 
@@ -82,7 +82,7 @@ def receptive_field(layers):
     return r
 ```
 
-The file leaves out ResNet's 1 by 1 convolutions and shortcuts, since neither widens the view. It also checks that a residual block with all-zero weights returns its input. To reuse a middle stage in Torchvision, you take the output of one of the named stages, `layer1` to `layer4`, instead of the final layer.
+The file leaves out ResNet's 1 by 1 convolutions and shortcuts, since neither widens the view. It also checks that y = x + F(x) with all-zero weights returns its input, without the ReLU that Torchvision adds afterwards. To reuse a middle stage in Torchvision, you take the output of one of the named stages, `layer1` to `layer4`, instead of the final layer.
 
 ## What to do next
 
@@ -109,6 +109,6 @@ Then ask your engineering team: our images look unlike the pre-training photos, 
 - Stanford CS231n, [*Transfer Learning*](https://cs231n.github.io/transfer-learning/): earlier features are more generic, later layers more specific to the classes of the original dataset (as of 2026-12-26).
 - Wenjie Luo, Yujia Li, Raquel Urtasun and Richard Zemel, [*Understanding the Effective Receptive Field in Deep Convolutional Neural Networks*](https://arxiv.org/abs/1701.04128), abstract: the effective receptive field "only occupies a fraction of the full theoretical receptive field" (as of 2026-12-26).
 - Kaiming He, Xiangyu Zhang, Shaoqing Ren and Jian Sun, [*Deep Residual Learning for Image Recognition*](https://arxiv.org/abs/1512.03385), abstract: layers reformulated as learning residual functions, easing the training of much deeper networks; 1st place on the ILSVRC 2015 classification task (as of 2026-12-26).
-- PyTorch torchvision, [`torchvision/models/resnet.py`](https://github.com/pytorch/vision/blob/main/torchvision/models/resnet.py): `out += identity`. The 7 by 7 stride-2 first convolution and 3 by 3 stride-2 max pool. Four stages of 3, 4, 6 and 3 blocks for ResNet-50, with the stage's stride on a 3 by 3 convolution. Also `_ops` of 1.814 for ResNet-18 and 4.089 for ResNet-50 (as of 2026-12-26).
+- PyTorch torchvision, [`torchvision/models/resnet.py`](https://github.com/pytorch/vision/blob/main/torchvision/models/resnet.py): `out += identity`, followed by a ReLU. The 7 by 7 stride-2 first convolution and 3 by 3 stride-2 max pool. Four stages of 3, 4, 6 and 3 blocks for ResNet-50, with the stage's stride on a 3 by 3 convolution. Also `_ops` of 1.814 for ResNet-18 and 4.089 for ResNet-50 (as of 2026-12-26).
 - PyTorch torchvision, [`docs/source/conf.py`](https://github.com/pytorch/vision/blob/main/docs/source/conf.py): the column for `_ops` is named "GFLOPS" (as of 2026-12-26).
 - The inspection team and the scratch are invented. The receptive fields are computed in `cnns/code/lesson3_receptive_field.py`.

@@ -76,7 +76,8 @@ def main():
     assert sizes == [224, 112, 56, 28, 14, 7]
     assert 224 // sizes[-1] == 32
 
-    # 5. A residual block with all-zero weights passes its input through. A plain one does not.
+    # 5. In y = x + F(x), all-zero weights return the input. A plain block does not. (Torchvision
+    # applies a ReLU after the addition; this check models the formula only.)
     x = [0.5, -1.0, 2.0]
     zeros = [[0.0] * 3 for _ in range(3)]
     assert residual_block(x, zeros) == x
