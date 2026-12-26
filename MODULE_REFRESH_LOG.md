@@ -1326,3 +1326,7 @@ and a link to the merged PR.)
   - Cut: unsourced superlatives and frequency claims, and the Rumelhart (Nature) and Goodfellow citations (not opened).
   - Landing page and knowledge graph: the tensors card and its `build_graph.py` TRACKS entry moved to right after machine-learning. README.md track row narrowed.
   - check_module: PASS, avg sentence 15.2, 4% over 30 words, Flesch 64 (before 10.9, 2, 70).
+
+- 2026-12-26 — cnns — ML foundations voice rewrite, batch 7 done; module in progress. README and lessons 1 to 4 rewritten in the human voice with no podcast quotes; primary sources only; code asserts pin the computed numbers (new `lesson1_framing.py` and `lesson4_transfer.py`); module map subtitle, build tagline and glossary entries updated. Independent fact-checks: every flagged row was fixed or cut and re-checked; final results CLEAN (web ok). Stamps: lessons 1 to 4 `2026-12 · medium`, following CONTENT_FRAMEWORK section 6 (its only cnns exception is vision-foundation-models, fast); README unstamped. Lessons 5 to 7 and the recap are to follow and keep their 2026-10 stamps.
+  - The table's `last_refreshed` for cnns stays at 2026-10-11 until the last CNN batch stamps. No card move.
+
