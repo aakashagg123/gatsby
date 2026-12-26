@@ -22,7 +22,7 @@ The first five come from documentation and papers. The last two are invented to 
 
 **The loss that rewarded a shrug (an illustration).** A team subtracts labels of shape `(n,)` from predictions of shape `(n, 1)`. The code runs, and on our invented data a model that gives everyone the same guess scores better than a perfect one. The [numbers come from the lesson 2 code](./operations-and-broadcasting.md).
 
-**The layer that never trained (an illustration).** A team copies a hidden layer's output out of the gradient graph. On our invented data the loss still falls from 0.816 to 0.396, close to the 0.385 of the intact network, while the hidden weights never change. The [numbers come from the lesson 5 code](./automatic-differentiation.md).
+**The layer that never trained (an illustration).** A team takes a hidden layer's output out of the gradient graph. On our invented data the loss still falls from 0.816 to 0.396, close to the 0.385 of the intact network, while the hidden weights never change. The [numbers come from the lesson 5 code](./automatic-differentiation.md).
 
 ## Module recap
 

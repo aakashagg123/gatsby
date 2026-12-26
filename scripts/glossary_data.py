@@ -2491,7 +2491,7 @@ GLOSSARY = [
  {
  "k":'tensor-stride',"t":'Stride (memory layout)',"aliases":["strides"],"cat":"Tensors",
  "short":"How far to move in a tensor's flat storage to step one place along an axis.",
- "fp":'A tensor is stored as one flat list in row-major order. The strides turn an index into a position in that list. A stride of 0 re-reads the same number. PyTorch documents that its expand method stretches a size-one axis this way, without allocating new memory.',
+ "fp":'In the tensors module library, as in new NumPy arrays unless otherwise specified, a new tensor is stored in row-major order. Views can use other strides. The strides turn an index into a position in that list. A stride of 0 re-reads the same number. PyTorch documents that its expand method stretches a size-one axis this way, without allocating new memory.',
  "example":'A (1000, 4) table has strides (4, 1). A (4,) vector can be stretched to (1000, 4) with strides (0, 1).',
  "uses":['Understanding views and reshapes', 'Understanding broadcasting without copies'],
  "see":('What a tensor is: shape, rank and dtype', 'tensors/what-a-tensor-is.md'),
@@ -2644,8 +2644,8 @@ GLOSSARY = [
  {
  "k":'computational-graph',"t":'Computational graph',"aliases":["autograd graph"],"cat":"Tensors",
  "short":'The record of operations that automatic differentiation builds during the forward pass.',
- "fp":'Each node is a value and the operation that made it. The backward pass walks the graph in reverse. A value copied out of the graph has no history, so layers before it get no gradient and never learn.',
- "example":"Cutting the graph after the hidden layer gave that layer a gradient of exactly 0 while the output layer's was 0.228.",
+ "fp":'Each node is a value and the operation that made it. The backward pass walks the graph in reverse. A value taken out of the graph has no history. Layers whose only path to the loss runs through it get no gradient and do not learn.',
+ "example":"In this module's small library, cutting the graph after the hidden layer gave that layer a gradient of exactly 0, while the largest output-layer gradient was 0.228.",
  "uses":['Debugging a frozen layer', 'Understanding why training uses memory'],
  "see":('Automatic differentiation', 'tensors/automatic-differentiation.md'),
  "related":['automatic-differentiation', 'activation-memory'],
@@ -2662,7 +2662,7 @@ GLOSSARY = [
  {
  "k":'gradient-check',"t":'Gradient check',"aliases":["numerical gradient"],"cat":"Tensors",
  "short":'Comparing an automatic gradient with a slow numerical slope to catch a wrong backward rule.',
- "fp":'Nudge one weight up and down by a tiny amount, measure how the loss moves, and compare with the gradient from the backward pass. They should agree to many digits. It is the standard test for a new or custom layer.',
+ "fp":'Nudge one weight up and down by a tiny amount, measure how the loss moves, and compare with the gradient from the backward pass. They should agree to many digits. The PyTorch documentation recommends torch.autograd.gradcheck to check the backward method of a custom function.',
  "example":'Autograd and a numerical slope agreed to better than 10^-9 on four weights of the churn network.',
  "uses":['Testing a custom layer'],
  "see":('Automatic differentiation', 'tensors/automatic-differentiation.md'),

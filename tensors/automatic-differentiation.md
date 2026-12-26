@@ -60,7 +60,7 @@ We build the churn network from the machine learning module out of our own small
 
 **What happens if you forget to clear?** A second forward and backward pass doubles the gradients.
 
-**What if the graph is cut?** We copy the hidden layer's output out of the graph, which is what detaching a value does in PyTorch. The hidden weights now get a gradient of exactly zero, while the largest gradient in the output weights is 0.228. Then we train both versions for 300 steps with a step size of 0.8.
+**What if the graph is cut?** We take the hidden layer's output out of the graph by wrapping its values in a new node with no history. PyTorch's `detach` also returns a tensor cut from the graph, one that shares the original's storage. In our small library the hidden weights now get a gradient of exactly zero (PyTorch's `zero_grad` page says a parameter that receives none keeps `None`), while the largest gradient in the output weights is 0.228. Then we train both versions for 300 steps with a step size of 0.8.
 
 | Network | Loss at start | Loss after 300 steps | Hidden layer changed? |
 | --- | --- | --- | --- |
@@ -112,7 +112,7 @@ Run `python3 tensors/code/lesson5_autograd.py`. The cut is one line, `h = Var(h.
 - [ ] Log the size of the gradient for each layer and alert on zero or missing values.
 - [ ] Compare any custom backward rule with a numerical slope before it ships.
 - [ ] Confirm the training loop clears gradients every step, unless it accumulates them on purpose.
-- [ ] Look for places where values are detached or copied out of the graph, and ask why each one is there.
+- [ ] Look for places where values are detached or otherwise taken out of the graph, and ask why each one is there.
 
 ## Related lessons
 
@@ -126,7 +126,7 @@ Run `python3 tensors/code/lesson5_autograd.py`. The cut is one line, `h = Var(h.
 
 - Baydin, Pearlmutter, Radul and Siskind, [*Automatic Differentiation in Machine Learning: a Survey*](https://www.jmlr.org/papers/volume18/17-468/17-468.pdf), Journal of Machine Learning Research 18, 2018, as of 2026-12-26: section 3.2, reverse mode as a generalized backpropagation, one reverse pass for a full gradient against n forward passes, and storage growing in the worst case with the number of operations.
 - PyTorch 2.16 documentation, [Autograd mechanics](https://docs.pytorch.org/docs/2.16/notes/autograd.html), as of 2026-12-26: the graph recreated at every iteration, "what you run is what you differentiate", saved tensors, gradients accumulated into `.grad`, and the version counter for in-place changes.
-- PyTorch 2.16 documentation, [torch.Tensor.detach](https://docs.pytorch.org/docs/2.16/generated/torch.Tensor.detach.html), as of 2026-12-26: a detached tensor is cut from the current graph and never requires a gradient.
+- PyTorch 2.16 documentation, [torch.Tensor.detach](https://docs.pytorch.org/docs/2.16/generated/torch.Tensor.detach.html), as of 2026-12-26: a detached tensor is cut from the current graph, never requires a gradient and shares storage with the original.
 - PyTorch 2.16 documentation, [Optimizer.zero_grad](https://docs.pytorch.org/docs/2.16/generated/torch.optim.Optimizer.zero_grad.html), as of 2026-12-26: `set_to_none=True` is the default, and parameters that receive no gradient keep `.grad` as `None`.
 - Kaplan et al., [*Scaling Laws for Neural Language Models*](https://arxiv.org/abs/2001.08361), 2020, as of 2026-12-26: section 2.1, the backward pass at approximately twice the forward compute, and about `6N` per training token.
 - The data, the network and the computed values are invented and come from `tensors/code/lesson5_autograd.py`.
