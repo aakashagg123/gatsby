@@ -1309,3 +1309,9 @@ and a link to the merged PR.)
   - Cut: lesson 5's decode-bandwidth derivation (linked instead), "widely used", "best-known", "well-known", unsourced most/many generalisations, "tiled attention is standard", and every reader-facing "fact-check pending" note. Asserts in lessons 4-6 code pin every quoted number.
   - Landing page and knowledge graph: the transformers card and its `build_graph.py` TRACKS entry moved into the revised group, right after system-design.
   - check_module: PASS, avg sentence 17.4, 10% over 30 words, Flesch 61 (start of the rewrite 11.2, 1, 68).
+
+- 2026-12-26 — machine-learning — ML foundations voice rewrite, batch 4 (lessons 3-6) done; module in progress. `training-loss-and-gradient-descent.md`, `generalization-overfitting-and-bias-variance.md`, `measuring-a-model.md` and `model-families.md` rewritten in the human voice with no podcast quotes; primary sources only; diagrams for lessons 3, 5 and 6 and the matching glossary entries updated. Independent fact-check CLEAN (web ok) after the FIX passes. Stamps: lessons 3 to 6 `2026-12 · medium`, following CONTENT_FRAMEWORK section 6. Lessons 7, 8 and the recap are unchanged at 2026-10.
+  - Method fixed: lesson 5 chose its cutoff on the test rows; it now chooses on 4,000 separate validation customers (still 0.19 and $28,590). Every quoted number in lessons 3-6 is pinned by an exact assert.
+  - Cut or narrowed: unsourced superlatives and most/usually claims, the Goodfellow book entries, the TabPFN Nature paper claims (the checker could not open the hosts; replaced by the developers' TabPFN-2.5 report, arXiv:2511.08667, labelled as a vendor claim), and two glossary random-forest claims.
+  - The table's `last_refreshed` for machine-learning stays at 2026-10 until the last ML batch stamps.
+
