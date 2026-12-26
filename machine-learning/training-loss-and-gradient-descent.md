@@ -8,7 +8,7 @@
 
 Your team asked for another week of training, and the status note says the model is "still learning". You're the one who decides whether that week is worth it, and you can't tell from the note whether the model improved on Tuesday or stopped improving the week before. There is a chart that answers this, and reading it takes a few minutes once you know what training is doing.
 
-Training is a loop with four steps. The model makes predictions on past cases, a **loss** function turns its mistakes into one number, the loop works out which way to nudge each parameter to lower that number. Then it nudges them a small step, and it repeats until the number stops falling, or until someone stops it. The nudging method is **gradient descent**, where the *gradient* is the slope of the loss for each parameter and the size of the step is set by the *learning rate*. A large language model is trained with a far bigger version of the same idea, which is why this small loop is worth understanding.
+Training is a loop with four steps. The model makes predictions on past cases, a **loss** function turns its mistakes into one number, and the loop works out which way to nudge each parameter to lower that number. Then it nudges them a small step, and it repeats until the number stops falling, or until someone stops it. The nudging method is **gradient descent**, where the *gradient* is the slope of the loss for each parameter and the size of the step is set by the *learning rate*. A large language model is trained with a far bigger version of the same idea, which is why this small loop is worth understanding.
 
 ## Walking downhill in fog
 
@@ -96,7 +96,7 @@ Now keep the data, model and code, and change only the learning rate.
 | --- | --- |
 | 0.01 | After 150 epochs the training loss is 0.563, still far from done |
 | 0.5 | After 150 epochs it is 0.403 |
-| 60 | Over 20 epochs it swings between 0.92 and 3.69 and doesn't settle |
+| 60 | Over 20 epochs it swings between 0.92 and 3.69; in the last 5 it still moves between 0.94 and 2.23 |
 
 One number decided whether the run worked. So when a run fails, "we tried it and ML didn't work" is too early a conclusion until someone has tried a different rate.
 

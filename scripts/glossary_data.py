@@ -2195,7 +2195,7 @@ GLOSSARY = [
  "k":"learning-rate","t":"Learning rate","cat":"Machine learning",
  "short":"How big a step training takes on each update.",
  "fp":"Too small and training crawls. Too large and each step overshoots, so the loss jumps around or grows. A short search over a few values is cheap next to a bad long run.",
- "example":"On the same churn data, a rate of 0.01 was still far from done after 150 epochs, 0.5 converged, and 60 never settled.",
+ "example":"On the same churn data, a rate of 0.01 was still far from done after 150 epochs, 0.5 converged, and 60 was still swinging after 20 epochs.",
  "uses":["Diagnosing a run that stalls or diverges","Budgeting experiments"],
  "see":("Training: loss and gradient descent","machine-learning/training-loss-and-gradient-descent.md"),
  "related":["gradient-descent","epoch"],
@@ -2320,7 +2320,7 @@ GLOSSARY = [
 {
  "k":"random-forest","t":"Random forest","cat":"Machine learning",
  "short":"Many decision trees, each trained on a random sample, whose answers are averaged.",
- "fp":"Each tree sees a random sample of the rows and a random subset of the columns. Their quirks differ, so some errors cancel when the answers are combined. This lowers variance. Leo Breiman described the method in 2001.",
+ "fp":"Each tree is grown on a random sample of the rows, and each split considers a random subset of the columns. Their quirks differ, so some errors cancel when the answers are combined. This lowers variance. Leo Breiman described the method in 2001.",
  "example":"Five hundred trees vote, and the share voting 'will cancel' becomes the risk score.",
  "uses":["A strong first model on table data","Reducing overfitting of a single tree"],
  "see":("Model families: linear models, trees and neural networks","machine-learning/model-families.md"),

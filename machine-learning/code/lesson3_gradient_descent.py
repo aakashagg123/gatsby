@@ -92,6 +92,8 @@ if __name__ == "__main__":
     assert round(100 * r["balanced"], 1) == 67.4
     assert len(r["slow"]) == 150 and round(r["slow"][-1], 3) == 0.563
     assert len(r["wild"]) == 20 and round(min(r["wild"]), 2) == 0.92 and round(max(r["wild"]), 2) == 3.69
+    last = r["wild"][-5:]                                                     # still swinging at the end
+    assert (round(min(last), 2), round(max(last), 2)) == (0.94, 2.23)
     assert round(math.log(2), 3) == 0.693 and round(-math.log(0.02), 2) == 3.91   # log-loss examples
     rows, labels = make_customers(4000)
     assert sum(split(rows, labels)[1]) == 540                                 # cutoff = 540 / 3,000 = 18%
