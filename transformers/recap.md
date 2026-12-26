@@ -2,6 +2,8 @@
 
 *Part of [Transformers for the product and technology leader](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: medium*
+
 ## Real-world examples
 
 **The paper that started it (2017).** *Attention Is All You Need* has eight authors. Six are listed at Google Brain or Google Research. Of the other two, Aidan Gomez is listed at the University of Toronto, and the footnotes say his work was done while at Google Brain and Illia Polosukhin's while at Google Research. It dropped the recurrent networks that read text one word at a time and built a model on attention alone, with a feed-forward layer in each block. 🎯 *Takeaway:* that block, attention plus a feed-forward layer, is still the core of GPT-2, Mixtral and DeepSeek-V3, and the hybrids keep it in part, which is why [the shape](./the-shape-of-a-transformer.md) is worth learning once.

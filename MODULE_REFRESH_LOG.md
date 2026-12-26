@@ -31,7 +31,7 @@ picks the lowest tier number among due modules.
 | building-ai-native-products | building-ai-native-products/ | scripts/build_building_ai_native_products.py | 1 | 45 | 2026-12-08 |
 | explainers | explainers/ | scripts/build_explainers.py | 1 | 45 | 2026-11-10 |
 | fine-tuning | fine-tuning/ | scripts/build_fine_tuning.py | 1 | 45 | 2026-11-14 |
-| transformers | transformers/ | scripts/build_transformers.py | 1 | 45 | 2026-11-15 |
+| transformers | transformers/ | scripts/build_transformers.py | 1 | 45 | 2026-12-26 |
 | knowledge-graphs | knowledge-graphs/ | scripts/build_knowledge_graphs.py | 1 | 45 | 2026-11-16 |
 | ai-engineering | content/ | scripts/build_html.py | 1 | 45 | 2026-11-18 |
 | agentic-ai | agentic-ai/ | scripts/build_agentic_ai.py | 2 | 30 | 2026-12-12 |
@@ -1302,3 +1302,10 @@ and a link to the merged PR.)
   - Glossary: `feed-forward-layer` and `layer-normalization` explanations narrowed to match.
   - The table's `last_refreshed` for transformers stays at 2026-11-15 until lessons 4-6 and the recap are checked and stamped.
   - check_module: PASS, avg sentence 14.2, 5% over 30 words, Flesch 66 (before 11.2, 1, 68). Next: ML foundations batch 3 (transformers lessons 4-6 and recap).
+
+- 2026-12-26 — transformers — ML foundations voice rewrite, batch 3 done; module complete. Lessons 4-6 and the recap rewritten in the human teaching voice (no podcast quotes), with two diagram overrides and the tagline aligned to "an ML foundations module". Independent fact-check (research-fact-checker): web access ok, CLEAN: yes, 64 rows all OK. Stamped `Last reviewed: 2026-12`: position-and-the-cost-of-context, generating-text-and-the-kv-cache and recap medium, variants-and-reading-a-model-card fast. With batch 2, every transformers lesson and the recap now carry a stamp backed by an independent check; the README stays unstamped. `last_refreshed` set to 2026-12-26.
+  - Facts fixed: lesson 4 order-blindness difference 0.0 (was 4.4 × 10⁻¹⁵, which the code no longer printed); FlashAttention-3 740 TFLOPs/s marked FP16 and dated (v2, 12 July 2024); Qwen3-Next context from its card (262,144 native, 1,010,000 extended); lesson 6 cards now show feed-forward sizes (11,008 and 14,336), and the mixture comparison is reframed as two changes (2 experts, each 1.30 times wider); recap author affiliations from Vaswani's first page; Llama 2 GQA from Meta's model card (70B only; "34B" cut).
+  - Added: lesson 6 section on reasoning traces as a cache and cost driver; rotary's "pre-defined parameters" (RoFormer section 3.2.2); Shazeer 2019, Gated DeltaNet and Mixtral Table 1 as sources. Lesson 5 links system-design/genai-and-agent-platforms as the serving home, with matching numbers (16 and 68 requests on 80 GiB).
+  - Cut: lesson 5's decode-bandwidth derivation (linked instead), "widely used", "best-known", "well-known", unsourced most/many generalisations, "tiled attention is standard", and every reader-facing "fact-check pending" note. Asserts in lessons 4-6 code pin every quoted number.
+  - Landing page and knowledge graph: the transformers card and its `build_graph.py` TRACKS entry moved into the revised group, right after system-design.
+  - check_module: PASS, avg sentence 17.4, 10% over 30 words, Flesch 61 (start of the rewrite 11.2, 1, 68).
