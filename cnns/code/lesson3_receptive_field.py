@@ -46,6 +46,7 @@ def main():
     assert three_small == 27 * c * c == 110_592
     assert one_large == 49 * c * c == 200_704
     assert receptive_field([(7, 1)]) == receptive_field([(3, 1)] * 3) == 7
+    assert round(100 * three_small / one_large) == 55
 
     # 3. Downsampling speeds it up. A ResNet stem: 7x7 conv stride 2, then 3x3 max pool stride 2.
     stem = [(7, 2), (3, 2)]
@@ -55,6 +56,15 @@ def main():
     # ResNet-50 layer1: three bottleneck blocks, one 3x3 each (the 1x1 convs add nothing).
     assert [receptive_field(stem + [(3, 1)] * n) for n in (1, 2, 3)] == [19, 27, 35]
     assert 224 // 56 == 4 and 224 // 7 == 32                  # pixels per position: layer1 vs last stage
+
+    # The end of each ResNet-50 stage. Blocks per stage are 3, 4, 6, 3, and torchvision puts a
+    # stage's stride on the 3x3 convolution of its first block. 1x1 convolutions add nothing.
+    layers, ends = list(stem), [receptive_field(stem)]
+    for blocks, first_stride in ((3, 1), (4, 2), (6, 2), (3, 2)):
+        layers += [(3, first_stride)] + [(3, 1)] * (blocks - 1)
+        ends.append(receptive_field(layers))
+    print("receptive field after stem and layer1 to layer4:", ends)
+    assert ends == [11, 35, 91, 267, 427]
 
     # 4. Feature-map sizes through torchvision's ResNet layout for a 224 x 224 input.
     sizes = [224]

@@ -2673,7 +2673,7 @@ GLOSSARY = [
 {
  "k":'image-classification',"t":'Image classification',"cat":"Convolutional networks",
  "short":"The vision job that gives one label per image, such as 'shelf empty'.",
- "fp":'The model scores every class it knows and the highest score wins. It says what is in the image, not where. It is the cheapest vision job to label, because a person only picks one label.',
+ "fp":'The model scores every class it knows and the highest score wins. It says what is in the image, not where. It takes the least labelling work of the vision jobs, because a person only picks one label.',
  "example":"A shelf photo is labelled 'full', 'partly empty' or 'empty'.",
  "uses":['Choosing the simplest framing for a product question', 'Estimating labelling cost'],
  "see":('What computer vision does', 'cnns/what-computer-vision-does.md'),
@@ -2682,7 +2682,7 @@ GLOSSARY = [
 {
  "k":'object-detection',"t":'Object detection',"cat":"Convolutional networks",
  "short":'The vision job that finds each object and draws a box around it, with a label and a score.',
- "fp":'A detector returns a list of boxes per image. Each box has four corner coordinates, a class and a score. Labelling means drawing every box, so it costs much more than labelling a whole image.',
+ "fp":'A detector returns a list of boxes per image. Each box has four corner coordinates, a class and a score. Labelling means drawing every box, which takes more work than picking one label for the image.',
  "example":'A detector returns 12 boxes on a shelf photo, one per product, each labelled with the product type.',
  "uses":['Counting or locating items', 'Pricing a labelling project'],
  "see":('What computer vision does', 'cnns/what-computer-vision-does.md'),
@@ -2691,7 +2691,7 @@ GLOSSARY = [
 {
  "k":'image-segmentation',"t":'Image segmentation',"aliases":['semantic segmentation', 'instance segmentation'],"cat":"Convolutional networks",
  "short":'The vision job that labels pixels: which pixels belong to which class or object.',
- "fp":'Semantic segmentation gives every pixel a class, such as road or sky. Instance segmentation also separates objects, such as car 1 and car 2. It is the most detailed and the most expensive of the common vision jobs to label.',
+ "fp":'Semantic segmentation gives every pixel a class, such as road or sky. Instance segmentation also separates objects, such as car 1 and car 2. It is the most detailed of these jobs, and tracing masks takes more labelling work than drawing boxes.',
  "example":'A mask marks exactly which pixels of a photo are the damaged part of a panel.',
  "uses":['Measuring area or shape', 'Deciding whether boxes are enough'],
  "see":('What computer vision does', 'cnns/what-computer-vision-does.md'),
@@ -2781,7 +2781,7 @@ GLOSSARY = [
 {
  "k":'max-pooling',"t":'Max pooling',"aliases":['pooling layer', 'pooling layers', 'average pooling'],"cat":"Convolutional networks",
  "short":'A weight-free layer that shrinks a feature map by keeping the largest value in each small window.',
- "fp":'The most common setting is a 2 by 2 window with stride 2, which halves each side and keeps a quarter of the values. Average pooling keeps the mean instead.',
+ "fp":'A 2 by 2 window with stride 2, which the CS231n course notes call the most common form, halves each side and keeps a quarter of the values. Average pooling keeps the mean instead.',
  "example":'A 224 by 224 by 64 map pooled 2 by 2 at stride 2 becomes 112 by 112 by 64.',
  "uses":["Reading a network's downsampling steps"],
  "see":('How a convolution sees', 'cnns/how-a-convolution-sees.md'),
@@ -2798,7 +2798,7 @@ GLOSSARY = [
 },
 {
  "k":'im2col',"t":'im2col',"cs":True,"cat":"Convolutional networks",
- "short":'A common way to compute a convolution: stretch every window into a column, then do one big matrix multiplication.',
+ "short":'One way to compute a convolution: stretch every window into a column, then do one big matrix multiplication.',
  "fp":'Turning a convolution into one matrix multiply lets it use fast matrix code. It also means the matrix-multiplication cost rules apply to convolutions.',
  "example":'96 kernels of 11 by 11 by 3 become a 96 by 363 weight matrix multiplied against one column per output position.',
  "uses":['Estimating convolution compute'],
@@ -2808,7 +2808,7 @@ GLOSSARY = [
 {
  "k":'receptive-field',"t":'Receptive field',"aliases":['receptive fields'],"cat":"Convolutional networks",
  "short":'The patch of the original image that one value in a layer can depend on.',
- "fp":'Each layer looks at a small window of the layer before it, so the patch grows with depth. Downsampling makes it grow faster. Compare it with the size of what you need to detect.',
+ "fp":'Each layer looks at a small window of the layer before it, so the patch grows with depth. Downsampling makes it grow faster. The region with real influence is smaller than this theoretical patch. Compare it with the size of what you need to detect.',
  "example":'Three stacked 3 by 3 layers at stride 1 have a 7 by 7 receptive field.',
  "uses":["Choosing which layer's features to reuse", 'Checking that a model can see a whole object'],
  "see":('From edges to objects', 'cnns/from-edges-to-objects.md'),
@@ -2826,7 +2826,7 @@ GLOSSARY = [
 {
  "k":'resnet',"t":'ResNet',"aliases":['ResNet-50', 'ResNet-18'],"cs":True,"cat":"Convolutional networks",
  "short":'A family of deep convolutional networks built from residual blocks. It won the ILSVRC 2015 ImageNet challenge.',
- "fp":'ResNets come in depths such as 18, 50, 101 and 152 layers. ResNet-50 is a common baseline backbone: about 25.6 million parameters in torchvision.',
+ "fp":'ResNets come in depths such as 18, 50, 101 and 152 layers. ResNet-50, the version used in this module, has about 25.6 million parameters in torchvision.',
  "example":"A team starts from torchvision's ResNet-50 weights and trains a new 4-class head.",
  "uses":['Picking a baseline backbone', 'Reading model tables'],
  "see":('From edges to objects', 'cnns/from-edges-to-objects.md'),
@@ -2835,7 +2835,7 @@ GLOSSARY = [
 {
  "k":'transfer-learning',"t":'Transfer learning',"cat":"Convolutional networks",
  "short":'Reusing a model trained on one large dataset as the starting point for your task.',
- "fp":'Few teams train vision models from scratch. They take a pre-trained network and either freeze it and train a small head, or fine-tune some or all of it. How much data you have and how similar it is decide which.',
+ "fp":'The CS231n course notes say very few people train a whole convolutional network from scratch. They take a pre-trained network and either freeze it and train a small head, or fine-tune some or all of it. How much data you have and how similar it is decide which.',
  "example":'An ImageNet-trained ResNet-50, frozen, with a new 4-class layer of 8,196 parameters.',
  "uses":['Cutting the labelling budget', 'Choosing between a frozen backbone and fine-tuning'],
  "see":('Transfer learning and labels', 'cnns/transfer-learning-and-labels.md'),
@@ -2844,9 +2844,9 @@ GLOSSARY = [
 {
  "k":'linear-probe',"t":'Linear probe',"aliases":['linear probes', 'linear probing'],"cat":"Convolutional networks",
  "short":"A single linear classifier trained on top of a frozen model's features.",
- "fp":"It is the cheapest way to test whether a pre-trained model's features fit your task. If it meets the bar, you may not need fine-tuning at all.",
+ "fp":"It is a cheap way to test whether a pre-trained model's features fit your task. If it meets the bar, you may not need fine-tuning at all.",
  "example":'Train one linear layer on DINOv2 features for 4 defect classes and compare with fine-tuning.',
- "uses":['Getting a first baseline in a day', 'Comparing backbones fairly'],
+ "uses":['Getting a first baseline quickly', 'Comparing backbones fairly'],
  "see":('Transfer learning and labels', 'cnns/transfer-learning-and-labels.md'),
  "related":['transfer-learning', 'vision-foundation-model'],
 },

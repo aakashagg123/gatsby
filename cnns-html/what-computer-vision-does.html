@@ -6,7 +6,7 @@
 <title>What computer vision does: the four jobs — Convolutional networks</title>
 </head>
 <body><header class="topbar">
-  <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>Convolutional networks</span><em>a foundation module</em></a>
+  <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>Convolutional networks</span><em>an ML foundations module</em></a>
   <nav class="topnav"><a class="Button" data-variant="ghost" data-color="secondary" data-size="sm" data-pill href="../index.html"><span class="ButtonInner">← All courses</span></a></nav>
 </header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink active" href="what-computer-vision-does.html">1 · What computer vision does: the four jobs</a><a class="modlink" href="how-a-convolution-sees.html">2 · How a convolution sees: one small grid, used everywhere</a><a class="modlink" href="from-edges-to-objects.html">3 · From edges to objects: what depth buys</a><a class="modlink" href="transfer-learning-and-labels.html">4 · Transfer learning and labels: start from someone else&#x27;s model</a><a class="modlink" href="cnns-vs-vision-transformers.html">5 · CNNs vs. vision transformers: picking a backbone</a><a class="modlink" href="vision-foundation-models.html">6 · Vision foundation models: CLIP, DINO and SAM</a><a class="modlink" href="shipping-vision-in-production.html">7 · Shipping vision in production</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
   <div class="hero">
@@ -14,18 +14,11 @@
     <h1>What computer vision does: the four jobs</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: medium</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>Computer vision turns pixels into a decision. Most products ask one of four questions about an image. <strong>What is in it?</strong> That is classification. <strong>Where is each thing?</strong> That is detection, which draws a box around each object. <strong>Which pixels belong to what?</strong> That is segmentation, which colours every pixel. <strong>What is it similar to?</strong> That is an embedding, a list of numbers you can search and compare.</p>
-<p>The four jobs differ in what they cost to label, how you measure them and how fast they run. A box costs more to draw than a label. A mask costs more than a box. So the first product decision is the framing: pick the least detailed output that still answers the product question.</p>
-<p>This lesson is about that choice. It does not explain how an image becomes numbers. <a href="../tensors/what-a-tensor-is.html">What a tensor is</a> covers that: an image batch is a grid of shape (batch, channels, height, width).</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the product leader</strong></p>
-<p><strong>Why it matters</strong> — The framing sets the labelling budget, the metric and the latency. A team that asks for masks when a yes-or-no label would do can spend many times the labelling money for no product gain.</p>
-<p><strong>What it changes in your decisions</strong> — You write the product question first, then pick the job. You ask what each output costs to label, and which metric will decide launch.</p>
-<p><strong>Ask your eng team</strong> — <em>"What is the simplest output that answers our product question, and what would it cost us to label 5,000 images for it?"</em></p>
-<p><strong>Risk if ignored</strong> — A detection project that should have been a classifier. Months go into drawing boxes. The product only ever needed to know whether a shelf was empty.</p>
-</blockquote>
-<h2 id="the-mental-model-four-questions-four-outputs">The mental model: four questions, four outputs</h2>
+<!-- voice: human -->
+
+<p>A retailer asks for a system that "detects empty shelves", and the word <em>detects</em> quietly settles the design. An engineer hears object detection. The plan now includes drawing a box around every product in thousands of photos, and the labelling budget is gone before anyone has checked whether the store manager needs boxes at all. The manager may only want to know which shelf to walk to.</p>
+<p>Computer vision turns pixels into a decision, and you can sort many product requests into one of four questions about an image. What is in it is <strong>classification</strong>. Where each thing is gets answered by <strong>detection</strong>, which draws a box around every object. Which pixels belong to what is <strong>segmentation</strong>, which assigns every pixel. And what the image resembles is an <strong>embedding</strong>, a list of numbers you can search and compare. Choosing among these is a product decision, because it sets what your labellers do all day, which score decides launch and how long each image takes to process.</p>
+<h2 id="four-questions-four-outputs">Four questions, four outputs</h2>
 <style>
 .cn{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-info-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -58,121 +51,135 @@
 <p class="cn-foot">pick the least detailed output that answers the product question</p>
 </div>
 
-<p>Read the four jobs as a ladder of detail. Each step down tells you more about the image, and each step costs more to label and to run. The embedding sits beside the ladder. It needs no labels for the answer itself, only for testing.</p>
-<h2 id="mechanics">Mechanics</h2>
-<h3 id="classification">Classification</h3>
-<p>The model returns one score per class. The highest score wins. A classifier trained on ImageNet, the standard benchmark, scores 1,000 classes. A product classifier might score three: "shelf full", "shelf partly empty", "shelf empty".</p>
-<p>You measure it with accuracy, or better, with precision and recall per class. <a href="../machine-learning/measuring-a-model.html">Measuring a model</a> covers both, and how to pick a threshold from the cost of each error.</p>
-<h3 id="detection">Detection</h3>
-<p>The model returns a list of boxes. Each box has four corner coordinates, a label and a score. Torchvision's detection models document this output: <code>boxes</code> as <code>[x1, y1, x2, y2]</code>, plus <code>labels</code> and <code>scores</code>, one entry per object found.</p>
-<p>A predicted box rarely matches the true box exactly. So detection is measured with <strong>intersection over union (IoU)</strong>: the overlap of the two boxes divided by the area they cover together. A box counts as correct when its IoU passes a threshold. The usual summary is <strong>mean average precision (mAP)</strong>. The Common Objects in Context (COCO) benchmark's evaluation code averages it over ten IoU thresholds, from 0.50 to 0.95 in steps of 0.05. Model tables often label this "mAP 50-95".</p>
-<h3 id="segmentation">Segmentation</h3>
-<p>The model returns a mask: a label for every pixel. <strong>Semantic</strong> segmentation labels each pixel with a class, such as "road". <strong>Instance</strong> segmentation also separates objects, such as car 1 and car 2. Torchvision's Mask R-CNN returns one mask per detected object, as a grid of values between 0 and 1 that you threshold, usually at 0.5.</p>
-<h3 id="embeddings">Embeddings</h3>
-<p>The model returns a vector, often hundreds or thousands of numbers long. A ResNet-50's last layer before its classifier, for example, holds 2,048. Similar images get nearby vectors. You can then search a catalogue for look-alikes, group photos, or find duplicates. The search side is the same as for text: see <a href="../rag-vector-databases/embeddings-and-semantic-search.html">Embeddings and semantic search</a>. <a href="vision-foundation-models.html">Vision foundation models</a> covers models that produce good image vectors with no labels.</p>
+<p>It helps to read the first three as a ladder of detail, where each step tells you more about the image and asks more of the person labelling it. The embedding sits off to one side, because it produces a description you compare rather than an answer you read. The ladder is a simplification, since real products often chain two jobs together and some models return several outputs at once.</p>
+<p>This lesson doesn't explain how a picture becomes numbers. <a href="../tensors/what-a-tensor-is.html">What a tensor is</a> covers that, including why a batch of images has the shape (batch, channels, height, width).</p>
+<h2 id="what-each-job-hands-back">What each job hands back</h2>
+<p>A <strong>classifier</strong> returns a score for each class it knows, and the highest score wins. One trained on ImageNet, a public dataset of about 1.2 million images, chooses among 1,000 classes, while a product classifier might need only three: shelf full, partly empty or empty. You judge it with precision and recall for each class, and <a href="../machine-learning/measuring-a-model.html">Measuring a model</a> shows how to set a threshold from what each kind of error costs you.</p>
+<p>A <strong>detector</strong> returns a list of boxes. In Torchvision, the vision library that ships alongside PyTorch, each detected object comes with a box written as <code>[x1, y1, x2, y2]</code> (two opposite corners), a label and a score. A predicted box rarely lands exactly on the true one, so it's scored by <strong>intersection over union (IoU)</strong>, the area the two boxes share divided by the area they cover together. A prediction counts as correct when its IoU reaches a threshold you choose. The summary number you'll see in model tables is <strong>mean average precision (mAP)</strong>, and the evaluation code for the Common Objects in Context (COCO) benchmark averages it over ten IoU thresholds, from 0.50 to 0.95 in steps of 0.05. Model tables label that version "mAP 50-95".</p>
+<p>A <strong>segmentation</strong> model returns masks. <em>Semantic</em> segmentation gives every pixel a class, such as road or sky, and <em>instance</em> segmentation also keeps separate objects apart, so two cars get two masks. Torchvision's Mask R-CNN returns one mask for each detected object as values between 0 and 1, which you turn into a yes-or-no mask with a cutoff, generally 0.5 according to its documentation.</p>
+<p>An <strong>embedding</strong> is a vector. The layer just before a ResNet-50's classifier, for instance, holds 2,048 numbers for each image, and images that look alike to the model should end up with nearby vectors. That lets you find look-alike products or near-duplicate uploads, and the search side works as it does for text in <a href="../rag-vector-databases/embeddings-and-semantic-search.html">Embeddings and semantic search</a>. You need no labels to produce the vectors, though you still need some labelled pairs to find out whether "nearby" means what your users mean by "similar". <a href="vision-foundation-models.html">Vision foundation models</a> covers models that produce useful vectors without training on your data.</p>
 <h2 id="worked-example-the-shelf-monitor">Worked example: the shelf monitor</h2>
-<p><em>This example is illustrative. The labelling times and the hourly rate are assumed, not measured.</em></p>
-<p>A retailer wants to know when a shelf needs restocking. The team has 5,000 shelf photos to label. Three framings are on the table.</p>
+<p><em>This example is invented. The image count, the labelling times and the hourly rate are assumed, not measured.</em></p>
+<p>Our retailer has 5,000 shelf photos to label, and three ways to frame the job. Assume about 10 products in each photo, about 7 seconds to draw a box, about 30 seconds to trace a mask, and labellers paid $30 an hour.</p>
 <table>
 <thead>
 <tr>
 <th>Framing</th>
 <th>What a labeller does</th>
-<th>Assumed time per image</th>
+<th>Time per image</th>
 <th>Hours for 5,000 images</th>
-<th>Cost at an assumed $30 an hour</th>
+<th>Labelling cost</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Classification</td>
-<td>Pick one of three labels</td>
+<td>Picks one of three labels</td>
 <td>3 seconds</td>
 <td>4.2</td>
 <td>$125</td>
 </tr>
 <tr>
 <td>Detection</td>
-<td>Draw about 10 boxes, about 7 seconds each</td>
+<td>Draws 10 boxes</td>
 <td>70 seconds</td>
 <td>97.2</td>
 <td>$2,917</td>
 </tr>
 <tr>
 <td>Segmentation</td>
-<td>Trace about 10 masks, about 30 seconds each</td>
+<td>Traces 10 masks</td>
 <td>300 seconds</td>
 <td>416.7</td>
 <td>$12,500</td>
 </tr>
 </tbody>
 </table>
-<p>The arithmetic is seconds times 5,000, divided by 3,600 for hours, then times $30.</p>
-<p>Now ask the product question. "Does this shelf need restocking?" Classification answers it. "Which product is missing?" needs detection, with a box per product. "How much shelf area is empty?" needs segmentation.</p>
-<p>The team ships classification first. It labels in an afternoon and tells the store when to act. Detection waits until the product question changes.</p>
-<p><strong>A check on the metric.</strong> Two boxes, each 10 by 10 pixels, overlap in a 5 by 5 corner. The overlap is 25 square pixels. Together they cover 100 + 100 − 25 = 175. The IoU is 25 ÷ 175 = 0.143. At a threshold of 0.5, this prediction counts as a miss, even though it touches the object.</p>
-<h2 id="tradeoffs-and-decisions">Tradeoffs and decisions</h2>
+<p>Each row is seconds per image times 5,000, divided by 3,600 to get hours, then multiplied by $30. On these assumptions masks cost 100 times as much as labels, and you pay again each time the photos change enough to need relabelling.</p>
+<p>Now put the product question next to the table. "Does this shelf need restocking?" is answered by classification. "Which product has run out?" needs detection, and "how much of the shelf is bare?" needs segmentation. If the manager only asked the first, the team can label in an afternoon, ship, and move up the ladder when somebody needs the extra detail. What you give up is that classification labels won't give you boxes later. So if the second question is clearly coming next quarter, it may be cheaper to box from the start.</p>
+<p>Scoring has its own trap. Say two boxes, each 10 by 10 pixels, share only a 5 by 5 corner. The shared area is 25, and the two together cover 100 + 100 − 25 = 175. The IoU is 25 ÷ 175, or 0.143, so at a threshold of 0.5 this is a miss even though the prediction touches the object. In the other direction, a box twice as tall as the object, containing all of it, scores exactly 0.5 and counts as a hit at that threshold. If your product measures things from boxes, a threshold of 0.5 is probably too forgiving.</p>
+<h2 id="what-the-extra-detail-costs-at-run-time">What the extra detail costs at run time</h2>
+<p>Detail tends to cost compute as well as labels, and one vendor's table shows the direction. Ultralytics reports these latencies for the smallest models in its YOLO26 family on a central processing unit (CPU), the ordinary processor in a computer (as of 2026-12-26).</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Job</th>
+<th>Input size in pixels</th>
+<th>CPU latency per image</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>YOLO26n-cls</td>
+<td>Classification</td>
+<td>224</td>
+<td>0.53 ms</td>
+</tr>
+<tr>
+<td>YOLO26n</td>
+<td>Detection</td>
+<td>640</td>
+<td>5.49 ms</td>
+</tr>
+<tr>
+<td>YOLO26n-seg</td>
+<td>Instance segmentation</td>
+<td>640</td>
+<td>8.92 ms</td>
+</tr>
+</tbody>
+</table>
+<p>The conditions matter. Ultralytics timed single images on 8 cores of an EPYC 9655 server processor, using Open Neural Network Exchange (ONNX) Runtime 1.32 at full 32-bit precision. It also left out preprocessing and external postprocessing. Your hardware will give different numbers, and part of the gap between the first row and the others is simply the larger input.</p>
+<p>If a table like this tempts you towards a particular library, read the licence in the same sitting. Ultralytics offers its code under the GNU Affero General Public License (AGPL-3.0), an open-source licence with obligations to share source, or under a paid Enterprise License. Its licensing page states that using its code or models, including ones you train yourself, means either open-sourcing your whole project under AGPL-3.0 or buying the Enterprise License. That is the vendor's reading of its own terms, so get your lawyer's before you build on it.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li><strong>Detail vs. labelling cost.</strong> Each step down the ladder adds information and multiplies labelling time. You pay that cost again every time you relabel.</li>
-<li><strong>Detail vs. speed.</strong> Detail costs compute. In the Ultralytics tables (as of 2026-10), the smallest YOLO26 classifier runs at 224 pixels in about 5.0 ms on a central processing unit (CPU). The smallest detector runs at 640 pixels in about 38.9 ms, and the smallest instance-segmentation model in about 53.3 ms. Part of that gap is the larger input. Check the latency on your own hardware before you promise a real-time feature.</li>
-<li><strong>A fixed class list vs. an embedding.</strong> A classifier knows only its classes. An embedding can match new products without retraining, but someone must still decide what "similar enough" means.</li>
-<li><strong>One model vs. two stages.</strong> A cheap classifier can filter images before a costly detector runs. You save compute and add a second place to fail.</li>
+<li><strong>Too much detail.</strong> The team builds detection when the product needed a label, and the labelling money runs out first.</li>
+<li><strong>Too little detail.</strong> A classifier says "damaged", the repair crew needs to know where, and somebody ends up searching by eye.</li>
+<li><strong>A score that flatters.</strong> If 95 of 100 shelves in the test set are full, a model that always says "full" is 95% accurate and finds no empty shelf at all.</li>
+<li><strong>A forgiving threshold.</strong> Boxes pass at IoU 0.5 in the report and are still too loose to count or measure with.</li>
+<li><strong>Labellers who disagree.</strong> Two people draw different boxes for the same item and the model learns their disagreement. Have both label the same sample before you scale up.</li>
 </ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>Over-framing.</strong> The team builds detection when the product needed a label. The labelling budget runs out first.</li>
-<li><strong>Under-framing.</strong> A classifier says "damaged", but the repair team needs to know where. The product sends people to search by eye.</li>
-<li><strong>The wrong metric.</strong> Accuracy looks high on a set where 95% of shelves are full. A model that always says "full" scores 95%.</li>
-<li><strong>A loose IoU threshold.</strong> A threshold of 0.5 counts sloppy boxes as hits. Counting by box then looks fine and measuring by box fails.</li>
-<li><strong>Labels that disagree.</strong> Two labellers draw different boxes for the same item. The model learns the noise. Measure agreement before you scale.</li>
-</ul>
-<h2 id="under-the-hood">Under the hood</h2>
-<p>The four jobs return four output shapes. For a batch of <code>N</code> images:</p>
-<pre><code class="language-text">classification   scores  (N, num_classes)            one row of class scores per image
-detection        per image: boxes (K, 4), labels (K,), scores (K,)     K varies per image
-segmentation     per image: masks (K, 1, H, W), one soft mask per instance (Mask R-CNN)
-embedding        vectors (N, D)                       D numbers per image
-</code></pre>
-<p>Intersection over union for two boxes in <code>[x1, y1, x2, y2]</code> form:</p>
+<h2 id="run-it-yourself">Run it yourself</h2>
+<p>The code in <code>cnns/code/lesson1_framing.py</code> recomputes the labelling table, both box scores and the 95% trap. This function is the whole of IoU.</p>
 <pre><code class="language-python">def iou(a, b):
+    &quot;&quot;&quot;Boxes are [x1, y1, x2, y2]. Overlap divided by the area the two cover together.&quot;&quot;&quot;
     w = max(0, min(a[2], b[2]) - max(a[0], b[0]))
     h = max(0, min(a[3], b[3]) - max(a[1], b[1]))
     inter = w * h
     union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
     return inter / union
-
-assert round(iou([0, 0, 10, 10], [5, 5, 15, 15]), 3) == 0.143
 </code></pre>
-<p>The COCO evaluation code sets its IoU thresholds with
-<code>np.linspace(.5, 0.95, int(np.round((0.95 - .5) / .05)) + 1, endpoint=True)</code>, which gives ten values from 0.50 to 0.95.</p>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<h2 id="what-to-do-next">What to do next</h2>
 <ul>
-<li class="task todo">Have we written the product question before choosing the job?</li>
-<li class="task todo">Is our framing the least detailed output that answers it?</li>
-<li class="task todo">Do we know the labelling time per image for that framing, measured on a sample?</li>
-<li class="task todo">Have we named the launch metric, and is it right for an imbalanced set?</li>
-<li class="task todo">For detection, have we fixed the IoU threshold the metric uses?</li>
-<li class="task todo">Have two labellers labelled the same sample, and do they agree?</li>
+<li class="task todo">Write the product question in one sentence before anyone names a job or a model.</li>
+<li class="task todo">Pick the least detailed output that answers it, and note which later question would force a move up.</li>
+<li class="task todo">Time a real labeller on 50 of your own images, then price the full set.</li>
+<li class="task todo">Name the launch score, and check what a model that always guesses the common case would get.</li>
+<li class="task todo">For detection, set the IoU threshold from what your product does with the box.</li>
 </ul>
+<p>Then ask your engineering team: what is the simplest output that answers our question, and what would it cost us to label 5,000 images for it?</p>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="how-a-convolution-sees.html">How a convolution sees</a> — how the model turns pixels into these outputs.</li>
-<li><a href="../tensors/what-a-tensor-is.html">What a tensor is</a> — the shape and size of an image batch.</li>
-<li><a href="../machine-learning/measuring-a-model.html">Measuring a model</a> — precision, recall and thresholds for any classifier.</li>
-<li><a href="../machine-learning/data-features-labels-and-leakage.html">Data: features, labels, splits and leakage</a> — labels and honest test sets.</li>
-<li><a href="../generative-ai/the-modalities.html">The modalities</a> — making images rather than reading them.</li>
+<li><a href="how-a-convolution-sees.html">How a convolution sees</a>: how a network gets from pixels towards these outputs.</li>
+<li><a href="../tensors/what-a-tensor-is.html">What a tensor is</a>: the shape and size of an image batch.</li>
+<li><a href="../machine-learning/measuring-a-model.html">Measuring a model</a>: precision, recall and thresholds for any classifier.</li>
+<li><a href="../machine-learning/data-features-labels-and-leakage.html">Data: features, labels, splits and leakage</a>: labels and honest test sets.</li>
+<li><a href="../generative-ai/the-modalities.html">The modalities</a>: making images rather than reading them.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>PyTorch torchvision source, <code>torchvision/models/detection/faster_rcnn.py</code> and <code>mask_rcnn.py</code> (<a href="https://github.com/pytorch/vision/tree/main/torchvision/models/detection">GitHub, main branch</a>): detection output as <code>boxes</code> in <code>[x1, y1, x2, y2]</code> format with <code>labels</code> and <code>scores</code>; Mask R-CNN <code>masks</code> as one soft mask per instance, in the 0 to 1 range, "generally" thresholded at 0.5. Read 2026-10.</li>
-<li>COCO API source, <code>PythonAPI/pycocotools/cocoeval.py</code> (<a href="https://github.com/cocodataset/cocoapi/blob/master/PythonAPI/pycocotools/cocoeval.py">GitHub, master branch</a>): IoU thresholds from 0.50 to 0.95 in ten steps. Read 2026-10.</li>
-<li>Ultralytics README (<a href="https://github.com/ultralytics/ultralytics/blob/main/README.md">GitHub, main branch</a>): model tables report "mAP val 50-95" on COCO val2017; the same library offers detection, segmentation, classification and pose models; CPU speeds, measured with an Open Neural Network Exchange (ONNX) export, of 5.0 ms for YOLO26n-cls at 224 pixels, 38.9 ms for YOLO26n at 640 pixels and 53.3 ms for YOLO26n-seg at 640 pixels. Read 2026-10.</li>
-<li>PyTorch torchvision source, <code>torchvision/models/resnet.py</code> (<a href="https://github.com/pytorch/vision/blob/main/torchvision/models/resnet.py">GitHub, main branch</a>): the final layer is <code>nn.Linear(512 * block.expansion, num_classes)</code>, with <code>expansion = 4</code> for the ResNet-50 block, so 2,048 features. Read 2026-10.</li>
-<li>CS231n course notes, <em>Transfer learning</em> (<a href="https://github.com/cs231n/cs231n.github.io/blob/master/transfer-learning.md">GitHub source</a>): ImageNet as "1.2 million images with 1000 categories". Read 2026-10.</li>
-<li>The shelf example, the labelling times and the hourly rate are invented. The arithmetic is shown in the lesson.</li>
+<li>Stanford CS231n, <a href="https://cs231n.github.io/transfer-learning/"><em>Transfer Learning</em></a>, section "Transfer Learning": ImageNet "contains 1.2 million images with 1000 categories" (as of 2026-12-26).</li>
+<li>PyTorch torchvision, <a href="https://github.com/pytorch/vision/blob/main/torchvision/models/detection/faster_rcnn.py"><code>torchvision/models/detection/faster_rcnn.py</code></a>, model docstring: predictions as <code>boxes</code> in <code>[x1, y1, x2, y2]</code> format, with <code>labels</code> and <code>scores</code> (as of 2026-12-26).</li>
+<li>PyTorch torchvision, <a href="https://github.com/pytorch/vision/blob/main/torchvision/models/detection/mask_rcnn.py"><code>torchvision/models/detection/mask_rcnn.py</code></a>, model docstring: one predicted mask per instance, in the 0-1 range, thresholded "generally with a value of 0.5" (as of 2026-12-26).</li>
+<li>COCO API, <a href="https://github.com/cocodataset/cocoapi/blob/master/PythonAPI/pycocotools/cocoeval.py"><code>PythonAPI/pycocotools/cocoeval.py</code></a>: IoU thresholds from .5 to 0.95 in steps of .05, and a match requires an IoU no lower than the threshold (as of 2026-12-26).</li>
+<li>PyTorch torchvision, <a href="https://github.com/pytorch/vision/blob/main/torchvision/models/resnet.py"><code>torchvision/models/resnet.py</code></a>: the final layer is <code>nn.Linear(512 * block.expansion, num_classes)</code>, with <code>expansion = 4</code> in the block ResNet-50 uses, so 2,048 inputs (as of 2026-12-26).</li>
+<li>Ultralytics, <a href="https://github.com/ultralytics/ultralytics/blob/main/README.md">README</a>, sections "Models" and "License": CPU latencies of 0.53 ms (YOLO26n-cls, 224 pixels), 5.49 ms (YOLO26n, 640) and 8.92 ms (YOLO26n-seg, 640). Timing was on 8 EPYC 9655 cores with ONNX Runtime 1.32 FP32, "excluding preprocessing and external postprocessing such as NMS" (non-maximum suppression). The licence section gives AGPL-3.0 and Enterprise License options (as of 2026-12-26).</li>
+<li>Ultralytics, <a href="https://www.ultralytics.com/license"><em>Ultralytics License</em></a>, frequently asked questions: the vendor's statement that users of its code, models or trained models must open-source the entire project under AGPL-3.0 or obtain an Enterprise License (as of 2026-12-26).</li>
+<li>The shelf example, its labelling times and its hourly rate are invented, and the arithmetic is checked in <code>cnns/code/lesson1_framing.py</code>.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="index.html"><span class="lbl">← Previous</span><span class="ttl">Overview</span></a><a class="navcard next" href="how-a-convolution-sees.html"><span class="lbl">→ Next</span><span class="ttl">How a convolution sees: one small grid, used everywhere</span></a></div><footer class="foot"><strong>Core insight:</strong> A vision product is a chain of choices, each with a price, and the cheapest test is to measure on your own images before you commit.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-four-questions-four-outputs">The mental model: four questions, four outputs</a><a class="h2" href="#mechanics">Mechanics</a><a class="h3" href="#classification">Classification</a><a class="h3" href="#detection">Detection</a><a class="h3" href="#segmentation">Segmentation</a><a class="h3" href="#embeddings">Embeddings</a><a class="h2" href="#worked-example-the-shelf-monitor">Worked example: the shelf monitor</a><a class="h2" href="#tradeoffs-and-decisions">Tradeoffs and decisions</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#four-questions-four-outputs">Four questions, four outputs</a><a class="h2" href="#what-each-job-hands-back">What each job hands back</a><a class="h2" href="#worked-example-the-shelf-monitor">Worked example: the shelf monitor</a><a class="h2" href="#what-the-extra-detail-costs-at-run-time">What the extra detail costs at run time</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#run-it-yourself">Run it yourself</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

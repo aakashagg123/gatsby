@@ -1,18 +1,20 @@
 # Convolutional networks for the product and technology leader
 
-*Part of the [foundation modules](../MACHINE_LEARNING_ROADMAP.md). It follows [machine learning](../machine-learning/README.md) and [tensors](../tensors/README.md).*
+*Part of [ML foundations](../MACHINE_LEARNING_ROADMAP.md), with [machine learning](../machine-learning/README.md), [Tensors](../tensors/README.md) and [transformers](../transformers/README.md). This is the third of the four.*
 
-Computer vision is the part of AI that reads images. It counts stock on shelves, checks parts on a production line, sorts uploaded photos and reads documents. Much of it runs on the **convolutional neural network (CNN)**. The CS231n course notes credit AlexNet, entered in the 2012 ImageNet challenge, as the first work that popularized CNNs in computer vision. Vision transformers and large pre-trained "foundation" models now sit beside them.
+<!-- voice: human -->
 
-Product and technology leaders make vision decisions often. What should the model output: a label, a box or a mask? What resolution do we need, and what does it cost? Do we label thousands of images, or start from someone else's model? CNN or transformer? Can we ship this pre-trained model under its licence? Why did accuracy drop when we changed cameras? These decisions do not need the mathematics. They need a clear picture of what a convolution does, what depth buys, how transfer works and where vision systems break.
+Someone on your team wants the app to check shelf photos, and the meeting moves quickly to model names. Before it does, there are plainer questions that only the person who owns the product can settle. Should the model return one label, a box around each item, or a mark on every pixel? How sharp does the photo need to be, and what will that sharpness cost on each request? Do you pay people to label thousands of images, or start from a model someone else trained? And when accuracy drops the week the stores get new cameras, where do you look first?
 
-This module gives that picture. Every lesson has two layers. The body is for the leader who decides. A short **Under the hood** section is for the engineer who builds. Lessons 2, 3 and 5 include code that runs on the Python standard library alone and ends in `assert` lines, so their numbers are checked.
+Computer vision is the part of AI that reads images, and one of its core tools is the **convolutional neural network (CNN)**. A CNN is a network that slides small grids of learned numbers across a picture. The course notes for Stanford's CS231n credit AlexNet, entered in the 2012 ImageNet challenge, as the first work that popularized these networks in computer vision. Vision transformers and large pre-trained "foundation" models now sit beside them, and this module covers all three.
 
-**A note on scope.** This module does not teach tensors, shapes, matrix multiplication, broadcasting or automatic differentiation. The [Tensors module](../tensors/README.md) does, and these lessons link to it. It does not teach attention either. [Inside the model: attention](../llms/what-is-an-llm.md#inside-the-model-attention) in the LLMs track does, and the lesson on vision transformers adds only the image-specific part. Image generation is covered in [The modalities](../generative-ai/the-modalities.md).
+You won't need the mathematics to make the decisions above. You do need a clear picture of what one convolution does and what stacking many of them buys. You also need to know how a model trained on other people's images gets reused, and how vision features break once real cameras are involved. Each lesson is written for the person who decides, and lessons 1 to 5 also come with code for the engineer who builds. That code runs on the Python standard library and ends in `assert` lines, so the numbers it computes are checked.
+
+This module leaves some things to its neighbours. Tensors, shapes, matrix multiplication and automatic differentiation belong to the [Tensors module](../tensors/README.md), and attention is explained in [the attention section of *What an LLM actually is*](../llms/what-is-an-llm.md#inside-the-model-attention). Making images, as opposed to reading them, is covered in [The modalities](../generative-ai/the-modalities.md).
 
 ## Where the depth lives
 
-Each lesson summarizes an idea and points to the lesson that covers it in full.
+Each lesson here summarizes some ideas and points to the lesson that covers them properly.
 
 | If you want the full depth on | Read |
 | --- | --- |
@@ -54,30 +56,28 @@ flowchart TB
   C -. "resolution sets cost" .-> P
 ```
 
-Read it as a path from question to production. You **frame** the product question as one of four vision jobs. You learn how a network **sees**: one small kernel, then many layers. You **reuse** someone else's model instead of training from scratch, and pick a backbone family and a foundation model. Then you **ship** it, where preprocessing, hardware and changing images decide whether it keeps working.
+The path runs from a product question to a feature in production. You first **frame** the question as one of four vision jobs, then learn how a network **sees**, starting with one small grid and building up to many layers. After that you **reuse** someone else's model, which means picking a way to adapt it and a family to take it from. Finally you **ship** it, where preprocessing, hardware and changing images decide whether it keeps working.
 
 ## The lessons
 
-1. [What computer vision does: the four jobs](./what-computer-vision-does.md) — classification, detection, segmentation and embeddings, and what each costs to label and measure.
-2. [How a convolution sees: one small grid, used everywhere](./how-a-convolution-sees.md) — kernels, stride, padding, weight sharing, and why resolution sets the cost.
-3. [From edges to objects: what depth buys](./from-edges-to-objects.md) — receptive fields, what layers learn, residual connections, and which layer to reuse.
-4. [Transfer learning and labels: start from someone else's model](./transfer-learning-and-labels.md) — frozen features, fine-tuning, linear probes and the labelling budget.
-5. [CNNs vs. vision transformers: picking a backbone](./cnns-vs-vision-transformers.md) — patches as tokens, built-in assumptions, and a backbone table.
-6. [Vision foundation models: CLIP, DINO and SAM](./vision-foundation-models.md) — zero-shot classification, reusable pre-trained features, promptable segmentation, and licences.
-7. [Shipping vision in production](./shipping-vision-in-production.md) — the preprocessing contract, hardware sizing and image shift.
+1. [What computer vision does: the four jobs](./what-computer-vision-does.md): classification, detection, segmentation and embeddings, and what each costs to label and measure.
+2. [How a convolution sees: one small grid, used everywhere](./how-a-convolution-sees.md): kernels, stride, padding, weight sharing, and why resolution sets the cost.
+3. [From edges to objects: what depth buys](./from-edges-to-objects.md): receptive fields, what layers learn, residual connections, and which layer to reuse.
+4. [Transfer learning and labels: start from someone else's model](./transfer-learning-and-labels.md): frozen features, fine-tuning, linear probes and the labelling budget.
+5. [CNNs vs. vision transformers: picking a backbone](./cnns-vs-vision-transformers.md): patches as tokens, built-in assumptions, and a backbone table.
+6. [Vision foundation models: CLIP, DINO and SAM](./vision-foundation-models.md): zero-shot classification, reusable pre-trained features, promptable segmentation, and licences.
+7. [Shipping vision in production](./shipping-vision-in-production.md): the preprocessing contract, hardware sizing and image shift.
 
-Then the [recap and real-world examples](./recap.md), with a self-test.
+Then come the [recap and real-world examples](./recap.md), with a self-test.
 
 ## Run the code
 
-The examples for lessons 2, 3 and 5 are in `cnns/code/`. Run them all with one command.
+The examples live in `cnns/code/`, one file each for lessons 1 to 5, and one command runs them all.
 
 ```bash
 python3 cnns/code/test_examples.py
 ```
 
-The files are `lesson2_convolution.py`, `lesson3_receptive_field.py` and `lesson5_patches.py`. Each ends in `assert` lines that check the numbers quoted in its lesson. Run a file on its own to see the numbers printed.
-
 ## Sources
 
-- CS231n course notes, *Convolutional Neural Networks* ([GitHub source, master branch](https://github.com/cs231n/cs231n.github.io/blob/master/convolutional-networks.md)): AlexNet as "the first work that popularized Convolutional Networks in Computer Vision", submitted to the ImageNet ILSVRC challenge in 2012. Read 2026-10.
+- Stanford CS231n, [*Convolutional Neural Networks (CNNs / ConvNets)*](https://cs231n.github.io/convolutional-networks/), section "Case studies": AlexNet as "the first work that popularized Convolutional Networks in Computer Vision", submitted to the ImageNet ILSVRC challenge in 2012 (as of 2026-12-26).
