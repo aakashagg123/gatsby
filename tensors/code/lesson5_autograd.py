@@ -220,7 +220,7 @@ if __name__ == "__main__":
     print(f"largest gap between autograd and a numerical slope:          {r['numeric']:.2e}")
     print(f"numbers kept alive for the backward pass (200 customers): {r['stored']:,}")
     print("a second forward and backward pass doubles the gradients unless you zero them:", r["doubled"])
-    print(f"cut graph: largest hidden-layer gradient {r['cut_w1']}, largest output-layer gradient {r['cut_w2']:.3f}")
+    print(f"cut graph: largest hidden-layer gradient {r['cut_w1']}, largest gradient among the output weights {r['cut_w2']:.3f}")
     print(f"training with the graph cut: loss {r['cut_curve'][0]:.3f} -> {r['cut_curve'][-1]:.3f}, hidden layer unchanged: {r['hidden_unmoved']}")
     print(f"training with autograd: loss {r['curve'][0]:.3f} -> {r['curve'][-1]:.3f} in {len(r['curve'])} steps")
     assert r["diff"] < 1e-9

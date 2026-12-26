@@ -54,7 +54,7 @@ Gradients also **accumulate**. PyTorch adds each new gradient into the parameter
 
 We build the churn network from the machine learning module out of our own small operations: 2 inputs, 6 hidden units and 1 output, 25 parameters in all, trained on 200 customers.
 
-**Does it agree with the hand-written gradients?** Yes, to within rounding, with a largest gap below 10⁻¹⁵. A slow check that nudges a few weights and measures the change in loss agrees to better than 10⁻⁹.
+**Does it agree with the hand-written gradients?** Yes, to within rounding, with a largest gap below 10⁻¹⁵. A slow check that nudges four parameters and measures the change in loss agrees to better than 10⁻⁹.
 
 **What does it keep?** For one pass, the graph holds 4,201 computed numbers: three tensors of shape `(200, 6)`, three of shape `(200, 1)` and the loss. A batch twice as large keeps nearly twice as many.
 
