@@ -4,39 +4,13 @@
 
 *Last reviewed: 2026-10 · Volatility: medium*
 
-## TL;DR
+<!-- voice: human -->
 
-A normal program follows rules a person wrote. A machine learning (ML) program finds its
-own rules from examples. You show it past cases with known outcomes. It adjusts itself
-until its answers match those outcomes. Then it applies what it found to new cases.
+A roadmap review ends with someone asking whether "we can add some AI to churn". Nobody asks what that means, so it goes on the plan as one line. Three months later the team has a model, a dashboard and a number, 80%, and nobody can say whether 80% is good. Nobody ever scored the simplest alternative, so there is nothing to compare it with. This lesson is about the conversation that should have happened in that review.
 
-Tom Mitchell gave the classic definition in 1997. A program learns from experience if its
-score on a task improves as it gets more experience. Three words carry the idea: a *task*,
-an *experience* (data), and a *score*. If you cannot name all three, you do not have an ML
-problem yet.
+Machine learning (ML) builds a decision from examples instead of from rules. You show a program past cases whose outcomes you know, it adjusts itself until its answers match those outcomes, and then it applies what it found to new cases. Tom Mitchell's 1997 textbook gives the definition that still works best as a test. A program learns from experience E, with respect to a class of tasks T and a performance measure P, if its performance at T, as measured by P, improves with E. If you can't name the task, the experience and the measure, you don't have an ML problem yet.
 
-The core tradeoff is simple to state. Rules are exact, cheap and easy to audit, but you
-must write them. A learned model finds patterns you could not write down, but you must feed
-it data and test it hard. Most of the work in a real ML project sits in the data and the
-testing, not in the model.
-
-> 🎯 **For the product leader**
->
-> **Why it matters** — "Add AI" is not a requirement. Behind each such request sits a
-> choice between rules, a model trained on your data, and a model someone else already
-> trained. The wrong choice costs months.
->
-> **What it changes in your decisions** — You ask for a baseline first: the best simple
-> rule, or doing nothing. A model must beat the baseline by enough to pay for its data,
-> its upkeep and its risk.
->
-> **Ask your eng team** — *"What is the best rule we could write in an afternoon, and how
-> much better than that is the model?"*
->
-> **Risk if ignored** — You fund a model that beats nothing. Or you hand-write rules for a
-> problem with a thousand weak signals, and the rules never catch up.
-
-## The mental model: two ways to build a decision
+## Two ways to build the same decision
 
 ```mermaid
 flowchart LR
@@ -53,28 +27,15 @@ flowchart LR
   end
 ```
 
-The two sides produce the same kind of thing: an answer for a new case. They differ in
-where the logic comes from. On the left, a person decides. On the right, the data decides.
-That is why data quality becomes a product concern. The data is now part of the logic.
+Both sides produce the same kind of output: an answer for a new case. What differs is who wrote the logic. On the left a person did, so the logic is exact, cheap to run and easy to audit, but someone has to understand the problem well enough to write it down. On the right the data did, which lets the model find patterns nobody could state, and it also makes the data part of the logic. A badly labelled history or a missing group of customers changes the decision as surely as a bug in a rule would, which is why data quality becomes a product concern the moment you choose to learn.
 
-## Three parts of every learned system
+The picture breaks in one place that matters. A person who writes a rule can explain it. A learned model usually can't explain itself in the terms a customer or a regulator wants, and you find that out on the day someone asks why.
 
-Every ML system has the same three parts. Learn to point at each one.
+## The three parts you should be able to point at
 
-- **Data.** The past cases. Each case has *features*, the facts you know at prediction
-  time, such as how long a customer has subscribed. Many cases also have a *label*, the
-  outcome you want to predict, such as "cancelled within 30 days".
-- **Model.** A function with adjustable numbers, called *parameters*. A tiny model may have
-  two. A large language model (LLM) has billions. The parameters are the "knobs" that
-  training sets.
-- **Objective.** A score that says how wrong the model is. Training turns the knobs to make
-  that score better. The objective is a product decision in disguise. The model will chase
-  whatever you score, even if it is not what you meant.
+Every learned system has data, a model and an objective. The data is the past cases, and each case has *features*, the facts you know at the moment you predict, such as how long a customer has subscribed, and many cases also have a *label*, the outcome you want to predict, such as "cancelled within 30 days". The model is a function with adjustable numbers called *parameters*. A tiny model may have two, while a large language model (LLM) has billions. The objective is a score of how wrong the model is, and training turns the parameters to improve that score.
 
-*Training* is the process of setting the parameters. *Inference* is using the finished
-model on a new case. Training is slow and costly and happens in advance. Inference is fast
-and happens on every request. [What an LLM actually is](../llms/what-is-an-llm.md) shows
-the same split at large scale.
+The objective deserves more attention than it usually gets, because the model chases whatever you score, even when that isn't what you meant. Score a recommender on clicks and it will find you clicks, whether or not customers end up happier. *Training* sets the parameters, slowly and in advance. *Inference* uses the finished model on each new case, quickly and on every request. [What an LLM actually is](../llms/what-is-an-llm.md) shows the same split at a much larger scale.
 
 ## Four ways a machine learns
 
@@ -85,114 +46,72 @@ the same split at large scale.
 | **Self-supervised** | The data supplies its own labels | Text where the model predicts the next word | The first stage of training a language model |
 | **Reinforcement** | A score for actions over time | A reward for winning a game | Game play, robotics, tuning a model with human feedback |
 
-Most business ML is supervised. It needs labels, and labels cost money: someone must record
-the outcome, and the outcome must arrive. A churn label does not exist until 30 days pass.
-This delay shapes the whole project.
+Most business ML is supervised, and that carries a cost teams tend to underestimate. Labels take money and time, because someone has to record each outcome and the outcome has to arrive. A 30-day churn label doesn't exist until 30 days have passed, so your newest customers are always the least labelled. Language models sidestep this by learning mostly through self-supervision, where the next word of real text is the label, which is why their training data could grow so large. Later stages add human-written examples and feedback, as the [LLMs](../llms/README.md) track explains.
 
-A language model is trained mostly by self-supervised learning. No one hand-labels each
-sentence, because the next word in a real text is the label. That is why such models could
-grow so large. The labels were free. Later stages add human-written examples and feedback.
-[LLMs](../llms/README.md) covers that path.
-
-## Rules, a trained model, or an LLM
-
-Three tools solve problems that look alike. Use a short test to pick one.
+## Rules, a trained model or an LLM
 
 | If the situation is... | Reach for | Why |
 | --- | --- | --- |
 | The logic fits on a page and rarely changes | **Rules** | Exact, cheap, easy to audit and explain |
 | Many weak signals, recorded outcomes, structured data, a score or a category as the answer | **A model trained on your data** | It finds weights no one could write by hand |
-| Free text, images or speech, no labelled history, wording that varies | **A pre-trained model such as an LLM**, steered by prompts or retrieval | It already learned language or vision at scale. You do not have the data to repeat that |
+| Free text, images or speech, no labelled history, wording that varies | **A pre-trained model such as an LLM**, steered by prompts or retrieval | It already learned language or vision from far more data than you have |
 | High stakes and a duty to explain every decision | **Rules first.** A model may advise, with a person deciding | Auditability is a feature you can lose |
 
-Four questions sort a new problem.
+Four questions usually settle which row you're in. Can someone write the rule? If an expert can state it on a page, write it, and keep it as your baseline even if you build a model later. Do you have recorded outcomes? A trained model needs many past cases with known results, and without them you're choosing between a pre-trained model and a plan to start collecting. What does a wrong answer cost, and can a person check it before it lands? A poor film suggestion costs a click, while a poor credit decision costs a customer and may break a law. And will the world change under the model? One trained on last year's customers can fail on this year's, which is the subject of [lesson 7](./ml-in-production.md).
 
-1. **Can you write the rule?** If an expert can state it in a page, write it.
-2. **Do you have the outcomes?** A trained model needs many past cases with known results.
-   If you have none, you may need a pre-trained model, or a way to collect them first.
-3. **What does a wrong answer cost, and can a person check it?** A wrong movie suggestion
-   costs a click. A wrong credit decision costs a customer and may breach a law.
-4. **Will the world change under it?** A model trained on last year's customers can fail on
-   this year's. [Lesson 7](./ml-in-production.md) covers this.
+Martin Zinkevich's *Rules of Machine Learning*, published by Google, opens with Rule #1: "Don't be afraid to launch a product without machine learning." His reasoning is blunt: "Machine learning is cool, but it requires data," and a heuristic will often get you a good part of the way while you collect it. The same guide also warns against the opposite mistake. Rule #3 says a simple heuristic gets a product out the door, but "a complex heuristic is unmaintainable," and that once you have data you should move to ML. So the rules you write first are a starting point and a measuring stick, and they stop being worth it when they turn into a tangle of exceptions.
 
-Google's *Rules of Machine Learning*, written by engineer Martin Zinkevich, opens with
-Rule 1: do not be afraid to launch a product without machine learning. The reasoning is
-practical. ML needs data. Without good data, a model often loses to simple heuristics. A
-rule also gives you a baseline, and a baseline is how you learn whether a model was worth
-building.
+Once you've chosen an LLM, the next decision, between prompting, retrieval and fine-tuning, lives in [Prompting vs. RAG vs. fine-tuning](../llms/prompting-vs-rag-vs-finetuning.md) and [Build, buy, or fine-tune](../generative-ai/build-buy-or-fine-tune.md). This lesson sits one step earlier and asks whether the problem needs a learned model at all.
 
-For the choice between prompting, retrieval and fine-tuning once you have decided to use
-an LLM, see [Prompting vs. RAG vs. fine-tuning](../llms/prompting-vs-rag-vs-finetuning.md)
-and [Build, buy, or fine-tune](../generative-ai/build-buy-or-fine-tune.md). This lesson sits
-one step earlier. It asks whether the problem needs a learned model at all.
+## Worked example: a rule, a learned rule and doing nothing
 
-## Worked example: a rule, a learned rule, and doing nothing
+*This example is invented. The 4,000 customers are generated by code with a fixed seed, so every number here can be reproduced with `python3 machine-learning/code/lesson1_rules_vs_learning.py`, and none of it is real customer data.*
 
-*This example is invented. The data is generated by code with a fixed seed. It is not
-real customer data.*
+A subscription company wants to know which customers will cancel in the next 30 days, and about 18% of them do. We have 4,000 customers, and we use 3,000 to learn from and hold back 1,000 for testing.
 
-A subscription company wants to predict which customers will cancel in the next 30 days.
-About 18% of customers cancel. We have 4,000 customers: 3,000 to learn from and 1,000 held
-back for testing.
+We compare three approaches with one score, **balanced accuracy**. It is the average of two rates: the share of cancelling customers we catch, and the share of staying customers we leave alone. A program that flags nobody scores exactly 50% on it, because it catches no one and leaves everyone alone. Plain accuracy would give that same do-nothing program about 81% on this test set, since about 81% of the test customers stay, and that number hides the fact that it catches nobody; [lesson 5](./measuring-a-model.md) goes deeper on why.
 
-We compare three approaches, using one score called **balanced accuracy**. It is the
-average of two rates: the share of cancelling customers we catch, and the share of staying
-customers we leave alone. A program that does nothing scores 50%, the same as a coin flip.
-Plain accuracy would score "do nothing" at about 82%, which hides the problem. Lesson 5
-explains why.
-
-| Approach | Where the logic came from | Balanced accuracy |
+| Approach | Where the logic came from | Balanced accuracy on the 1,000 test customers |
 | --- | --- | --- |
 | Do nothing (predict that nobody cancels) | No logic at all | 50.0% |
 | Hand-written rule: "3 or more support tickets in 90 days" | A product manager's instinct | 58.9% |
-| Learned rule: the best single yes-or-no cut found by search | The data | 59.7% |
+| Learned rule: the best single yes-or-no cut found by searching the data | The data | 59.7% |
 
-The learned rule picked the same column the manager picked, tickets in the last 90 days.
-It chose "2 or more" in place of "3 or more". It beat the hand-written rule by under one
-point. On this problem, a single rule teaches us little.
+The search picked the same column the manager picked, tickets in the last 90 days, and chose "2 or more" instead of "3 or more". It beat the instinct by under a point. If you stopped here you might conclude that ML isn't worth the trouble on this problem, and for a single cut on a single column you'd be right.
 
-That is the lesson. ML does not win by finding a cleverer cut on one column. It wins when
-many weak signals must be combined. Lesson 3 trains a model that combines four columns. It
-scores 67.4% on the same test. The extra 8.5 points over the hand rule come from combining
-signals. You would never write that rule by hand, because the weights have no natural round
-numbers. One caution: we generated this data from a weighted sum of four columns. So
-combining them was bound to win here. On your own data, the baseline is how you find out.
+The payoff comes from combining weak signals. [Lesson 3](./training-loss-and-gradient-descent.md) trains a model on all four columns at once, and it scores 67.4% on the same test, 8.5 points above the hand-written rule. Nobody would write that rule by hand, because its weights have no natural round numbers. One honest caveat: we generated this data from a weighted sum of four columns, so combining them was always going to win here. On your own data you won't know in advance, and the baseline is how you find out.
 
-The baseline did its job. It told us a single column was nearly worthless and that the
-payoff was in combination. A team that skipped the baseline would not know what its model
-bought.
+## Worked example: train a classifier, or call an LLM?
 
-## Tradeoffs and decisions
+*This example is invented. The ticket volume, the token counts, the labelling time and the hourly rate are assumed. The prices are Anthropic's list prices as of 26 December 2026 and will change.*
 
-- **Rules vs. a model.** Rules cost engineering time up front and again at every change. A
-  model costs data, training, testing and monitoring. Rules win when the logic is stable and
-  small. Models win when signals are many, weak and shifting.
-- **Build vs. buy.** A pre-trained model, reached by an API, gives results in days. Your own
-  model gives control over data and cost per call. Use a pre-trained model when the task is
-  language or vision. Build your own when you have unique data and a stable, repeated task.
-- **Accuracy vs. explainability.** The most accurate model is often the hardest to explain.
-  Lesson 6 gives the options.
-- **Time to first value vs. time to trust.** A prototype takes days. A model you can run
-  without watching it takes quarters. Plan both.
+Say your support team wants new tickets routed into one of 12 queues, and you get about 300,000 tickets a month. Two designs are on the table: one sends each ticket to an LLM with the list of queues and asks for one queue name back. The other labels a few thousand past tickets and trains a classifier.
 
-## Failure modes
+Start with the LLM bill, and assume each call sends 600 input tokens (the instructions, the queue list and the ticket) and gets 10 output tokens back. Count your own with a real prompt before you trust any of this.
 
-- **ML where a rule would do.** The team builds a model for logic one analyst could write
-  in an hour. Upkeep and risk arrive. The gain does not.
-- **No baseline.** The model scores 80% and nobody knows if that is good, because nobody
-  scored the simple rule.
-- **No labels, or labels that arrive too late.** The team starts without a plan to record
-  outcomes. The first usable label arrives after the budget ends.
-- **The objective is not the goal.** The model is scored on clicks, and the product wanted
-  satisfied customers. The model finds more clicks and fewer satisfied customers.
-- **A model treated as finished.** It launches and nobody owns it. [Lesson 7](./ml-in-production.md)
-  shows how it decays.
+1. **Small model:** Claude Haiku 5.5 lists $0.10 per million input tokens and $0.50 per million output tokens for prompts up to 100,000 tokens. One ticket costs 600 × $0.10 ÷ 1,000,000 = $0.00006 for input plus 10 × $0.50 ÷ 1,000,000 = $0.000005 for output, which is $0.000065. A month is 300,000 × $0.000065 = **$19.50**.
+2. **Larger model:** Claude Sonnet 5.5 lists $2 and $10 per million. One ticket costs 600 × $2 ÷ 1,000,000 = $0.0012 plus 10 × $10 ÷ 1,000,000 = $0.0001, which is $0.0013. A month is 300,000 × $0.0013 = **$390**.
 
-## Under the hood
+For the trained classifier, assume you label 6,000 past tickets at 20 seconds each, paid at $30 an hour. That's 6,000 × 20 = 120,000 seconds, or about 33.3 hours, so about **$1,000** before anyone writes a line of training code. It then needs somewhere to run, an owner and retraining as the queues change.
 
-The smallest learner is a search. This function tries every column, every cut point and
-both directions, and keeps the rule with the best score. The program is the search. The
-rule is what it found. The file is `machine-learning/code/lesson1_rules_vs_learning.py`.
+At this volume the API bill is small next to the labelling bill, so money doesn't decide it. What decides it is how often each design sends a ticket to the wrong queue, how fast it answers, and whether your data terms allow sending tickets to a vendor. You can only learn the first of those by measuring, which means both designs need a labelled test set. Assume 600 labelled tickets for that, about $100 at the same rate. The labels don't go away when you choose an LLM; they shrink from a training set to a test set.
+
+Now change one assumption: a marketplace with 30 million tickets a month pays 30,000,000 × $0.000065 = **$1,950** a month on the small model and 30,000,000 × $0.0013 = **$39,000** on the larger one. At that scale the larger model's bill is a real line item, and a trained classifier, or a small model you've shown is accurate enough, starts to pay for its labels. Anthropic also lists a Batch API at half these prices for work that can wait, which suits a nightly backfill better than live routing.
+
+This comparison is a simplification: it ignores retries, the people who fix misrouted tickets, and the engineering time on either side. It still shows the shape of the decision. The cost of an LLM call scales with volume and with model size, while the cost of a trained model sits mostly up front in labels and upkeep.
+
+## Where it goes wrong
+
+- **ML where a rule would do:** the team builds a model for logic one analyst could write in an hour. The upkeep and the risk arrive, and the gain doesn't.
+- **No baseline:** the model scores 80% and nobody knows whether that's good, because nobody scored the simple rule or doing nothing on the same test.
+- **Labels that never arrive:** the project starts without a plan to record outcomes, and the first usable label lands after the budget is spent.
+- **An objective that isn't the goal:** the model is scored on clicks while the product wanted satisfied customers, so it delivers more clicks.
+- **An LLM chosen on the demo:** ten hand-picked tickets route perfectly, so nobody builds the 600-ticket test set, and the error rate on real traffic stays unknown.
+- **A model treated as finished:** it launches, nobody owns it, and it decays in the ways [lesson 7](./ml-in-production.md) describes.
+
+## Run it yourself
+
+The smallest learner is a search, and this function, from `machine-learning/code/lesson1_rules_vs_learning.py`, tries every column, every cut point and both directions, and keeps the rule with the best balanced accuracy. The program is the search, and the rule is what it found.
 
 ```python
 def learn_stump(rows, labels):
@@ -207,54 +126,32 @@ def learn_stump(rows, labels):
     return best[1]
 ```
 
-Real training does the same thing in spirit: define a score, search for the parameters that
-improve it, and stop. The search differs. A decision stump can try every option. A model
-with millions of parameters cannot, so it follows the slope of the score, as
-[lesson 3](./training-loss-and-gradient-descent.md) shows. Three habits matter to an
-engineer here.
+Real training works the same way in spirit: define a score, search for the parameters that improve it, and stop. A decision stump can afford to try every option. A model with millions of parameters can't, so it follows the slope of the score instead, as [lesson 3](./training-loss-and-gradient-descent.md) shows. Three habits from this file carry over to real projects. Score on rows the model never saw. Fix the random seed, so a change in score means a change in the model. And run the baseline through the same scoring code as the model, or the comparison means nothing.
 
-- **Score on rows the model never saw.** The score above uses the 1,000 held-back rows.
-  [Lesson 2](./data-features-labels-and-leakage.md) explains why this is not optional.
-- **Fix the random seed.** Every number in this module can be reproduced. Do the same in
-  your own experiments, so a change in score means a change in the model.
-- **Run the baseline in the same harness.** The do-nothing and hand-written rules use the
-  same scoring function. If the model's harness differs, the comparison is meaningless.
+## What to do next
 
-## Practitioner checklist
-
-- [ ] Can we name the task, the data and the score in one sentence each?
-- [ ] Have we written and scored the best simple rule or the do-nothing baseline?
-- [ ] Do we have recorded outcomes, and how long after an event does each outcome arrive?
-- [ ] Have we said what a wrong answer costs, and whether a person can check it?
-- [ ] Did we compare rules, a model trained on our data, and a pre-trained model?
-- [ ] Is the score we optimize the thing the product actually needs?
-- [ ] Does a named person own the model after launch?
+- [ ] Write the task, the data and the score in one sentence each before anyone builds.
+- [ ] Score the best simple rule and "do nothing" on the same test set the model will use.
+- [ ] Find out how long each outcome takes to arrive, and plan the labels around it.
+- [ ] Write down what a wrong answer costs and whether a person can check it first.
+- [ ] Price the LLM option at your real volume and model size, and price the labels for a trained model.
+- [ ] Build a labelled test set whichever design you pick.
+- [ ] Name the person who owns the model after launch.
 
 ## Related lessons
 
-- [Data: features, labels, splits and leakage](./data-features-labels-and-leakage.md) — what
-  the model learns from, and how to keep the test honest.
-- [Training: loss and gradient descent](./training-loss-and-gradient-descent.md) — how the
-  knobs get set.
-- [What an LLM actually is](../llms/what-is-an-llm.md) — the same learning loop at very
-  large scale.
-- [Build, buy, or fine-tune](../generative-ai/build-buy-or-fine-tune.md) — the next
-  decision once you choose a pre-trained model.
-- [The method (first principles)](../first-principles/the-method.md) — a way to test
-  whether the problem is what you think it is.
+- [Data: features, labels, splits and leakage](./data-features-labels-and-leakage.md): what the model learns from, and how to keep the test honest.
+- [Training: loss and gradient descent](./training-loss-and-gradient-descent.md): how the parameters get set.
+- [What an LLM actually is](../llms/what-is-an-llm.md): the same learning loop at a very large scale.
+- [Choosing a model](../llms/choosing-a-model.md): picking among LLMs once you've decided to use one.
+- [Build, buy, or fine-tune](../generative-ai/build-buy-or-fine-tune.md): the business side of the same choice.
+- [The method (first principles)](../first-principles/the-method.md): a way to test whether the problem is what you think it is.
 
 ## Sources
 
-- Mitchell, T. *Machine Learning* (McGraw-Hill, 1997), chapter 1: the definition of a
-  program that learns from experience E with respect to a task T and a score P.
-- Zinkevich, M. *Rules of Machine Learning: Best Practices for ML Engineering*, Google.
-  [developers.google.com/machine-learning/guides/rules-of-ml](https://developers.google.com/machine-learning/guides/rules-of-ml).
-  Rule 1 ("Don't be afraid to launch a product without machine learning") and its
-  reasoning that ML needs data and that simple heuristics are a strong baseline. Checked
-  2026-10 through a search summary, since the page itself was blocked.
-- scikit-learn user guide, [Model evaluation](https://scikit-learn.org/stable/modules/model_evaluation.html):
-  balanced accuracy as the average of recall on each class. Read from the guide's source
-  text in the scikit-learn repository, 2026-10.
-- The churn data, the rule, the learned rule and every score are invented. They come from
-  `machine-learning/code/` and can be reproduced with
-  `python3 machine-learning/code/lesson1_rules_vs_learning.py`.
+- Tom Mitchell, *Machine Learning* (McGraw Hill, 1997), chapter 1, from the author's free copy linked on [his Carnegie Mellon University page](https://www.cs.cmu.edu/afs/cs.cmu.edu/user/mitchell/ftp/mlbook.html): the definition of learning from experience E with respect to a class of tasks T and a performance measure P (as of 2026-12-26).
+- Martin Zinkevich, Google, [*Rules of Machine Learning: Best Practices for ML Engineering*](https://developers.google.com/machine-learning/guides/rules-of-ml): Rule #1, "Don't be afraid to launch a product without machine learning", with "Machine learning is cool, but it requires data"; Rule #3, "Choose machine learning over a complex heuristic", with "a complex heuristic is unmaintainable" (as of 2026-12-26).
+- scikit-learn 1.10.0 user guide, [Model evaluation: balanced accuracy score](https://scikit-learn.org/stable/modules/model_evaluation.html): balanced accuracy as the average of the recall on each class, which drops to 1/number of classes, 0.5 for two classes, when a classifier scores above chance only by exploiting an imbalanced test set (as of 2026-12-26).
+- Anthropic, Claude documentation, [Pricing](https://platform.claude.com/docs/en/about-claude/pricing): Claude Haiku 5.5 at $0.10 per million input tokens and $0.50 per million output tokens for prompts up to 100,000 tokens; Claude Sonnet 5.5 at $2 and $10; the Batch API at a 50% discount on input and output tokens (as of 2026-12-26).
+- The churn data, the rules and every balanced-accuracy score are invented and come from `machine-learning/code/lesson1_rules_vs_learning.py` and `machine-learning/code/lesson3_gradient_descent.py`, which reproduce them.
+- The ticket-routing example is invented, and its volumes, token counts, labelling time and hourly rate are assumptions, and its arithmetic is shown in the lesson.

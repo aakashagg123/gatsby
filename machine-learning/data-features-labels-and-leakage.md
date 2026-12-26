@@ -4,35 +4,13 @@
 
 *Last reviewed: 2026-10 · Volatility: medium*
 
-## TL;DR
+<!-- voice: human -->
 
-A model learns only what its data shows. So three data jobs decide most of a project.
-First, describe each case with **features**: facts you know at the moment of prediction.
-Second, record a **label**: the outcome you want to predict. Third, keep a **test set**
-that behaves like the future the model will face.
+The model review goes well. The churn model scores 97% on held-out customers, the slide is green, and the launch is approved. Six weeks later the retention team says the flagged list is no better than random. Nobody changed the code. The model was never as good as the slide said, because the test it passed was easier than the job it was given.
 
-The third job is the one that fails quietly. When the test is easier than the real world,
-the score looks great and the launch disappoints. That gap has a name: **leakage**. Leakage
-means the model saw information during training or testing that it will not have when it
-matters. The scikit-learn guide puts it this way: leakage uses information that would not
-be available at prediction time, so the performance estimate is too optimistic.
+That gap is the subject of this lesson. A model learns only what its data shows. So three data decisions shape most of a project: what you describe each case with, what outcome you record, and how you build the test that stands in for the future. The third is the one that fails quietly. The scikit-learn guide defines **data leakage** as using information that would not be available at prediction time when building the model. The result is an overly optimistic score, and poorer performance on genuinely new data. From the outside, a leak tends to show up as a score that looks too good.
 
-> 🎯 **For the product leader**
->
-> **Why it matters** — A model that looks 97% accurate in a review can be a coin flip in
-> production. The cause is rarely the algorithm. It is how the data was prepared and split.
->
-> **What it changes in your decisions** — You treat a very good score as a reason to
-> investigate, not to celebrate. You ask how the test set was built before you ask for the
-> number.
->
-> **Ask your eng team** — *"For every input, what do we know at the moment we predict,
-> and was the test split made so that this holds?"*
->
-> **Risk if ignored** — You approve a launch on a number that was never real. The failure
-> shows up in revenue, not in the review.
-
-## The mental model: a line in time
+## A line in time
 
 ```mermaid
 flowchart LR
@@ -42,34 +20,17 @@ flowchart LR
   FUT -. "same customer in<br/>train and test = LEAK" .-> BAD2["Split that<br/>shares customers"]
 ```
 
-Draw this line for every model. Everything left of the prediction moment may be a feature.
-Everything right of it is the label, or is forbidden. Most leaks are a fact from the right
-side that slid into a column on the left.
+Draw this line for every model you're asked to approve. Everything to the left of the prediction moment may be a feature. Everything to the right is the label, or it's off limits. Most leaks turn out to be a fact from the right-hand side that slid into a column on the left, usually because the historical table had it and nobody asked when it was written.
+
+The line is a simplification, and it breaks when the same customer appears more than once. Then the problem isn't when a fact was recorded but who it belongs to, and the second worked example below shows how much that can cost.
 
 ## Features and labels are product decisions
 
-**A feature** is one fact about a case, such as months as a customer, support tickets in
-the last 90 days, or logins last month. A row is the list of features for one case.
+A **feature** is one fact about a case: months as a customer, support tickets in the last 90 days, logins last month. A row is the list of features for one case. A **label** is the outcome you want to predict, and choosing it is a product decision dressed up as a data task. "Cancelled" could mean the customer pressed the cancel button, the payment lapsed, or the account went silent for 60 days. Each definition produces a different model that serves a different business action, so the person who owns that action should sign off on the definition.
 
-**A label** is the outcome. Defining it is a product decision, not a data task. "Cancelled"
-could mean any of these: the customer pressed the cancel button, the payment lapsed, or
-the account went silent for 60 days. Each definition produces a different model and
-serves a different business action.
-
-Labels have four common problems.
-
-- **Delay.** A 30-day churn label does not exist until 30 days pass. You can only train on
-  customers old enough to have an outcome. Recent behaviour is the least labelled.
-- **Noise.** Labels are often recorded by people or by rules, and both make mistakes.
-- **Selection bias.** You see outcomes only for cases you let through. If a rule already
-  blocks the riskiest loans, your history has no examples of how those loans would have
-  gone.
-- **Proxies.** The label you can record is not always the thing you care about. "Clicked"
-  stands in for "found it useful". The model learns the proxy.
+Labels go wrong in four familiar ways. They arrive late: a 30-day churn label doesn't exist until 30 days pass, so recent behaviour is always the least labelled. They're noisy, because people and rules record them and both make mistakes. They're selected: you only see outcomes for cases you let through, so if a rule already blocks the riskiest loans, your history has no record of how those loans would have gone. And they're proxies: "clicked" stands in for "found it useful", and the model learns the proxy, whatever you hoped it would learn.
 
 ## Three sets, three jobs
-
-Split the labelled data before you do anything else.
 
 | Set | What it is for | Who looks at it |
 | --- | --- | --- |
@@ -77,112 +38,69 @@ Split the labelled data before you do anything else.
 | **Validation** | You compare model choices: depth, features, settings | The team, many times |
 | **Test** | One final check of the chosen model | The team, **once**, at the end |
 
-A set is only honest while you do not use it to make choices. Each time you pick a model
-because it did well on the test rows, the test set quietly becomes a training set. This is
-why teams keep a validation set for choosing and a test set for reporting. The scikit-learn
-guide states the rule plainly: never fit on the test data, and that includes preprocessing
-such as scaling.
+A held-out set stays honest only while nobody uses it to make choices. Each time the team picks a model because it did well on the test rows, a little of the test set leaks into the decision. After enough rounds it has quietly become a second training set. That's why teams keep a validation set for choosing and a separate test set for reporting. The scikit-learn guide puts the rule plainly: never call `fit` on the test data, and that includes preprocessing steps such as scaling. A model's score on its own training rows tells you almost nothing about the future, since a flexible model can simply memorize them, as [lesson 4](./generalization-overfitting-and-bias-variance.md) shows.
 
-A model's score on its own training rows says nothing about the future. A model can
-memorize them. [Lesson 4](./generalization-overfitting-and-bias-variance.md) shows how.
+## Four ways the test gets easier than real life
 
-## Leakage: four ways the test gets easier than life
+The first is **a feature from the future**: a column recorded after the outcome. In our churn data it's "retention offer sent", which a company sends after a customer asks to cancel. In the history it predicts churn almost perfectly, and on the day you need a prediction it doesn't exist yet.
 
-1. **A feature from the future.** A column recorded after the outcome. In our churn data it
-   is "retention offer sent". A company sends that offer after a customer asks to cancel. In
-   the history the column predicts churn almost perfectly. On the day you need a prediction,
-   it does not exist yet.
-2. **The same entity on both sides.** One customer appears in several rows, such as one row
-   per month. A random split puts some rows in training and some in the test. The model
-   recognises the customer and looks brilliant. The fix is to split by customer, so each
-   customer lives on one side only. scikit-learn calls this group-wise splitting.
-3. **Preprocessing that peeked.** You scale or select features using all the data, then
-   split. The test rows have influenced the training step. For scaling the effect is often
-   small. For feature selection it can be large. In scikit-learn's own example, choosing
-   features on all rows scores 0.76 on purely random labels, against 0.5 when done
-   correctly. Split first, then learn every transformation from the training rows only.
-4. **Time that runs backwards.** A random split mixes next year's rows into the training
-   set for last year's test. For anything that changes over time, train on the past and test
-   on the future.
+The second is **the same entity on both sides of the split**. If each customer has one row per month and you split the rows at random, some of a customer's months land in training and some in the test. The model recognizes the customer and looks brilliant. The fix is to split by customer, so each customer sits on one side only. The scikit-learn guide describes the same problem for medical data with several samples per patient. Every sample in the validation fold must come from groups that aren't in the training fold at all, and its `GroupKFold` splitter enforces that.
 
-Kaufman and colleagues defined leakage as the introduction of information about the target
-that should not be legitimately available. They proposed avoiding it through careful data
-management and a "learn-predict separation". They also gave ways to detect it when you did
-not control how the data was collected.
+The third is **preprocessing that peeked**. If you scale or select features using all the data and then split, the test rows have shaped the training step. For scaling the effect is often small, but for feature selection it can be large. In scikit-learn's own example the columns are 10,000 random numbers and the labels are random too. Choosing features before splitting gives an accuracy of 0.76, while choosing them from the training rows only gives 0.5, the chance level it should be.
 
-## A data-readiness checklist
+The fourth is **time running backwards**. A random split mixes next year's rows into training for last year's test. For anything that changes over time, train on the past and test on the future.
 
-Before a team builds, check the data against this table. A "no" is a finding, not a failure.
+## Worked example: two leaks, two collapses
+
+*An invented example. The data is generated by code with a fixed seed, and every number below can be reproduced with `python3 machine-learning/code/lesson2_leakage.py`. It is not real customer data.*
+
+**Leak 1: a feature from the future.** We add the column "retention offer sent" to the 4,000-customer churn data from [lesson 1](./what-machine-learning-is.md). In the code, a churner gets the offer 96% of the time and a stayer 2% of the time, so the column agrees with the label in about 97% of rows. We run the same single-rule search as lesson 1, and it picks that column straight away.
+
+| Where the score is measured | Balanced accuracy |
+| --- | --- |
+| On the test rows, where the column is filled in | **97.3%** |
+| In "production", where no offer has been sent yet, so the column is 0 for everyone | **50.0%** |
+
+In production the rule does exactly as well as flagging nobody. A team that stopped at 97.3% would celebrate. A team that asked "do we know this at prediction time?" would have caught it in the review.
+
+**Leak 2: the same customer on both sides.** We build 300 customers with six monthly rows each, 1,800 rows in all. Each customer's churn is a personal quirk the columns can't predict, so an honest model should do badly. We use a one-nearest-neighbour model, which copies the label of the most similar row it has seen, and hold back a quarter of the data for testing.
+
+| How the rows were split | Accuracy |
+| --- | --- |
+| Random rows, so a customer's other months sit in training | **100.0%** |
+| By customer, so each customer is on one side only (75 customers, 450 test rows) | **57.3%** |
+
+The honest score is worse than guessing "stays" for everyone, which would get 72% on that 450-row test set. The model learned nothing about customers it hadn't met, and the 100% was memory.
+
+Both leaks share a signature: the score is too good. When a model beats your experts by a wide margin, look for a leak before you look for a launch date.
+
+## Is the data ready? A checklist to run before anyone builds
+
+A "no" in this table is a finding, and it's cheaper to find now than after launch.
 
 | Question | Why it matters |
 | --- | --- |
 | Is the label defined in one sentence that the business agrees with? | Two definitions mean two models |
-| Does each outcome get recorded, and how long after the event? | Delay sets how fresh the training data can be |
-| Is every feature available at prediction time, in the same form? | Otherwise it is a leak, or it will break in production |
-| Does one customer or device appear on both sides of the split? | Group-level leakage |
-| Are the rare cases present in enough numbers? | A model cannot learn 12 examples of fraud |
+| Does each outcome get recorded, and how long after the event? | The delay sets how fresh the training data can be |
+| Is every feature available at prediction time, in the same form? | Otherwise it's a leak, or it will break in production |
+| Does one customer or device appear on both sides of the split? | That's group-level leakage |
+| Are the rare cases present in enough numbers? | A model can't learn fraud from a dozen examples |
 | Who is missing from the data? | The model will be weakest where the data is thin |
-| Are we allowed to use this data for this purpose? | A legal and trust question. See [Governance, audit & compliance](../ai-security-and-guardrails/governance-audit-and-compliance.md) |
+| Are we allowed to use this data for this purpose? | A legal and trust question; see [Governance, audit & compliance](../ai-security-and-guardrails/governance-audit-and-compliance.md) |
 
-## Worked example: two leaks, two collapses
+The tradeoffs here all cost something. Fixing a label definition usually helps more than doubling a pile of noisy labels, but it means arguing with the business about what "cancelled" means. A fast proxy label lets you iterate while the true label arrives late, and many teams train on the proxy and audit with the truth, accepting that the two will drift apart. Splitting by customer or by time shrinks the data you can learn from, which is the price of a score you can believe. And a powerful feature that takes a day to compute is useless for a decision made in a second, so check how quickly each input is available.
 
-*This example is invented. The data is generated by code with a fixed seed.*
+## Where it goes wrong
 
-**Leak 1: a feature from the future.** We add the column "retention offer sent" to the
-churn data. In the history, about 98% of rows agree with the label. We then run the same
-single-rule search as in lesson 1. It picks that column at once.
+- **The hindsight column:** a field filled in after the fact becomes a feature.
+- **Shared entities across the split:** the same customer, device or document sits on both sides.
+- **Peeking preprocessing:** scaling or feature selection runs on all rows before the split.
+- **The test set becomes a training set:** the team tries twenty ideas and keeps the one with the best test score.
+- **Unrepresentative history:** the data covers last year's customers, a policy that has since changed, or only the cases an old rule let through.
 
-| Where the score is measured | Balanced accuracy |
-| --- | --- |
-| On the test rows (the column is present) | **97.3%** |
-| In "production" (no offer has been sent yet, so the column is 0 for everyone) | **50.0%** |
+## Run it yourself
 
-The rule is exactly as good as a coin flip when it runs for real. A team that stopped at
-97.3% would celebrate. A team that asked "do we know this at prediction time?" would not.
-
-**Leak 2: the same customer on both sides.** We build 300 customers with six monthly
-rows each. Their churn is a personal quirk the columns cannot predict, so an honest model
-should do poorly. We ask a one-nearest-neighbour model to copy the label of the most
-similar row.
-
-| How the rows were split | Accuracy |
-| --- | --- |
-| Random rows: a customer's other months are in training | **100.0%** |
-| By customer: each customer is on one side only | **57.3%** |
-
-The honest score is worse than guessing "stays" for everyone, which would score 72% on this
-test set. The model has learned nothing about customers it has not met. The 100% was
-memory.
-
-Both leaks share a signature. The score is **too good**. A score that beats the experts by a
-wide margin deserves a leak check before a celebration.
-
-## Tradeoffs and decisions
-
-- **More data vs. cleaner data.** Doubling noisy labels helps less than fixing the label
-  definition. Spend on label quality first.
-- **Label speed vs. label truth.** A fast proxy label lets you iterate. A true label arrives
-  late. Many teams train on the proxy and audit with the truth.
-- **Strict splits vs. data volume.** Splitting by customer or by time shrinks what you can
-  use. It is the price of an honest score.
-- **Rich features vs. availability.** A powerful feature that takes a day to compute is
-  useless for a decision made in a second. Check the latency of every input.
-
-## Failure modes
-
-- **The hindsight column.** A field filled in after the fact becomes a feature.
-- **Shared entities across the split.** The same customer, device or document sits on both
-  sides.
-- **Peeking preprocessing.** Scaling or feature selection runs on all rows before the split.
-- **The test set becomes a training set.** The team tries twenty ideas and keeps the one
-  with the best test score.
-- **Unrepresentative history.** The data covers last year's customers, a policy that has
-  since changed, or only the cases a rule let through.
-
-## Under the hood
-
-Split first. Then learn every statistic from the training rows only. This helper standardizes
-columns using the training mean and spread, and applies the same numbers to the test rows.
+Split first, then learn every statistic from the training rows only. This helper from `machine-learning/code/data.py` standardizes the columns with the training mean and spread, and applies the same numbers to the test rows.
 
 ```python
 def standardize(train_rows, other_rows_list=()):
@@ -193,8 +111,7 @@ def standardize(train_rows, other_rows_list=()):
     return (apply(train_rows),) + tuple(apply(r) for r in other_rows_list)
 ```
 
-To split by customer, shuffle the customer ids and send every row of a customer to the same
-side.
+To split by customer, shuffle the customer ids and send every row of a customer to the same side, as `machine-learning/code/lesson2_leakage.py` does.
 
 ```python
 customers = sorted(set(owner))
@@ -204,54 +121,29 @@ test_idx  = [i for i in idx if owner[i] in held_out]
 train_idx = [i for i in idx if owner[i] not in held_out]
 ```
 
-Four habits catch leaks early.
+Four engineering habits catch most leaks early. Name the prediction moment in code and build features only from rows dated before it. Score each column on its own, and read the definition of any single column that does nearly as well as the full model. Compare a random split with a grouped split, because a large gap means the same entity crosses the line. And use a pipeline: in scikit-learn a `Pipeline` learns each preprocessing step inside each training fold, which removes the peeking problem by construction.
 
-- **Name the prediction moment** in code. Build features from rows dated before it only.
-- **Run a single-feature check.** If one column alone scores far above the full model, read
-  its definition.
-- **Compare random and grouped splits.** A large gap means the same entity crosses the line.
-- **Use a pipeline.** In scikit-learn, a pipeline learns each step on the training part of
-  every fold. That removes the preprocessing leak by construction.
+## What to do next
 
-The files are `machine-learning/code/lesson2_leakage.py` and `data.py`.
-
-## Practitioner checklist
-
-- [ ] Is the label defined in one sentence, and does the business agree?
-- [ ] For each feature, do we know it at prediction time, in the same form?
-- [ ] Was the data split before any preprocessing?
-- [ ] Is each customer, device or document on one side of the split only?
-- [ ] For time-based problems, do we train on the past and test on the future?
-- [ ] Is the test set looked at once, at the end?
-- [ ] Did we investigate every score that looked too good?
-- [ ] Do we know who is missing from the data?
+- [ ] Get the label defined in one sentence and signed off by the owner of the action it drives.
+- [ ] For each feature, ask when it's known and whether it's known in the same form at prediction time.
+- [ ] Confirm the data was split before any preprocessing.
+- [ ] Check that each customer, device or document sits on one side of the split only.
+- [ ] For anything that changes over time, train on the past and test on the future.
+- [ ] Agree that the test set is scored once, at the end.
+- [ ] Treat any score that looks too good as a reason to investigate.
 
 ## Related lessons
 
-- [Training: loss and gradient descent](./training-loss-and-gradient-descent.md) — what the
-  model does with the training rows.
-- [Generalization: overfitting and bias–variance](./generalization-overfitting-and-bias-variance.md)
-  — why a score on training rows means little.
-- [Measuring a model](./measuring-a-model.md) — which score to report on the honest test.
-- [Evaluation and observability](../evaluation-and-observability/README.md) — the same
-  discipline for LLM features: an eval set is a test set.
-- [Security & privacy sense](../technical-product-sense/security-and-privacy.md) — what you
-  may do with the data.
+- [What machine learning is, and when to use it](./what-machine-learning-is.md): the baseline every score should be compared with.
+- [Generalization: overfitting and bias–variance](./generalization-overfitting-and-bias-variance.md): why a score on training rows means little.
+- [Measuring a model](./measuring-a-model.md): which score to report on the honest test.
+- [Evaluation and observability](../evaluation-and-observability/README.md): the same discipline for LLM features, where an eval set plays the part of the test set.
+- [ML system design](../system-design/ml-system-design.md): where features and labels sit in a production ML system.
+- [Security & privacy sense](../technical-product-sense/security-and-privacy.md): what you may do with the data.
 
 ## Sources
 
-- scikit-learn user guide, [Common pitfalls and recommended practices](https://scikit-learn.org/stable/common_pitfalls.html):
-  the definition of data leakage, "never call fit on the test data", learning preprocessing
-  statistics from the training subset only, and the pipeline as a safeguard. Read from the
-  guide's source text in the scikit-learn repository, 2026-10.
-- scikit-learn user guide, [Cross-validation](https://scikit-learn.org/stable/modules/cross_validation.html):
-  group-wise cross-validation when samples share a group such as a patient. Same reading,
-  2026-10.
-- Kaufman, Rosset, Perlich and Stitelman, *Leakage in Data Mining: Formulation, Detection, and
-  Avoidance*, Transactions on Knowledge Discovery from Data 6(4), article 15, Dec 2012
-  (Association for Computing Machinery).
-  [doi.org/10.1145/2382577.2382579](https://www.doi.org/10.1145/2382577.2382579). The framing of
-  leakage as information about the target that should not be legitimately available, and as a
-  data problem. Checked through search-result excerpts, 2026-10.
-- The churn data, both leaks and every score are invented. They come from
-  `machine-learning/code/lesson2_leakage.py` and can be reproduced with it.
+- scikit-learn 1.10.0 user guide, [Common pitfalls and recommended practices](https://scikit-learn.org/stable/common_pitfalls.html): the definition of data leakage; "never call `fit` on the test data", including preprocessing; the feature-selection example on 10,000 random features with a random target, scoring 0.76 when selection uses all the data and 0.5 when it uses the training subset only; the pipeline as a safeguard (as of 2026-12-26).
+- scikit-learn 1.10.0 user guide, [Cross-validation](https://scikit-learn.org/stable/modules/cross_validation.html): grouped data such as several samples per patient, validation folds drawn only from groups absent from the training fold, `GroupKFold`, and preprocessing learned from the training set and applied to held-out data (as of 2026-12-26).
+- The churn data, both leaks and every score are invented and come from `machine-learning/code/lesson2_leakage.py` and `machine-learning/code/data.py`, which reproduce them.
