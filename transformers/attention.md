@@ -53,7 +53,7 @@ Run it with the scale and the mask, and read each output as the token it took in
 
 `the, the, cat, sat, on, the`
 
-The first position reads itself, and every other position reads the token before it. The last row of weights, rounded to three decimals, is `[0, 0, 0, 0, 1.0, 0]`: all the weight sits on `on`, the token before `mat`. Every row sums to 1, and every weight on a later token is exactly 0, so the mask works.
+The first position reads itself, and every other position reads the token before it. The last row of weights, rounded to three decimals, is `[0, 0, 0, 0, 1.0, 0]`: all the weight sits on position 4, the second `the`, which is the token just before `mat`. Every row sums to 1, and every weight on a later token is exactly 0, so the mask works.
 
 This isn't a toy pattern. Olsson and colleagues at Anthropic found heads like it, previous-token heads, in trained models. They paired them with *induction heads*, which complete a repeated sequence: having seen "A B" earlier, on seeing "A" again they predict "B". They present preliminary and indirect evidence that induction heads might be the mechanism behind the majority of in-context learning in large transformer models. The evidence is causal in small attention-only models and correlational in larger ones.
 

@@ -40,7 +40,7 @@
 .dgm-tf-num b{display:block;color:var(--color-text);font-size:12px}
 .dgm-tf-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0 4px;border:1px solid var(--color-border)}
 .dgm-tf-bar i{display:block}
-.dgm-tf-b1{background:var(--color-background-info-surface);width:31.6%}.dgm-tf-b2{background:var(--color-background-caution-surface);width:22.8%}.dgm-tf-b3{background:var(--color-background-discovery-surface);width:45.6%}
+.dgm-tf-b1{background:var(--color-background-info-surface);width:31.6%}.dgm-tf-b2{background:var(--color-background-caution-surface);width:22.8%}.dgm-tf-b3{background:var(--color-background-discovery-surface);width:45.5%}
 .dgm-tf-leg{font-size:10.5px;color:var(--color-text-secondary);display:flex;flex-wrap:wrap;gap:4px 10px}
 .dgm-tf-foot{margin:12px 0 0;font-size:11px;color:var(--color-text-tertiary);text-align:center}
 @media (max-width:640px){.dgm-tf{padding:22px 14px 18px}.dgm-tf-grid{grid-template-columns:1fr}}
@@ -121,7 +121,7 @@
 <p>Attention adds that context term. For a pass over <code>n</code> tokens, the scores and the weighted sum cost <code>2n²d</code> multiply-adds in each layer, counted the simple way, with every pair scored whether the mask hides it or not. At short inputs this is small next to <code>2N</code>, and at long ones it takes over, which is the subject of <a href="position-and-the-cost-of-context.html">lesson 4</a>.</p>
 <h2 id="worked-example-counting-gpt-2-small-on-one-page">Worked example: counting GPT-2 small on one page</h2>
 <p><em>This example uses a published configuration and an invented tiny model. Every number comes from <code>transformers/code/lesson1_shape.py</code>, which asserts each one.</em></p>
-<p>The small model in OpenAI's generative pre-trained transformer (GPT) family GPT-2 has 12 layers, a hidden size of 768, a vocabulary of 50,257 and 1,024 positions, all from the GPT-2 paper. Its positions are learned, so they add a table of their own. Put those numbers through the formula, with biases, two layer norms per block, a final norm and a tied output matrix, and you get 124,439,808 parameters.</p>
+<p>The small model in OpenAI's generative pre-trained transformer (GPT) family GPT-2 has 12 layers, a hidden size of 768, a vocabulary of 50,257 and 1,024 positions, all from the GPT-2 paper. OpenAI's released code for the model fills in the rest. Its positions are learned, so they add a table of their own, and every layer has a bias. Each block has two layer norms, there's a final one, and the output layer reuses the token table. Put all of that through the formula and you get 124,439,808 parameters.</p>
 <table>
 <thead>
 <tr>
@@ -211,6 +211,7 @@
 <ul>
 <li>Vaswani et al., <em>Attention Is All You Need</em>, NeurIPS 2017 (<a href="https://arxiv.org/abs/1706.03762">arxiv.org/abs/1706.03762</a>), as of 2026-12-26: the transformer as a stack of attention and feed-forward layers; section 3.3, a feed-forward inner size of 2,048 for a model size of 512; section 3.4, one weight matrix shared between the embedding layers and the pre-softmax linear layer.</li>
 <li>Radford et al., <em>Language Models are Unsupervised Multitask Learners</em>, OpenAI, 2019 (<a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">PDF</a>), as of 2026-12-26: section 2.3, a vocabulary of 50,257 and a context of 1,024 tokens; Table 2, the smallest model with 12 layers, a model size of 768 and 117M parameters.</li>
+<li>OpenAI, <em>gpt-2</em> source code, <a href="https://raw.githubusercontent.com/openai/gpt-2/master/src/model.py"><code>src/model.py</code></a>, as of 2026-12-26: a learned position table <code>wpe</code> of shape <code>[n_ctx, n_embd]</code> added to the token table <code>wte</code>; every linear layer (<code>conv1d</code>) has a bias; each layer norm has a gain <code>g</code> and a bias <code>b</code>, with two per block (<code>ln_1</code>, <code>ln_2</code>) and one final (<code>ln_f</code>); the MLP width is <code>nx*4</code>, so 3,072 for a model size of 768, with a GELU between its two layers; the output logits multiply by <code>wte</code> itself, so the token table is shared with the output layer.</li>
 <li>Hugging Face, <a href="https://huggingface.co/openai-community/gpt2"><em>openai-community/gpt2</em></a> model card, as of 2026-12-26: "the smallest version of GPT-2, with 124M parameters", a vocabulary size of 50,257 and inputs of 1,024 tokens.</li>
 <li>Hugging Face Transformers documentation, <a href="https://huggingface.co/docs/transformers/model_doc/gpt2"><em>GPT-2</em></a>, as of 2026-12-26: <code>GPT2LMHeadModel</code> has a language modeling head "with weights tied to the input embeddings".</li>
 <li>Kaplan et al., <em>Scaling Laws for Neural Language Models</em>, 2020 (<a href="https://arxiv.org/abs/2001.08361">arxiv.org/abs/2001.08361</a>), as of 2026-12-26: section 2.1, equation 2.1, <code>N ≈ 12 n_layer d_model²</code> non-embedding parameters with <code>d_ff = 4 d_model</code>; equation 2.2, <code>C_forward ≈ 2N + 2 n_layer n_ctx d_model</code> add-multiply operations per token, the factor of two coming from the multiply-accumulate.</li>
