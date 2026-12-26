@@ -8,7 +8,7 @@
 
 The model review goes well. The churn model scores 97% on held-out customers, the slide is green, and the launch is approved. Six weeks later the retention team says the flagged list is no better than random. Nobody changed the code. The model was never as good as the slide said, because the test it passed was easier than the job it was given.
 
-That gap is the subject of this lesson. A model learns only what its data shows. So three data decisions shape most of a project: what you describe each case with, what outcome you record, and how you build the test that stands in for the future. The third is the one that fails quietly. The scikit-learn guide defines **data leakage** as using information that would not be available at prediction time when building the model. The result is an overly optimistic score, and poorer performance on genuinely new data. From the outside, a leak tends to show up as a score that looks too good.
+That gap is the subject of this lesson. A model learns only what its data shows. So three data decisions shape the project: what you describe each case with, what outcome you record, and how you build the test that stands in for the future. The third is the one that fails quietly. The scikit-learn guide defines **data leakage** as using information that would not be available at prediction time when building the model. The result is an overly optimistic score, and poorer performance on genuinely new data. One sign of a leak you can see from outside the team is a score that looks too good.
 
 ## A line in time
 
@@ -20,7 +20,7 @@ flowchart LR
   FUT -. "same customer in<br/>train and test = LEAK" .-> BAD2["Split that<br/>shares customers"]
 ```
 
-Draw this line for every model you're asked to approve. Everything to the left of the prediction moment may be a feature. Everything to the right is the label, or it's off limits. Most leaks turn out to be a fact from the right-hand side that slid into a column on the left, usually because the historical table had it and nobody asked when it was written.
+Draw this line for every model you're asked to approve. Everything to the left of the prediction moment may be a feature. Everything to the right is the label, or it's off limits. A leak of this kind is a fact from the right-hand side that slid into a column on the left, which can happen when the historical table has the column and nobody asks when it was written.
 
 The line is a simplification, and it breaks when the same customer appears more than once. Then the problem isn't when a fact was recorded but who it belongs to, and the second worked example below shows how much that can cost.
 
@@ -38,11 +38,11 @@ Labels go wrong in four familiar ways. They arrive late: a 30-day churn label do
 | **Validation** | You compare model choices: depth, features, settings | The team, many times |
 | **Test** | One final check of the chosen model | The team, **once**, at the end |
 
-A held-out set stays honest only while nobody uses it to make choices. Each time the team picks a model because it did well on the test rows, a little of the test set leaks into the decision. After enough rounds it has quietly become a second training set. That's why teams keep a validation set for choosing and a separate test set for reporting. The scikit-learn guide puts the rule plainly: never call `fit` on the test data, and that includes preprocessing steps such as scaling. A model's score on its own training rows tells you almost nothing about the future, since a flexible model can simply memorize them, as [lesson 4](./generalization-overfitting-and-bias-variance.md) shows.
+A held-out set stays honest only while nobody uses it to make choices. Each time the team picks a model because it did well on the test rows, a little of the test set leaks into the decision. After enough rounds it has quietly become a second training set. That's why teams keep a validation set for choosing and a separate test set for reporting. The scikit-learn guide puts the rule plainly: never call `fit` on the test data, and that includes preprocessing steps such as scaling. A model's score on its own training rows isn't evidence about the future, since a flexible model can simply memorize them, as [lesson 4](./generalization-overfitting-and-bias-variance.md) shows.
 
 ## Four ways the test gets easier than real life
 
-The first is **a feature from the future**: a column recorded after the outcome. In our churn data it's "retention offer sent", which a company sends after a customer asks to cancel. In the history it predicts churn almost perfectly, and on the day you need a prediction it doesn't exist yet.
+The first is **a feature from the future**: a column recorded after the outcome. In our churn data it's "retention offer sent", which a company sends after a customer asks to cancel. In the history it predicts churn very well, and on the day you need a prediction it doesn't exist yet.
 
 The second is **the same entity on both sides of the split**. If each customer has one row per month and you split the rows at random, some of a customer's months land in training and some in the test. The model recognizes the customer and looks brilliant. The fix is to split by customer, so each customer sits on one side only. The scikit-learn guide describes the same problem for medical data with several samples per patient. Every sample in the validation fold must come from groups that aren't in the training fold at all, and its `GroupKFold` splitter enforces that.
 
@@ -88,7 +88,7 @@ A "no" in this table is a finding, and it's cheaper to find now than after launc
 | Who is missing from the data? | The model will be weakest where the data is thin |
 | Are we allowed to use this data for this purpose? | A legal and trust question; see [Governance, audit & compliance](../ai-security-and-guardrails/governance-audit-and-compliance.md) |
 
-The tradeoffs here all cost something. Fixing a label definition usually helps more than doubling a pile of noisy labels, but it means arguing with the business about what "cancelled" means. A fast proxy label lets you iterate while the true label arrives late, and many teams train on the proxy and audit with the truth, accepting that the two will drift apart. Splitting by customer or by time shrinks the data you can learn from, which is the price of a score you can believe. And a powerful feature that takes a day to compute is useless for a decision made in a second, so check how quickly each input is available.
+The tradeoffs here all cost something. In this lesson's judgment, fixing a label definition can help more than doubling a pile of noisy labels, but it means arguing with the business about what "cancelled" means. A fast proxy label lets you iterate while the true label arrives late. One option is to train on the proxy and audit with the truth, accepting that the two can drift apart. Splitting by customer or by time shrinks the data you can learn from, which is the price of a score you can believe. And a powerful feature that takes a day to compute is useless for a decision made in a second, so check how quickly each input is available.
 
 ## Where it goes wrong
 
@@ -121,7 +121,7 @@ test_idx  = [i for i in idx if owner[i] in held_out]
 train_idx = [i for i in idx if owner[i] not in held_out]
 ```
 
-Four engineering habits catch most leaks early. Name the prediction moment in code and build features only from rows dated before it. Score each column on its own, and read the definition of any single column that does nearly as well as the full model. Compare a random split with a grouped split, because a large gap means the same entity crosses the line. And use a pipeline: in scikit-learn a `Pipeline` learns each preprocessing step inside each training fold, which removes the peeking problem by construction.
+Four engineering habits catch the leaks in this lesson early. Name the prediction moment in code and build features only from rows dated before it. Score each column on its own, and read the definition of any single column that does nearly as well as the full model. Compare a random split with a grouped split, because a large gap means the same entity crosses the line. And use a pipeline: in scikit-learn a `Pipeline` learns each preprocessing step inside each training fold, which removes the peeking problem by construction.
 
 ## What to do next
 

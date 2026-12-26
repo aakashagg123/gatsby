@@ -87,4 +87,6 @@ if __name__ == "__main__":
     assert round(min(r["wild"]), 2) == 0.92 and round(max(r["wild"]), 2) == 3.69   # the range quoted in the lesson
     assert r["path"][-1] > 1.9 and r["path"][-1] < 3.0
     assert round(100 * r["balanced"], 1) == 67.4                              # quoted in lessons 1 and 3
+    rows, labels = make_customers(4000)
+    assert sum(split(rows, labels)[1]) == 540                                 # cutoff = training churn rate, 540 / 3,000 = 18%
     print("lesson 3 ok")
