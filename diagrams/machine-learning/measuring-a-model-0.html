@@ -22,7 +22,7 @@
 .ml-meas{grid-template-columns:1fr 1fr;gap:18px}@media (max-width:640px){.ml-meas{grid-template-columns:1fr}}</style>
 <div class="dgm-ml"><span class="dgm-ml-chip">One model, three policies</span>
 <h4>The score is not the decision. The cutoff is.</h4>
-<p class="dgm-ml-sub">4,000 unseen customers, 734 of whom left. Invented costs: a missed leaver $60, a wasted offer $15.</p>
+<p class="dgm-ml-sub">4,000 test customers, 734 of whom left. Invented costs: a missed leaver $60, a wasted offer $15.</p>
 <div class="dgm-ml-grid ml-meas">
   <div>
     <div class="dgm-ml-grid" style="grid-template-columns:1fr 1fr">
@@ -36,8 +36,8 @@
   <div class="dgm-ml-grid" style="align-content:start">
     <div class="dgm-ml-card"><h5>Do nothing</h5><p>0 flagged · 0 of 734 caught · <b>$44,040</b></p></div>
     <div class="dgm-ml-card"><h5>Cutoff 0.5 (the default)</h5><p>161 flagged · 109 caught · <b>$38,280</b></p></div>
-    <div class="dgm-ml-card dgm-ml-ok"><h5>Cutoff 0.19 (from the costs)</h5><p>1,420 flagged · 490 caught · <b>$28,590</b></p></div>
+    <div class="dgm-ml-card dgm-ml-ok"><h5>Cutoff 0.19 (cheapest on validation)</h5><p>1,420 flagged · 490 caught · <b>$28,590</b></p></div>
   </div>
 </div>
-<p class="dgm-ml-foot">Best cutoff ≈ cost of a false alarm ÷ (false alarm + miss) = 15 ÷ 75 = 0.20.</p>
+<p class="dgm-ml-foot">Formula with calibrated scores: cost of a false alarm ÷ (false alarm + miss) = 15 ÷ 75 = 0.20.</p>
 </div>

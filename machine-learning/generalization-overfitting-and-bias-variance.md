@@ -4,127 +4,63 @@
 
 *Last reviewed: 2026-10 · Volatility: medium*
 
-## TL;DR
+<!-- voice: human -->
 
-A model earns its keep on cases it has never seen. That skill is **generalization**. Two
-opposite mistakes damage it.
+The prototype scored 95% and the room liked it. Then someone ran it on last week's customers and got something close to a coin flip. Before anyone says the data changed, check a simpler explanation, which is that the 95% was measured on the same customers the model learned from.
 
-**Underfitting** means the model is too simple. It misses a real pattern. It scores
-poorly on the training rows and on new rows alike. Statisticians call this high **bias**.
+A model earns its keep on cases it has never seen, and that skill is called **generalization**. Two opposite mistakes damage it. A model that is too simple misses a real pattern and scores poorly everywhere, which is **underfitting**. A model that is too flexible learns the quirks and accidents of its training rows along with the pattern, so it looks excellent on those rows and much worse on new ones, which is **overfitting**. Your decision (more data, a simpler model or better inputs) depends on which one you have.
 
-**Overfitting** means the model is too flexible. It memorizes the quirks and the noise of
-its training rows. It scores very well on rows it has seen and poorly on new ones. This is
-high **variance**: the model changes a lot when the training rows change.
-
-The task is to find the middle. Two charts tell you where you are. One plots score against
-model complexity. The other plots score against the amount of training data. Together they
-say whether to spend on more data, on a simpler model, or on better features.
-
-> 🎯 **For the product leader**
->
-> **Why it matters** — "It worked in the demo" and "it works on customers" are different
-> claims. The gap between them is overfitting. It is the most common reason an ML feature
-> underperforms its prototype.
->
-> **What it changes in your decisions** — You ask for the training score and the validation
-> score side by side. A big gap says: more data, or a simpler model, will help. A small gap
-> with a poor score says: more data will not help, and you need better signals.
->
-> **Ask your eng team** — *"What is the gap between training and validation performance,
-> and would ten times more data close it?"*
->
-> **Risk if ignored** — You fund a data-collection effort that cannot help. Or you ship a
-> model that memorized last quarter.
-
-## The mental model: three fits to the same dots
+## Three fits to the same dots
 
 ```mermaid
 flowchart LR
-  U["UNDERFIT<br/>too simple<br/>(high bias)<br/>train: poor · new: poor"] --> J["JUST RIGHT<br/>captures the pattern,<br/>ignores the noise<br/>train: good · new: good"] --> O["OVERFIT<br/>too flexible<br/>(high variance)<br/>train: great · new: poor"]
+  U["UNDERFIT<br/>too simple<br/>(high bias)<br/>train: poor · new: poor"] --> J["ABOUT RIGHT<br/>follows the pattern,<br/>ignores the noise<br/>train: good · new: good"] --> O["OVERFIT<br/>too flexible<br/>(high variance)<br/>train: great · new: poor"]
 ```
 
-Imagine a scatter of noisy points along a gentle curve. A straight line misses the curve
-(underfit). A wiggly line that touches every point follows the noise, and it flies off
-between the points (overfit). A smooth curve sits between them.
+Picture a scatter of noisy points along a gentle curve. A straight line can't follow the bend. A line that wriggles through every point follows the noise and swings wildly in the gaps, while a smooth curve between the two does the job. The scikit-learn guide runs exactly this experiment with polynomials of degree 1, 4 and 15, and finds that the first is too simple, the second is close to the true curve, and the third fits the training points perfectly while missing the curve.
 
-The scikit-learn guide uses this exact picture. It fits a curve with three models: a
-straight line, a degree-4 polynomial and a degree-15 polynomial. The first is too simple,
-the second fits well, and the third fits the training points perfectly but misses the true
-curve.
+The picture makes it look as if you can see the right answer, and with two variables you can. With forty columns nobody can draw it, so you have to infer the fit from scores.
 
-## Bias, variance and noise, in plain words
+## Bias, variance and noise
 
-The error on new data has three parts.
+The same guide splits the error on new data into three parts. **Bias** is the error that stays however you pick the training rows; a model that can only draw straight lines keeps a straight line's mistakes. **Variance** is how much the model changes when the training rows change, and a flexible model that chases each point has a lot of it. **Noise** is randomness in the world. Whether a customer cancels this month depends partly on things nobody recorded, and no model can recover those.
 
-- **Bias.** The model's error that stays however you pick the training rows. A model that
-  can only draw straight lines is stuck with the bias of a straight line.
-- **Variance.** How much the model changes when the training rows change. A flexible model
-  that follows each point has high variance. Retrain it on a different sample and it moves.
-- **Noise.** Randomness in the world that no model can predict. Whether a customer cancels
-  this month depends partly on things nobody recorded. This part sets a ceiling.
-
-Making a model more flexible lowers bias and raises variance. Making it simpler does the
-reverse. That is the tradeoff. You pick the point where the total is lowest. Noise stays
-either way.
+Making a model more flexible tends to lower bias and raise variance, and making it simpler does the reverse. You're looking for the setting where the two together are smallest, knowing that the noise stays whatever you do.
 
 ## Chart 1: score against complexity
 
-Train the same kind of model at several levels of flexibility. Score each one on its
-training rows and on held-out validation rows. Training error always improves with
-flexibility. Validation error improves, then turns.
+Train the same kind of model at several levels of flexibility, and score each one twice: on its training rows, and on validation rows it didn't learn from. For a decision tree, the flexibility setting is depth, meaning how many yes-or-no questions it may chain. A tree of depth 1 asks one question. A tree of depth 12 can carve out tiny groups of customers, some of them holding a single person.
 
-For a decision tree, the flexibility knob is its depth: how many yes-or-no questions it
-may chain. A depth-1 tree asks one question. A depth-12 tree can isolate almost every
-training customer in a leaf of their own.
+Watch the two lines separate. The training score keeps climbing with depth, because a deeper tree can fit its own rows more closely. The validation score climbs for a while and then falls, and the point where it turns is where the model started learning accidents.
 
 ## Chart 2: score against data
 
-Fix the model. Give it more and more training rows. The training score falls, because more
-rows are harder to memorize. The validation score rises. The gap between them shrinks.
+Now fix the model and feed it more rows. Its training score tends to fall, since a larger crowd is harder to memorize, while its validation score tends to rise, and the gap closes. This chart, called a *learning curve*, answers the question a budget holder cares about. If there's still a wide gap, more data is likely to help. If the two lines have met at a score you don't like, more rows of the same kind probably won't move it, and you need better inputs or a different model. The scikit-learn guide adds a caution that belongs in your planning: collect more data only if the true pattern is too complex for a lower-variance model to capture.
 
-This chart answers the data question. If the gap is wide and closing as rows grow, more
-data helps. If the two lines have met at a poor score, more data will not help. You need a
-different model or better features. The scikit-learn guide makes the same point. More
-training data lowers variance, and it is worth collecting only if a simpler model cannot
-capture the true pattern.
-
-## What to do about it
+## What to do about each picture
 
 | What you see | Diagnosis | Try |
 | --- | --- | --- |
-| Training poor, validation poor, gap small | Underfitting (bias) | A more flexible model; better features; train longer |
-| Training great, validation poor, gap large | Overfitting (variance) | More data; a simpler model; regularization; fewer features; early stopping |
-| Both good, gap small | A model that generalizes | Ship, then monitor |
-| Training good, validation good, production poor | Not overfitting. Leakage or a changed world | [Lesson 2](./data-features-labels-and-leakage.md) and [lesson 7](./ml-in-production.md) |
+| Training poor, validation poor, small gap | Underfitting | A more flexible model, or better inputs |
+| Training great, validation poor, large gap | Overfitting | A simpler model, more data, regularization, fewer inputs, or early stopping |
+| Both good, small gap | It generalizes on this data | Test once, ship, then monitor |
+| Both good, production poor | Something else | Check for [leakage](./data-features-labels-and-leakage.md) and [drift or skew](./ml-in-production.md) |
 
-**Regularization** adds a price for complexity to the loss. A common form penalizes large
-weights, so the model prefers a simple explanation unless the data insists. **Early
-stopping** ends training when validation loss stops improving. **Averaging many models**
-lowers variance, because their individual quirks cancel. The ensemble methods in
-[lesson 6](./model-families.md) use this.
+**Regularization** adds a price for complexity to the loss from [lesson 3](./training-loss-and-gradient-descent.md). A common form penalizes large weights, so the model accepts a sharp effect only when the data insists. **Early stopping** ends training when validation loss stops improving. Averaging many models lowers variance, because their separate mistakes partly cancel, and [lesson 6](./model-families.md) uses that idea. Each of these costs something. Too much regularization brings underfitting back, early stopping gives up whatever later passes might have found, and a hundred averaged trees are harder to explain than one.
 
 ## A caution about very large models
 
-The U-shaped picture is the classic one. Modern large models complicate it. In a 2019 paper
-in the *Proceedings of the National Academy of Sciences*, Belkin and colleagues showed
-a "double descent" pattern. As a model grows past the point where it fits the training data
-exactly, the error on new data can fall again. Very large neural networks are often trained
-well past that point.
+The U-shaped picture, where error falls and then rises with flexibility, is the classic one. In 2019 Mikhail Belkin and co-authors described what they called **double descent**: push capacity well past the point where the model fits its training data exactly, and the error on new data can fall a second time. They reported it for neural networks and also for ensembles of decision trees, on the datasets they studied.
 
-This does not remove the need to measure on held-out data. It means that for big neural
-networks, "bigger is automatically worse" is false. For small tabular models, the classic
-picture is a practical rule of thumb, not a law. Belkin and colleagues also report double
-descent for random forests. In every case the habit is the same: judge a model by rows it
-has not seen.
+So "bigger will overfit more" isn't a safe assumption for large models, and this lesson's judgment is to treat the U shape as a good working picture for small models on tables. Either way you still judge a model on rows it hasn't seen.
 
 ## Worked example: how deep should the tree be?
 
-*This example is invented. The data is generated by code with a fixed seed.*
+*This example is invented. The customers are generated by code with a fixed seed, and every number below can be reproduced with `python3 machine-learning/code/lesson4_overfitting.py`.*
 
-We train decision trees on 600 churn customers. We score each on those 600 rows and on 1,500
-separate validation rows. The score is balanced accuracy, from lesson 1.
+We train decision trees on 600 churn customers and score each tree on those 600 and on 1,500 separate validation customers. The score is balanced accuracy from [lesson 1](./what-machine-learning-is.md), where 50% is what you get by flagging nobody.
 
-| Tree depth | Score on training rows | Score on validation rows |
+| Tree depth | Training score | Validation score |
 | --- | --- | --- |
 | 1 | 64.4% | 60.8% |
 | 2 | 67.7% | 63.7% |
@@ -134,13 +70,9 @@ separate validation rows. The score is balanced accuracy, from lesson 1.
 | 8 | 83.7% | 59.2% |
 | 12 | 95.5% | 54.2% |
 
-Read the two columns. The training score climbs to 95.5%. The depth-12 tree has memorized
-nearly every customer. Its validation score is 54.2%, barely above a coin flip. The best
-validation score is at depth 4. We choose depth 4 on the validation rows. Only then do we
-score 1,500 more rows we have never touched. The result is 66.5%, in line with validation.
-That final number is the one to report.
+The depth-12 tree gets 95.5% on the customers it studied and 54.2% on the others, barely better than flagging nobody. That collapse is the story of the table. The winner is less clear than the bold type suggests, though. The validation rows hold 270 churners, and a rough standard error on the depth-4 score is 1.5 points, so depths 2 through 6 are too close to separate with confidence. We pick depth 4, then score 1,500 more customers that nothing has touched. The result is 66.5%, in line with validation, and that's the number to report.
 
-Now fix the depth at 8 and vary the data.
+Next, fix the depth at 8, which was too flexible above, and vary the number of training rows.
 
 | Training rows | Training score | Validation score | Gap |
 | --- | --- | --- | --- |
@@ -150,42 +82,21 @@ Now fix the depth at 8 and vary the data.
 | 1,600 | 81.9% | 64.6% | 17.3 points |
 | 3,000 | 76.3% | 62.6% | 13.7 points |
 
-More data helps. The gap shrinks from 46 points to 14. The comparison to make is this one:
-the depth-8 tree trained on 3,000 rows scores 62.6% on validation. The depth-4 tree
-trained on only 600 rows scores 65.1%. Five times the data did not rescue the flexible
-model. A simpler model on less data did at least as well.
+More data helps a lot, and the gap shrinks from 46 points to 14. The validation score doesn't rise smoothly (it dips at the last step), which is a reminder that one sample is noisy. And the depth-8 tree trained on 3,000 rows scores 62.6%, below the 65.1% of a depth-4 tree trained on 600. Five times the data didn't make up for the wrong depth. Give the depth-4 tree the same 3,000 rows and it reaches 66.7% on validation, so more data helped there too, by 1.6 points.
 
-One more caution. The validation set has about 270 churners among its 1,500 rows. A
-difference of one or two points between two models is inside the noise of that sample. Do
-not tune against gaps that small.
+What would you fund? On this invented problem, fixing the depth is free and gets you most of the way. A data-collection project buys a point or two.
 
-## Tradeoffs and decisions
+## Where it goes wrong
 
-- **Flexibility vs. interpretability.** Simple models generalize more easily and are easier
-  to explain. You give up some peak accuracy on large, rich data.
-- **More data vs. a simpler model.** Data costs money and time. A simpler model costs
-  little. Use chart 2 to see which one helps.
-- **Regularization strength.** Too little leaves overfitting. Too much causes underfitting.
-  It is one more setting to tune on validation rows.
-- **A small validation set vs. a big training set.** Cross-validation rotates the held-out
-  part, so every row is used for both jobs in turn. It costs training time.
+- **Judging by training score:** the demo uses the data the model learned from.
+- **Tuning on the test set:** each choice made after looking at the test score moves a little of the test set into the model.
+- **Wearing out the validation set:** try a hundred settings and the best one looks good partly by luck. The scikit-learn guide notes that a score you optimized on is biased, which is why the separate test set exists.
+- **Buying data that can't help:** the gap is small and the score is poor, so more rows repeat the same failure.
+- **Blaming overfitting for a changed world:** a model that was fine last quarter and is poor now may be drifting, which [lesson 7](./ml-in-production.md) covers.
 
-## Failure modes
+## Run it yourself
 
-- **Judging by training score.** The demo uses the data the model learned from.
-- **Tuning on the test set.** Each choice that looks at the test score moves information
-  from the test set into the model. Keep it for one final check.
-- **Overfitting the validation set.** Try a hundred settings and the best one will look
-  good partly by luck. Treat the final test score as the honest one.
-- **Collecting data that cannot help.** The gap is small and the score is poor. More rows
-  repeat the same failure.
-- **Mistaking a changed world for overfitting.** A model that was fine last quarter and is
-  poor now is probably drifting. See [lesson 7](./ml-in-production.md).
-
-## Under the hood
-
-The sweep behind chart 1 is a loop. `scores` returns the training score and the validation
-score for a model. The file is `machine-learning/code/lesson4_overfitting.py`.
+The first chart is a short loop, from `machine-learning/code/lesson4_overfitting.py`. `scores` returns the training score and the second set's score. Notice that the depth is chosen on validation rows and the test rows appear once, on the last line.
 
 ```python
 complexity = {}
@@ -198,59 +109,34 @@ tree = grow(train[0], train[1], best_depth, min_leaf=1)
 final = scores(tree, cut, train, test)[1]                     # test rows are used once
 ```
 
-Regularization in one line. For a linear model, the loss from [lesson 3](./training-loss-and-gradient-descent.md)
-gains a penalty on the size of the weights:
+Regularization for a linear model fits on one line. This is simplified, since libraries scale the penalty in their own ways.
 
 ```text
 total loss = average loss on the training rows + alpha × (sum of squared weights)
 ```
 
-A larger `alpha` pulls weights toward zero and makes the model simpler. K-fold
-cross-validation splits the labelled rows into `k` parts. It trains on `k − 1` of them and
-scores on the part left out, then rotates. If the rows share a group, such as one customer
-with many rows, split by group, as in [lesson 2](./data-features-labels-and-leakage.md).
+A larger `alpha` pulls the weights toward zero. When labelled data is scarce, teams also use **k-fold cross-validation**, which splits the rows into `k` parts, trains on all but one, scores on the part left out and rotates. It costs `k` training runs. If one customer owns several rows, split by customer, as [lesson 2](./data-features-labels-and-leakage.md) explains.
 
-Habits to adopt:
+## What to do next
 
-- **Report both scores, always.** One number hides the gap.
-- **Pick on validation, report on test.** Touch the test rows once.
-- **Plot both charts** for any model you plan to keep.
-- **Keep a simple model as a reference.** If a complex model beats it by little, take the
-  simple one.
-
-## Practitioner checklist
-
-- [ ] Do we report training and validation scores together?
-- [ ] Is the gap between them small, or do we know what is closing it?
-- [ ] Have we plotted score against complexity and score against data?
-- [ ] Were settings chosen on validation rows, and the test rows scored once?
-- [ ] Is there a simpler reference model, and by how much does the chosen model beat it?
-- [ ] Would more data change the answer, according to the learning curve?
-- [ ] Are differences smaller than the noise of the validation set being ignored?
+- [ ] Ask for training and validation scores side by side, never one alone.
+- [ ] Ask for the score-against-complexity and score-against-data charts before funding more data.
+- [ ] Confirm that settings were chosen on validation rows and the test set was scored once.
+- [ ] Ask how big a difference has to be before it beats the noise in the validation set.
+- [ ] Keep a simple model as a reference, and make the complex one earn its place.
 
 ## Related lessons
 
-- [Data: features, labels, splits and leakage](./data-features-labels-and-leakage.md) — how
-  to build a validation set that tells the truth.
-- [Measuring a model](./measuring-a-model.md) — which score to compare.
-- [Model families](./model-families.md) — models that average away variance.
-- [ML in production](./ml-in-production.md) — when a good model stops generalizing to
-  today's customers.
-- [Evaluation and observability](../evaluation-and-observability/README.md) — the same
-  habit of holding data back, for LLM features.
+- [Data: features, labels, splits and leakage](./data-features-labels-and-leakage.md): how to build a validation set that tells the truth.
+- [Measuring a model](./measuring-a-model.md): which score to compare.
+- [Model families](./model-families.md): models that average away variance.
+- [ML in production](./ml-in-production.md): when a good model stops fitting today's customers.
+- [Evaluation and observability](../evaluation-and-observability/README.md): the same habit of holding data back, for LLM features.
 
 ## Sources
 
-- scikit-learn user guide, [Validation curves: plotting scores to evaluate models](https://scikit-learn.org/stable/modules/learning_curve.html):
-  generalization error as bias, variance and noise; the three-model polynomial example;
-  more training data lowers variance, but only worth collecting if a lower-variance
-  estimator cannot approximate the true function. Read from the guide's source text in the
-  scikit-learn repository, 2026-10.
-- Belkin, Hsu, Ma and Mandal, *Reconciling modern machine-learning practice and the classical
-  bias–variance trade-off*, Proceedings of the National Academy of Sciences 116(32),
-  15849–15854, 2019. [doi.org/10.1073/pnas.1903070116](https://doi.org/10.1073/pnas.1903070116).
-  The "double descent" curve. Checked through search-result excerpts, 2026-10.
-- Goodfellow, Bengio and Courville, *Deep Learning* (2016), chapter 5: capacity,
-  overfitting, underfitting, regularization and validation sets.
-- The churn data, the tree depths and every score are invented. They come from
-  `machine-learning/code/lesson4_overfitting.py` and can be reproduced with it.
+- scikit-learn 1.10.0 user guide, [3.5. Validation curves: plotting scores to evaluate models](https://scikit-learn.org/stable/modules/learning_curve.html): bias, variance and noise; the degree 1, 4 and 15 polynomials; collecting more data only if a lower-variance estimator cannot approximate the true function; section 3.5.1 on the biased validation score and the separate test set; section 3.5.2 on learning curves (as of 2026-12-26).
+- scikit-learn 1.10.0 user guide, [1.17. Neural network models (supervised)](https://scikit-learn.org/stable/modules/neural_networks_supervised.html), section 1.17.4 "Regularization": a penalty on large weights, set by `alpha`, that helps avoid overfitting (as of 2026-12-26).
+- Mikhail Belkin, Daniel Hsu, Siyuan Ma and Soumik Mandal, [*Reconciling modern machine learning practice and the bias-variance trade-off*](https://arxiv.org/pdf/1812.11118), arXiv:1812.11118v2, 2019: the abstract on the "double descent" curve, and section 3 (page 7) on decision tree ensembles and random forests (as of 2026-12-26).
+- scikit-learn 1.10.0 user guide, [3.1. Cross-validation: evaluating estimator performance](https://scikit-learn.org/stable/modules/cross_validation.html): k-fold cross-validation and grouped splits (as of 2026-12-26).
+- The churn data, tree depths and scores are invented and come from `machine-learning/code/lesson4_overfitting.py`, which reproduces them and asserts each quoted value. The 1.5-point standard error is a rough estimate computed there from the depth-4 tree's catch rate and leave-alone rate.

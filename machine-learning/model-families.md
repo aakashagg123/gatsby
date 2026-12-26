@@ -4,308 +4,152 @@
 
 *Last reviewed: 2026-10 · Volatility: medium*
 
-## TL;DR
+<!-- voice: human -->
 
-Most models fall into three families. Each one can find a different shape of pattern.
+An engineer proposes a neural network for your churn table. It sounds modern, the budget has room, and you have a nagging sense that a simpler model might do the job. What should you ask? Ask what a plain linear model scores on the same data, because without that number nobody can say what the network is buying.
 
-- **Linear models** add up weighted facts. "Each support ticket adds this much risk."
-  They are fast, readable and less prone to overfit when features are few. With many
-  columns, or with polynomial features, they can still overfit, so regularize them. They
-  cannot see that two facts matter only together.
-- **Tree models** ask a chain of yes-or-no questions. They handle mixed data and
-  interactions with little preparation. One tree overfits easily. So practitioners combine
-  many trees, by averaging them (a *random forest*) or by adding them one at a time, each
-  correcting the last (*gradient boosting*).
-- **Neural networks** stack layers of weighted sums with bends between them. They can learn
-  almost any shape and they learn their own features. They need a lot of data and compute.
-  They are the engine behind images, speech and language models.
+It helps to think in three families. A **linear model** adds up weighted facts, along the lines of "each support ticket adds this much risk". A **tree model** asks a chain of yes-or-no questions. A **neural network** stacks layers of weighted sums with bends between them. Each can find a different shape of pattern. The family you pick sets how well you can explain a decision, what the model costs to run and how much data it wants.
 
-Match the family to the data. For rows and columns, such as customer tables, start with a
-linear model and a tree ensemble. For text, images and audio, use a neural network, usually
-one that someone has already trained.
-
-> 🎯 **For the product leader**
->
-> **Why it matters** — The family sets four things you care about: how accurate the model
-> can get, how well you can explain it, what it costs to train and serve, and how much data
-> you need.
->
-> **What it changes in your decisions** — You ask for the simplest model that gets close to
-> the best one. Each step up in complexity must buy a gain you can name.
->
-> **Ask your eng team** — *"Which family did we choose, and how much better is it than a
-> linear model on the same data?"*
->
-> **Risk if ignored** — You pay for a deep network on a small table that a simpler model
-> would beat. Or you ship an unexplainable model where a regulator expects an explanation.
-
-## The mental model: what each family can see
+## What each family can see
 
 ```mermaid
 flowchart TB
   D["Your data"] --> Q{"What kind?"}
   Q -->|"Rows and columns<br/>(customers, orders, sensors)"| T["Start with a LINEAR model<br/>then TREE ENSEMBLES<br/>(forest, boosting)"]
-  Q -->|"Text, images, audio,<br/>very large data"| N["NEURAL NETWORK<br/>usually pre-trained"]
+  Q -->|"Text, images, audio"| N["NEURAL NETWORK<br/>start from a pre-trained one"]
   T --> E{"Must you explain<br/>each decision?"}
   E -->|"yes"| L["Linear model or a<br/>small tree"]
-  E -->|"no"| B["Boosted trees<br/>often a strong baseline on tables"]
+  E -->|"no"| B["Try boosted trees<br/>as the model to beat"]
 ```
 
-A model can only find patterns its shape allows. A straight line cannot draw a circle. This
-is why the family matters before any tuning.
+A model can only find patterns its shape allows, in the way a ruler can't draw a circle however carefully you hold it. That's why the choice of family comes before any tuning. The diagram is a starting order, and your own comparison on your own data overrides it.
 
 ## Linear models
 
-A linear model scores a case as a weighted sum of its features, plus a starting value. In
-the churn model of lesson 3, the weight on support tickets is positive and the weight on
-tenure is negative. A person can read the weights and check them against common sense. A
-linear model is also fast to train and to serve.
+A linear model scores a case as a weighted sum of its features plus a starting value. In the [lesson 3](./training-loss-and-gradient-descent.md) churn model the weight on tickets is positive and the weight on tenure is negative, and you can check both against common sense. It's quick to train and cheap to run. **Logistic regression** is the version for yes-or-no questions.
 
-Two limits matter.
-
-- **Straight-line effects only.** Each feature pushes the score the same way at every
-  level. The model cannot learn "tickets matter only for new customers" unless an engineer
-  adds that combined feature by hand.
-- **Scaling.** The features usually need standardizing, as in lesson 3.
-
-Logistic regression is the linear model for yes-or-no questions. It has a useful extra: the
-scikit-learn guide notes that it is more likely to return well-calibrated probabilities by
-itself, because its loss has a canonical link function. That holds when the model suits the
-data and the regularization is tuned. [Lesson 5](./measuring-a-model.md) explains why
-calibration matters.
+Its limit is that each feature pushes the score the same way at every level. It can't learn that tickets matter only for new customers unless someone builds that combined feature by hand. It can also overfit when there are many columns, so keep the regularization from [lesson 4](./generalization-overfitting-and-bias-variance.md). On calibration, the scikit-learn guide says logistic regression is more likely to return well calibrated predictions by itself, under conditions where the model suits the data and the regularization is tuned.
 
 ## Trees and their ensembles
 
-A **decision tree** splits the cases with a question such as "tickets in 90 days at most
-2?", then splits each group again. At the end each leaf holds a group of similar cases and
-the share of them that left. Trees need little data preparation. They accept mixed kinds of
-columns. They find interactions on their own. You can draw one and read it.
+A **decision tree** splits the cases on a question such as "two or fewer tickets in 90 days?", then splits each group again, until each leaf holds similar cases and the share of them that left. The scikit-learn guide lists why people like them: they're simple to read, they need little data preparation and you can draw one. It also lists the catch. A tree can grow complex enough to memorize, and a small change in the data can produce a completely different tree.
 
-A single deep tree memorizes, as lesson 4 showed. Two ensemble ideas fix that.
+The fix is to use many trees. A **random forest** grows each tree on a random sample of the rows and lets each split consider a random subset of the columns. It then combines their answers, so some of their separate errors cancel. Leo Breiman's paper on the method is from 2001. **Gradient boosting** builds trees one after another, each trained to correct the errors the earlier ones still make. The scikit-learn guide points to a 2001 paper by Jerome Friedman as the seminal work. XGBoost is a well-known implementation; its authors reported that 17 of the 29 winning solutions published on Kaggle's blog during 2015 used it. What you give up with either is the single readable tree.
 
-- **Random forest.** Grow many trees, each on a random sample of the rows. At each split,
-  let the tree consider only a random subset of the columns. Average their answers. The
-  quirks of each tree cancel, so variance drops. Leo Breiman described the method in 2001.
-- **Gradient boosting.** Build small trees one after another. Each new tree is trained on
-  the mistakes the ensemble still makes. Add them up with a small weight. Jerome Friedman
-  described the idea in 2001. The tool XGBoost, published by Chen and Guestrin in 2016,
-  made it popular in competitions and in industry.
-
-On tables, boosted trees are the usual strong baseline. A 2022 benchmark paper by
-Grinsztajn, Oyallon and Varoquaux found that tree-based models remained state of the art on
-medium-sized tabular data, about 10,000 rows. They did so even without counting the trees'
-speed advantage. The authors traced it to how neural networks cope with irregular targets
-and with uninformative columns.
-
-That finding is dated. As of 2026-10, newer work is narrowing the gap. A 2025 paper in
-*Nature* on a pre-trained "tabular foundation model", TabPFN, reports beating tuned tree
-ensembles on data up to about 10,000 rows. The TabArena benchmark (NeurIPS 2025) finds that
-gradient-boosted trees remain competitive. It also finds that deep networks catch up with
-larger time budgets and ensembling, and that foundation models do well on smaller datasets.
-Do not read any of this as a law. Keep trees as the baseline to beat, not the assumed
-winner, and try one before a deep network on a table.
+How good are they on tables? At the NeurIPS conference in 2022, Grinsztajn, Oyallon and Varoquaux compared methods on 45 datasets. They found that tree-based models remained state of the art on medium-sized data, around 10,000 samples. That result is now several years old, and newer work complicates it. A 2025 paper in *Nature* presents **TabPFN**, a model pre-trained on synthetic tables, and reports that it beats earlier methods on datasets with up to 10,000 samples. Its authors also say it may predict more slowly than some boosted-tree tools, and that they evaluated up to 500 features. The **TabArena** benchmark, published at NeurIPS 2025, finds gradient-boosted trees still strong contenders, deep learning methods caught up when given more time and ensembling, and foundation models excelling on smaller datasets. So keep boosted trees as a model to beat, and be ready for something else to beat them on your data.
 
 ## Neural networks
 
-A **neural network** is a stack of layers. Each layer computes weighted sums of the layer
-before it. Then a bend, called an **activation function**, is applied to each result. The
-bend is what lets the network draw curves. Without it, many layers would collapse into one
-straight-line model.
+A **neural network** is a stack of layers. Each unit takes a weighted sum of the layer before and passes it through a bend called an **activation function**. Without the bends, the whole stack would collapse into one linear model. The layers between input and output are **hidden layers**, and nobody tells them what to detect. A 1986 paper on the training method reports that hidden units come to represent important features of the task.
 
-The layers between the input and the output are **hidden layers**. The network is free to
-decide what each hidden unit should detect. That is why networks learn their own features.
-A network for images learns edges first and shapes later. A network for text learns word
-patterns. Nobody tells it what to look for.
+That ability is why neural networks are the family to reach for with text, images and audio, where nobody can write the useful columns by hand. The price is data, compute and decisions that are hard to explain. You can dodge much of the data cost by starting from a network someone has already trained. A large language model is a very large neural network of a particular design, as [What an LLM actually is](../llms/what-is-an-llm.md) explains. Two other modules go further, into how these networks handle numbers in bulk ([Tensors](../tensors/README.md)) and how they read images ([convolutional networks](../cnns/README.md)).
 
-The costs are real. A network needs a lot of data and compute. Its decisions are hard to
-explain. It has many settings to tune. In return it handles data that rows and columns
-cannot hold: pictures, speech, free text. A large language model is a very large neural
-network of a specific design, trained as in [What an LLM actually is](../llms/what-is-an-llm.md).
-Two modules that follow this one cover how networks handle numbers in bulk
-([Tensors](../tensors/README.md)) and how they see images ([convolutional networks](../cnns/README.md)).
+## Backpropagation in two passes
 
-## Backpropagation in one page
+A network is trained with the same loop as before. The hard part is working out the slope for a weight buried several layers deep, and **backpropagation** is how that's done. David Rumelhart, Geoffrey Hinton and Ronald Williams described the procedure in *Nature* in 1986.
 
-Training a network uses the loop from lesson 3. The gradient for a network is harder to
-compute than for a linear model, because each weight sits behind several layers.
-**Backpropagation** is the method. David Rumelhart, Geoffrey Hinton and Ronald Williams
-described it in a 1986 paper in *Nature*.
-
-It has two passes.
-
-1. **Forward.** Push an input through the layers to get a prediction. Save each layer's
-   output on the way.
-2. **Backward.** Start with the slope of the loss at the output. Use the chain rule to
-   pass that slope back through each layer. At each weight, the slope equals the slope
-   arriving from above, times the value that went in.
-
-That is all it is. The chain rule applied from the end to the start. Libraries do it
-automatically, which is why you rarely write it. The code under the hood does it by hand
-for a small network. It then checks the answer against a slow numerical slope.
+The *forward pass* pushes an input through the layers to get a prediction, saving each layer's output along the way. The *backward pass* starts with the slope of the loss at the output and uses the chain rule from calculus to carry it back one layer at a time. At each weight, the slope is the slope arriving from the layer above times the value that went into the weight. Libraries do this for you, so you're unlikely to need to write it.
 
 ## Choosing a family
 
-| Situation | A good first choice | Why |
+These first choices are this lesson's judgment. Each is somewhere to start, and a comparison on held-back data decides.
+
+| Situation | A first choice | What you give up |
 | --- | --- | --- |
-| A customer or transaction table, thousands to millions of rows | Logistic or linear regression, then boosted trees | Strong, fast, and cheap to run. Boosting often wins on tables |
-| Few rows, many columns | A regularized linear model | Less able to memorize |
-| You must justify each decision to a customer or a regulator | A linear model or a small tree | You can state the reasons |
-| Interactions matter and you cannot name them | A tree ensemble | It finds them |
-| Free text, images, speech | A pre-trained neural network | You lack the data to train one from scratch |
-| Millions of examples of one repeated perception task | Your own neural network | Scale pays for itself |
+| A customer or transaction table | Logistic or linear regression, then boosted trees | Boosted trees are harder to explain |
+| Few rows and many columns | A regularized linear model | Interactions you didn't build in |
+| You must give reasons for each decision | A linear model or a small tree | Possibly some accuracy |
+| Interactions matter and you can't name them | A tree ensemble | A readable rule |
+| Free text, images or speech | A pre-trained neural network | Explanation, and some control over what it learned |
 
 ## Worked example: when the shape of the model decides
 
-*This example is invented. The data is generated by code with a fixed seed.*
+*This example is invented. The data is generated by code with a fixed seed, and every number can be reproduced with `python3 machine-learning/code/lesson6_model_families.py`.*
 
-**Data A: the churn table.** The same 8,000 customers as lesson 5, split in half: 4,000 to
-train on and 4,000 to score. We compare a logistic
-model and a decision tree on rows neither has seen, using AUC.
+**Data A, the churn table.** These are the training and test customers from [lesson 5](./measuring-a-model.md), 4,000 of each. We compare two models by AUC on the test customers.
 
 | Model | AUC |
 | --- | --- |
 | Logistic regression | 0.760 |
 | Decision tree, depth 4 | 0.704 |
 
-The simple linear model wins here. That is partly by design: we generated the churn data
-from a weighted sum, so a weighted sum fits it. Real data is messier. The point is not that
-linear always wins. It is that a plain model can be hard to beat, and it is cheap to try
-first.
+The plain linear model wins. That is partly rigged, and you should know it: we generated the churn data from a weighted sum, so a weighted sum fits it well. What carries over to real data is the habit of trying the cheap model first.
 
-**Data B: an interaction.** Each case has two scores between −1 and 1. The label is 1 when
-the two scores have the **same sign**. Alone, neither score says anything. Only the pair
-does. We add 5% label noise. We train on 300 cases and test on 400.
+**Data B, an interaction.** Each case has two numbers between −1 and 1, and the label is 1 when they have the same sign. Neither number says anything alone. We flip 5% of the labels as noise, train on 300 cases and test on 400.
 
-| Model | Accuracy on unseen cases |
+| Model | Accuracy on the 400 test cases |
 | --- | --- |
-| Logistic regression | 47.3% |
-| Decision tree, depth 5 | 90.8% |
+| Logistic regression | 47.25% |
+| Decision tree, depth 5 | 90.75% |
 | Neural network, 6 hidden units, 25 parameters | 89.5% |
 
-The linear model is at coin-flip level. It cannot express "same sign". The tree and the
-network can. The loss of the network fell from 0.911 to 0.217 in 800 steps.
+The linear model is guessing, because "same sign" can't be written as a sum of the two numbers. The tree and the network both find it. The network's training loss fell from 0.911 to 0.217 over 800 steps. A tree limited to depth 3 reaches only 81%, because a tree picks one question at a time and here no single first question helps much. The scikit-learn guide names this kind of problem, called exclusive or (XOR), as one that decision trees don't express easily.
 
-Two honest notes. A tree of depth 3 reaches only 81% here. This either-or pattern gives no
-useful first question, because a greedy tree picks the best single split and no single split
-helps. The tree needs depth to find the pair. And the gradient check for the network agrees
-with the numerical slope to about 2 parts in 10 billion, which is how we know the hand-written
-backpropagation is right.
+Would you have guessed from the accuracy of 47.25% that the problem was easy? It's tempting to conclude that the data holds no signal, when the signal is there and the model can't see it.
 
-## Tradeoffs and decisions
+## Where it goes wrong
 
-- **Accuracy vs. explainability.** The strongest model on a table is often a boosted
-  ensemble that no person can read in full. Tools can give feature importances. They are
-  summaries, not reasons.
-- **Cost to train vs. cost to serve.** A boosted ensemble often trains quickly on a table
-  and serves in milliseconds. A large network can cost far more at both ends.
-- **Feature engineering vs. data volume.** Linear and tree models reward careful features.
-  Neural networks trade that effort for more data.
-- **Your own model vs. a pre-trained one.** For language and vision, starting from a
-  trained network beats training your own. For your private tabular data, there is no such
-  option, and you train.
+- **A deep network on a small table:** cost and upkeep rise while accuracy may not.
+- **A linear model on interacting inputs:** it reports a weak result, and the team concludes the problem is hard.
+- **Complexity creep:** each extra piece adds a little accuracy and another thing to maintain.
+- **No reasons to give:** someone asks why a person was refused, and the model can't say.
+- **Benchmark chasing:** a family wins a public comparison on data unlike yours.
+- **Scores read as probabilities:** a model ranks well and reports numbers that are off, so check [calibration](./measuring-a-model.md) before you use them.
 
-## Failure modes
+Feature importance charts help with explanation, but they summarize a model's behaviour across cases. Don't present one to a customer as the reason for their decision.
 
-- **A deep network on a small table.** Cost and risk rise and accuracy does not.
-- **A linear model on interacting signals.** It cannot see the pattern and reports a weak
-  model as if the problem were hard.
-- **Complexity creep.** Each extra layer or tree adds a little accuracy and a lot of upkeep.
-- **An unexplainable model in a regulated decision.** A buyer or regulator asks for the
-  reasons, and you have none.
-- **Benchmark chasing.** A family wins a public leaderboard on data unlike yours.
-- **Uncalibrated scores.** Boosted trees and networks can rank well and give poor
-  probabilities. Check calibration before you use the number.
+## Run it yourself
 
-## Under the hood
-
-The core of the tiny network is the backward pass. It is `machine-learning/code/mlp.py`.
-Read it against the two-pass description above.
+The backward pass for the small network lives in `machine-learning/code/mlp.py`. Read it next to the two passes described above.
 
 ```python
 def gradients(self, rows, labels):
     n = len(rows)
     g_w1 = [[0.0] * len(self.w1[0]) for _ in self.w1]
-    g_b1, g_w2, g_b2 = [0.0] * len(self.b1), [0.0] * len(self.w2), 0.0
+    g_b1 = [0.0] * len(self.b1)
+    g_w2 = [0.0] * len(self.w2)
+    g_b2 = 0.0
     for x, y in zip(rows, labels):
-        h, p = self.forward(x)                              # forward pass, saving the hidden values h
-        d_out = p - y                                       # slope of the loss at the output
+        h, p = self.forward(x)                                 # forward pass, keeping hidden values h
+        d_out = p - y                                          # slope of the loss at the output
         for j, a in enumerate(h):
-            g_w2[j] += d_out * a / n                        # output weight: slope times its input
-            d_hidden = d_out * self.w2[j] * (1 - a * a)     # pass the slope back through tanh
+            g_w2[j] += d_out * a / n                           # output weights
+            d_hidden = d_out * self.w2[j] * (1 - a * a)        # pass the slope back through tanh
             g_b1[j] += d_hidden / n
             for i, v in enumerate(x):
-                g_w1[j][i] += d_hidden * v / n              # hidden weight: slope times its input
+                g_w1[j][i] += d_hidden * v / n                 # hidden weights
         g_b2 += d_out / n
     return g_w1, g_b1, g_w2, g_b2
 ```
 
-The gradient check is a standard habit. Nudge one weight up and down by a tiny amount,
-measure how the loss moves, and compare with the backward pass.
+Hand-written gradients are easy to get wrong, so the lesson code checks a few of them. It nudges one weight up and down by a tiny amount, measures how the loss moves and compares that with the backward pass. Here the two agree to about 2 parts in 10 billion. For real work use a library, such as scikit-learn for linear models and tree ensembles, or a deep learning library that computes gradients for you.
 
-```python
-numeric = (loss_with(w + eps) - loss_with(w - eps)) / (2 * eps)
-assert abs(numeric - analytic) / (abs(numeric) + abs(analytic)) < 1e-5
-```
+## What to do next
 
-Practical habits:
-
-- **Fit the simplest model first** and keep its score as the reference.
-- **Tune trees on validation rows.** Depth, number of trees and learning rate each change
-  how much the model overfits.
-- **Check calibration** of any tree or network whose score a person reads.
-- **Use a library for real work.** Scikit-learn covers linear models, forests and boosting.
-  Deep-learning libraries compute gradients for you.
-
-## Practitioner checklist
-
-- [ ] Did we start with a linear model and record its score?
-- [ ] Is there a reason the chosen family beats the simple one by a margin we can name?
-- [ ] Does the data type fit the family: tables to trees, perception tasks to networks?
-- [ ] Must we explain each decision, and does the model allow it?
-- [ ] Do we know the training cost, the serving cost and the latency?
-- [ ] Are the scores calibrated, if anyone reads them as probabilities?
-- [ ] Could a pre-trained model replace training our own?
+- [ ] Fit the simplest model first and record its score on held-back data.
+- [ ] Ask how much the chosen model beats it by, and whether that gain pays for the extra cost.
+- [ ] Ask whether each decision must be explained, and to whom.
+- [ ] Get the training cost, serving cost and response time for each candidate.
+- [ ] Check calibration if anyone will read the score as a probability.
+- [ ] Ask whether a pre-trained model could replace training your own.
 
 ## Related lessons
 
-- [Training: loss and gradient descent](./training-loss-and-gradient-descent.md) — the loop
-  that every family uses.
-- [Generalization](./generalization-overfitting-and-bias-variance.md) — why ensembles
-  average away variance.
-- [What an LLM actually is](../llms/what-is-an-llm.md) — a very large neural network.
-- [Choosing a model](../llms/choosing-a-model.md) — the same decision for language models.
-- [Build, buy, or fine-tune](../generative-ai/build-buy-or-fine-tune.md) — when to start
-  from someone else's trained network.
+- [Training: loss and gradient descent](./training-loss-and-gradient-descent.md): the loop these models learn by.
+- [Generalization](./generalization-overfitting-and-bias-variance.md): why combining trees reduces variance.
+- [What an LLM actually is](../llms/what-is-an-llm.md): a very large neural network.
+- [Choosing a model](../llms/choosing-a-model.md): the same kind of decision for language models.
+- [Build, buy, or fine-tune](../generative-ai/build-buy-or-fine-tune.md): when to start from someone else's trained network.
 
 ## Sources
 
-- Breiman, L. *Random Forests*, Machine Learning 45(1), 5–32, 2001.
-  [doi.org/10.1023/A:1010933404324](https://doi.org/10.1023/A:1010933404324).
-- Friedman, J. H. *Greedy function approximation: A gradient boosting machine*, The Annals of
-  Statistics 29(5), 1189–1232, 2001.
-  [doi.org/10.1214/aos/1013203451](https://doi.org/10.1214/aos/1013203451).
-- Chen, T. and Guestrin, C. *XGBoost: A Scalable Tree Boosting System*, Proceedings of the
-  22nd International Conference on Knowledge Discovery and Data Mining, 2016.
-- Grinsztajn, L., Oyallon, E. and Varoquaux, G. *Why do tree-based models still outperform
-  deep learning on typical tabular data?*, NeurIPS 2022 Datasets and Benchmarks Track.
-  [neurips.cc/virtual/2022/poster/55627](https://neurips.cc/virtual/2022/poster/55627). The
-  headline finding for medium-sized data (about 10,000 samples). Checked through search-result
-  excerpts, 2026-10.
-- Hollmann et al., *Accurate predictions on small data with a tabular foundation model*,
-  Nature 637, 319–326, 2025 (TabPFN).
-  [doi.org/10.1038/s41586-024-08328-6](https://doi.org/10.1038/s41586-024-08328-6).
-- Erickson et al., *TabArena: A Living Benchmark for Machine Learning on Tabular Data*,
-  NeurIPS 2025 Datasets and Benchmarks Track.
-  [arxiv.org/abs/2506.16791](https://arxiv.org/abs/2506.16791). Both entries support the
-  paragraph on newer work. Checked through search-result excerpts and abstracts, 2026-10.
-- Rumelhart, D. E., Hinton, G. E. and Williams, R. J. *Learning representations by
-  back-propagating errors*, Nature 323, 533–536, 1986.
-  [doi.org/10.1038/323533a0](https://doi.org/10.1038/323533a0).
-- scikit-learn user guide, [Probability calibration](https://scikit-learn.org/stable/modules/calibration.html):
-  logistic regression is more likely to return well-calibrated predictions by itself, because
-  it has a canonical link function. Read from the guide's source text in the scikit-learn
-  repository, 2026-10.
-- Goodfellow, Bengio and Courville, *Deep Learning* (2016), chapter 6: feed-forward
-  networks and back-propagation.
-- The data, the models and every score are invented. They come from
-  `machine-learning/code/lesson6_model_families.py` and can be reproduced with it.
+- scikit-learn 1.10.0 user guide, [1.10. Decision Trees](https://scikit-learn.org/stable/modules/tree.html): the listed advantages and disadvantages, including overfitting, instability and XOR as a hard concept (as of 2026-12-26).
+- scikit-learn 1.10.0 user guide, [1.11. Ensembles](https://scikit-learn.org/stable/modules/ensemble.html): section 1.11.1 on gradient-boosted trees and the pointer to Friedman's 2001 paper; section 1.11.2.1 on random forests, their two sources of randomness and sequential boosting (as of 2026-12-26).
+- Leo Breiman, [*Random Forests*](https://www.stat.berkeley.edu/~breiman/randomforest2001.pdf), author's manuscript dated January 2001, pages 1 and 2: the definition of a random forest (as of 2026-12-26).
+- Tianqi Chen and Carlos Guestrin, [*XGBoost: A Scalable Tree Boosting System*](https://arxiv.org/pdf/1603.02754), arXiv:1603.02754v3, presented at the 2016 Knowledge Discovery and Data Mining (KDD) conference; page 1: 17 of 29 Kaggle winning solutions in 2015 used XGBoost (as of 2026-12-26).
+- Léo Grinsztajn, Edouard Oyallon and Gaël Varoquaux, [*Why do tree-based models still outperform deep learning on typical tabular data?*](https://proceedings.neurips.cc/paper_files/paper/2022/hash/0378c7692da36807bdec87ab043cdadc-Abstract-Datasets_and_Benchmarks.html), NeurIPS 2022 Datasets and Benchmarks Track; abstract: 45 datasets, trees state of the art on medium-sized data of about 10,000 samples (as of 2026-12-26).
+- Noah Hollmann and co-authors, [*Accurate predictions on small data with a tabular foundation model*](https://pmc.ncbi.nlm.nih.gov/articles/PMC11711098/), Nature 637, 319–326, 2025: the abstract's result on datasets up to 10,000 samples, and the stated limits on inference speed, memory and evaluation up to 500 features (as of 2026-12-26).
+- Nick Erickson and co-authors, [*TabArena: A Living Benchmark for Machine Learning on Tabular Data*](https://arxiv.org/pdf/2506.16791), arXiv:2506.16791v4, NeurIPS 2025 Datasets and Benchmarks Track; page 1 abstract (as of 2026-12-26).
+- David E. Rumelhart, Geoffrey E. Hinton and Ronald J. Williams, [*Learning representations by back-propagating errors*](https://www.cs.toronto.edu/~hinton/absps/naturebp.pdf), Nature 323, 1986, page 533: the procedure, and hidden units coming to represent important features (copy on Hinton's University of Toronto page, as of 2026-12-26).
+- scikit-learn 1.10.0 user guide, [1.16. Probability calibration](https://scikit-learn.org/stable/modules/calibration.html): logistic regression and well calibrated predictions, with a well specified model and tuned regularization (as of 2026-12-26).
+- The data, models and scores are invented and come from `machine-learning/code/lesson6_model_families.py`, `machine-learning/code/mlp.py` and `machine-learning/code/tree.py`, which reproduce them and assert each quoted value.

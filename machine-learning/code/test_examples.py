@@ -1,5 +1,5 @@
 """Run every example in this folder. Each file ends with assert lines. A pass means the
-direction of each claim in the lessons still holds. Lessons 1 to 3 also pin every number their
+direction of each claim in the lessons still holds. Lessons 1 to 6 also pin every number their
 lessons quote with exact asserts; the other files check direction until their lessons are rewritten.
 Run: python3 machine-learning/code/test_examples.py
 """
