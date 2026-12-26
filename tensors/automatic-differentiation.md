@@ -4,154 +4,129 @@
 
 *Last reviewed: 2026-10 · Volatility: medium*
 
-## TL;DR
+<!-- voice: human -->
 
-Training needs the gradient: the slope of the loss for every parameter. In the [machine learning module](../machine-learning/model-families.md) we wrote it by hand for a tiny network. Nobody does that for a real model. A library does it, and the method is **automatic differentiation**, often called autograd.
+Picture a new model in training, where the loss curve slopes down nicely. Weeks later someone notices that one layer still holds exactly the numbers it started with. It never learned anything, the other layers worked around it, and no alarm fired. How can a part of a model sit idle while the headline number improves?
 
-The library records each operation as the forward pass runs. That record is a graph. Then it walks the graph backward from the loss. Each operation knows one small rule for passing a gradient back. The chain rule joins the small rules into the full gradient. Backpropagation is this method applied to a neural network.
+The answer lies in how training gets its **gradients**, the slope of the loss for every parameter. In the [machine learning module](../machine-learning/model-families.md) we wrote them out by hand for a tiny network. Deep learning libraries compute them for you, by a method called **automatic differentiation**, and PyTorch names its engine autograd. Backpropagation is this idea applied to a neural network.
 
-You do not need to write the rules. You do need to know what the machine does. It keeps the intermediate values the backward rules need, so it costs memory. It adds gradients together, so it needs resetting. It follows only the operations it recorded, so a cut in the graph silently freezes part of the model.
-
-> 🎯 **For the product leader**
->
-> **Why it matters** — Autograd is why a team can try a new architecture in days. It is also why a model can train without error and never learn in part of the network. The failure leaves no trace in the logs.
->
-> **What it changes in your decisions** — You ask how the team knows that gradients reach every part of the model, and how new layers are checked. You see memory for activations as the price of automatic gradients.
->
-> **Ask your eng team** — *"How do we check that every parameter receives a gradient, and how do we test a new layer's gradient against a slow reference?"*
->
-> **Risk if ignored** — A frozen layer. Training loss falls, because the other layers learn. The team ships a model with a part that never trained, and no alarm fires.
-
-## The mental model: record forward, replay backward
+## Record forward, replay backward
 
 ```mermaid
 flowchart LR
-  X["inputs"] --> L1["matmul"] --> L2["add bias"] --> L3["tanh"] --> L4["matmul"] --> L5["sigmoid"] --> LOSS["loss"]
-  LOSS -.->|"gradient 1"| L5
+  X["inputs"] --> L1["matmul"] --> L2["+ bias"] --> L3["tanh"] --> L4["matmul"] --> L5["+ bias"] --> L6["sigmoid"] --> LOSS["loss"]
+  LOSS -.->|"gradient 1"| L6
+  L6 -.-> L5
   L5 -.-> L4
   L4 -.-> L3
   L3 -.-> L2
   L2 -.-> L1
 ```
 
-The solid arrows are the forward pass. The library notes each operation and saves what the backward rule will need. The dotted arrows are the backward pass. It starts at the loss with a gradient of 1 and passes a gradient back through each operation in reverse order.
-
-## Mechanics
-
-### One small rule per operation
-
-Each operation has a backward rule. Given the gradient arriving from above, it says what gradient to send to each input.
+While the model computes its answer, the library records each operation in a **graph**. It then walks that record backward from the loss. Each operation has one small rule for turning the gradient that arrives from above into gradients for its inputs, and the chain rule strings those rules together.
 
 | Operation | Forward | Backward, given the gradient `g` from above |
 | --- | --- | --- |
-| Matrix multiply | `Y = A B` | `A` gets `g Bᵀ`. `B` gets `Aᵀ g`. |
-| Add with broadcasting | `Y = A + b` | Each input gets `g`, summed over any axis that was stretched. |
-| tanh | `y = tanh(a)` | `a` gets `g × (1 − y²)`. |
-| Sigmoid | `p = σ(a)` | `a` gets `g × p × (1 − p)`. |
+| Matrix multiply | `Y = A B` | `A` gets `g Bᵀ` and `B` gets `Aᵀ g` |
+| Add with broadcasting | `Y = A + b` | each input gets `g`, summed over any stretched axis |
+| tanh | `y = tanh(a)` | `a` gets `g × (1 − y²)` |
+| Sigmoid | `p = σ(a)` | `a` gets `g × p × (1 − p)` |
 
-The broadcasting row connects to [lesson 2](./operations-and-broadcasting.md). A bias of shape `(6,)` was stretched over 200 rows in the forward pass. In the backward pass, the 200 rows of gradient are summed back into 6 numbers.
+The second row is [broadcasting](./operations-and-broadcasting.md) run in reverse. A bias of shape `(6,)` was stretched over 200 rows on the way forward, so the 200 rows of gradient are added back into 6 numbers.
 
-The matrix-multiply row connects to [lesson 3](./matrix-multiplication.md). The backward pass is two more matrix multiplies, so it costs about twice the forward pass. That is where the common estimate of 6 FLOPs per non-embedding parameter per token for training comes from: 2 for the forward pass and about 4 for the backward pass.
+## Why the direction matters
 
-### The graph and the saved values
+You can apply the chain rule from the inputs forward or from the output backward. Baydin and colleagues' survey explains why training goes backward, in what is called **reverse mode**. A loss is a single number with a great many inputs, and one reverse pass gives the slope with respect to all of them. Forward mode would need a separate pass for each.
 
-The forward pass builds the graph as it runs. PyTorch's documentation says the graph is recreated from scratch at every iteration, which is why ordinary Python control flow works: "what you run is what you differentiate". The backward rules need values from the forward pass. The documentation says some operations "need intermediary results to be saved during the forward pass". Those saved values are the activations from [lesson 4](./batching-memory-and-precision.md).
+It isn't free. The same survey notes that reverse mode needs extra storage, which in the worst case grows with the number of operations. PyTorch's documentation puts it concretely: some operations need intermediate results saved during the forward pass to run the backward pass. Those saved values are the activations you budgeted in [lesson 4](./batching-memory-and-precision.md).
 
-### Reverse mode and forward mode
+The backward pass also takes compute. Kaplan and colleagues estimate it at about twice the forward pass for transformer language models, which gives about `6N` operations per training token, where `N` excludes the embedding parameters.
 
-There are two ways to apply the chain rule. **Reverse mode** starts at the output and works back. **Forward mode** starts at the inputs and works forward. Reverse mode gives the slope of one output with respect to all inputs in one backward pass. A loss is one number and the parameters are millions, so reverse mode is the one for training. Rumelhart, Hinton and Williams described the back-propagation procedure for neural networks in 1986. The survey by Baydin and colleagues places it within reverse-mode automatic differentiation.
+## Two habits of the machine
 
-### Gradients accumulate
+PyTorch rebuilds the graph from scratch on every iteration. That is why ordinary `if` statements and loops work inside a model, or as its documentation says, "what you run is what you differentiate". It also means that a path your code didn't take in this step contributes nothing to this step's gradients.
 
-A gradient is added into a parameter's slot, not written over it. PyTorch's documentation says that during the backward pass, leaf tensors that require gradients have gradients "accumulated into their `.grad` fields". So you must clear the gradients between steps. The same rule applies inside the graph: a value used twice receives the sum of two gradients.
+Gradients also **accumulate**. PyTorch adds each new gradient into the parameter's `.grad` field rather than replacing it, so a training loop has to clear the field between steps. Its optimizer's `zero_grad` sets gradients to `None` by default, which has a useful side effect. After the next backward pass, a parameter that received no gradient still shows `None`, and you can test for that.
 
-## Tradeoffs and decisions
+## Worked example: a layer that never learns
 
-- **Memory vs. recompute.** Keeping every activation makes the backward pass fast and uses memory. Recomputing some activations on the way back saves memory and costs compute.
-- **Automatic vs. hand-written.** Autograd is general and slightly slower than a hand-tuned rule for a hot operation. Libraries let you supply your own rule for a custom operation. You must then test it.
-- **Reverse vs. forward mode.** Reverse mode suits many parameters and one loss. Forward mode suits few inputs and many outputs.
-- **A graph per step vs. a fixed graph.** Rebuilding the graph each step gives flexibility. A fixed graph can be optimized ahead of time.
+*This example is invented. The data is generated with a fixed seed, and `tensors/code/lesson5_autograd.py` asserts the quoted values.*
 
-## Failure modes
+We build the churn network from the machine learning module out of our own small operations: 2 inputs, 6 hidden units and 1 output, 25 parameters in all, trained on 200 customers.
 
-- **A cut graph.** A value is copied out of the graph, and the layers before it get no gradient. They never learn. Training loss still falls, as the other layers adapt.
-- **Gradients that are never cleared.** Each step adds to the last. Updates grow with every step.
-- **A changed saved value.** Changing a tensor in place after the forward pass used it can corrupt the gradient. PyTorch checks a version counter and raises an error when it detects this.
-- **A wrong custom rule.** A hand-written backward rule that is off gives plausible, wrong updates.
-- **Overflow and underflow.** In low precision, small gradients vanish and large ones overflow. See [lesson 4](./batching-memory-and-precision.md).
-- **A missing reduction.** A broadcast bias whose gradient is not summed back.
+**Does it agree with the hand-written gradients?** Yes, to within rounding, with a largest gap below 10⁻¹⁵. A slow check that nudges a few weights and measures the change in loss agrees to better than 10⁻⁹.
 
-## Under the hood
+**What does it keep?** For one pass, the graph holds 4,201 computed numbers: three tensors of shape `(200, 6)`, three of shape `(200, 1)` and the loss. A batch twice as large keeps nearly twice as many.
 
-The file is `tensors/code/lesson5_autograd.py`. It is a small reverse-mode autograd on the tensors from this module. A `Var` holds a value, the variables it came from, and a function that passes a gradient back.
+**What happens if you forget to clear?** A second forward and backward pass doubles the gradients.
+
+**What if the graph is cut?** We copy the hidden layer's output out of the graph, which is what detaching a value does in PyTorch. The hidden weights now get a gradient of exactly zero, while the largest gradient in the output weights is 0.228. Then we train both versions for 300 steps with a step size of 0.8.
+
+| Network | Loss at start | Loss after 300 steps | Hidden layer changed? |
+| --- | --- | --- | --- |
+| Intact graph | 0.816 | 0.385 | yes |
+| Cut graph | 0.816 | 0.396 | no |
+
+Look at how close those two losses are. The broken network ends 0.011 behind, so a team watching only the loss curve would have little reason to suspect anything. On a bigger model the gap could be larger or smaller, and you can't tell which from the curve.
+
+## What you trade
+
+Keeping the activations makes the backward pass quick and costs memory, while recomputing some of them does the reverse. Automatic gradients let you change an architecture without deriving anything by hand. When your team does write its own backward rule, to save memory or time, that rule needs a test against a numerical slope, because a wrong one still produces plausible updates.
+
+## Where it goes wrong
+
+- **A cut graph:** layers before the cut stop learning while the loss can keep falling.
+- **Gradients never cleared:** each step piles onto the last, so updates drift from what you intended.
+- **A saved value changed in place:** PyTorch keeps a version counter on saved tensors and raises an error when one has been modified. Treat that error as a bug rather than something to work around.
+- **A wrong custom rule:** training runs and learns the wrong thing.
+- **Tiny gradients in float16:** they round to zero unless the loss is scaled, as [lesson 4](./batching-memory-and-precision.md) shows.
+
+## Run it yourself
+
+The engine in `tensors/code/lesson5_autograd.py` is short. A `Var` holds a value, remembers what it was made from, and carries a function that passes the gradient back.
 
 ```python
 class Var:
     def __init__(self, value, parents=(), backward=None):
-        self.value, self.parents, self._backward = value, parents, backward
+        self.value = value
+        self.parents = parents
+        self._backward = backward
         self.grad = Tensor.full(value.shape, 0.0)
 
     def _accumulate(self, g):
         self.grad = self.grad + g                       # gradients add up, they are not overwritten
 
+
 def matmul(a, b):
     def back(g):
-        a._accumulate(g.matmul(b.value.transpose()))    # A gets g Bᵀ
-        b._accumulate(a.value.transpose().matmul(g))    # B gets Aᵀ g
+        a._accumulate(g.matmul(b.value.transpose()))
+        b._accumulate(a.value.transpose().matmul(g))
     return Var(a.value.matmul(b.value), (a, b), back)
-
-def add(a, b):
-    def back(g):
-        a._accumulate(unbroadcast(g, a.value.shape))    # sum over every stretched axis
-        b._accumulate(unbroadcast(g, b.value.shape))
-    return Var(a.value + b.value, (a, b), back)
 ```
 
-`backward()` visits the graph in reverse order and calls each variable's rule. The network is the machine learning module's `TinyNet`, built from these operations. The example compares its gradients with the hand-written ones, and with a slow numerical slope.
+Run `python3 tensors/code/lesson5_autograd.py`. The cut is one line, `h = Var(h.value)`, a copy with no history. It is worth seeing how innocent that line looks.
 
-Habits to adopt:
+## What to do next
 
-- **Gradient-check any new layer.** Nudge a weight, measure the loss, compare with the autograd gradient.
-- **Watch the gradient size per layer** during training. A zero is a frozen layer.
-- **Clear gradients every step.**
-- **Be careful with in-place changes** to tensors the backward pass needs.
-
-## Worked example: autograd against the hand-written gradient
-
-*This example is invented. The data is generated by code with a fixed seed. The code is in `tensors/code/lesson5_autograd.py`.*
-
-**It matches.** We build `TinyNet` (2 inputs, 6 hidden units, 1 output) from `matmul`, `add`, `tanh` and `sigmoid`, on 200 customers. We call `backward()` once. The largest gap between autograd and the hand-written gradients of the machine learning module is 5.6 × 10⁻¹⁷. That is rounding. A slow numerical check on four parameters, nudged up and down by 10⁻⁶, agrees to 3 × 10⁻¹⁰.
-
-**It costs memory.** The graph keeps 4,201 numbers alive for the backward pass. That is three tensors of shape `(200, 6)`, three of shape `(200, 1)` and the loss. This is the activation memory of [lesson 4](./batching-memory-and-precision.md), in a tiny case. Double the batch and it doubles.
-
-**Gradients accumulate.** A second forward and backward pass without clearing doubles the gradients. We check that the output-layer gradient is twice the first, to within rounding.
-
-**A cut graph freezes a layer.** We copy the hidden layer's output out of the graph and call `backward()` again. The hidden weights get a gradient of exactly 0. The output weights still get a gradient, with a largest value of 0.228. The hidden layer receives no gradient, so training could not change it. The output layer would still learn, which is why the loss can fall and hide the problem.
-
-**Training works.** Using autograd gradients with a learning rate of 0.8, the loss falls from 0.816 to 0.385 in 300 steps, and never rises between steps.
-
-## Practitioner checklist
-
-- [ ] Is every new layer gradient-checked against a slow reference?
-- [ ] Do we log gradient size per layer and alarm on zeros?
-- [ ] Are gradients cleared every step?
-- [ ] Do we know how much memory the saved activations take?
-- [ ] Do we avoid copying values out of the graph by accident?
-- [ ] Is any custom backward rule tested against a numerical slope?
+- [ ] Ask how the team knows that every parameter receives a gradient, and get the check into the training code.
+- [ ] Log the size of the gradient for each layer and alert on zero or missing values.
+- [ ] Compare any custom backward rule with a numerical slope before it ships.
+- [ ] Confirm the training loop clears gradients every step, unless it accumulates them on purpose.
+- [ ] Look for places where values are detached or copied out of the graph, and ask why each one is there.
 
 ## Related lessons
 
-- [Training: loss and gradient descent](../machine-learning/training-loss-and-gradient-descent.md) — the loop that needs the gradient.
-- [Model families](../machine-learning/model-families.md) — backpropagation by hand on a tiny network.
-- [Operations and broadcasting](./operations-and-broadcasting.md) — why the backward pass sums over stretched axes.
-- [Batching, memory and precision](./batching-memory-and-precision.md) — the memory the graph keeps alive.
-- [What an LLM actually is](../llms/what-is-an-llm.md) — the same training loop at a very large scale.
+- [Training: loss and gradient descent](../machine-learning/training-loss-and-gradient-descent.md): the loop that needs the gradient.
+- [Model families](../machine-learning/model-families.md): backpropagation by hand on a tiny network.
+- [Operations and broadcasting](./operations-and-broadcasting.md): why the backward pass sums over stretched axes.
+- [Batching, memory and precision](./batching-memory-and-precision.md): the memory the graph keeps alive.
+- [What an LLM actually is](../llms/what-is-an-llm.md): training at the scale of a language model.
 
 ## Sources
 
-- Baydin, Pearlmutter, Radul and Siskind, *Automatic differentiation in machine learning: a survey*, Journal of Machine Learning Research 18(153), 1–43, 2018 ([jmlr.org/papers/v18/17-468.html](https://www.jmlr.org/papers/v18/17-468.html)): reverse accumulation as generalized backpropagation. Checked through search-result excerpts, 2026-10.
-- PyTorch documentation, [Autograd mechanics](https://pytorch.org/docs/stable/notes/autograd.html): the graph recreated at every iteration, "what you run is what you differentiate", intermediary results saved for the backward pass, leaf gradients "accumulated into their `.grad` fields", and the version counter on saved tensors. Read from the documentation source on GitHub (release 2.5.0), 2026-10.
-- Kaplan et al., *Scaling Laws for Neural Language Models*, 2020 ([arxiv.org/abs/2001.08361](https://arxiv.org/abs/2001.08361)): a forward pass costs about `2N` FLOPs per token. Kaplan and colleagues also state that the backward pass is about twice the forward pass, which gives about `6N` per training token. `N` excludes embedding parameters, and the figure leaves out the attention term. Checked through search-result excerpts, 2026-10.
-- Rumelhart, Hinton and Williams, *Learning representations by back-propagating errors*, Nature 323, 533–536, 1986. [doi.org/10.1038/323533a0](https://doi.org/10.1038/323533a0).
-- Goodfellow, Bengio and Courville, *Deep Learning* (2016), chapter 6: back-propagation and the computational graph.
-- The data, the network and every number are invented. They come from `tensors/code/lesson5_autograd.py` and can be reproduced with it.
+- Baydin, Pearlmutter, Radul and Siskind, [*Automatic Differentiation in Machine Learning: a Survey*](https://www.jmlr.org/papers/volume18/17-468/17-468.pdf), Journal of Machine Learning Research 18, 2018, as of 2026-12-26: section 3.2, reverse mode as a generalized backpropagation, one reverse pass for a full gradient against n forward passes, and storage growing in the worst case with the number of operations.
+- PyTorch 2.16 documentation, [Autograd mechanics](https://docs.pytorch.org/docs/2.16/notes/autograd.html), as of 2026-12-26: the graph recreated at every iteration, "what you run is what you differentiate", saved tensors, gradients accumulated into `.grad`, and the version counter for in-place changes.
+- PyTorch 2.16 documentation, [torch.Tensor.detach](https://docs.pytorch.org/docs/2.16/generated/torch.Tensor.detach.html), as of 2026-12-26: a detached tensor is cut from the current graph and never requires a gradient.
+- PyTorch 2.16 documentation, [Optimizer.zero_grad](https://docs.pytorch.org/docs/2.16/generated/torch.optim.Optimizer.zero_grad.html), as of 2026-12-26: `set_to_none=True` is the default, and parameters that receive no gradient keep `.grad` as `None`.
+- Kaplan et al., [*Scaling Laws for Neural Language Models*](https://arxiv.org/abs/2001.08361), 2020, as of 2026-12-26: section 2.1, the backward pass at approximately twice the forward compute, and about `6N` per training token.
+- The data, the network and the computed values are invented and come from `tensors/code/lesson5_autograd.py`.

@@ -1,5 +1,5 @@
 """Run every example in this folder. Each file ends with assert lines. A pass means the
-direction of each claim in the lessons still holds. It does not check every quoted number.
+numbers the lessons quote from the code still come out the same.
 Run: python3 tensors/code/test_examples.py
 """
 import os

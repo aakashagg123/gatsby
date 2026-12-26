@@ -15,11 +15,11 @@ CFG = {
     "src": os.path.join(ROOT, "tensors"),
     "out": os.path.join(ROOT, "tensors-html"),
     "brand": "Tensors",
-    "tagline": "a foundation module",
+    "tagline": "an ML foundations module",
     "title": "Tensors for the product and technology leader",
     "lede": "What the objects every model works on are, what they cost in memory and compute, "
-            "why shape errors are silent, and how a library gets the gradient for free.",
-    "insight": "A model is arithmetic on tensors, so most questions about it are counting questions, and shape errors fail silently instead of crashing.",
+            "how a shape error can run without complaint, and how a library gets the gradient.",
+    "insight": "A model is arithmetic on tensors, so many questions about it are counting questions, and some shape errors run without any error message.",
     "meta": ["5 lessons", "+ recap", "runnable code", "knowledge graph", "diagrams included"],
     "callout": "For the product leader",
     "lessons": [

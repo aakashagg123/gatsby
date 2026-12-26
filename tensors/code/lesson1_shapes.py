@@ -31,7 +31,12 @@ def main():
     grid = Tensor(list(range(12)), (12,)).reshape(3, 4)
     flat_again = grid.reshape(-1)
     same_storage = grid.data is flat_again.data
-    return dict(table=table, one_row=one_row, column=column, images=images, text=text,
+    # A view shares storage, so a write through one name shows in the other.
+    flat = Tensor(list(range(12)), (12,))
+    view = flat.reshape(3, 4)
+    view.data[6] = 99
+    shared_write = flat.data[6]
+    return dict(shared_write=shared_write, table=table, one_row=one_row, column=column, images=images, text=text,
                 grid=grid, same_storage=same_storage, labels=labels)
 
 
@@ -57,4 +62,13 @@ if __name__ == "__main__":
         raise SystemExit("a wrong shape should have been refused")
     except ValueError:
         pass
+    # Every size the lesson quotes, in bytes at float32.
+    assert t.size * 4 == 16000 and r["one_row"].size * 4 == 16
+    assert prod(r["text"]) * 4 == 12582912 and prod((8, 1024, 768)) * 4 == 25165824
+    assert prod(r["images"]) == 4816896 and prod(r["text"]) * 1 == 3145728
+    sizes = {name: (n * 4 / 1024, n * 2 / 1024, n * 1 / 1024) for name, n in (("table", 4000),)}
+    assert [round(v, 1) for v in sizes["table"]] == [15.6, 7.8, 3.9]
+    for shape, expected in ((r["text"], [12.0, 6.0, 3.0]), (r["images"], [18.4, 9.2, 4.6])):
+        assert [round(megabytes(prod(shape) * b), 1) for b in (4, 2, 1)] == expected
+    assert r["shared_write"] == 99
     print("lesson 1 ok")

@@ -7,7 +7,7 @@ Run: python3 lesson4_memory.py
 import math
 import struct
 
-GB = 1e9      # decimal gigabytes, as in the papers that quote these figures
+GiB = 2 ** 30   # binary gigabytes. Papers often quote decimal GiB (10^9 bytes).
 
 # Bytes of "model state" per parameter, for each training setup. Each part is listed.
 SCHEMES = {
@@ -75,7 +75,7 @@ def main():
 
     layers, tokens, width = 32, 2048, 4096
     per_sample = activation_bytes(1, layers, tokens, width, 2)
-    device = 80 * GB                                        # an invented device with 80 GB
+    device = 80 * GiB                                       # an invented device with 80 GiB
     small_model = 1.0e9
     small_states = state_bytes(small_model, "mixed precision + Adam")
     batch_fit = largest_batch(device, small_states, per_sample)
@@ -92,40 +92,56 @@ def main():
     scaled_back = round_fp16(tiny * scale) / scale          # loss scaling: multiply, store, divide
     stall16 = accumulate(1.0, 1e-4, 10000, round_fp16)
     stall32 = accumulate(1.0, 1e-4, 10000, round_fp32)
+    stall_bf = accumulate(1.0, 1e-4, 10000, round_bf16)
+    largest = {"float32": struct.unpack("<f", struct.pack("<I", 0x7F7FFFFF))[0],
+               "bfloat16": struct.unpack("<f", struct.pack("<I", 0x7F7F0000))[0]}
+    rounders = {"float32": round_fp32, "float16": round_fp16, "bfloat16": round_bf16}
+    step_ok = {name: (rounders[name](1.0 + e) == 1.0 + e, rounders[name](1.0 + e / 2) == 1.0)
+               for name, e in eps.items()}
+    smallest16 = (round_fp16(2.0 ** -24), round_fp16(2.0 ** -26))
     return dict(states=states, weights_fp16=weights_fp16, infer7=infer7, train7=train7, per_sample=per_sample,
                 batch_fit=batch_fit, batch_fit_half=batch_fit_after_halving, small_states=small_states,
                 eps=eps, fp16_max=fp16_max, fp16_over=fp16_over, bf16_70000=bf16_70000, fp16_tiny=fp16_tiny,
-                bf16_tiny=bf16_tiny, scaled_back=scaled_back, stall16=stall16, stall32=stall32,
+                bf16_tiny=bf16_tiny, scaled_back=scaled_back, stall_bf=stall_bf, largest=largest, step_ok=step_ok, smallest16=smallest16,
+                stall16=stall16, stall32=stall32,
                 one_plus_fp16=round_fp16(1.0 + 2.0 ** -11), one_plus_bf16=round_bf16(1.0 + 2.0 ** -8))
 
 
 if __name__ == "__main__":
     r = main()
-    print("model state for a 1.5 billion parameter model (decimal GB):")
+    print("model state for a 1.5 billion parameter model (GiB):")
     for name, b in r["states"].items():
-        print(f"  {name:24s} {b / GB:6.1f} GB  ({b / 1.5e9:.0f} bytes per parameter)")
-    print(f"weights alone at float16: {r['weights_fp16'] / GB:.1f} GB")
-    print(f"7 billion parameters: inference at float16 {r['infer7'] / GB:.0f} GB; "
-          f"training state with mixed precision + Adam {r['train7'] / GB:.0f} GB, before any activations")
-    print(f"activations per sample (invented 32-layer model, 2,048 tokens, width 4,096, float16): {r['per_sample'] / GB:.2f} GB")
-    print(f"1B-parameter model on an 80 GB device: state {r['small_states'] / GB:.0f} GB, largest batch {r['batch_fit']}; "
+        print(f"  {name:24s} {b / GiB:6.1f} GiB  ({b / 1.5e9:.0f} bytes per parameter)")
+    print(f"weights alone at float16: {r['weights_fp16'] / GiB:.1f} GiB")
+    print(f"7 billion parameters: inference at float16 {r['infer7'] / GiB:.0f} GiB; "
+          f"training state with mixed precision + Adam {r['train7'] / GiB:.0f} GiB, before any activations")
+    print(f"activations per sample (invented 32-layer model, 2,048 tokens, width 4,096, float16): {r['per_sample'] / GiB:.2f} GiB")
+    print(f"1B-parameter model on an 80 GiB device: state {r['small_states'] / GiB:.0f} GiB, largest batch {r['batch_fit']}; "
           f"with half the activation memory per sample: {r['batch_fit_half']}")
     print("machine epsilon (smallest step near 1.0):", {k: f"{v:.2e}" for k, v in r["eps"].items()})
     print(f"float16 holds 65504 as {r['fp16_max']:.0f}, but 70000 becomes {r['fp16_over']}; bfloat16 keeps 70000 as {r['bf16_70000']:.0f}")
     print(f"1e-8 becomes {r['fp16_tiny']} in float16 and {r['bf16_tiny']:.3e} in bfloat16")
     print(f"loss scaling: 1e-8 x 1024, stored in float16, divided back = {r['scaled_back']:.4e}")
-    print(f"adding 0.0001 ten thousand times to 1.0: float16 gives {r['stall16']}, float32 gives {r['stall32']:.4f}")
+    print(f"adding 0.0001 ten thousand times to 1.0: float16 gives {r['stall16']}, bfloat16 gives {r['stall_bf']}, float32 gives {r['stall32']:.4f}")
     s = r["states"]
     assert s["fp32 + Adam"] == 24e9 and s["mixed precision + Adam"] == 24e9      # 16 bytes per parameter, 1.5e9 parameters
     assert s["fp32 + SGD"] == 12e9 and s["fp32 + SGD momentum"] == 18e9
-    assert r["weights_fp16"] == 3e9
+    assert [round(s[k] / GiB, 1) for k in SCHEMES] == [11.2, 16.8, 22.4, 22.4]
+    assert r["weights_fp16"] == 3e9 and round(r["weights_fp16"] / GiB, 1) == 2.8
     assert r["infer7"] == 14e9 and r["train7"] == 112e9
-    assert r["per_sample"] == 32 * 2048 * 4096 * 2
-    assert r["batch_fit"] == int((80e9 - 16e9) // r["per_sample"]) and r["batch_fit_half"] > 2 * r["batch_fit"] - 1
-    assert r["eps"]["bfloat16"] > r["eps"]["float16"] > r["eps"]["float32"]
-    assert r["fp16_max"] == 65504.0 and math.isinf(r["fp16_over"]) and 69000 < r["bf16_70000"] < 71000
-    assert r["fp16_tiny"] == 0.0 and 0.9e-8 < r["bf16_tiny"] < 1.1e-8
-    assert abs(r["scaled_back"] - 1e-8) / 1e-8 < 0.01
-    assert r["stall16"] == 1.0 and abs(r["stall32"] - 2.0) < 0.01              # float16 never moves; float32 reaches about 2
+    assert round(r["infer7"] / GiB, 1) == 13.0 and round(r["train7"] / GiB, 1) == 104.3
+    assert r["per_sample"] == GiB // 2
+    assert round(r["small_states"] / GiB, 1) == 14.9 and round(80 - r["small_states"] / GiB, 1) == 65.1
+    assert r["batch_fit"] == 130 and r["batch_fit_half"] == 260
+    assert r["eps"] == {"float32": 2.0 ** -23, "float16": 2.0 ** -10, "bfloat16": 2.0 ** -7}
+    assert all(all(pair) for pair in r["step_ok"].values())
+    assert [f"{r['eps'][k]:.1e}" for k in ("float32", "float16", "bfloat16")] == ["1.2e-07", "9.8e-04", "7.8e-03"]
+    assert [f"{v:.1e}" for v in r["largest"].values()] == ["3.4e+38", "3.4e+38"]
+    assert r["fp16_max"] == 65504.0 and math.isinf(r["fp16_over"]) and r["bf16_70000"] == 70144.0
+    assert r["fp16_tiny"] == 0.0 and f"{r['bf16_tiny']:.4e}" == "1.0012e-08"
+    assert r["smallest16"] == (2.0 ** -24, 0.0)
+    assert f"{r['scaled_back']:.4e}" == "1.0012e-08"
+    assert r["stall16"] == 1.0 and r["stall_bf"] == 1.0 and round(r["stall32"], 4) == 2.0002
     assert r["one_plus_fp16"] == 1.0 and r["one_plus_bf16"] == 1.0
+    assert round(60e9 / GiB) == 56                                  # the ZeRO paper's "about 60 GB" activation example
     print("lesson 4 ok")

@@ -296,7 +296,7 @@ LANDING = """<!doctype html>
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Foundations</span>
       <h3>Tensors →</h3>
       <p>What the objects every model works on are, what they cost in memory and compute,
-      why shape errors are silent, and how a library gets the gradient for free. Runnable
+      how a shape error can run without complaint, and how a library gets the gradient. Runnable
       code in every lesson.</p>
     </a>
     <a class="card" href="cnns/index.html">
