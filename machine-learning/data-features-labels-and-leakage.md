@@ -2,7 +2,7 @@
 
 *Part of [Machine learning for the product and technology leader](./README.md)*
 
-*Last reviewed: 2026-10 · Volatility: medium*
+*Last reviewed: 2026-12 · Volatility: medium*
 
 <!-- voice: human -->
 
