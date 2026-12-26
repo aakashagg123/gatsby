@@ -2319,8 +2319,8 @@ GLOSSARY = [
 },
 {
  "k":"random-forest","t":"Random forest","cat":"Machine learning",
- "short":"Many decision trees, each trained on a random sample, whose answers are averaged.",
- "fp":"Each tree is grown on a random sample of the rows, and each split considers a random subset of the columns. Their quirks differ, so some errors cancel when the answers are combined. This lowers variance. Leo Breiman described the method in 2001.",
+ "short":"Many decision trees, each trained on a random sample, whose answers are combined.",
+ "fp":"Each tree is grown on a random sample of the rows, and each split considers a random subset of the columns. Their quirks differ, so some errors cancel when the answers are combined. Leo Breiman described the method in 2001.",
  "example":"Say 500 trees each estimate a customer's chance of cancelling. The forest averages the 500 estimates into one risk score.",
  "uses":["Reducing overfitting of a single tree"],
  "see":("Model families: linear models, trees and neural networks","machine-learning/model-families.md"),
