@@ -14,7 +14,7 @@
 
 **The agent that did what the asker could not (an illustration).** An internal assistant is given a service key that can read the whole company wiki. A junior employee asks it about pay bands. It answers from a restricted page. Nothing was hacked. The agent had more access than the person asking. 🎯 *Takeaway:* an agent must carry the user's authority, not its own. See [access control for AI agents](./access-control-for-ai-agents.md). This story is invented.
 
-**The role list that grew to thirty-one (an illustration).** A document product launches with four roles, then adds a role for each department and region. By year four nobody can say what `viewer-legal` allows. 🎯 *Takeaway:* department and region are attributes, not jobs. Keep a short role list and add rules for the rest. See [RBAC](./rbac-roles-groups-and-where-it-breaks.md). This story is invented.
+**The role list that grew to thirty-two (an illustration).** A document product launches with four roles, then adds a role for each department and region. Soon nobody can say what `viewer-legal-apac` allows. 🎯 *Takeaway:* department and region are attributes, not jobs. Keep a short role list and add rules for the rest. See [RBAC](./rbac-roles-groups-and-where-it-breaks.md). This story is invented.
 
 ## Module recap
 

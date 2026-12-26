@@ -14,286 +14,148 @@
     <h1>ReBAC and policy engines</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: medium</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>Some access rules are about <strong>relationships</strong>, not roles or attributes. "Priya can view this document because she is in the Finance group, and Finance can view the folder it sits in." This is <strong>relationship-based access control (ReBAC)</strong>. It is how sharing works in tools like shared drives and project boards.</p>
-<p>ReBAC stores facts as small links, called <strong>relationship tuples</strong>, and answers a question by walking the links. Google described this approach in its Zanzibar paper in 2019. Several open-source systems copy the idea.</p>
-<p>A second question runs alongside: where does the rule live? A <strong>policy engine</strong> takes rules out of application code and runs them as a separate service or library. Open Policy Agent and Cedar are two examples. This lesson explains both ideas and how to choose.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — Sharing, nesting and inheritance are the features users love and the ones that leak data. Their access rules are graphs, and roles cannot express them.</p>
-<p><strong>What it changes in your decisions</strong> — You decide whether access follows relationships, and whether rules live in one engine or in each service. Both choices are hard to reverse.</p>
-<p><strong>Ask yourself</strong> — <em>"If someone shares a folder, who gains access to what is inside it, and how fast does removing them take effect?"</em></p>
-<p><strong>Risk if ignored</strong> — Access rules end up copied into five services. They disagree. A document stays visible to someone long after they were removed from the folder.</p>
-</blockquote>
-<h2 id="the-mental-model-access-as-a-path">The mental model: access as a path</h2>
+<!-- voice: human -->
+
+<p>A manager shares a folder with the finance team, and a month later one analyst moves to another part of the company. The documents in that folder never had her name on them, and yet until this morning she could open every one. Whether she still can at lunchtime depends on how your system stores sharing and how quickly it notices a change.</p>
+<p>Some access rules are about <strong>relationships</strong> more than job titles or attributes. She's a member of Finance, Finance can view the folder, and the document sits in the folder. <strong>Relationship-based access control</strong> (ReBAC) stores those facts as small links, called <strong>relationship tuples</strong>, and answers a request by following them.</p>
+<h2 id="access-as-a-path">Access as a path</h2>
 <pre class="mermaid">flowchart LR
   P[&quot;user:priya&quot;] --&gt;|&quot;member&quot;| G[&quot;group:finance&quot;]
   G --&gt;|&quot;viewer&quot;| F[&quot;folder:q3&quot;]
   F --&gt;|&quot;parent of&quot;| D[&quot;doc:plan&quot;]
   D -.-&gt;|&quot;can priya view?&lt;br/&gt;yes: a path exists&quot;| P</pre>
-<p>Each arrow is a stored fact. A check asks: "Is there a path from this user to this object that grants this permission?" If a rule says "viewers of a folder can view its documents," then the path above gives Priya access to the document. Change one fact and every access that depended on it changes.</p>
-<h2 id="rebac-in-one-page">ReBAC in one page</h2>
-<p>A ReBAC system has two parts.</p>
-<ul>
-<li><strong>An authorization model.</strong> It says which kinds of objects exist and how relations combine. For example: a document's <code>viewer</code> is anyone who is a <code>viewer</code> of its parent folder, or an <code>editor</code> of the document.</li>
-<li><strong>Relationship tuples.</strong> The stored facts. Each says "this object has this relation to this subject." For example: <code>folder:q3 viewer group:finance#member</code>.</li>
-</ul>
-<p>Google's Zanzibar paper (USENIX ATC 2019) describes this design as running access control for services such as Calendar, Drive and YouTube, at very large scale. OpenFGA describes itself as "a high-performance, flexible authorization/permission engine inspired by Google Zanzibar," built around authorization models, relationship tuples and a check API. Other open-source systems follow the same model.</p>
-<h2 id="where-rbac-abac-and-rebac-fit">Where RBAC, ABAC and ReBAC fit</h2>
-<table>
-<thead>
-<tr>
-<th>Model</th>
-<th>Natural fit</th>
-<th>Awkward fit</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>RBAC</td>
-<td>Job-based access in an org</td>
-<td>Per-object sharing</td>
-</tr>
-<tr>
-<td>ABAC</td>
-<td>Rules on attributes and context</td>
-<td>Deep sharing and inheritance</td>
-</tr>
-<tr>
-<td>ReBAC</td>
-<td>Sharing, teams, folders, ownership chains</td>
-<td>Rules on time, device or risk</td>
-</tr>
-</tbody>
-</table>
-<p>They combine. A common design uses roles for coarse access, relationships for who can see which object, and attributes for conditions such as time or device.</p>
-<h2 id="policy-engines-moving-rules-out-of-code">Policy engines: moving rules out of code</h2>
-<p>A <strong>policy engine</strong> evaluates rules held outside your application code. Your service asks, "may this subject do this action on this resource?" The engine answers allow or deny.</p>
-<p>Two open-source examples:</p>
-<ul>
-<li><strong>Open Policy Agent (OPA).</strong> Its README calls it "an open source, general-purpose policy engine." Policies are written in a language called Rego. Services query OPA with JSON input and receive a decision. OPA is a graduated project in the Cloud Native Computing Foundation.</li>
-<li><strong>Cedar.</strong> Its README calls it "a language for writing and enforcing authorization policies in your applications." It is designed to express RBAC and ABAC, and to be analysable by tools. AWS built Cedar and published it as open source.</li>
-</ul>
-<p>Why use one?</p>
-<ul>
-<li><strong>One place to review and test rules.</strong> Not five copies in five services.</li>
-<li><strong>Policy changes without a code release.</strong> Where that is wanted.</li>
-<li><strong>A common decision log.</strong></li>
-<li><strong>Analysis.</strong> Some languages let tools check what a policy allows.</li>
-</ul>
-<p>What it costs: a new dependency, a new language, and the work of getting attributes and relationships to the engine.</p>
-<h2 id="worked-example-one-rule-two-policy-languages-and-a-relationship-check">Worked example: one rule, two policy languages, and a relationship check</h2>
-<p><em>This example is invented, to show the method. Each snippet below was run, against Cedar 4.12 (<code>cedarpy</code>) and a Rego interpreter (<code>regopy</code> 1.5), on 2026-10-01.</em></p>
-<p>Rule: "An editor may edit a report in their own department. A suspended user may do nothing."</p>
-<p><strong>In Cedar:</strong></p>
+<p>Each solid arrow is a stored fact. A check asks whether some path from this person to this document grants the permission, given rules such as "viewers of a folder can view the documents in it". Change one fact and every answer that ran through it changes too, which is what makes sharing and inheritance manageable.</p>
+<p>A system like this has two parts. The <strong>authorization model</strong> says which kinds of objects exist and how relations combine, for instance that editors count as viewers. The <strong>tuples</strong> are the facts, each saying that some subject has some relation to some object. A subject can be a person or a whole set, such as "the members of the finance group".</p>
+<p>Google's 2019 paper on <strong>Zanzibar</strong> describes this design running as one system for services including Calendar, Drive and YouTube. It says Zanzibar scales to trillions of access control lists and millions of authorization requests per second. OpenFGA, an open-source project, describes itself as "a high-performance, flexible authorization/permission engine inspired by Google Zanzibar."</p>
+<h2 id="the-stale-answer">The stale answer</h2>
+<p>Speed comes from caches and copies, and a copy can be behind. The Zanzibar paper calls one consequence the <strong>new enemy problem</strong>. In its example, Alice removes Bob from a folder and then has new documents moved into it, and Bob must not see them even though a check running on old data would let him. Zanzibar's answer is a token that the application stores with each version of the content and sends with later checks, so that a check is never evaluated on permissions older than that version.</p>
+<p>You don't need that machinery to ask the product question. After someone is removed, how long can a check still say yes, and does the answer differ for content added since? A few seconds may be fine for a lunch menu and unacceptable for a board paper.</p>
+<p>The other question that catches teams out runs backwards. "May Priya view this document?" is one walk through the links, whereas "which documents can Priya view?" means searching from the other end. OpenFGA has a separate list-objects request for it. If your product has a "shared with me" page, raise this before the design is fixed.</p>
+<h2 id="where-does-the-rule-live">Where does the rule live?</h2>
+<p>A second decision sits next to the first. A <strong>policy engine</strong> evaluates rules that are kept outside your application code, so a service asks "may this subject do this to that?" and gets allow or deny back. You'd do it to review and test one set of rules instead of five copies, and to change a rule without rewriting each service. In exchange you take on a new dependency, a new language and the job of feeding the engine accurate facts.</p>
+<p><strong>Open Policy Agent</strong> (OPA) calls itself "an open source, general-purpose policy engine". Its policies are written in a language called Rego, and it became a graduated project of the Cloud Native Computing Foundation in January 2021. <strong>Cedar</strong> is "a language for writing and enforcing authorization policies in your applications", which AWS released as open source in May 2023. Its README says it's built for models such as RBAC and ABAC and designed to be analyzed by tools.</p>
+<h2 id="worked-example-a-rule-that-failed-open">Worked example: a rule that failed open</h2>
+<p><em>This example is invented, to show the method. Both policies were run with <code>cedarpy</code> 4.12.3 and OPA 1.23.3 on 2026-12-26.</em></p>
+<p>The rule is that an editor may edit a report from their own department, and a suspended user may do nothing. A natural first draft in Cedar writes the second half as <code>forbid (principal, action, resource) when { principal.suspended };</code>, and in Rego adds the line <code>not input.user.suspended</code>.</p>
+<p>Now give both a finance editor whose record has no <code>suspended</code> field at all, asking to edit a finance report. Both drafts <strong>allow</strong> her. Cedar's documentation says that when a policy hits an error it is skipped, and reading a missing attribute is an error, so the <code>forbid</code> quietly drops out. In the Rego draft, <code>not</code> succeeds when the value is undefined.</p>
+<p>The safe version demands proof that the person isn't suspended. In Cedar it reads:</p>
 <pre><code class="language-cedar">permit (principal, action == Action::&quot;edit&quot;, resource is Report)
 when { principal.roles.contains(&quot;editor&quot;) &amp;&amp; principal.department == resource.department };
 
-forbid (principal, action, resource) when { principal.suspended };
+forbid (principal, action, resource)
+unless { principal has suspended &amp;&amp; principal.suspended == false };
 </code></pre>
-<p>Test results with a finance report:</p>
+<p>And in Rego:</p>
+<pre><code class="language-rego">default allow := false
+
+allow if {
+    input.action == &quot;edit&quot;
+    &quot;editor&quot; in input.user.roles
+    input.user.department == input.resource.department
+    input.user.suspended == false
+}
+</code></pre>
 <table>
 <thead>
 <tr>
-<th>User</th>
-<th>Roles</th>
-<th>Department</th>
-<th>Suspended</th>
-<th>Result</th>
+<th>Request against a finance report</th>
+<th>First draft</th>
+<th>Safe version</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Priya</td>
-<td>editor</td>
-<td>finance</td>
-<td>no</td>
+<td>Priya, finance editor, not suspended, edit</td>
+<td>Allow</td>
+<td>Allow</td>
+</tr>
+<tr>
+<td>Sam, support viewer, edit</td>
+<td>Deny</td>
+<td>Deny</td>
+</tr>
+<tr>
+<td>Dana, finance editor, suspended, edit</td>
+<td>Deny</td>
+<td>Deny</td>
+</tr>
+<tr>
+<td>Lee, support editor, edit</td>
+<td>Deny</td>
+<td>Deny</td>
+</tr>
+<tr>
+<td>Priya, delete</td>
+<td>Deny</td>
+<td>Deny</td>
+</tr>
+<tr>
+<td>Finance editor with no <code>suspended</code> field, edit</td>
 <td><strong>Allow</strong></td>
-</tr>
-<tr>
-<td>Sam</td>
-<td>viewer</td>
-<td>support</td>
-<td>no</td>
-<td>Deny. No permit matched.</td>
-</tr>
-<tr>
-<td>Dana</td>
-<td>editor</td>
-<td>finance</td>
-<td>yes</td>
-<td>Deny. A permit matches, and a <code>forbid</code> overrides it.</td>
-</tr>
-<tr>
-<td>Lee</td>
-<td>editor</td>
-<td>support</td>
-<td>no</td>
-<td>Deny. No permit matched, because the report is in finance.</td>
-</tr>
-<tr>
-<td>Priya, action <code>delete</code></td>
-<td>editor</td>
-<td>finance</td>
-<td>no</td>
-<td>Deny. No permit matched.</td>
+<td>Deny</td>
 </tr>
 </tbody>
 </table>
-<p>Two properties of Cedar showed up. A request is denied unless some <code>permit</code> matches. A matching <code>forbid</code> beats any <code>permit</code>. That makes "suspend this user" a single rule that cannot be overridden by accident.</p>
-<p><strong>In Rego (OPA):</strong></p>
-<pre><code class="language-rego">package app.authz
-import rego.v1
-
-default allow := false
-
-allow if {
-  input.action == &quot;edit&quot;
-  &quot;editor&quot; in input.user.roles
-  input.user.department == input.resource.department
-  not input.user.suspended
-}
-</code></pre>
-<p>With Priya's input the result was <code>true</code>. With Sam's, and with Dana's (a suspended finance editor), the package returned <code>allow: false</code>, thanks to the <code>default</code> line and the <code>not input.user.suspended</code> condition. Rego has no separate <code>forbid</code>, so the suspended check is written into the rule. Without it the answer would be "undefined," which a careless caller might treat as allow.</p>
-<p><strong>As relationships.</strong> Four tuples, checked with a small resolver written for this lesson:</p>
+<p>Five of the six rows agree, so a test suite built from well-formed users would have passed the first draft. Cedar denies a request unless some <code>permit</code> matches and lets any satisfied <code>forbid</code> override it, and both help here, but neither rescues a <code>forbid</code> that errored. Cedar also offers validation of policies against a schema, which is worth asking your team about.</p>
+<p>The <code>default</code> line in Rego matters for a related reason. Without it, a request that fails to match gets no answer at all instead of <code>false</code>. OPA's REST API documentation says an undefined document returns status 200 with no <code>result</code> property, so a caller that only looks for errors can misread it.</p>
+<h2 id="the-same-team-as-relationships">The same team, as relationships</h2>
+<p>Four tuples are enough for the folder in the opening.</p>
 <pre><code class="language-text">group:finance  member  user:priya
 folder:q3      viewer  group:finance#member      # members of finance can view folder q3
 folder:q3      editor  user:lee
 doc:plan       parent  folder:q3                 # the document lives in folder q3
 </code></pre>
-<p>Rule: a folder's editor is also a folder viewer. A document's viewers are the viewers of its parent folder.</p>
-<table>
-<thead>
-<tr>
-<th>Question</th>
-<th>Answer</th>
-<th>Why</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Can Priya view <code>doc:plan</code>?</td>
-<td>Yes</td>
-<td>She is in finance, finance views the folder, the folder holds the doc.</td>
-</tr>
-<tr>
-<td>Can Lee view <code>doc:plan</code>?</td>
-<td>Yes</td>
-<td>Editors also view.</td>
-</tr>
-<tr>
-<td>Can Sam view <code>doc:plan</code>?</td>
-<td>No</td>
-<td>No path.</td>
-</tr>
-<tr>
-<td>Can Priya edit <code>doc:plan</code>?</td>
-<td>No</td>
-<td>She is only a viewer.</td>
-</tr>
-</tbody>
-</table>
-<p>Remove the one tuple <code>group:finance member user:priya</code>, and Priya loses access to the folder and every document in it. That is the strength of the model.</p>
+<p>With the two rules "editors can view" and "a document inherits its folder's viewers", Priya and Lee can view <code>doc:plan</code>, Sam can't, and Priya can't edit it. Delete the first tuple and she loses the folder and everything in it at once, provided nothing is still answering from an old copy.</p>
 <h2 id="choosing">Choosing</h2>
-<table>
-<thead>
-<tr>
-<th>Your situation</th>
-<th>Lean toward</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>A few stable job roles, one application</td>
-<td>Roles in the identity provider</td>
-</tr>
-<tr>
-<td>Rules about attributes, in a few services</td>
-<td>A policy engine with ABAC rules</td>
-</tr>
-<tr>
-<td>Many services must apply the same rules</td>
-<td>A shared policy engine</td>
-</tr>
-<tr>
-<td>Users share objects, with folders and groups</td>
-<td>A ReBAC system</td>
-</tr>
-<tr>
-<td>You need rules and sharing</td>
-<td>A ReBAC store for relationships, plus a policy engine for conditions</td>
-</tr>
-</tbody>
-</table>
-<p>Start with the simplest model that fits. Move up when a real requirement forces it. Each step adds an operational system to run.</p>
-<h2 id="tradeoffs">Tradeoffs</h2>
+<p>Roles in your identity server are enough for a few stable jobs in one application. Rules about attributes that several services must share point toward a policy engine. Users who share folders and documents with each other point toward a relationship store. You may end up with both, using the store for who is connected to what and the engine for conditions such as time or device. This is my judgment rather than a standard, and each step adds a system somebody has to run at three in the morning.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li><strong>Central decision service vs. library.</strong> A service gives one source of truth and a network hop. A library is fast and can drift.</li>
-<li><strong>Fresh relationships vs. cached.</strong> A cache speeds checks. After a removal, a cache can still say yes. Zanzibar spends much of its design on this consistency problem.</li>
-<li><strong>Expressive language vs. reviewable policy.</strong> A powerful language can hide mistakes. A restricted one is easier to analyse.</li>
-<li><strong>Build vs. adopt.</strong> A hand-built relationship check is simple at first. Inheritance, groups and caching grow it into a system.</li>
-<li><strong>Listing problem.</strong> "Who can see this?" is easy. "Which documents can this user see?" needs an index or a reverse query. Plan for it.</li>
+<li><strong>The same rule, copied into several services</strong>, each copy edited on its own schedule.</li>
+<li><strong>The engine is unreachable and nobody chose what happens.</strong> Decide that it refuses, and make sure the refusal is logged.</li>
+<li><strong>Removed people still pass</strong>, because a cached check is older than the removal.</li>
+<li><strong>A missing fact reads as permission</strong>, as in the example above.</li>
+<li><strong>The listing page arrives late in the design</strong>, and it runs one check per row.</li>
+<li><strong>A rule changes without review.</strong> A policy edit deserves the same care as a code change.</li>
 </ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>Rules copied into several services.</strong> They drift apart.</li>
-<li><strong>Engine down means everything denied.</strong> Or worse, everything allowed. Decide the failure mode on purpose.</li>
-<li><strong>Stale relationships.</strong> A removed person still passes a cached check.</li>
-<li><strong>Missing default deny.</strong> An undefined result is treated as allow.</li>
-<li><strong>Overly clever policy.</strong> Nobody can say what it allows.</li>
-<li><strong>Unknown listing cost.</strong> A page that shows "all my documents" runs a check per row.</li>
-<li><strong>Policy edited without review.</strong> The administration point is the weakest point.</li>
-</ul>
-<h2 id="under-the-hood">Under the hood</h2>
-<p>A decision call from a service to an engine is small. This sketch shows the shape, with an explicit failure mode. It is illustrative.</p>
-<pre><code class="language-python">def authorize(subject, action, resource, context):
-    try:
-        resp = pdp_client.check(
-            subject=subject.id, action=action,
-            resource=resource.ref, context=context,
-            timeout_ms=50,                            # decisions are on the hot path
-        )
-        audit.write(subject.id, action, resource.ref, resp.allowed, resp.reason)
-        return resp.allowed
-    except (Timeout, ConnectionError):
-        audit.write(subject.id, action, resource.ref, False, &quot;pdp unavailable&quot;)
-        return False                                  # fail closed, and say so
+<h2 id="run-it-yourself">Run it yourself</h2>
+<p><code>access-control/code/lesson5_relationships.py</code> walks the four tuples. It has no caching, consistency token, depth limit or storage, so it shows the idea and nothing you should ship.</p>
+<pre><code class="language-python">    if relation == &quot;viewer&quot;:
+        if has(tuples, obj, &quot;editor&quot;, user, seen):           # editors can also view
+            return True
+        for o, r, parent in tuples:                          # inherit from the folder
+            if (o, r) == (obj, &quot;parent&quot;) and has(tuples, parent, &quot;viewer&quot;, user, seen):
+                return True
+    return False
 </code></pre>
-<p>Three engineering habits matter.</p>
+<p>The last line is the default deny: if no path is found, the answer is no. The two policies above are saved as <code>lesson5_report.cedar</code> and <code>lesson5_report.rego</code> in the same folder.</p>
+<h2 id="what-to-do-next">What to do next</h2>
 <ul>
-<li><strong>Fail closed, and log it.</strong> Decide how outages behave before they happen.</li>
-<li><strong>Test policy like code.</strong> Keep a table of expected allows and denies and run it on every change.</li>
-<li><strong>Send the engine what it needs.</strong> Attributes, relationships and context, loaded from a trusted source and not from the request body.</li>
+<li class="task todo">Sort your access rules into roles, attributes and relationships.</li>
+<li class="task todo">Ask how long a removed person can still pass a check.</li>
+<li class="task todo">Add a test case where each fact a rule reads is missing.</li>
+<li class="task todo">Decide what happens when the decision service is down.</li>
+<li class="task todo">Price the "everything shared with me" page before promising it.</li>
 </ul>
-<p>The product names above change over time. Treat them as examples, and check each project's current documentation before choosing.</p>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
-<ul>
-<li class="task todo">Do we know whether our access rules are roles, attributes, relationships, or a mix?</li>
-<li class="task todo">If users share objects, do we model inheritance and groups explicitly?</li>
-<li class="task todo">Is policy kept in one reviewed place, not copied across services?</li>
-<li class="task todo">Is the default a deny, and is "undefined" treated as a deny?</li>
-<li class="task todo">Does the system fail closed when the decision service is unreachable?</li>
-<li class="task todo">After a removal, how long can a stale result still say yes?</li>
-<li class="task todo">Do we have a plan for "which objects can this user see?"</li>
-<li class="task todo">Is there a test table of expected allows and denies, run on every policy change?</li>
-</ul>
+<p>Then ask your engineering team: if we remove someone from a group now, what's the longest they can still open a file, and have we measured it?</p>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="abac-deciding-with-attributes-and-context.html">ABAC: deciding with attributes and context</a> — the attribute rules these engines evaluate.</li>
-<li><a href="keycloak-authorization-services.html">Keycloak Authorization Services</a> — a built-in policy model, and when to use an external engine.</li>
-<li><a href="authentication-authorization-and-the-access-control-model.html">Authentication, authorization and the access-control model</a> — the enforcement and decision points.</li>
-<li><a href="../knowledge-graphs/governance-quality-and-trust.html">Knowledge graphs: governance, quality and trust</a> — graphs of facts, and keeping them trustworthy.</li>
+<li><a href="abac-deciding-with-attributes-and-context.html">ABAC: deciding with attributes and context</a>: the attribute rules these engines evaluate.</li>
+<li><a href="keycloak-authorization-services.html">Keycloak Authorization Services</a>: a built-in policy model on an identity server.</li>
+<li><a href="authentication-authorization-and-the-access-control-model.html">Authentication, authorization and the access-control model</a>: the enforcement and decision points.</li>
+<li><a href="../knowledge-graphs/governance-quality-and-trust.html">Knowledge graphs: governance, quality and trust</a>: keeping a graph of facts trustworthy.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Pang et al., <em>Zanzibar: Google's Consistent, Global Authorization System</em>, USENIX ATC 2019. The page and paper could not be opened when this lesson was written. The description is from search-result excerpts.</li>
-<li>Open Policy Agent, project README (<code>open-policy-agent/opa</code>, main branch): the description, the mention of Rego, the allow-or-deny decision example and the CNCF graduated status. Checked 2026-10.</li>
-<li>Cedar, project README (<code>cedar-policy/cedar</code>, main branch): the description and design goals. Checked 2026-10. That AWS created Cedar is stated from general knowledge and is not in the README.</li>
-<li>OpenFGA, project README (<code>openfga/openfga</code>, main branch): the quoted description, authorization models, relationship tuples and the check API. Checked 2026-10.</li>
-<li>The Cedar results come from running <code>cedarpy</code> 4.12.1. The Rego result comes from running <code>regopy</code> 1.5.2. The relationship check comes from a small resolver written for this lesson and run on 2026-10-01. The scenario, the names and the code sketch are invented and illustrative.</li>
+<li>Pang et al., <a href="https://www.usenix.org/system/files/atc19-pang.pdf"><em>Zanzibar: Google's Consistent, Global Authorization System</em></a>, USENIX ATC 2019, Abstract and sections 2.1 to 2.4: the services, the scale, relation tuples, the "new enemy" problem and the consistency token, which the paper calls a zookie (as of 2026-12-26).</li>
+<li>OpenFGA, <a href="https://github.com/openfga/openfga/blob/main/README.md">project README</a>: the quoted description (as of 2026-12-26). OpenFGA, <a href="https://openfga.dev/docs/concepts"><em>Concepts</em></a>: authorization models, relationship tuples and list-objects requests (as of 2026-12-26).</li>
+<li>Open Policy Agent, <a href="https://github.com/open-policy-agent/opa/blob/main/README.md">project README</a>: the quoted description (as of 2026-12-26). <a href="https://www.openpolicyagent.org/docs/policy-language"><em>Policy Language</em></a>: Rego and <code>default</code> (as of 2026-12-26). <a href="https://www.openpolicyagent.org/docs/rest-api"><em>REST API</em></a>: the response for an undefined document (as of 2026-12-26).</li>
+<li>CNCF, <a href="https://www.cncf.io/projects/open-policy-agent-opa/"><em>Open Policy Agent</em> project page</a>: graduated on January 29, 2021 (as of 2026-12-26).</li>
+<li>Cedar, <a href="https://github.com/cedar-policy/cedar/blob/main/README.md">project README</a>: the quoted description, RBAC and ABAC, analysis and schema validation (as of 2026-12-26). <a href="https://docs.cedarpolicy.com/auth/authorization.html"><em>Authorization</em></a>: default deny, forbid overrides permit, and skip on error (as of 2026-12-26).</li>
+<li>AWS, <a href="https://aws.amazon.com/about-aws/whats-new/2023/05/cedar-open-source-language-access-control/"><em>Introducing Cedar, an open-source language for access control</em></a>, May 10, 2023 (as of 2026-12-26).</li>
+<li>The folder story, people, tuples and policies are invented. The relationship answers are checked in <code>access-control/code/lesson5_relationships.py</code>. The policy results come from running the two files with <code>cedarpy</code> 4.12.3 and OPA 1.23.3 on 2026-12-26.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="abac-deciding-with-attributes-and-context.html"><span class="lbl">← Previous</span><span class="ttl">ABAC: deciding with attributes and context</span></a><a class="navcard next" href="keycloak-realms-clients-roles-groups-and-tokens.html"><span class="lbl">→ Next</span><span class="ttl">Keycloak: realms, clients, roles, groups and tokens</span></a></div><footer class="foot"><strong>Core insight:</strong> Every access decision has four inputs: who, what, which object and under what conditions. Most failures are a missing check, not a clever attack.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-access-as-a-path">The mental model: access as a path</a><a class="h2" href="#rebac-in-one-page">ReBAC in one page</a><a class="h2" href="#where-rbac-abac-and-rebac-fit">Where RBAC, ABAC and ReBAC fit</a><a class="h2" href="#policy-engines-moving-rules-out-of-code">Policy engines: moving rules out of code</a><a class="h2" href="#worked-example-one-rule-two-policy-languages-and-a-relationship-check">Worked example: one rule, two policy languages, and a relationship check</a><a class="h2" href="#choosing">Choosing</a><a class="h2" href="#tradeoffs">Tradeoffs</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#access-as-a-path">Access as a path</a><a class="h2" href="#the-stale-answer">The stale answer</a><a class="h2" href="#where-does-the-rule-live">Where does the rule live?</a><a class="h2" href="#worked-example-a-rule-that-failed-open">Worked example: a rule that failed open</a><a class="h2" href="#the-same-team-as-relationships">The same team, as relationships</a><a class="h2" href="#choosing">Choosing</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#run-it-yourself">Run it yourself</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

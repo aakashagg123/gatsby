@@ -16,13 +16,12 @@
     <div class="index-meta"><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">8 lessons</span><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">+ recap</span><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Keycloak tested</span><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">diagrams included</span></div>
   </div>
   <div class="intro MarkdownContent"><p><em>Covers RBAC, ABAC, relationship-based access, and Keycloak.</em></p>
-<p>Every product answers one question thousands of times a day: <strong>may this person do this to that, right now?</strong> Get it wrong in one direction and users cannot work. Get it wrong in the other and one user reads another's data. The login can be perfect while the check is missing.</p>
-<p>This module teaches the models for answering that question, and a real identity server, Keycloak, that puts them into practice. It is written for technical product managers and for engineers who work with them. Each lesson has a plain-language body for decisions, and an "Under the hood" section for the mechanism.</p>
-<p><strong>A note on scope.</strong> Nothing else in this curriculum teaches these models. Neighbouring lessons cover pieces of the topic for specific settings.
-<a href="../tool-calling/permissions-blast-radius-and-the-trust-boundary.html">Tool permissions, blast radius &amp; the trust boundary</a> covers what an AI tool may do.
-<a href="../memory-and-context/session-user-and-organizational-memory.html">Memory: session, user &amp; organizational</a> covers boundaries for memory.
-<a href="../ai/05-safety-multitenancy.html#multi-tenant-isolation">Multi-tenant isolation</a> covers keeping tenants apart. This module supplies the models underneath them. It stays at the decision level and shows the mechanism where it helps.</p>
-<p>The Keycloak lessons were checked by running Keycloak 26.7.5 locally. Where a claim comes from that run, the lesson says so. The Cedar and Rego examples were run too. Standards and some vendor pages could not be opened from the build environment, and the lessons label those claims.</p>
+<!-- voice: human -->
+
+<p>Your product decides, over and over, whether this person may do that thing to that record right now. Get it wrong in one direction and people can't do their work. Get it wrong in the other and one customer reads another's data, sometimes through a login that was working perfectly.</p>
+<p>The questions behind those failures are product questions. Somebody has to specify who may see a shared folder and what a suspended account can still do. The same goes for how fast a removal takes effect, and how much an AI agent may do for the person it serves. This module gives you the models for specifying them, then puts the models into Keycloak, an open-source identity server. It's written for technical product managers and the engineers who work with them, and several lessons include small pieces of code you can run.</p>
+<p>Neighbouring modules cover parts of the subject for particular settings. <a href="../tool-calling/permissions-blast-radius-and-the-trust-boundary.html">Tool permissions, blast radius &amp; the trust boundary</a> covers what an AI tool may do. <a href="../memory-and-context/session-user-and-organizational-memory.html">Memory: session, user &amp; organizational</a> covers boundaries for memory, and <a href="../ai/05-safety-multitenancy.html#multi-tenant-isolation">Multi-tenant isolation</a> covers keeping customers apart.</p>
+<p>Where a lesson reports what Keycloak did, it names the release that was run locally. Treat those results as observations of that release and re-check them on yours.</p>
 <h2 id="where-the-depth-lives">Where the depth lives</h2>
 <table>
 <thead>
@@ -95,13 +94,13 @@
   </div>
   <div class="dgm-ac-arr">↓ three ways to decide</div>
   <div class="dgm-ac-grid" style="grid-template-columns:repeat(3,1fr)">
-    <div class="dgm-ac-box"><b>3 · RBAC</b><i>Roles are jobs. Breaks on objects, grows without limit.</i></div>
+    <div class="dgm-ac-box"><b>3 · RBAC</b><i>Roles are jobs. Strains on objects and conditions.</i></div>
     <div class="dgm-ac-box"><b>4 · ABAC</b><i>Attributes of user, object, action, context.</i></div>
     <div class="dgm-ac-box"><b>5 · ReBAC and policy engines</b><i>Sharing as a graph. Policy as code.</i></div>
   </div>
   <div class="dgm-ac-arr">↓ put it into a real identity server</div>
   <div class="dgm-ac-grid" style="grid-template-columns:repeat(2,1fr)">
-    <div class="dgm-ac-box"><b>6 · Keycloak core</b><i>Realms, clients, roles, groups, tokens. Tested on 26.7.5.</i></div>
+    <div class="dgm-ac-box"><b>6 · Keycloak core</b><i>Realms, clients, roles, groups, tokens. Run locally.</i></div>
     <div class="dgm-ac-box"><b>7 · Authorization Services</b><i>Resources, scopes, policies, permissions, strategy.</i></div>
   </div>
   <div class="dgm-ac-arr">↓ now a model is one of the callers</div>
@@ -110,20 +109,19 @@
   </div>
 </div>
 
-<p>Read it in four passes. <strong>The models:</strong> how to decide, and which model fits. <strong>How it travels:</strong> how identity and permissions cross systems as tokens. <strong>A real system:</strong> how Keycloak implements both. <strong>The new caller:</strong> why an AI agent needs the same rules, with less trust.</p>
+<p>The lessons fall into four groups. Lessons 1, 3, 4 and 5 are about how to decide and which model fits. Lesson 2 is about how identity and permissions cross systems as tokens. Lessons 6 and 7 show one server doing both, and lesson 8 applies the same questions to an AI agent, which I'd trust with less than the person it acts for.</p>
 <h2 id="the-lessons">The lessons</h2>
 <ul>
-<li><a href="authentication-authorization-and-the-access-control-model.html"><strong>Authentication, authorization and the access-control model</strong></a> — the one question every system answers, and the four parts that answer it.</li>
-<li><a href="oauth-openid-connect-and-tokens.html"><strong>OAuth 2.0, OpenID Connect and tokens</strong></a> — delegation, login, the three tokens, and what an API must check.</li>
-<li><a href="rbac-roles-groups-and-where-it-breaks.html"><strong>RBAC: roles, groups and where it breaks</strong></a> — the default model, and role explosion.</li>
-<li><a href="abac-deciding-with-attributes-and-context.html"><strong>ABAC: deciding with attributes and context</strong></a> — rules over facts, and the cost of trusting attributes.</li>
-<li><a href="rebac-and-policy-engines.html"><strong>ReBAC and policy engines</strong></a> — sharing as a graph, and policy as code with OPA and Cedar.</li>
-<li><a href="keycloak-realms-clients-roles-groups-and-tokens.html"><strong>Keycloak: realms, clients, roles, groups and tokens</strong></a> — the parts, what a real token carries, and what running it costs.</li>
-<li><a href="keycloak-authorization-services.html"><strong>Keycloak Authorization Services</strong></a> — resources, scopes, policies and permissions, with real decisions.</li>
-<li><a href="access-control-for-ai-agents.html"><strong>Access control for AI agents</strong></a> — the agent carries the user's authority and no more.</li>
+<li><a href="authentication-authorization-and-the-access-control-model.html"><strong>Authentication, authorization and the access-control model</strong></a>: the question every check answers, and the four parts that answer it.</li>
+<li><a href="oauth-openid-connect-and-tokens.html"><strong>OAuth 2.0, OpenID Connect and tokens</strong></a>: delegation, login, the three tokens, and what an API must check.</li>
+<li><a href="rbac-roles-groups-and-where-it-breaks.html"><strong>RBAC: roles, groups and where it breaks</strong></a>: roles, and how their number multiplies.</li>
+<li><a href="abac-deciding-with-attributes-and-context.html"><strong>ABAC: deciding with attributes and context</strong></a>: rules over facts, and the cost of trusting them.</li>
+<li><a href="rebac-and-policy-engines.html"><strong>ReBAC and policy engines</strong></a>: sharing as a graph, and rules kept outside the code.</li>
+<li><a href="keycloak-realms-clients-roles-groups-and-tokens.html"><strong>Keycloak: realms, clients, roles, groups and tokens</strong></a>: the parts, what a real token carries, and what running it costs.</li>
+<li><a href="keycloak-authorization-services.html"><strong>Keycloak Authorization Services</strong></a>: resources, scopes, policies and permissions, with real decisions.</li>
+<li><a href="access-control-for-ai-agents.html"><strong>Access control for AI agents</strong></a>: the agent carries the user's authority and no more.</li>
 </ul>
-<p>Each lesson has a <strong>🎯 For the technical PM</strong> briefing, a labelled worked example, an "Under the hood" section for engineers, and a Sources list.</p>
-<p><strong>📌 Close out the module:</strong> <a href="recap.html">Recap &amp; real-world examples</a>, which ends with a self-test.</p></div>
+<p>If you're short of time, read lesson 1, then the lesson for the model your product already uses. The <a href="recap.html">recap and real-world examples</a> close the module with a self-test.</p></div>
   <h2 class="sec">The lessons</h2>
   <div class="cards"><a class="card" href="authentication-authorization-and-the-access-control-model.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">01</span><h3>Authentication, authorization and the access-control model</h3><span class="card-go">Read lesson →</span></a><a class="card" href="oauth-openid-connect-and-tokens.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">02</span><h3>OAuth 2.0, OpenID Connect and tokens</h3><span class="card-go">Read lesson →</span></a><a class="card" href="rbac-roles-groups-and-where-it-breaks.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">03</span><h3>RBAC: roles, groups and where it breaks</h3><span class="card-go">Read lesson →</span></a><a class="card" href="abac-deciding-with-attributes-and-context.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">04</span><h3>ABAC: deciding with attributes and context</h3><span class="card-go">Read lesson →</span></a><a class="card" href="rebac-and-policy-engines.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">05</span><h3>ReBAC and policy engines</h3><span class="card-go">Read lesson →</span></a><a class="card" href="keycloak-realms-clients-roles-groups-and-tokens.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">06</span><h3>Keycloak: realms, clients, roles, groups and tokens</h3><span class="card-go">Read lesson →</span></a><a class="card" href="keycloak-authorization-services.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">07</span><h3>Keycloak Authorization Services</h3><span class="card-go">Read lesson →</span></a><a class="card" href="access-control-for-ai-agents.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">08</span><h3>Access control for AI agents</h3><span class="card-go">Read lesson →</span></a><a class="card" href="recap.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">📌</span><h3>Recap &amp; real-world examples</h3><span class="card-go">Read recap →</span></a></div>
   <footer class="foot">Educational content. Use it, fork it, teach from it.</footer>

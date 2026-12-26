@@ -2,16 +2,15 @@
 
 *Covers RBAC, ABAC, relationship-based access, and Keycloak.*
 
-Every product answers one question thousands of times a day: **may this person do this to that, right now?** Get it wrong in one direction and users cannot work. Get it wrong in the other and one user reads another's data. The login can be perfect while the check is missing.
+<!-- voice: human -->
 
-This module teaches the models for answering that question, and a real identity server, Keycloak, that puts them into practice. It is written for technical product managers and for engineers who work with them. Each lesson has a plain-language body for decisions, and an "Under the hood" section for the mechanism.
+Your product decides, over and over, whether this person may do that thing to that record right now. Get it wrong in one direction and people can't do their work. Get it wrong in the other and one customer reads another's data, sometimes through a login that was working perfectly.
 
-**A note on scope.** Nothing else in this curriculum teaches these models. Neighbouring lessons cover pieces of the topic for specific settings.
-[Tool permissions, blast radius & the trust boundary](../tool-calling/permissions-blast-radius-and-the-trust-boundary.md) covers what an AI tool may do.
-[Memory: session, user & organizational](../memory-and-context/session-user-and-organizational-memory.md) covers boundaries for memory.
-[Multi-tenant isolation](../content/05-safety-multitenancy/multi-tenant-isolation.md) covers keeping tenants apart. This module supplies the models underneath them. It stays at the decision level and shows the mechanism where it helps.
+The questions behind those failures are product questions. Somebody has to specify who may see a shared folder and what a suspended account can still do. The same goes for how fast a removal takes effect, and how much an AI agent may do for the person it serves. This module gives you the models for specifying them, then puts the models into Keycloak, an open-source identity server. It's written for technical product managers and the engineers who work with them, and several lessons include small pieces of code you can run.
 
-The Keycloak lessons were checked by running Keycloak 26.7.5 locally. Where a claim comes from that run, the lesson says so. The Cedar and Rego examples were run too. Standards and some vendor pages could not be opened from the build environment, and the lessons label those claims.
+Neighbouring modules cover parts of the subject for particular settings. [Tool permissions, blast radius & the trust boundary](../tool-calling/permissions-blast-radius-and-the-trust-boundary.md) covers what an AI tool may do. [Memory: session, user & organizational](../memory-and-context/session-user-and-organizational-memory.md) covers boundaries for memory, and [Multi-tenant isolation](../content/05-safety-multitenancy/multi-tenant-isolation.md) covers keeping customers apart.
+
+Where a lesson reports what Keycloak did, it names the release that was run locally. Treat those results as observations of that release and re-check them on yours.
 
 ## Where the depth lives
 
@@ -55,19 +54,17 @@ flowchart TB
   L7 --> L8
 ```
 
-Read it in four passes. **The models:** how to decide, and which model fits. **How it travels:** how identity and permissions cross systems as tokens. **A real system:** how Keycloak implements both. **The new caller:** why an AI agent needs the same rules, with less trust.
+The lessons fall into four groups. Lessons 1, 3, 4 and 5 are about how to decide and which model fits. Lesson 2 is about how identity and permissions cross systems as tokens. Lessons 6 and 7 show one server doing both, and lesson 8 applies the same questions to an AI agent, which I'd trust with less than the person it acts for.
 
 ## The lessons
 
-- [**Authentication, authorization and the access-control model**](./authentication-authorization-and-the-access-control-model.md) — the one question every system answers, and the four parts that answer it.
-- [**OAuth 2.0, OpenID Connect and tokens**](./oauth-openid-connect-and-tokens.md) — delegation, login, the three tokens, and what an API must check.
-- [**RBAC: roles, groups and where it breaks**](./rbac-roles-groups-and-where-it-breaks.md) — the default model, and role explosion.
-- [**ABAC: deciding with attributes and context**](./abac-deciding-with-attributes-and-context.md) — rules over facts, and the cost of trusting attributes.
-- [**ReBAC and policy engines**](./rebac-and-policy-engines.md) — sharing as a graph, and policy as code with OPA and Cedar.
-- [**Keycloak: realms, clients, roles, groups and tokens**](./keycloak-realms-clients-roles-groups-and-tokens.md) — the parts, what a real token carries, and what running it costs.
-- [**Keycloak Authorization Services**](./keycloak-authorization-services.md) — resources, scopes, policies and permissions, with real decisions.
-- [**Access control for AI agents**](./access-control-for-ai-agents.md) — the agent carries the user's authority and no more.
+- [**Authentication, authorization and the access-control model**](./authentication-authorization-and-the-access-control-model.md): the question every check answers, and the four parts that answer it.
+- [**OAuth 2.0, OpenID Connect and tokens**](./oauth-openid-connect-and-tokens.md): delegation, login, the three tokens, and what an API must check.
+- [**RBAC: roles, groups and where it breaks**](./rbac-roles-groups-and-where-it-breaks.md): roles, and how their number multiplies.
+- [**ABAC: deciding with attributes and context**](./abac-deciding-with-attributes-and-context.md): rules over facts, and the cost of trusting them.
+- [**ReBAC and policy engines**](./rebac-and-policy-engines.md): sharing as a graph, and rules kept outside the code.
+- [**Keycloak: realms, clients, roles, groups and tokens**](./keycloak-realms-clients-roles-groups-and-tokens.md): the parts, what a real token carries, and what running it costs.
+- [**Keycloak Authorization Services**](./keycloak-authorization-services.md): resources, scopes, policies and permissions, with real decisions.
+- [**Access control for AI agents**](./access-control-for-ai-agents.md): the agent carries the user's authority and no more.
 
-Each lesson has a **🎯 For the technical PM** briefing, a labelled worked example, an "Under the hood" section for engineers, and a Sources list.
-
-**📌 Close out the module:** [Recap & real-world examples](./recap.md), which ends with a self-test.
+If you're short of time, read lesson 1, then the lesson for the model your product already uses. The [recap and real-world examples](./recap.md) close the module with a self-test.

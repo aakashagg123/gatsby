@@ -4,174 +4,121 @@
 
 *Last reviewed: 2026-10 · Volatility: stable*
 
-## TL;DR
+<!-- voice: human -->
 
-**Attribute-based access control (ABAC)** decides each request by looking at facts. The facts are attributes of the person, the object, the action and the situation. A rule might say: "A user may edit a report if the report's department equals the user's department, and the request comes during working hours."
+A customer's requirements document says that editors may change reports in their own department, and only on a company-managed laptop. Your roles can express "editor". They have no good place for "own department" or "managed laptop", and somebody on the team is about to suggest a role called `editor-finance-managed`.
 
-NIST defines ABAC as a method where authorization is decided "by evaluating attributes associated with the subject, object, requested operations, and, in some cases, environment conditions against policy, rules, or relationships."
+**Attribute-based access control** (ABAC) answers a request by looking at facts. NIST's definition is that authorization is decided "by evaluating attributes associated with the subject, object, requested operations, and, in some cases, environment conditions against policy, rules, or relationships that describe the allowable operations for a given set of attributes." In plain words, the rule reads facts about who's asking and what they're asking for. It also looks at what they want to do and, at times, the setting, and then it decides.
 
-ABAC fixes the two weaknesses of roles. It can talk about a specific object, and it can use context. It costs more. Every attribute must be accurate, every rule must be understood, and a "why was I denied?" question needs an answer.
-
-> 🎯 **For the technical PM**
->
-> **Why it matters** — Many real requirements are about objects and conditions: your own records, your region, your clearance, a managed device. Roles alone cannot express them, so teams invent more roles or hard-code the rules.
->
-> **What it changes in your decisions** — You decide which attributes you will trust and who keeps them correct. You also decide who can read and change the rules.
->
-> **Ask yourself** — *"For each attribute a rule depends on, who sets it, how fresh is it, and what happens when it is missing?"*
->
-> **Risk if ignored** — A rule trusts an attribute that users can edit themselves. Or an attribute is empty for a new user and the rule quietly allows everything.
-
-## The mental model: four bags of attributes
+## What goes into the rule
 
 ```mermaid
 flowchart LR
-  subgraph IN["Attributes feed the decision"]
-    SUB["Subject<br/>department, clearance,<br/>employment type"]
-    OBJ["Resource<br/>owner department,<br/>sensitivity, region"]
-    ACT["Action<br/>read, edit, export"]
-    ENV["Environment<br/>time, network,<br/>device, risk score"]
-  end
-  IN --> POL["Policy:<br/>rules over attributes"]
+  SUB["Subject<br/>department, clearance"] --> POL["Policy:<br/>rules over these facts"]
+  OBJ["Resource<br/>department, sensitivity"] --> POL
+  ACT["Action<br/>read, edit, export"] --> POL
+  ENV["Environment<br/>time, location, device"] --> POL
   POL --> DEC{"Allow or deny"}
 ```
 
-A policy is a set of rules over these attributes. Here is one in words:
+**Subject** attributes describe the person or program, such as department or clearance. **Resource** attributes describe the thing, such as which department owns a report and how sensitive it is. **Environment conditions** are circumstances that belong to neither one, and NIST's examples include the current time, a user's location and the threat level. A rule can then say "allow edit if the person's department matches the report's department and the report's sensitivity is no higher than the person's clearance". It names no role and no department, so a new department needs new data and no new rule.
 
-> Allow **edit** on a **report** if `subject.department == report.department` **and** `report.sensitivity <= subject.clearance`.
+## What you trade for that
 
-No role is named. The same rule covers every department, present and future.
-
-## RBAC and ABAC side by side
-
-| Question | RBAC | ABAC |
+| Question | Roles | Attributes |
 | --- | --- | --- |
-| Basis | Role held by the user | Attributes of user, object, action, context |
-| "Only your own department's records" | Needs one role per department | One rule |
-| "Only during working hours" | Cannot say | One condition |
-| Easy to explain | Yes | Depends on the rule |
-| Easy to audit "who can do X?" | Yes, list the role holders | Harder, you must evaluate the rules |
-| Debugging a denial | Check the role | Check every attribute used |
-| Best for | Stable jobs, coarse access | Object and context limits |
+| "Only your own department's records" | A role per department | One rule |
+| "Only from a managed device" | Nowhere natural to put it | One condition |
+| "Who can edit this report?" | List the role holders, if roles are all that decides | Evaluate the rules against every user |
+| "Why was I denied?" | Check the role | Check each attribute the rule read |
 
-Many real systems use both. Roles give coarse access. Attributes narrow it. A common pattern is "must be an editor **and** must be in the same department."
+NIST's RBAC pages put the other side bluntly, calling ABAC a rule-based approach "that can be easy to set up but complex to manage." Writing the first rule is the quick part. Keeping the facts behind it right is a job that never ends, and somebody has to own it. You can also combine the two, with a role for the job and an attribute rule that narrows where the job applies.
 
-## What attributes are worth using
+## An attribute is a field with an owner
 
-Good attributes are accurate, owned and hard for the user to forge.
+A rule is only as trustworthy as the facts it reads. If people can edit their own `department` on a profile screen, then a rule built on department is a rule they can rewrite. For each attribute, find out who sets it, how quickly a change arrives, and what the rule does when the value is empty.
 
-- **Subject:** department, region, employment type, clearance. These come from an HR or identity system.
-- **Resource:** owner, sensitivity label, department, region. These come from the data itself.
-- **Action:** read, create, edit, delete, export.
-- **Environment:** time of day, network zone, device compliance, a risk score.
+*The next result comes from a local test of Keycloak 26.8.4, an open-source identity server, on 2026-12-26.* I wrote a `department` value onto a user through the admin API before declaring the attribute anywhere. The write succeeded, yet reading the user back showed no such value, and the token had no `department` claim. Keycloak's documentation says why. By default it "will only recognize the attributes defined in your user profile configuration", and that "the server ignores any other attribute not explicitly defined there." After I declared `department` in the user profile (editable by admins only), added a mapper to the client and wrote the value again, the token carried `"finance"` for one user and `"support"` for another. The lesson for planning is that adding an attribute is closer to adding a database column that security depends on than to typing a note on a record.
 
-A rule is only as good as the weakest attribute in it. If a user can edit their own `department` on a profile screen, a rule built on it is open.
-
-## Worked example: the same rule, two ways
+## Worked example: one requirement, two designs
 
 *This example is invented, to show the method.*
 
-Requirement: "Editors may edit reports only in their own department. Only the finance department may delete reports."
+The requirement is that editors may edit reports only in their own department, and that of all editors, only those in finance may delete reports. There are three departments: finance, support and legal.
 
-**With roles only:**
+With roles alone you'd create `editor-finance`, `editor-support` and `editor-legal`, plus a `report-deleter` that you hand to finance editors. A fourth department means a fourth role, and a person who moves needs their roles swapped by hand.
 
-| Role | Allows |
-| --- | --- |
-| `editor-finance` | Edit finance reports |
-| `editor-support` | Edit support reports |
-| `editor-legal` | Edit legal reports |
-| `finance-deleter` | Delete reports |
+With one `editor` role plus attributes, two rules cover it. An editor may edit a report when the report's department equals theirs and their clearance is high enough, and an editor may delete a report when their department is finance. A move now changes one field, as long as that field comes from a source you trust.
 
-A new department means a new role. A person who moves needs a role swapped. The role list grows with the org chart.
+| Person | Department, clearance | Action on a support report at sensitivity 2 | Result |
+| --- | --- | --- | --- |
+| Sam | support, 2 | edit | Allow |
+| Priya | finance, 3 | edit | Deny, different department |
+| Priya | finance, 3 | delete | Allow, finance editor |
+| Sam | support, 2 | delete | Deny, no rule matched |
+| New hire | missing, 3 | edit | Deny, no department |
 
-**With roles plus attributes:**
+All five assume a managed device. Read the last row twice, because a new hire whose record hasn't synced yet is an ordinary Monday, and the rule has to fail closed for her. She'll file a ticket, which is far better than the alternative. Priya's delete on another department's report is also worth a second look, since the requirement as written permits it and the customer may not have meant that.
 
-| Role | Rule |
-| --- | --- |
-| `editor` | Edit a report where `report.department == user.department` |
-| `editor` | Delete a report where `user.department == "finance"` |
+## Where it goes wrong
 
-Two rules cover every department. A new department needs only new data, not new policy. A person who moves just has a new `department` attribute.
+- **The user can set the fact.** Self-service fields and data passed in by a partner are the places to look.
+- **A missing value slips through.** Some rule languages treat "no value" in surprising ways, and [lesson 5](./rebac-and-policy-engines.md) shows two that did.
+- **Stale facts.** Someone changes teams and keeps the old access until a token or cache expires.
+- **Two spellings of one value.** HR sends "Finance", the app stores "finance", and an exact comparison says no.
+- **Rules in the wrong order.** A refusal placed after an allow never runs. A device check is easy to lose this way.
+- **No reason recorded.** Support can't explain a denial, so someone "fixes" it by widening the rule.
 
-The cost is real. The team must make sure `department` comes from a trusted source, that it is present for every user, and that a test covers the case where it is missing.
+## Run it yourself
 
-## A test of this on a real system
-
-*This note reports a local test against Keycloak 26.7.5 on 2026-10-01.*
-
-The test set a custom `department` attribute on two users through the admin API. The attribute did not appear in their tokens at first. Keycloak's documentation explains why. By default it "will only recognize the attributes defined in your user profile configuration" and "the server ignores any other attribute not explicitly defined there." After the attribute was declared in the user profile, and a mapper added to the client, `department` appeared in the token as `"finance"` for one user and `"support"` for the other.
-
-Lesson for a PM: an attribute is a managed field with a schema, an owner and a way into the token. It is not free text on a user. Treat adding an attribute like adding a column to a table that security depends on.
-
-In the same test, Keycloak's built-in regex policy matched `^finance$` against the `department` claim. The finance user was allowed to delete a report. A support user and an editor with no department were denied. See [Keycloak Authorization Services](./keycloak-authorization-services.md).
-
-## Tradeoffs
-
-- **Expressive vs. explainable.** Rich rules fit real needs. Many rules together become hard to reason about.
-- **Central vs. local attributes.** Pulling attributes from one source keeps them consistent. It adds a dependency and a lookup.
-- **Fresh vs. cached.** Fresh attributes are accurate and slower. Cached ones can be stale after a change.
-- **Policy in code vs. policy as data.** Code is easy to start. A policy language is easier to review and test across services. See [lesson 5](./rebac-and-policy-engines.md).
-
-## Failure modes
-
-- **Forgeable attributes.** Users or partner systems can set the attribute a rule trusts.
-- **Missing attribute treated as allow.** A new user has no `department`, and the rule passes.
-- **Stale attributes.** A person moves teams and keeps the old access until the cache expires.
-- **Rule sprawl.** Hundreds of overlapping rules, with no test that says what should be denied.
-- **No decision log.** A denial cannot be explained, so support cannot help.
-- **Attribute drift between systems.** HR says "Finance." The app says "finance." The rule compares exact strings.
-
-## Under the hood
-
-An ABAC decision is a function over four inputs. This sketch is illustrative. Note the default and the missing-attribute handling.
+`access-control/code/lesson4_abac.py` implements the two rules plus the device condition. It's a sketch, and in real code every attribute must be loaded by the server from a trusted source.
 
 ```python
-def decide(subject, action, resource, env):
-    # Rule 1: editors edit reports in their own department.
-    if action == "edit" and resource.type == "report":
-        if "editor" in subject.roles:
-            dept = subject.attrs.get("department")
-            if dept is None:
-                return Deny("subject has no department")        # missing attribute = deny
-            if dept == resource.attrs.get("department"):
-                return Allow("same department")
-    # Rule 2: only finance may delete reports.
-    if action == "delete" and resource.type == "report":
-        if subject.attrs.get("department") == "finance":
-            return Allow("finance may delete")
-    # Environment condition example.
-    if env.get("device_compliant") is False:
-        return Deny("unmanaged device")
-    return Deny("no rule matched")                                # default deny
+def decide(subject, action, report, env):
+    """Return (allowed, reason). Anything unknown or missing ends in a deny."""
+    if env.get("device_compliant") is not True:              # refusals come first
+        return False, "device not confirmed as managed"
+    if "editor" not in subject.get("roles", ()):
+        return False, "not an editor"
+    dept = subject.get("department")
+    if not dept:
+        return False, "subject has no department"
+    if action == "edit":
+        if dept != report.get("department"):
+            return False, "different department"
+        level, clearance = report.get("sensitivity"), subject.get("clearance")
+        if level is None or clearance is None or level > clearance:
+            return False, "clearance too low or unknown"
+        return True, "same department and cleared"
+    if action == "delete" and dept == "finance":
+        return True, "finance editor may delete"
+    return False, "no rule matched"
 ```
 
-Four habits matter.
+Look at the first line of the body. It asks for proof that the device is managed, so a request that carries no device signal at all is refused. The file asserts that case, along with every row of the table above. Each answer also comes with a reason, which you can write to the log and show to support.
 
-- **Return a reason with every decision.** It powers the audit log and the "why was I denied?" screen.
-- **Treat a missing attribute as a deny.** Never as an allow.
-- **Test the denials.** Write the cases where the rule must say no.
-- **Keep attribute names and values controlled.** Use a list of allowed values, not free text.
+Keycloak can express a claim rule without custom code. In the same 26.8.4 test, a built-in regex policy matched `^finance$` against the `department` claim and guarded `delete` on a report. The finance user was allowed, while the support user and an editor with no department were refused. [Keycloak Authorization Services](./keycloak-authorization-services.md) covers how those policies fit together.
 
-## Practitioner checklist
+## What to do next
 
-- [ ] For each attribute in a rule, do we know who sets it and whether a user can change it?
-- [ ] Is a missing attribute a deny?
-- [ ] Is the default "deny" when no rule matches?
-- [ ] Does every decision return a reason we can log and show?
-- [ ] Do we have tests for the denials, not only the allows?
-- [ ] Do attribute values come from controlled lists?
-- [ ] Do we know how stale an attribute can be, and is that acceptable?
-- [ ] Can we answer "who can edit this report?" without running every rule by hand?
+- [ ] For each attribute in a rule, name who sets it and whether the user can change it.
+- [ ] Write a test where the attribute is missing, and expect a refusal.
+- [ ] Keep attribute values to a controlled list.
+- [ ] Return a reason with every decision.
+- [ ] Decide how stale a fact may be before it matters.
+
+Then ask your engineering team: which attribute would hurt most if it were wrong, and who would notice?
 
 ## Related lessons
 
-- [RBAC: roles, groups and where it breaks](./rbac-roles-groups-and-where-it-breaks.md) — the model ABAC extends.
-- [ReBAC and policy engines](./rebac-and-policy-engines.md) — relationships, and keeping policy as code.
-- [Keycloak Authorization Services](./keycloak-authorization-services.md) — policies, permissions and a regex rule on a claim.
-- [Memory: session, user & organizational](../memory-and-context/session-user-and-organizational-memory.md) — scoping data by user and organization, with attribute checks in the store.
+- [RBAC: roles, groups and where it breaks](./rbac-roles-groups-and-where-it-breaks.md): the model ABAC extends.
+- [ReBAC and policy engines](./rebac-and-policy-engines.md): relationships, and policy kept outside the code.
+- [Keycloak Authorization Services](./keycloak-authorization-services.md): policies and permissions on a real server.
+- [Memory: session, user & organizational](../memory-and-context/session-user-and-organizational-memory.md): keeping one user's or organization's data out of another's.
 
 ## Sources
 
-- NIST, Special Publication 800-162, *Guide to Attribute Based Access Control (ABAC) Definition and Considerations* (Jan 2014): the quoted definition and the four kinds of attribute. The NIST page could not be opened when this lesson was written. The text is from search-result excerpts of the publication.
-- Keycloak documentation source, *Unmanaged attributes* (`server_admin/topics/users/user-profile.adoc`, main branch): the quoted sentences on undeclared attributes. Checked 2026-10.
-- The attribute and regex-policy behaviour comes from a local test against Keycloak 26.7.5 on 2026-10-01. The two-way comparison, the roles and the code sketch are invented and illustrative.
+- NIST, Special Publication 800-162, [*Guide to Attribute Based Access Control (ABAC) Definition and Considerations*](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-162.pdf): the quoted definition (Abstract), and subject, object and environment attributes with the examples of environment conditions (section 2.2) (as of 2026-12-26).
+- NIST, [*Role Based Access Control* project page](https://csrc.nist.gov/projects/role-based-access-control), "RBAC vs. ABAC" (marked archived): the quoted remark on managing ABAC (as of 2026-12-26).
+- Keycloak 26.8.4 documentation source, [*user-profile.adoc*](https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/users/user-profile.adoc), "Understanding Managed and Unmanaged Attributes": the two quoted sentences (as of 2026-12-26).
+- The attribute and regex-policy results come from a local run of Keycloak 26.8.4 on 2026-12-26. The requirement, people, values and code are invented, and the code's cases are checked in `access-control/code/lesson4_abac.py`.

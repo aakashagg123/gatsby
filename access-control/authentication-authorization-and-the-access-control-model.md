@@ -4,27 +4,15 @@
 
 *Last reviewed: 2026-10 · Volatility: stable*
 
-## TL;DR
+<!-- voice: human -->
 
-Two questions guard every system. **Authentication** asks "who are you?" **Authorization** asks "what may you do here?" They are different jobs. A product can get the first right and the second wrong, and that is a common way data leaks happen.
+A customer writes to support and says she can see another company's invoice. Your logs show that she signed in properly, with her own password and her own second factor, so the security review that praised your login wasn't wrong. She changed one number in the address bar, and the server handed over whatever that number pointed to.
 
-Authorization is one decision, asked many times. Can this **subject** perform this **action** on this **resource**, in this **context**? Every access-control model, from a simple role to a policy engine, is a way to answer that question.
+Two different questions were in play, and only one got asked. **Authentication** asks who you are. **Authorization** asks what you may do here. You can get the first one right and still leak data through the second. The product owner is the person who has to say what that second answer should be.
 
-Four rules apply to all of them. Deny by default. Grant the least access that works. Decide on the server, never in the client. Log every decision.
+## One question, asked all day
 
-> 🎯 **For the technical PM**
->
-> **Why it matters** — Access control is a product feature. It sets who can see what, who can share, and who can be blamed. It is also expensive to change once customers depend on it.
->
-> **What it changes in your decisions** — You specify permissions like any other behaviour: who, what, on which objects, under which conditions. You do not leave it to "whatever the framework does."
->
-> **Ask yourself** — *"For our most sensitive object, can we say exactly who may read it, who may change it, and where that rule is enforced?"*
->
-> **Risk if ignored** — A user reads or changes another user's data by editing an id in a request. The login worked. The check was missing.
-
-## The mental model: one question, four parts
-
-Every access request has the same shape.
+Authorization comes down to one decision. May this **subject** perform this **action** on this **resource**, in this **context**? The subject is whoever is asking, the resource is the thing they're asking for, and the context covers facts such as the time or the device.
 
 ```mermaid
 flowchart LR
@@ -36,32 +24,25 @@ flowchart LR
   D -->|"deny"| NO["Refuse, and log it"]
 ```
 
-The models in this track differ in what they put into the decision.
+A spec that answers this for every sensitive object is worth more than a page about "role support". Try writing one sentence for your most sensitive record: who may read it, who may change it, and under which conditions. If your team can't agree on the sentence, the code can't be enforcing it consistently.
+
+This module covers three families of answers, and they differ mainly in what they feed into the decision.
 
 | Model | The decision uses | Covered in |
 | --- | --- | --- |
-| RBAC (role-based) | The subject's roles | [Lesson 3](./rbac-roles-groups-and-where-it-breaks.md) |
-| ABAC (attribute-based) | Attributes of subject, resource, action and context | [Lesson 4](./abac-deciding-with-attributes-and-context.md) |
-| ReBAC (relationship-based) | The path of relationships between subject and resource | [Lesson 5](./rebac-and-policy-engines.md) |
+| Role-based (RBAC) | The subject's roles | [Lesson 3](./rbac-roles-groups-and-where-it-breaks.md) |
+| Attribute-based (ABAC) | Attributes of the subject and the resource, the action, and conditions | [Lesson 4](./abac-deciding-with-attributes-and-context.md) |
+| Relationship-based (ReBAC) | The chain of relationships between subject and resource | [Lesson 5](./rebac-and-policy-engines.md) |
 
-## Authentication is not authorization
+## The login is the easy half to see
 
-**Authentication** proves an identity. A password, a passkey, or a login with a company account all do this. The result is a verified subject, such as a user id.
+A password, a passkey or a company sign-on all end in the same place, which is a verified identity such as a user id. That happens at sign-in, and a session or a token carries the result forward. The authorization question has to be asked again on each request, because the answer depends on which object the request names. A valid session settles only the first question.
 
-**Authorization** uses that identity to decide. It needs the action and the resource as well. A verified user is not a permitted user.
+The two also fail differently. A weak login lets a stranger in as somebody else. A missing authorization check lets a perfectly genuine user reach things that were never hers, and nothing about her session looks odd. The OWASP Top 10, a list of web application security risks, ranks Broken Access Control first in both its 2021 and 2025 editions. Among the weaknesses the 2025 entry describes is viewing or editing someone else's account by supplying its identifier.
 
-| | Authentication | Authorization |
-| --- | --- | --- |
-| Question | Who are you? | What may you do? |
-| Output | A verified identity | An allow or deny |
-| Happens | Once per session, roughly | On every request |
-| Typical failure | Weak login, stolen credential | Missing check, wrong rule |
+## Four parts you can point to
 
-Teams often build the first carefully and the second by habit. The OWASP Top 10 ranked broken access control first in its 2021 edition, and it is still ranked first in the 2025 edition. It is the failure that survives a good login.
-
-## The four parts of an authorization system
-
-The NIST guide to attribute-based access control describes a common reference architecture. The same four parts appear in many systems, whatever the model.
+The US National Institute of Standards and Technology (NIST) describes four working parts in its guide to attribute-based access control (SP 800-162). The names are handy even when your system isn't attribute-based.
 
 ```mermaid
 flowchart LR
@@ -71,97 +52,86 @@ flowchart LR
   PAP["Administration point (PAP)<br/>where policy is written<br/>and changed"] --> PDP
 ```
 
-- **Policy enforcement point (PEP).** The code that stops or allows the request. It lives next to the resource.
-- **Policy decision point (PDP).** The logic that returns allow or deny. It can be code in your app, or a separate service.
-- **Policy information point (PIP).** The source of facts the decision needs, such as a user's department or a document's owner.
-- **Policy administration point (PAP).** Where people write and review the rules.
+The **enforcement point** (PEP) is the code that stops or allows the request. The **decision point** (PDP) works out whether the answer is allow or deny, and it might be a function in your app or a separate service. The **information point** (PIP) is where the decision gets its facts, such as a user's department. The **administration point** (PAP) is where people create, test and manage the rules.
 
-Why this matters to a PM: each part has an owner and a failure mode. The PEP can be missing from one endpoint. The PDP can be slow. The PIP can be stale. The PAP can be edited without review.
+Each one can go wrong on its own, which is why it helps to have a name next to each. An enforcement point can be missing from one endpoint out of forty. A decision service can be unreachable. The facts can be a week old, and somebody can edit a rule without anyone reviewing it.
 
-## Four rules that hold in every model
+## Four habits for any model
 
-1. **Deny by default.** If no rule says yes, the answer is no. A new endpoint should be locked until someone opens it.
-2. **Least privilege.** Give each subject the smallest access that lets it do its job. Review it as jobs change.
-3. **Enforce on the server.** Hiding a button is not a control. The check must run where the data lives.
-4. **Log every decision.** Record who, what, which object, and the result. You need it for audits and for incidents.
+OWASP's advice for the 2025 entry starts from the point that access control only works when it sits in trusted server-side code, where an attacker can't change the check. Hiding a button in the interface is a courtesy to the user and protects nothing. The same advice says to **deny by default** (except for public resources), so that a new endpoint stays locked until a rule opens it.
+
+The third habit is **least privilege**, which means each person or program gets only the access its job needs. Jobs change, so somebody has to take access away as well as hand it out. The fourth is logging. OWASP asks you to log access control failures and to alert when it's appropriate. I'd record the allows on sensitive objects too, because after an incident you'll want to know what did get through.
 
 ## Worked example: the missing check
 
 *This example is invented, to show the method.*
 
-A team builds a billing portal. Login works. After login, the page loads invoices from a URL like `/invoices/4821`.
+A team builds a billing portal. Sign-in works, and each invoice has an address like `/invoices/4821`.
 
-| Step | What happens | Authentication | Authorization |
-| --- | --- | --- | --- |
-| 1 | Maya logs in | Verified as Maya | Not asked |
-| 2 | Maya opens `/invoices/4821`, her own | Verified | App checks the invoice belongs to Maya's account. Allowed. |
-| 3 | Maya edits the URL to `/invoices/4822` | Still verified as Maya | **No check.** The server returns another customer's invoice. |
+| Step | What happens | What got checked |
+| --- | --- | --- |
+| 1 | Maya signs in | Her identity |
+| 2 | Maya opens `/invoices/4821`, which is hers | Her identity, and that the invoice belongs to her account |
+| 3 | Maya edits the address to `/invoices/4822` | Her identity only, so the server returns another customer's invoice |
 
-The fix is a rule in the PEP: "a user may read an invoice only if the invoice's account matches the user's account." The team also adds a test that tries step 3 and expects a denial. Without that test, the gap returns the next time someone adds an endpoint.
+The team had written the ownership check on the list page, which only ever showed Maya her own invoices, and had assumed the detail page was covered. The fix is one rule at the enforcement point: a user may read an invoice only if the invoice belongs to the user's account. They also add a test that performs step 3 and expects a refusal. OWASP asks developers and QA staff to include access control in unit and integration tests. A test like this one helps stop the gap from coming back.
 
-## Tradeoffs
+## Choices that cost something
 
-- **Central or local decisions.** One decision service gives one place to audit and change. It adds a network call and a dependency. Local checks are fast and scattered.
-- **Coarse or fine rules.** Coarse rules are easy to understand. Fine rules match real needs and cost more to manage.
-- **Strict or convenient.** Tight access protects data and slows people down. Loose access ships faster until the first incident.
-- **Stateless or fresh.** Roles inside a token are cheap to check. They can be out of date until the token expires.
+A single decision service gives you one place to change and audit rules, and in exchange every protected request now depends on a network call to it. Checks written inside each application are quick and independent, though they tend to drift apart. Fine-grained rules match what customers ask for and take longer to explain, test and support. Tight access protects data and also generates tickets from people who can't do their jobs. There's no setting that wins on all of these, so decide which pain you'd rather have for your most sensitive objects and which for everything else.
 
-## Failure modes
+## Where it goes wrong
 
-- **Authentication mistaken for authorization.** "They are logged in" is treated as "they may do this."
-- **Client-side enforcement.** The interface hides a button, and the API behind it is open.
-- **Missing check on one endpoint.** The rule exists in nine places and is absent in the tenth.
-- **Default allow.** New features ship open because nobody wrote a rule.
-- **No audit trail.** After an incident nobody can say who accessed what.
-- **Permission drift.** People change jobs and keep old access.
+- **"They're signed in" is treated as "they may".** The portal above is this mistake.
+- **The check lives in the browser.** The button is hidden while the API behind it answers anyone who calls it.
+- **Nine endpoints have the rule and the tenth doesn't.** Exports, bulk actions and older API versions deserve a second look.
+- **A new feature ships open.** Nobody wrote a rule, and the framework's default was to allow.
+- **Old access piles up.** People change teams and keep what they had.
+- **Nobody can reconstruct what happened.** Without a record, you can't tell the customer what was seen.
 
-## Under the hood
+## Run it yourself
 
-An enforcement point is a small function that asks and then acts. This sketch shows the shape. It is illustrative, not a library.
+`access-control/code/lesson1_check.py` is the portal in miniature. It leaves out real login, a database and a durable log, so treat it as a picture of the shape and not as something to deploy.
 
 ```python
-def require(subject, action, resource, context=None):
-    decision = pdp.check(subject=subject, action=action,
-                         resource=resource, context=context or {})
-    audit.write(subject=subject.id, action=action,
-                resource=resource.id, allowed=decision.allowed,
-                reason=decision.reason)            # log allows AND denies
-    if not decision.allowed:
-        raise Forbidden()                           # deny is the default path
-    return decision
+def may(user, action, invoice_id):
+    """Deny by default: only an exact match on a known invoice allows a read."""
+    owner = INVOICES.get(invoice_id)
+    return action == "read" and owner is not None and owner == user
+
 
 def get_invoice(user, invoice_id):
-    invoice = db.get_invoice(invoice_id)
-    require(user, "read", invoice)                  # check BEFORE returning data
-    return invoice
+    """`user` must come from the verified login, never from the request."""
+    allowed = may(user, "read", invoice_id)
+    AUDIT.append((user, "read", invoice_id, allowed))  # log allows and denials
+    if not allowed:
+        raise Forbidden()                              # same answer for "not yours" and "not there"
+    return {"id": invoice_id, "account": INVOICES[invoice_id]}
 ```
 
-Three habits keep this honest.
+The file's assertions try the wrong owner, an invoice that doesn't exist and a request with nobody signed in. All three are refused and logged.
 
-- **Check after loading the object, before returning it.** The decision often needs the object's owner or tenant.
-- **Make the safe path the easy path.** A framework that denies unless a rule matches beats a code review that hopes to catch a gap.
-- **Test the denial.** For each sensitive endpoint, a test that expects "forbidden" for the wrong user.
+## What to do next
 
-## Practitioner checklist
+- [ ] Write one sentence per sensitive object: who may read, change and delete it.
+- [ ] Ask where each of those rules is enforced, and on which endpoints.
+- [ ] Confirm that a new endpoint starts locked.
+- [ ] Add a wrong-user test for each sensitive endpoint.
+- [ ] Put a date on the next review of who holds what.
 
-- [ ] Can we state, for each sensitive object, who may read, change and delete it?
-- [ ] Is every decision enforced on the server, on every endpoint?
-- [ ] Is the default "deny," so a new endpoint starts locked?
-- [ ] Do we know where the decision point lives, and who owns each of the four parts?
-- [ ] Are decisions logged, including denials?
-- [ ] Is there a test for the wrong-user case on each sensitive endpoint?
-- [ ] Do we review access when someone changes role?
+Then ask your engineering team: for our most sensitive object, can you show me the line that refuses the wrong user, and the test that proves it does?
 
 ## Related lessons
 
-- [OAuth 2.0, OpenID Connect and tokens](./oauth-openid-connect-and-tokens.md) — how identity and permissions travel between systems.
-- [RBAC: roles, groups and where it breaks](./rbac-roles-groups-and-where-it-breaks.md) — a model many teams start with.
-- [Tool permissions, blast radius & the trust boundary](../tool-calling/permissions-blast-radius-and-the-trust-boundary.md) — the same ideas applied to what an AI tool may do.
-- [Multi-tenant isolation](../content/05-safety-multitenancy/multi-tenant-isolation.md) — keeping tenants apart.
-- [Security & privacy sense](../technical-product-sense/security-and-privacy.md) — the wider security instincts.
+- [OAuth 2.0, OpenID Connect and tokens](./oauth-openid-connect-and-tokens.md): how identity and permissions travel between systems.
+- [RBAC: roles, groups and where it breaks](./rbac-roles-groups-and-where-it-breaks.md): the model to try first.
+- [Tool permissions, blast radius & the trust boundary](../tool-calling/permissions-blast-radius-and-the-trust-boundary.md): the same questions for what an AI tool may do.
+- [Multi-tenant isolation](../content/05-safety-multitenancy/multi-tenant-isolation.md): keeping customers' data apart.
+- [Security & privacy sense](../technical-product-sense/security-and-privacy.md): the wider security instincts.
 
 ## Sources
 
-- NIST, Special Publication 800-162, *Guide to Attribute Based Access Control (ABAC) Definition and Considerations* (Jan 2014): the enforcement, decision, information and administration points, and the subject, object, action and environment attributes. The NIST page could not be opened when this lesson was written. It is described from search-result excerpts.
-- OWASP, *Top 10:2021* and *Top 10:2025*, A01 Broken Access Control: ranked first in both editions. The 2025 edition's A01 page says Broken Access Control "maintains its position at #1" (OWASP Top10 repository on GitHub, read by an independent reviewer). Check the current edition.
-- The billing portal scenario and the code sketch are invented and illustrative.
+- NIST, Special Publication 800-162, [*Guide to Attribute Based Access Control (ABAC) Definition and Considerations*](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-162.pdf) (January 2014, with later updates), section 2.4.3: the policy enforcement, decision, information and administration points (as of 2026-12-26).
+- OWASP, [*A01:2025 Broken Access Control*](https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/): ranked first, the account-identifier weakness, server-side enforcement, deny by default except for public resources, logging failures, and tests (as of 2026-12-26).
+- OWASP, [*A01 Broken Access Control*, Top 10:2021](https://owasp.org/Top10/2021/A01_2021-Broken_Access_Control/): first in the 2021 edition (as of 2026-12-26).
+- The support ticket, the billing portal and the code are invented. The code's assertions are in `access-control/code/lesson1_check.py`.

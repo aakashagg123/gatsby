@@ -14,18 +14,11 @@
     <h1>RBAC: roles, groups and where it breaks</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: stable</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p><strong>Role-based access control (RBAC)</strong> gives permissions to roles, not to people. People get roles. A "billing admin" role holds the permissions to see and change invoices. Anyone with the role can do those things.</p>
-<p>This works because jobs are stable. It is easy to explain, easy to audit and easy to review. It is the default choice, and for many products it is enough.</p>
-<p>RBAC breaks in two ways. It cannot say "only your own records" without help, because a role knows nothing about a specific object. And it grows without limit. Teams add roles for each new case until nobody knows what a role means. This is called <strong>role explosion</strong>.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — Roles are the language of your permission screen, your sales deck and your audit report. A clear role set makes the product easy to sell and to secure.</p>
-<p><strong>What it changes in your decisions</strong> — You design roles as a product surface: a short list, with plain names, owned by someone. You also decide when a rule needs more than a role.</p>
-<p><strong>Ask yourself</strong> — <em>"Can a new admin tell what each role allows without reading code? How many roles do we have, and how many people hold each?"</em></p>
-<p><strong>Risk if ignored</strong> — Forty roles that overlap, a permission screen no customer understands, and a quarterly access review that nobody can finish.</p>
-</blockquote>
-<h2 id="the-mental-model-people-roles-permissions">The mental model: people, roles, permissions</h2>
+<!-- voice: human -->
+
+<p>An enterprise prospect asks whether your product can let a regional finance lead approve invoices for her region and nobody else's. Sales says yes, we have roles. A year of promises like that one can leave you with a permission screen that no customer admin understands, so it's worth knowing what a role can say and what it can't.</p>
+<p><strong>Role-based access control</strong> (RBAC) gives permissions to roles instead of to people, and then gives people roles. A "billing admin" role holds the right to see and change invoices, and whoever holds the role can do both. It's easy to explain to a buyer and fairly easy to review, because "who can change invoices?" becomes "who holds these roles?". I'd start a new product here unless a requirement already rules it out.</p>
+<h2 id="three-links">Three links</h2>
 <pre class="mermaid">flowchart LR
   U1[&quot;Priya&quot;] --&gt; R1[&quot;Role: editor&quot;]
   U2[&quot;Sam&quot;] --&gt; R2[&quot;Role: viewer&quot;]
@@ -33,166 +26,97 @@
   R1 --&gt; P2[&quot;view report&quot;]
   R2 --&gt; P2
   R1 -.-&gt;|&quot;inherits&quot;| R2</pre>
-<p>Three links make the model. <strong>User to role</strong> says who holds which job. <strong>Role to permission</strong> says what the job may do. Permission to object is often implicit: "edit report" means any report.</p>
-<p>The standard model behind this is the NIST RBAC model, adopted as ANSI INCITS 359-2004 and since revised as INCITS 359-2012. It has four levels. <strong>Core</strong> is users, roles, permissions and sessions. <strong>Hierarchical</strong> adds role inheritance. <strong>Static separation of duty</strong> forbids one person holding two conflicting roles. <strong>Dynamic separation of duty</strong> forbids using two conflicting roles in the same session.</p>
-<h2 id="roles-groups-and-hierarchies">Roles, groups and hierarchies</h2>
+<p>One link says which people hold which role, and another says what each role may do. An optional third lets one role inherit from another, so that an editor can do everything a viewer can. Notice what's missing from "edit report". It doesn't say which report, so the honest reading is any report.</p>
+<p>The idea has a formal standard behind it. NIST proposed a unified RBAC model in 2000, and it was adopted as INCITS 359-2004 and revised as INCITS 359-2012. NIST's FAQ describes the standard's reference model as four components: core RBAC, hierarchical RBAC, static separation of duty and dynamic separation of duty. <strong>Separation of duty</strong> means keeping two powers apart, such as requesting a payment and approving it. The static kind restricts which roles a person can be assigned together. The dynamic kind restricts the roles a person has active in a session.</p>
+<h2 id="roles-and-groups-do-different-jobs">Roles and groups do different jobs</h2>
+<p>A group is a set of people, and a role is a set of things that may be done. Keycloak, the identity server we'll meet in <a href="keycloak-realms-clients-roles-groups-and-tokens.html">lesson 6</a>, puts it this way in its documentation: groups are "a collection of users to which you apply roles and attributes", while roles "define types of users, and applications assign permissions and access control to roles." My suggestion is to give roles to groups and put people in groups, so that a new hire joins "Finance" once and gets what Finance gets.</p>
+<h2 id="where-a-role-runs-out">Where a role runs out</h2>
+<p>The NIST guide to attribute-based access control says RBAC "does not easily support multi-factor decisions", such as ones that depend on where someone is. It adds that forcing such decisions into roles means creating numerous ad hoc roles with few members, which leads to what is often called <strong>role explosion</strong>. The finance lead in the opening is that case. "Her region" is a fact about her and about the invoice, and a role can only hold it by putting it in the role's name.</p>
+<p>Real organizations can end up with a lot of roles. A case study that NIST's RBAC pages describe, of a large European bank with over 50,000 employees and 1,400 branches, found approximately 1,300 roles.</p>
+<h2 id="worked-example-how-the-count-multiplies">Worked example: how the count multiplies</h2>
+<p><em>This example is invented, to show the method. The counts are assumed.</em></p>
+<p>A document product launches with four roles: <code>viewer</code>, <code>editor</code>, <code>admin</code> and <code>billing</code>. Then customers ask that viewers and editors be limited to their own department and region. The team puts both into the role names, giving <code>editor-finance-eu</code> and its siblings.</p>
 <table>
 <thead>
 <tr>
-<th>Idea</th>
-<th>What it is</th>
-<th>Use it for</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Role</strong></td>
-<td>A named set of permissions</td>
-<td>What a person may do</td>
-</tr>
-<tr>
-<td><strong>Group</strong></td>
-<td>A set of people</td>
-<td>Who belongs together (a team, a department)</td>
-</tr>
-<tr>
-<td><strong>Role hierarchy</strong></td>
-<td>One role inherits another's permissions</td>
-<td>"Editor includes viewer"</td>
-</tr>
-<tr>
-<td><strong>Separation of duty</strong></td>
-<td>Two roles that must not be held together</td>
-<td>"Who requests a payment cannot approve it"</td>
-</tr>
-</tbody>
-</table>
-<p>Keycloak's documentation puts the difference this way. Groups are "a collection of users to which you apply roles and attributes." Roles "define types of users, and applications assign permissions and access control to roles." Give roles to groups, and put people in groups. Then a new hire joins a team and gets the right access with one step.</p>
-<h2 id="where-rbac-breaks">Where RBAC breaks</h2>
-<p><strong>It does not know about objects.</strong> "Editor" means editor of everything. If Priya may edit only reports for her own department, a role cannot say so. Teams then create <code>editor-finance</code>, <code>editor-support</code> and so on. That is the start of role explosion.</p>
-<p><strong>It does not know about context.</strong> A role cannot say "only during business hours" or "only from a managed device."</p>
-<p><strong>Roles grow.</strong> Each exception becomes a new role. Roles are cheap to create and costly to remove. Nobody wants to delete one in case it breaks someone.</p>
-<p><strong>Permissions pile up.</strong> People change jobs and keep old roles. This is called privilege creep.</p>
-<h2 id="worked-example-role-explosion">Worked example: role explosion</h2>
-<p><em>This example is invented, to show the method. The numbers are illustrative.</em></p>
-<p>A document product launches with four roles.</p>
-<table>
-<thead>
-<tr>
-<th>Year</th>
+<th>State</th>
+<th>Count</th>
 <th>Roles</th>
-<th>What was added</th>
-<th>Why</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>1</td>
-<td><code>viewer</code>, <code>editor</code>, <code>admin</code>, <code>billing</code></td>
-<td>Launch set</td>
-<td>Clear and short</td>
-</tr>
-<tr>
-<td>2</td>
-<td>+ <code>editor-finance</code>, <code>editor-support</code>, <code>editor-legal</code></td>
-<td>One editor role per department</td>
-<td>Editors should only touch their department</td>
-</tr>
-<tr>
-<td>3</td>
-<td>+ <code>viewer-finance</code>, <code>viewer-legal</code>, <code>contractor-editor</code>, <code>auditor</code>, <code>auditor-eu</code></td>
-<td>A viewer role per department, contractors, regional auditors</td>
-<td>Customers ask for these</td>
-</tr>
-<tr>
+<td>Launch</td>
 <td>4</td>
-<td>31 roles</td>
-<td>Combinations for regions and departments</td>
-<td>Each new customer wants one more</td>
+<td>The four job roles</td>
+</tr>
+<tr>
+<td>5 departments, 3 regions</td>
+<td>2 × 5 × 3 + 2 = <strong>32</strong></td>
+<td>Viewer and editor split every way, plus <code>admin</code> and <code>billing</code></td>
+</tr>
+<tr>
+<td>One more department</td>
+<td>2 × 6 × 3 + 2 = <strong>38</strong></td>
+<td>Six new roles</td>
+</tr>
+<tr>
+<td>One more region instead</td>
+<td>2 × 5 × 4 + 2 = <strong>42</strong></td>
+<td>Ten new roles</td>
 </tr>
 </tbody>
 </table>
-<p>By year four the question "what can a <code>viewer-legal</code> see?" has no short answer. Two roles overlap in ways nobody wrote down.</p>
-<p>The cause is not too many roles. It is that department and region are <strong>attributes of the person and the document</strong>, not jobs. The fix is to keep four job roles and add one rule: "an editor may edit documents in their own department." That rule belongs in the next model, ABAC, covered in <a href="abac-deciding-with-attributes-and-context.html">ABAC: deciding with attributes and context</a>.</p>
-<h2 id="designing-roles-well">Designing roles well</h2>
+<p>By this point the question "what can a <code>viewer-legal-apac</code> see?" needs somebody to go and look, and every reorganization means editing people's role assignments by hand.</p>
+<p>The roles multiplied because department and region aren't jobs. They're <strong>attributes</strong> of the person and of the document. Keep the four job roles, store department and region as data, and add one rule that an editor may edit documents from their own department and region. A new department then means a new value and no new roles. That rule belongs to the next model, in <a href="abac-deciding-with-attributes-and-context.html">ABAC: deciding with attributes and context</a>.</p>
+<h2 id="designing-the-list">Designing the list</h2>
+<p>Start from jobs ("what does a support agent do all day?") rather than from a catalogue of permissions. Keep the names plain enough that a customer's admin can guess what they grant. My own rule of thumb, which is no standard, is that built-in roles should fit on one screen. If they don't, something that should be an attribute or a relationship has probably become a role. Each role also needs an owner who is allowed to delete it.</p>
+<p>The tradeoff you can't avoid is between a few coarse roles, which people understand and which grant more than some holders need, and many narrow ones, which are precise and hard to review. Letting customers define their own roles is a selling point with a support bill attached, and it can restart the explosion inside each account.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li><strong>Start from jobs, not from permissions.</strong> Ask "what does a support agent do?" and write that.</li>
-<li><strong>Keep the list short.</strong> A useful target is a handful of roles per product, not dozens. This is a rule of thumb, not a standard.</li>
-<li><strong>Name roles in plain words.</strong> A customer admin should understand them.</li>
-<li><strong>Give each role an owner.</strong> Someone approves changes and retires roles.</li>
-<li><strong>Review access on a schedule.</strong> Compare who holds what with what they still need.</li>
-<li><strong>Use separation of duty for risky pairs.</strong> Requesting and approving a payment should not share one person.</li>
-<li><strong>Move object and context rules out of roles.</strong> Use attributes or relationships.</li>
+<li><strong>The explosion itself.</strong> Each exception becomes a new role until nobody can say what any of them does.</li>
+<li><strong>One <code>admin</code> that can do everything</strong>, handed to too many people because nothing narrower exists.</li>
+<li><strong>Privilege creep</strong>, where people change jobs and keep the old roles.</li>
+<li><strong>Names that mislead.</strong> A <code>viewer</code> who can export the whole database isn't viewing in any sense a customer would accept.</li>
+<li><strong>A role standing in for an object check.</strong> The app confirms you're an editor and never asks whose document you're editing.</li>
 </ul>
-<h2 id="tradeoffs">Tradeoffs</h2>
-<ul>
-<li><strong>Simple vs. precise.</strong> Few roles are easy to understand and coarse. Many roles are precise and unmanageable.</li>
-<li><strong>Roles in tokens vs. live lookup.</strong> Tokens are fast. A change takes effect when the token expires. See <a href="oauth-openid-connect-and-tokens.html">lesson 2</a>.</li>
-<li><strong>Roles vs. groups.</strong> Roles describe jobs. Groups describe membership. Mixing the two makes both unclear.</li>
-<li><strong>Customer-defined roles.</strong> Letting customers create roles is a feature and a support cost. It also invites role explosion inside each customer.</li>
-</ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>Role explosion.</strong> New roles for each exception, until none is understood.</li>
-<li><strong>God roles.</strong> One <code>admin</code> role that can do everything, held by too many people.</li>
-<li><strong>Privilege creep.</strong> Old roles stay after a job change.</li>
-<li><strong>Role names that lie.</strong> <code>viewer</code> can export all data.</li>
-<li><strong>No owner.</strong> Nobody is allowed to delete a role.</li>
-<li><strong>Roles standing in for object checks.</strong> The app trusts the role and never checks whose record it is.</li>
-</ul>
-<h2 id="under-the-hood">Under the hood</h2>
-<p>The check itself is simple. This sketch shows role inheritance and a separation-of-duty rule. It is illustrative.</p>
-<pre><code class="language-python">ROLE_PERMISSIONS = {
-    &quot;viewer&quot;: {&quot;report:view&quot;},
-    &quot;editor&quot;: {&quot;report:edit&quot;},
-    &quot;admin&quot;:  {&quot;report:delete&quot;, &quot;user:manage&quot;},
-}
-INHERITS = {&quot;editor&quot;: [&quot;viewer&quot;], &quot;admin&quot;: [&quot;editor&quot;]}     # hierarchy
-CONFLICTS = [{&quot;payment-requester&quot;, &quot;payment-approver&quot;}]    # static separation of duty
-
-def permissions_for(roles):
-    seen, stack = set(), list(roles)
-    while stack:
-        r = stack.pop()
-        if r in seen: continue
-        seen.add(r); stack.extend(INHERITS.get(r, []))
-    return set().union(*(ROLE_PERMISSIONS.get(r, set()) for r in seen))
-
-def assign(user, role):
-    held = user.roles | {role}
-    if any(pair &lt;= held for pair in CONFLICTS):
-        raise ValueError(&quot;separation of duty violated&quot;)    # block at assignment time
-    user.roles = held
-
-def allowed(user, permission):
-    return permission in permissions_for(user.roles)
+<h2 id="run-it-yourself">Run it yourself</h2>
+<p><code>access-control/code/lesson3_roles.py</code> implements inheritance and one static separation-of-duty rule. It's a sketch, without storage or audit.</p>
+<pre><code class="language-python">def assign(held, new_role):
+    &quot;&quot;&quot;Block a conflicting pair, including one that arrives through inheritance.&quot;&quot;&quot;
+    result = set(held) | {new_role}
+    if any(pair &lt;= expand(result) for pair in CONFLICTS):
+        raise ValueError(&quot;separation of duty violated&quot;)
+    return result
 </code></pre>
-<p>In the Keycloak test used for this track, a role named <code>editor</code> was made a <strong>composite role</strong> that includes <code>viewer</code>. A user given only <code>editor</code> received both <code>editor</code> and <code>viewer</code> in the token. That is a role hierarchy in practice. See <a href="keycloak-realms-clients-roles-groups-and-tokens.html">Keycloak lesson</a>.</p>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<p>The word <code>expand</code> matters there. In the file, <code>finance-lead</code> inherits <code>payment-approver</code>, so giving it to someone who can request payments must fail too. A check that looked only at directly assigned roles would let it through.</p>
+<p>I also ran inheritance on a real server. In a local Keycloak 26.8.4 test on 2026-12-26, <code>editor</code> was made a <strong>composite role</strong> that includes <code>viewer</code>. A user assigned <code>editor</code> directly, and not <code>viewer</code>, received a token listing both.</p>
+<h2 id="what-to-do-next">What to do next</h2>
 <ul>
-<li class="task todo">Can we list our roles on one page, with an owner and a plain-language purpose for each?</li>
-<li class="task todo">Is each role a job, not a combination of department, region and permission?</li>
-<li class="task todo">Do we have a rule for object and context limits that does not create a new role?</li>
-<li class="task todo">Are risky pairs blocked by separation of duty?</li>
-<li class="task todo">Is there a scheduled access review, with a way to remove unused access?</li>
-<li class="task todo">Does the app check the object as well as the role?</li>
-<li class="task todo">Do we know how many roles we have and how that number has changed?</li>
+<li class="task todo">List your roles on one page, each with an owner and a sentence in plain words.</li>
+<li class="task todo">Circle any role name that contains a department, a region or a customer.</li>
+<li class="task todo">Decide which pairs of powers one person must never hold.</li>
+<li class="task todo">Schedule an access review, with a way to remove what isn't used.</li>
 </ul>
+<p>Then ask your engineering team: how many roles exist today, how many have a single holder, and where do we check which record the holder is touching?</p>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="abac-deciding-with-attributes-and-context.html">ABAC: deciding with attributes and context</a> — rules for objects and context.</li>
-<li><a href="keycloak-realms-clients-roles-groups-and-tokens.html">Keycloak: realms, clients, roles, groups and tokens</a> — realm roles, client roles, composites and groups.</li>
-<li><a href="authentication-authorization-and-the-access-control-model.html">Authentication, authorization and the access-control model</a> — the decision these roles feed.</li>
-<li><a href="../tool-calling/permissions-blast-radius-and-the-trust-boundary.html">Tool permissions, blast radius &amp; the trust boundary</a> — least privilege for AI tools.</li>
+<li><a href="abac-deciding-with-attributes-and-context.html">ABAC: deciding with attributes and context</a>: rules about objects and conditions.</li>
+<li><a href="keycloak-realms-clients-roles-groups-and-tokens.html">Keycloak: realms, clients, roles, groups and tokens</a>: realm roles, client roles, composites and groups.</li>
+<li><a href="authentication-authorization-and-the-access-control-model.html">Authentication, authorization and the access-control model</a>: the decision these roles feed.</li>
+<li><a href="../tool-calling/permissions-blast-radius-and-the-trust-boundary.html">Tool permissions, blast radius &amp; the trust boundary</a>: least privilege for AI tools.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>ANSI/INCITS 359-2004, <em>Role Based Access Control</em> (revised as INCITS 359-2012, reaffirmed since), based on the NIST RBAC model (Sandhu, Ferraiolo, Kuhn). The four levels (core, hierarchical, static and dynamic separation of duty) are described from search-result excerpts and general knowledge. The standard's page could not be opened when this lesson was written.</li>
-<li>Keycloak documentation source, <em>Comparing groups and roles</em> (<code>server_admin/topics/roles-groups/con-comparing-groups-roles.adoc</code>, main branch): the quoted definitions. Checked 2026-10.</li>
-<li>The composite-role behaviour comes from a local test against Keycloak 26.7.5 on 2026-10-01. The role-explosion story, its numbers and the code sketch are invented and illustrative.</li>
+<li>NIST, <a href="https://csrc.nist.gov/projects/role-based-access-control"><em>Role Based Access Control</em> project page</a> (marked archived): adoption as ANSI INCITS 359-2004 and revision as INCITS 359-2012 (as of 2026-12-26).</li>
+<li>NIST, <a href="https://csrc.nist.gov/projects/role-based-access-control/faqs">RBAC FAQ</a>, "What Is The RBAC Standard?" (marked archived): the 2000 proposal and the four model components. Static separation of duty concerns user assignments, and dynamic separation concerns roles activated in a session (as of 2026-12-26).</li>
+<li>NIST, <a href="https://csrc.nist.gov/projects/role-based-access-control/role-engineering-and-rbac-standards"><em>Role Engineering and RBAC Standards</em></a> (marked archived): the European bank case study and its figures (as of 2026-12-26).</li>
+<li>NIST, Special Publication 800-162, <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-162.pdf"><em>Guide to Attribute Based Access Control</em></a>, section 2.1: the limits of RBAC and "role explosion" (as of 2026-12-26).</li>
+<li>Keycloak 26.8.4 documentation source, <a href="https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/roles-groups/con-comparing-groups-roles.adoc"><em>Groups compared to roles</em></a>: the two quoted definitions (as of 2026-12-26).</li>
+<li>The composite-role result comes from a local run of Keycloak 26.8.4 on 2026-12-26. The sales story, the role counts and the code are invented, and the counts are checked in <code>access-control/code/lesson3_roles.py</code>.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="oauth-openid-connect-and-tokens.html"><span class="lbl">← Previous</span><span class="ttl">OAuth 2.0, OpenID Connect and tokens</span></a><a class="navcard next" href="abac-deciding-with-attributes-and-context.html"><span class="lbl">→ Next</span><span class="ttl">ABAC: deciding with attributes and context</span></a></div><footer class="foot"><strong>Core insight:</strong> Every access decision has four inputs: who, what, which object and under what conditions. Most failures are a missing check, not a clever attack.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-people-roles-permissions">The mental model: people, roles, permissions</a><a class="h2" href="#roles-groups-and-hierarchies">Roles, groups and hierarchies</a><a class="h2" href="#where-rbac-breaks">Where RBAC breaks</a><a class="h2" href="#worked-example-role-explosion">Worked example: role explosion</a><a class="h2" href="#designing-roles-well">Designing roles well</a><a class="h2" href="#tradeoffs">Tradeoffs</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#three-links">Three links</a><a class="h2" href="#roles-and-groups-do-different-jobs">Roles and groups do different jobs</a><a class="h2" href="#where-a-role-runs-out">Where a role runs out</a><a class="h2" href="#worked-example-how-the-count-multiplies">Worked example: how the count multiplies</a><a class="h2" href="#designing-the-list">Designing the list</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#run-it-yourself">Run it yourself</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');
