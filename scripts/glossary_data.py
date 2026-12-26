@@ -2862,7 +2862,7 @@ GLOSSARY = [
 {
  "k":'vision-transformer',"t":'Vision transformer',"aliases":['vision transformers', 'ViT', 'ViTs'],"cat":"Convolutional networks",
  "short":'A transformer that reads an image as a sequence of patch tokens.',
- "fp":'A ViT cuts the image into square patches, turns each into a token, adds position information and runs a transformer encoder. Unlike a CNN it builds in no locality. The recommended checkpoints in the ViT authors\' repository are pre-trained on ImageNet-21k.',
+ "fp":'A ViT cuts the image into square patches, turns each into a token, adds position information and runs a transformer encoder. It builds in much less about pictures than a CNN does. The recommended checkpoints in the ViT authors\' repository are pre-trained on ImageNet-21k.',
  "example":'ViT-B/16 cuts a 224 by 224 image into 196 patches and adds 1 class token: 197 tokens.',
  "uses":['Choosing a backbone family', 'Estimating how cost grows with resolution'],
  "see":('CNNs vs. vision transformers', 'cnns/cnns-vs-vision-transformers.md'),
@@ -2885,6 +2885,15 @@ GLOSSARY = [
  "uses":['Planning a resolution change for a ViT'],
  "see":('CNNs vs. vision transformers', 'cnns/cnns-vs-vision-transformers.md'),
  "related":['patch-embedding', 'vision-transformer'],
+},
+{
+ "k":'visual-token',"t":'Visual token',"aliases":['visual tokens'],"cat":"Convolutional networks",
+ "short":'A patch of an image counted as one unit of input by a multimodal model, and so a unit of its price.',
+ "fp":"Some multimodal models cut an image into patches and bill each one like a token of text. Anthropic's Claude documentation gives 28 by 28 pixels per visual token, with large images scaled down first (read 2026-12-26).",
+ "example":'A 1,000 by 1,000 photo is 36 by 36 patches, or 1,296 visual tokens.',
+ "uses":['Estimating the cost of sending images to a language model'],
+ "see":('Vision foundation models', 'cnns/vision-foundation-models.md'),
+ "related":['vision-foundation-model', 'patch-embedding'],
 },
 {
  "k":'vision-foundation-model',"t":'Vision foundation model',"aliases":['vision foundation models'],"cat":"Convolutional networks",
@@ -2916,7 +2925,7 @@ GLOSSARY = [
 {
  "k":'dino',"t":'DINOv2',"aliases":['DINOv3', 'DINO'],"cs":True,"cat":"Convolutional networks",
  "short":"Meta's vision models. DINOv2 learns features without labels that work with a simple linear classifier; DINOv3 continues the line.",
- "fp":'DINOv2 was pre-trained on 142 million images with no labels. DINOv3 continues the line with ViT and ConvNeXt backbones, including satellite-trained ones. Licences differ: DINOv2 is Apache 2.0, DINOv3 uses its own licence.',
+ "fp":'DINOv2 was pre-trained on 142 million images with no labels. DINOv3 continues the line with ViT and ConvNeXt backbones, plus satellite-trained ViTs. Licences differ: DINOv2 code and main weights are Apache 2.0, some later weights in that repository are limited to non-commercial or research use, and DINOv3 has its own licence.',
  "example":'A linear probe on DINOv2 features as a first defect classifier.',
  "uses":['Getting strong frozen features', 'Checking licence terms per checkpoint'],
  "see":('Vision foundation models', 'cnns/vision-foundation-models.md'),
@@ -2925,7 +2934,7 @@ GLOSSARY = [
 {
  "k":'segment-anything-model',"t":'Segment Anything Model',"aliases":['SAM 3', 'SAM 2', 'SAM'],"cs":True,"cat":"Convolutional networks",
  "short":"Meta's promptable segmentation models. SAM 3 segments objects from points, boxes, masks or a short text phrase.",
- "fp":'You give a prompt and get masks, boxes and scores back. SAM 3 can segment every instance of a concept named in a short phrase, in images and videos. Its checkpoints need an access request and come under the SAM License.',
+ "fp":'You give a prompt and get masks, boxes and scores back. SAM 3 can segment every instance of a concept named in a short phrase, in images and videos. Meta released SAM 3.1 in March 2026 with faster multi-object video tracking. The SAM 3 checkpoints need an access request, and the project is under the SAM License.',
  "example":"The prompt 'a player in white' returns a mask for each matching player.",
  "uses":['Prototyping segmentation with no training', 'Speeding up mask labelling'],
  "see":('Vision foundation models', 'cnns/vision-foundation-models.md'),
@@ -2934,7 +2943,7 @@ GLOSSARY = [
 {
  "k":'preprocessing-contract',"t":'Preprocessing contract',"cat":"Convolutional networks",
  "short":'The exact resize, crop, colour order, scaling and normalisation a set of model weights expects.',
- "fp":'Each set of pre-trained weights was trained with one preprocessing recipe. Serving must repeat it exactly. A mismatch gives no error, only lower accuracy, so write it down and test it.',
+ "fp":'Pre-trained weights expect their input prepared in a particular way, and the recipe can differ between weight versions of one network. A mismatch can lower accuracy without raising an error, so write it down and test it.',
  "example":"Torchvision's ResNet-50 V2 weights expect resize 232, centre crop 224, then mean (0.485, 0.456, 0.406) and std (0.229, 0.224, 0.225).",
  "uses":['Writing a serving test', 'Reviewing a camera or model change'],
  "see":('Shipping vision in production', 'cnns/shipping-vision-in-production.md'),

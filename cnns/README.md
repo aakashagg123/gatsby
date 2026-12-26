@@ -65,7 +65,7 @@ The path runs from a product question to a feature in production. You first **fr
 3. [From edges to objects: what depth buys](./from-edges-to-objects.md): receptive fields, what layers learn, residual connections, and which layer to reuse.
 4. [Transfer learning and labels: start from someone else's model](./transfer-learning-and-labels.md): frozen features, fine-tuning, linear probes and the labelling budget.
 5. [CNNs vs. vision transformers: picking a backbone](./cnns-vs-vision-transformers.md): patches as tokens, built-in assumptions, and a backbone table.
-6. [Vision foundation models: CLIP, DINO and SAM](./vision-foundation-models.md): zero-shot classification, reusable pre-trained features, promptable segmentation, and licences.
+6. [Vision foundation models: CLIP, DINO and SAM](./vision-foundation-models.md): zero-shot classification, reusable pre-trained features, promptable segmentation, images in a multimodal LLM, and licences.
 7. [Shipping vision in production](./shipping-vision-in-production.md): the preprocessing contract, hardware sizing and image shift.
 
 Then come the [recap and real-world examples](./recap.md), with a self-test.

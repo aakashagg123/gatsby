@@ -14,19 +14,11 @@
     <h1>CNNs vs. vision transformers: picking a backbone</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: medium</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>A <strong>vision transformer (ViT)</strong> reads an image the way a language model reads text. It cuts the image into square <strong>patches</strong>, turns each patch into a token, and lets every token attend to every other token. A convolutional network (CNN) instead slides small kernels over the image, so it builds in two assumptions: nearby pixels matter most, and the same pattern matters everywhere.</p>
-<p>Those built-in assumptions are the core tradeoff. A CNN starts with them, which tends to help when data is limited. A ViT must learn them from data, and the ViT authors' recommended checkpoints are pre-trained on ImageNet-21k. In return it can relate any two parts of the image from the first layer.</p>
-<p>Neither family wins outright. In torchvision's own ImageNet tables (as of 2026-10), a modern CNN (ConvNeXt-Tiny) and a ViT (ViT-B/16) land within 1.5 points of accuracy. The ViT needs about four times the listed compute. So pick the backbone by your data, your hardware and your resolution, not by fashion.</p>
-<p>This lesson does not explain attention. <a href="../llms/what-is-an-llm.html#inside-the-model-attention">Inside the model: attention</a> in the LLMs track does. Here we add only the part that is specific to images: patches as tokens.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the product leader</strong></p>
-<p><strong>Why it matters</strong> — The backbone sets cost per image, the hardware you can run on, and how resolution changes the bill. A ViT's cost grows faster than a CNN's when you raise resolution.</p>
-<p><strong>What it changes in your decisions</strong> — You ask for a comparison on your data and your resolution, with compute per image, not a headline accuracy. You treat "transformers are better" as a claim to test.</p>
-<p><strong>Ask your eng team</strong> — <em>"At the resolution we need, what do a CNN and a ViT each score on our test set, and what does each cost per image on our hardware?"</em></p>
-<p><strong>Risk if ignored</strong> — A team picks a ViT for a small, specialised dataset and an edge device. It trains poorly without heavy pre-training and runs too slowly on the device. A smaller CNN would have met the bar.</p>
-</blockquote>
-<h2 id="the-mental-model-patches-become-tokens">The mental model: patches become tokens</h2>
+<!-- voice: human -->
+
+<p>Someone on your team wants to swap the inspection model for a vision transformer, because transformers are what everyone is building with. The camera feeds a small computer beside the production line, and you have 5,000 labelled photos. Before you say yes, you'd want to know what the new model assumes about pictures, what it costs on each image and how much data it needs to get there.</p>
+<p>A <strong>backbone</strong> is the main body of a vision model, the part that turns pixels into features. A convolutional network (CNN) builds its backbone from small kernels slid across the image. A <strong>vision transformer (ViT)</strong> cuts the image into square <strong>patches</strong> and turns each one into a token (one entry in a list the model reads). The tokens then look at one another through attention. The mechanics of attention are in <a href="../llms/what-is-an-llm.html#inside-the-model-attention">Inside the model: attention</a>, so this lesson only covers what is different for images.</p>
+<h2 id="patches-become-tokens">Patches become tokens</h2>
 <style>
 .cn{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-discovery-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -54,47 +46,42 @@
 </style>
 <div class="cn"><span class="cn-chip">Patches</span>
 <h4>A ViT reads an image as tokens</h4>
-<p class="cn-sub">ViT-B/16 at 224 pixels. Counts from cnns/code/lesson5_patches.py.</p>
+<p class="cn-sub">ViT-B/16, 224-pixel input, 16-pixel patches.</p>
 <div class="cn-row cn-c4"><div class="cn-card "><h5>Image</h5><p><span class="cn-mono">224 x 224 x 3</span></p></div><div class="cn-card cn-info"><h5>Patches</h5><p>16 x 16 pixels<br>14 x 14 = 196</p></div><div class="cn-card cn-info"><h5>Tokens</h5><p>196 + 1 class token<br>= 197, with positions</p></div><div class="cn-card cn-warn"><h5>Attention</h5><p>197 x 197 = 38,809<br>scores per head per layer</p></div></div>
 <div class="cn-arrow">↓</div>
 <div class="cn-row cn-c2"><div class="cn-card cn-warn"><h5>At 448 pixels</h5><p>785 tokens · 616,225 scores<br>about 15.9 times as many</p></div><div class="cn-card cn-ok"><h5>A conv layer at 448</h5><p>4 times the compute<br>same weights</p></div></div>
 <p class="cn-foot">the patch embedding is a convolution with kernel = stride = 16</p>
 </div>
 
-<p>Think of a jigsaw puzzle. A CNN looks at each piece and its neighbours, then at bigger groups, layer by layer. A ViT lays all the pieces out at once and lets each piece check every other piece.</p>
-<p>The analogy breaks because a ViT does not know where a piece came from unless you tell it. Each token gets a learned <strong>position embedding</strong> for that reason. Without it, the pieces would be an unordered pile.</p>
-<h2 id="mechanics">Mechanics</h2>
-<h3 id="patches-as-tokens">Patches as tokens</h3>
-<p>Google's ViT repository describes the model in one sentence: "we split an image into fixed-size patches, linearly embed each of them, add position embeddings, and feed the resulting sequence of vectors to a standard Transformer encoder." For classification it adds "an extra learnable 'classification token'".</p>
-<p>Torchvision's implementation shows the details. The patch embedding is a convolution whose kernel and stride both equal the patch size, so the windows never overlap. The token count is <code>(image_size // patch_size) ** 2</code>, plus 1 for the class token. For ViT-B/16 the patch is 16 pixels, with 12 layers and 12 attention heads.</p>
-<h3 id="built-in-assumptions">Built-in assumptions</h3>
-<p>A CNN builds in locality and weight sharing (<a href="how-a-convolution-sees.html">How a convolution sees</a>). A ViT builds in neither. Its attention can link any two patches from the first layer, and it learns from data which links matter. That is more flexible. It also means the model must learn from examples what a CNN gets for free.</p>
-<p>The ViT authors' repository shows what its models were trained on. Its README says the models were pre-trained on the ImageNet and ImageNet-21k datasets, and its recommended checkpoints are AugReg ones pre-trained on ImageNet-21k. It also lists two follow-up papers, titled <em>How to train your ViT? Data, Augmentation, and Regularization in Vision Transformers</em> and <em>When Vision Transformers Outperform ResNets without Pretraining or Strong Data Augmentations</em>.</p>
-<h3 id="the-modern-cnn">The modern CNN</h3>
-<p>ConvNeXt, from Facebook AI Research and the University of California, Berkeley, is "a pure ConvNet model constructed entirely from standard ConvNet modules." In torchvision's tables it scores 82.5% top-1 on ImageNet at a compute figure of 4.456 that torchvision labels "GFLOPS". In the same tables, the transformer Swin-T scores 81.5% at 4.491 GFLOPS, and ViT-B/16 scores 81.1% at 17.564. At similar or higher compute, both are slightly less accurate than ConvNeXt-Tiny.</p>
-<h3 id="resolution-costs-a-vit-more">Resolution costs a ViT more</h3>
-<p>A convolution layer's compute grows with the pixel count: double the side and it does four times the work. A ViT's token count also grows with the pixel count. Its attention scores grow with the square of the token count, as the <a href="../llms/what-is-an-llm.html#inside-the-model-attention">attention section</a> explains. So raising resolution costs a ViT more than four times in its attention layers.</p>
-<p>Torchvision also asserts that a ViT's input matches the size it was built for. To use a pre-trained ViT at another resolution, its position embeddings must be resized. Torchvision ships a helper, <code>interpolate_embeddings</code>, for this. A CNN is more flexible here. The CS231n transfer-learning notes say a pre-trained ConvNet can run on images of a different spatial size, as long as each layer's stride steps "fit" the new size.</p>
-<h2 id="worked-example-two-resolutions-two-families">Worked example: two resolutions, two families</h2>
-<p><em>This example is illustrative in its framing. The token and score counts are computed in <code>cnns/code/lesson5_patches.py</code>. The model figures come from torchvision's weight tables (as of 2026-10).</em></p>
-<p><strong>Step 1: count the tokens.</strong> At 224 pixels with 16-pixel patches: 224 ÷ 16 = 14 patches a side, 14 × 14 = 196 patches, plus 1 class token: <strong>197 tokens</strong>. At 448 pixels: 28 × 28 = 784, plus 1: <strong>785 tokens</strong>.</p>
-<p><strong>Step 2: count the attention scores.</strong> Each head in each layer scores every token against every token. At 224: 197 × 197 = <strong>38,809</strong>. At 448: 785 × 785 = <strong>616,225</strong>. That is about <strong>15.9 times</strong> as many. Across ViT-B/16's 12 layers and 12 heads, that is 5,588,496 against 88,736,400.</p>
-<p><strong>Step 3: compare a convolution layer.</strong> The 64-kernel layer from lesson 2 does 4 times the work at 448 as at 224.</p>
-<p><strong>Step 4: read the vendor table.</strong> Torchvision lists these ImageNet-1K classifiers:</p>
+<p>Picture a jigsaw puzzle laid face up on a table. A CNN studies each small area with its neighbours, then steps back and combines those areas, layer after layer. A ViT lets any piece compare itself with any other piece from the very first step. The picture breaks because a jigsaw piece has a shape that says where it belongs, and a patch token doesn't. The model adds a learned <strong>position embedding</strong> to each token so that it can tell the top left corner from the bottom right.</p>
+<p>Google's ViT repository puts the recipe in one sentence. "We split an image into fixed-size patches, linearly embed each of them, add position embeddings, and feed the resulting sequence of vectors to a standard Transformer encoder." For classification, an extra learnable "classification token" joins the list, and the class scores are read from it.</p>
+<h2 id="what-each-family-assumes">What each family assumes</h2>
+<p>A CNN starts with two ideas about pictures already in its wiring. Nearby pixels belong together, and a pattern worth finding in one place is worth finding elsewhere too, as <a href="how-a-convolution-sees.html">How a convolution sees</a> explains. A ViT has much less of this built in, so it has to learn from examples which patches matter to which.</p>
+<p>The authors of the first ViT paper are direct about the price. Transformers lack some of the assumptions CNNs carry, they write, and so "do not generalize well when trained on insufficient amounts of data". Trained on ImageNet, a mid-sized set by their standard, without strong regularization (extra measures against memorising), their models scored a few points below ResNets of similar size. When they trained on 14 million to 300 million images first, the picture changed, and they conclude that "large scale training trumps inductive bias". <strong>Inductive bias</strong> is the term for those built-in assumptions.</p>
+<p>The recipe matters as well as the data. Torchvision, the vision library that ships alongside PyTorch, notes that one of its ViT-B/16 weight sets was trained from scratch with a modified version of a data-efficient training recipe called DeiT. For your 5,000 photos, the practical reading is to start from pre-trained weights in either family. The ViT repository's recommended checkpoints are ones pre-trained on ImageNet-21k.</p>
+<p>The CNN side has moved too. The ConvNeXt authors, at Facebook AI Research and UC Berkeley, describe their model as "a pure ConvNet model constructed entirely from standard ConvNet modules". So the choice in front of you isn't simply between an old design and a new one.</p>
+<h2 id="why-resolution-costs-a-vit-more">Why resolution costs a ViT more</h2>
+<p>Double the width and height of an image and you have four times the pixels. A convolution layer then does four times the work. A ViT cuts four times as many patches, and each attention head scores every token against every token, so that part of its work grows roughly sixteen times. The other parts, which handle one token at a time, grow about four times, and the total lands in between.</p>
+<p>There is a second catch. Position embeddings are made for one number of tokens, and Torchvision's ViT raises an error if the image isn't the size it was built for. To run pre-trained weights at another size, you resize the embeddings (Torchvision has a helper called <code>interpolate_embeddings</code>). The ViT paper says it is often beneficial to fine-tune at the higher resolution. A CNN is easier here. The CS231n course notes say a pre-trained ConvNet can run on images of a different size, as long as the strides "fit".</p>
+<h2 id="worked-example-two-resolutions-one-table">Worked example: two resolutions, one table</h2>
+<p><em>This example is invented as a product case. The photo count and the two hardware settings are assumed. The counts are computed in <code>cnns/code/lesson5_patches.py</code>, and the model figures are Torchvision's own (as of 2026-12-26).</em></p>
+<p>Start with tokens. ViT-B/16 uses patches 16 pixels on a side. At 224 pixels that is 14 patches by 14, so 196 patches plus the class token make <strong>197 tokens</strong>. At 448 pixels it is 28 by 28, so <strong>785 tokens</strong>.</p>
+<p>Now count attention scores for one head in one layer. At 224 that is 197 × 197 = <strong>38,809</strong>, and at 448 it is 785 × 785 = <strong>616,225</strong>, about <strong>15.9 times</strong> as many. This model has 12 layers with 12 heads each, so the totals are 5,588,496 and 88,736,400. The 64-kernel convolution layer from lesson 2 does only 4 times the work over the same change.</p>
+<p>Then read the vendor's table. All of these classify ImageNet's 1,000 classes.</p>
 <table>
 <thead>
 <tr>
-<th>Model</th>
+<th>Weights in Torchvision</th>
 <th>Family</th>
 <th>Parameters</th>
-<th>Compute (GFLOPS, as listed)</th>
+<th>Compute ("GFLOPS")</th>
 <th>ImageNet top-1</th>
 <th>Input size</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>MobileNetV3-Large (IMAGENET1K_V2)</td>
+<td>MobileNetV3-Large, IMAGENET1K_V2</td>
 <td>CNN</td>
 <td>5.5 million</td>
 <td>0.217</td>
@@ -102,7 +89,7 @@
 <td>224</td>
 </tr>
 <tr>
-<td>EfficientNet-B0</td>
+<td>EfficientNet-B0, IMAGENET1K_V1</td>
 <td>CNN</td>
 <td>5.3 million</td>
 <td>0.386</td>
@@ -110,7 +97,7 @@
 <td>224</td>
 </tr>
 <tr>
-<td>ResNet-50 (IMAGENET1K_V2)</td>
+<td>ResNet-50, IMAGENET1K_V2</td>
 <td>CNN</td>
 <td>25.6 million</td>
 <td>4.089</td>
@@ -118,7 +105,7 @@
 <td>224</td>
 </tr>
 <tr>
-<td>ConvNeXt-Tiny</td>
+<td>ConvNeXt-Tiny, IMAGENET1K_V1</td>
 <td>CNN</td>
 <td>28.6 million</td>
 <td>4.456</td>
@@ -126,44 +113,39 @@
 <td>224</td>
 </tr>
 <tr>
-<td>ViT-B/16 (IMAGENET1K_V1)</td>
+<td>ViT-B/16, IMAGENET1K_V1</td>
 <td>Transformer</td>
 <td>86.6 million</td>
 <td>17.564</td>
 <td>81.1%</td>
-<td>224, fixed</td>
+<td>224</td>
 </tr>
 <tr>
-<td>ViT-B/16 (IMAGENET1K_SWAG_E2E_V1)</td>
+<td>ViT-B/16, IMAGENET1K_SWAG_E2E_V1</td>
 <td>Transformer</td>
 <td>86.9 million</td>
 <td>55.484</td>
 <td>85.3%</td>
-<td>384, fixed</td>
+<td>384</td>
 </tr>
 </tbody>
 </table>
-<p>All compute figures in this table are torchvision's own, so they compare with each other. They are not on the same scale as the FLOPs counted in <a href="how-a-convolution-sees.html">lesson 2</a>, which may be twice a torchvision figure for the same work.</p>
-<p>Read across. ConvNeXt-Tiny and ViT-B/16 at 224 are within 1.5 points. The ViT lists about 3.9 times the compute (17.564 ÷ 4.456). The 384-pixel ViT lists 3.16 times the compute of the 224-pixel one, while the pixel count grows 2.94 times. That gap is consistent with attention cost growing faster than the pixel count. Torchvision lists only the total, so it does not show the split. The 384 model is also more accurate, but it is a different weights set. Torchvision says it was made by "end-to-end fine-tuning the original SWAG weights on ImageNet-1K data", so not all of that gain comes from resolution.</p>
-<p><strong>The decision.</strong> A team with 5,000 labelled images and a mobile target starts with MobileNetV3 or EfficientNet-B0. A team with a server graphics processing unit (GPU) and a broad task tries ConvNeXt-Tiny and ViT-B/16 on its own test set, at its own resolution, and picks on accuracy per unit of cost.</p>
-<h2 id="tradeoffs-and-decisions">Tradeoffs and decisions</h2>
+<p>ConvNeXt-Tiny and the 224-pixel ViT sit within 1.5 points of each other, and the ViT lists about 3.9 times the compute. These are released weights with their own training recipes, so the table doesn't isolate the architecture. The compute figures compare with one another, but Torchvision's heading doesn't say what one operation is, a warning <a href="how-a-convolution-sees.html">lesson 2</a> spells out.</p>
+<p>The last row is the tempting one. It lists about 12 times the compute of ConvNeXt-Tiny for 2.8 more points. Its 384-pixel input has 2.94 times the pixels of 224, while its listed compute is 3.16 times that of the other ViT. Its weights also started from a different pre-training, called SWAG, so resolution isn't the only cause of the gain. And there is a catch a product team can't skip. SWAG's repository releases its models under a Creative Commons non-commercial licence (CC-BY-NC 4.0), and Torchvision points to that licence for these weights.</p>
+<p>So what would you tell the team? On the line-side computer, start with MobileNetV3 or EfficientNet-B0 from pre-trained weights and measure. If the inspection runs on a server graphics processor (GPU) instead, try ConvNeXt-Tiny and ViT-B/16 side by side on your own held-back photos, at the resolution your defects need. Pick on accuracy for the cost. That order is this lesson's judgment, and a test on your data can overturn it.</p>
+<h2 id="what-you-give-up-either-way">What you give up either way</h2>
+<p>Choosing a CNN keeps compute growing with the pixel count and makes new input sizes easier. You give up easy access to some large pre-trained backbones. DINOv2's backbones are ViTs, for instance, though DINOv3 ships both ViT and ConvNeXt versions (<a href="vision-foundation-models.html">Vision foundation models</a>).</p>
+<p>Choosing a ViT gives you attention across the whole image from the start and access to those backbones. You pay in compute that climbs steeply with resolution, and in a heavier reliance on pre-trained weights.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li><strong>Built-in assumptions vs. flexibility.</strong> A CNN's locality helps with limited data. A ViT's global attention is more flexible. Its authors' recommended checkpoints are pre-trained on ImageNet-21k, so plan to start from pre-trained weights.</li>
-<li><strong>Compute vs. accuracy.</strong> At similar accuracy in torchvision's tables, the ViT lists about four times the compute of ConvNeXt-Tiny. You pay that on every image.</li>
-<li><strong>Resolution growth.</strong> CNN compute grows with pixels. ViT attention grows with pixels squared. High-resolution products feel this most.</li>
-<li><strong>Fixed vs. flexible input size.</strong> Torchvision's ViT expects one size and needs its position embeddings resized for another. A CNN is easier to run at new sizes.</li>
-<li><strong>Ecosystem.</strong> DINOv2 and most DINOv3 checkpoints are ViTs (<a href="vision-foundation-models.html">Vision foundation models</a>). Choosing a ViT can make it easier to reuse them. DINOv3 also ships ConvNeXt versions.</li>
+<li><strong>The headline accuracy wins the meeting.</strong> The best row is picked, and the latency target and the licence turn up later.</li>
+<li><strong>A ViT trained from scratch on a small set.</strong> It tends to generalize poorly, for the reason the paper gives. Start from pre-trained weights.</li>
+<li><strong>Resolution raised without re-costing.</strong> The attention scores grow about sixteen times when the side doubles.</li>
+<li><strong>A serving size the model wasn't built for.</strong> Torchvision's ViT raises an error. Code of your own might resize the image without telling anyone, and small defects blur.</li>
+<li><strong>Two compute columns compared.</strong> One source counts multiply-accumulates, another may count something else, and the winner flips.</li>
 </ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>Choosing by headline accuracy.</strong> The table's best model lists about 12 times the compute of ConvNeXt-Tiny (55.484 ÷ 4.456) for 2.8 more points on ImageNet. That may not repeat on your data.</li>
-<li><strong>A ViT on a small dataset with no pre-training.</strong> It underfits or overfits. Start from pre-trained weights.</li>
-<li><strong>Raising resolution on a ViT without re-costing.</strong> Attention cost grows with the square of the token count. The latency target breaks.</li>
-<li><strong>Serving at a size the model was not built for.</strong> Torchvision's ViT raises an error. A custom stack may resize silently and lose accuracy.</li>
-<li><strong>Mixed compute labels.</strong> Torchvision's tables label compute "GFLOPS". TensorFlow's MobileNet page reports multiply-accumulates (MACs). For MobileNetV3-Large the two sources give the same number: torchvision lists 0.217 "GFLOPS" and the MobileNet page lists 217 million MACs. So torchvision's figure may be a multiply-accumulate count, whatever its label says. Find out how each source counts before you compare or convert. A count that treats a multiply and an add as two FLOPs is twice a multiply-accumulate count.</li>
-</ul>
-<h2 id="under-the-hood">Under the hood</h2>
-<p>The file is <code>cnns/code/lesson5_patches.py</code>. The token count is one line, and it mirrors torchvision's <code>seq_length = (image_size // patch_size) ** 2</code> plus one class token.</p>
+<h2 id="run-it-yourself">Run it yourself</h2>
+<p>The token count is one line, and it follows Torchvision's <code>(image_size // patch_size) ** 2</code> plus one class token.</p>
 <pre><code class="language-python">def vit_tokens(image, patch, class_token=True):
     assert image % patch == 0
     return (image // patch) ** 2 + (1 if class_token else 0)
@@ -171,38 +153,39 @@
 assert (vit_tokens(224, 16), vit_tokens(448, 16)) == (197, 785)
 assert (197 ** 2, 785 ** 2) == (38_809, 616_225)
 </code></pre>
-<p>The file also checks that the patch embedding is a convolution. Flattening each 4 by 4 patch of an 8 by 8 image and multiplying by one weight table gives the same tokens as a convolution with kernel 4 and stride 4, to within 10⁻¹². Torchvision builds it that way: <code>nn.Conv2d(in_channels=3, out_channels=hidden_dim, kernel_size=patch_size, stride=patch_size)</code>. A 16 by 16 colour patch holds 16 × 16 × 3 = 768 numbers. ViT-B/16's token width is also 768.</p>
-<p>The reshape from patches to a token sequence is ordinary tensor work. <a href="../tensors/operations-and-broadcasting.html">Operations and broadcasting</a> and <a href="../tensors/what-a-tensor-is.html">What a tensor is</a> cover reshapes and views.</p>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<p><code>cnns/code/lesson5_patches.py</code> also shows that the patch step is a convolution. It flattens each 4 by 4 patch of an 8 by 8 image and multiplies by one table of weights. A convolution with a kernel of 4 and a stride of 4 gives the same tokens. Torchvision's ViT does this with a convolution whose kernel and stride both equal the patch size. A 16 by 16 colour patch holds 768 numbers, and ViT-B/16 also happens to use tokens 768 wide.</p>
+<h2 id="what-to-do-next">What to do next</h2>
 <ul>
-<li class="task todo">Did we compare at least one CNN and one ViT on our own test set at our resolution?</li>
-<li class="task todo">Do we know compute per image for each, in the same unit?</li>
-<li class="task todo">For a ViT, are we starting from pre-trained weights?</li>
-<li class="task todo">Have we re-costed the model for any change in resolution?</li>
-<li class="task todo">Does our serving stack feed the exact input size the model expects?</li>
-<li class="task todo">Is the backbone small enough for our target hardware?</li>
+<li class="task todo">Compare at least one CNN and one ViT on your own test images, at your own resolution.</li>
+<li class="task todo">Record compute and measured latency for each, on the hardware you will ship.</li>
+<li class="task todo">Start from pre-trained weights, and read the licence of the exact weights.</li>
+<li class="task todo">Re-cost the model before any change in resolution.</li>
+<li class="task todo">Check that serving feeds the input size the model expects.</li>
 </ul>
+<p>Then ask your engineering team: at the resolution we need, what do a CNN and a ViT each score on our test set, and what does each cost per image on our hardware?</p>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="../llms/what-is-an-llm.html#inside-the-model-attention">Inside the model: attention</a> — the attention step a ViT reuses, and why its cost grows with the square of the length.</li>
-<li><a href="how-a-convolution-sees.html">How a convolution sees</a> — locality and weight sharing.</li>
-<li><a href="vision-foundation-models.html">Vision foundation models</a> — large pre-trained backbones you can reuse.</li>
-<li><a href="../tensors/matrix-multiplication.html">Matrix multiplication</a> — counting compute for both families.</li>
-<li><a href="../llms/choosing-a-model.html">Choosing a model</a> — the same cost-versus-capability choice for language models.</li>
+<li><a href="how-a-convolution-sees.html">How a convolution sees</a>: locality, weight sharing and the cost of resolution.</li>
+<li><a href="vision-foundation-models.html">Vision foundation models</a>: large pre-trained backbones you can reuse.</li>
+<li><a href="../llms/what-is-an-llm.html#inside-the-model-attention">Inside the model: attention</a>: the step a ViT borrows from language models.</li>
+<li><a href="../tensors/matrix-multiplication.html">Matrix multiplication</a>: counting compute for both families.</li>
+<li><a href="../llms/choosing-a-model.html">Choosing a model</a>: the same cost against capability choice for language models.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Google Research, <em>Vision Transformer and MLP-Mixer Architectures</em> README (<a href="https://github.com/google-research/vision_transformer/blob/main/README.md">GitHub, main branch</a>): the model overview quoted above, including the extra learnable classification token, in the overview paragraph under the model figure; models pre-trained on the ImageNet and ImageNet-21k datasets; AugReg checkpoints pre-trained on ImageNet-21k; two further checkpoint sets pre-trained on ImageNet only; the listed follow-up papers <em>How to train your ViT? Data, Augmentation, and Regularization in Vision Transformers</em> and <em>When Vision Transformers Outperform ResNets without Pretraining or Strong Data Augmentations</em>. Read 2026-10.</li>
-<li>PyTorch torchvision source, <code>torchvision/models/vision_transformer.py</code> (<a href="https://github.com/pytorch/vision/blob/main/torchvision/models/vision_transformer.py">GitHub, main branch</a>): <code>conv_proj</code> as <code>nn.Conv2d</code> with <code>kernel_size=patch_size, stride=patch_size</code>; <code>seq_length = (image_size // patch_size) ** 2</code> plus a class token; the input-size assertions; <code>interpolate_embeddings</code> for other resolutions; <code>vit_b_16</code> with patch size 16, 12 layers, 12 heads, hidden size 768; weight tables for <code>IMAGENET1K_V1</code> (86,567,656 parameters, 81.072% top-1, 17.564 GFLOPS) and <code>IMAGENET1K_SWAG_E2E_V1</code> (86,859,496, 85.304%, 55.484, 384 pixels), documented as "learnt via transfer learning by end-to-end fine-tuning the original SWAG weights on ImageNet-1K data". Read 2026-10.</li>
-<li>PyTorch torchvision source, <code>convnext.py</code>, <code>resnet.py</code>, <code>mobilenetv3.py</code> and <code>efficientnet.py</code> (<a href="https://github.com/pytorch/vision/tree/main/torchvision/models">GitHub, main branch</a>): ConvNeXt-Tiny 28,589,128 parameters, 82.520%, 4.456 GFLOPS; ResNet-50 <code>IMAGENET1K_V2</code> 25,557,032, 80.858%, 4.089; MobileNetV3-Large <code>IMAGENET1K_V2</code> 5,483,032, 75.274%, 0.217; EfficientNet-B0 5,288,548, 77.692%, 0.386; the compute figure is the <code>_ops</code> field, which torchvision's documentation build (<code>docs/source/conf.py</code>) labels "GFLOPS" without defining it; and, from <code>swin_transformer.py</code>, Swin-T 81.474% at 4.491. Read 2026-10.</li>
-<li>Meta AI Research, <em>DINOv2</em> and <em>DINOv3</em> READMEs (<a href="https://github.com/facebookresearch/dinov2/blob/main/README.md">DINOv2</a>, <a href="https://github.com/facebookresearch/dinov3/blob/main/README.md">DINOv3</a>, GitHub, main branch): DINOv2 backbones are ViTs; DINOv3 lists ViT and ConvNeXt models pre-trained on its web dataset. Read 2026-10.</li>
-<li>Facebook AI Research and the University of California, Berkeley, <em>ConvNeXt</em> README (<a href="https://github.com/facebookresearch/ConvNeXt/blob/main/README.md">GitHub, main branch</a>): "a pure ConvNet model constructed entirely from standard ConvNet modules"; released under the MIT licence. Read 2026-10.</li>
-<li>TensorFlow Models, <em>MobileNet</em> README (<a href="https://github.com/tensorflow/models/blob/master/research/slim/nets/mobilenet/README.md">GitHub, master branch</a>): efficiency reported in MACs, the number of multiply-accumulates needed for one image; 217 million MACs for MobileNetV3-Large ("Large dm=1 (float)"). Read 2026-10.</li>
-<li>CS231n course notes, <em>Transfer learning</em> (<a href="https://github.com/cs231n/cs231n.github.io/blob/master/transfer-learning.md">GitHub source, master branch</a>): a pre-trained ConvNet can run on images of a different spatial size when the stride steps "fit". Read 2026-10.</li>
-<li>The token counts, score counts and ratios are computed by <code>cnns/code/lesson5_patches.py</code> or shown as arithmetic in the lesson. The two team scenarios are illustrative.</li>
+<li>Alexey Dosovitskiy and colleagues, <a href="https://arxiv.org/abs/2010.11929"><em>An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale</em></a>, sections 1 "Introduction" and 3 "Method": fewer image-specific inductive biases than CNNs; "do not generalize well when trained on insufficient amounts of data"; a few points below ResNets of comparable size on mid-sized datasets such as ImageNet without strong regularization; 14M to 300M images and "large scale training trumps inductive bias"; fine-tuning at higher resolution with interpolated position embeddings (as of 2026-12-26).</li>
+<li>Google Research, <a href="https://github.com/google-research/vision_transformer/blob/main/README.md"><em>Vision Transformer and MLP-Mixer Architectures</em> README</a>, sections "Vision Transformer" and "Fine-tuning a model": the patch recipe and the classification token as quoted; "recommended" checkpoints are the best ImageNet-21k ones by validation accuracy (undated page, read 2026-12-26).</li>
+<li>Zhuang Liu and colleagues, <a href="https://github.com/facebookresearch/ConvNeXt/blob/main/README.md"><em>ConvNeXt</em> repository README</a>: Facebook AI Research and UC Berkeley; "a pure ConvNet model constructed entirely from standard ConvNet modules" (undated page, read 2026-12-26).</li>
+<li>PyTorch torchvision, <a href="https://github.com/pytorch/vision/blob/main/torchvision/models/vision_transformer.py"><code>torchvision/models/vision_transformer.py</code></a>: <code>conv_proj</code> with <code>kernel_size=patch_size, stride=patch_size</code>; <code>seq_length</code> plus a class token; the input-size assertions; <code>interpolate_embeddings</code>; <code>vit_b_16</code> with patch 16, 12 layers, 12 heads, hidden size 768; the <code>IMAGENET1K_V1</code> entry (86,567,656 parameters, 81.072%, 17.564, "trained from scratch" with a modified DeiT recipe) and the <code>IMAGENET1K_SWAG_E2E_V1</code> entry (86,859,496, 85.304%, 55.484, 384 pixels, SWAG licence link) (as of 2026-12-26).</li>
+<li>PyTorch torchvision, <a href="https://github.com/pytorch/vision/tree/main/torchvision/models"><code>convnext.py</code>, <code>resnet.py</code>, <code>mobilenetv3.py</code> and <code>efficientnet.py</code></a>: parameters, top-1 and <code>_ops</code> for ConvNeXt-Tiny (28,589,128; 82.520%; 4.456), ResNet-50 V2 (25,557,032; 80.858%; 4.089), MobileNetV3-Large V2 (5,483,032; 75.274%; 0.217) and EfficientNet-B0 (5,288,548; 77.692%; 0.386) (as of 2026-12-26).</li>
+<li>PyTorch torchvision, <a href="https://github.com/pytorch/vision/blob/main/docs/source/conf.py"><code>docs/source/conf.py</code></a>: the column for <code>_ops</code> is named "GFLOPS" (as of 2026-12-26).</li>
+<li>Meta AI Research, <a href="https://github.com/facebookresearch/SWAG/blob/main/README.md"><em>SWAG</em> repository README</a>, section "License": SWAG models are released under CC-BY-NC 4.0 (undated page, read 2026-12-26).</li>
+<li>Stanford CS231n, <a href="https://cs231n.github.io/transfer-learning/"><em>Transfer Learning</em></a>: a pretrained network runs on images of a different spatial size "as long as the strides 'fit'" (as of 2026-12-26).</li>
+<li>Meta AI Research, <a href="https://github.com/facebookresearch/dinov2/blob/main/README.md"><em>DINOv2</em></a> and <a href="https://github.com/facebookresearch/dinov3/blob/main/README.md"><em>DINOv3</em></a> READMEs: the DINOv2 pretrained backbone tables list ViT models; DINOv3 lists ViT and ConvNeXt backbones (undated pages, read 2026-12-26).</li>
+<li>The inspection case, the photo count and the two hardware settings are invented. The arithmetic is checked in <code>cnns/code/lesson5_patches.py</code>.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="transfer-learning-and-labels.html"><span class="lbl">← Previous</span><span class="ttl">Transfer learning and labels: start from someone else&#x27;s model</span></a><a class="navcard next" href="vision-foundation-models.html"><span class="lbl">→ Next</span><span class="ttl">Vision foundation models: CLIP, DINO and SAM</span></a></div><footer class="foot"><strong>Core insight:</strong> A vision product is a chain of choices, each with a price, and the cheapest test is to measure on your own images before you commit.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-patches-become-tokens">The mental model: patches become tokens</a><a class="h2" href="#mechanics">Mechanics</a><a class="h3" href="#patches-as-tokens">Patches as tokens</a><a class="h3" href="#built-in-assumptions">Built-in assumptions</a><a class="h3" href="#the-modern-cnn">The modern CNN</a><a class="h3" href="#resolution-costs-a-vit-more">Resolution costs a ViT more</a><a class="h2" href="#worked-example-two-resolutions-two-families">Worked example: two resolutions, two families</a><a class="h2" href="#tradeoffs-and-decisions">Tradeoffs and decisions</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#patches-become-tokens">Patches become tokens</a><a class="h2" href="#what-each-family-assumes">What each family assumes</a><a class="h2" href="#why-resolution-costs-a-vit-more">Why resolution costs a ViT more</a><a class="h2" href="#worked-example-two-resolutions-one-table">Worked example: two resolutions, one table</a><a class="h2" href="#what-you-give-up-either-way">What you give up either way</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#run-it-yourself">Run it yourself</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

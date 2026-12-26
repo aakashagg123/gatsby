@@ -63,7 +63,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 *In plain terms.* Activation memory grows with the batch size, the number of layers and the width. It is the pile that a smaller batch frees. Some systems recompute activations instead of storing them, trading compute for memory.
 
-*For example.* An invented 32-layer model with 2,048 tokens and width 4,096 keeps at least 0.54 GB of activations per sample in float16.
+*For example.* An invented 32-layer model with 2,048 tokens and width 4,096 keeps at least 0.5 GiB of activations per sample in float16.
 
 *Where it shows up:* Finding the largest batch that fits; Explaining out-of-memory errors on long inputs.
 
@@ -91,7 +91,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Adam** — An optimizer that adapts the step size of each parameter from running averages of the gradient and its square.
 
-*In plain terms.* It keeps two extra numbers per parameter, which makes it a large part of training memory. It usually needs less tuning of the learning rate than plain gradient descent.
+*In plain terms.* It keeps two extra numbers per parameter, which makes it a large part of training memory.
 
 *For example.* In float32, Adam's two numbers add 8 bytes per parameter on top of 4 for the weight and 4 for the gradient.
 
@@ -211,9 +211,9 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Arithmetic intensity** — The FLOPs an operation does per byte it moves from memory.
 
-*In plain terms.* If an operation does fewer FLOPs per byte than the hardware's ratio of compute to memory speed, it waits on memory. A matrix-vector product, where one size is 1, always has an intensity below 1. A big batch raises it, because each weight is reused.
+*In plain terms.* If an operation does fewer FLOPs per byte than the hardware's ratio of compute to memory speed, it waits on memory. For numbers of 16 bits or more, a matrix-vector product, where one outer size is 1, has an intensity below 1. A big batch raises it, because each weight is reused.
 
-*For example.* For a 4,096 by 4,096 float32 layer, one input does 0.5 FLOPs per byte. A batch of 512 does about 205.
+*For example.* For a 4,096 by 4,096 float16 layer, one input does about 1 FLOP per byte moved. A batch of 512 does about 410.
 
 *Where it shows up:* Explaining why serving one request at a time is costly; Choosing a batch size.
 
@@ -283,7 +283,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 *In plain terms.* Each operation has one small backward rule. The library records the operations as the forward pass runs, saves the values the rules need, and walks the record in reverse from the loss. Backpropagation is this method applied to a neural network.
 
-*For example.* A small autograd on the churn network matched the hand-written gradients to 5.6 × 10^-17.
+*For example.* A small autograd on the churn network matched the hand-written gradients to within rounding.
 
 *Where it shows up:* Understanding what a framework does during training; Checking a new layer.
 
@@ -413,7 +413,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 *In plain terms.* A bigger batch reuses the weights more and uses the hardware better. It also grows the activation memory in proportion. The weights, the gradients and the optimizer state do not depend on it.
 
-*For example.* On an invented 80 GB device with 16 GB of model state, 0.54 GB of activations per sample allows a batch of 119.
+*For example.* On an invented 80 GiB device with 14.9 GiB of model state, 0.5 GiB of activations per sample allows a batch of 130.
 
 *Where it shows up:* Sizing memory; Tuning throughput and latency.
 
@@ -541,7 +541,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Broadcasting** — The rule that lets tensors of different shapes combine by stretching the smaller one.
 
-*In plain terms.* Line the shapes up from the right. Each pair of sizes must be equal, or one must be 1, or one must be missing. The small tensor is stretched to fit, usually without a copy. A wrong axis can still have a legal shape, so a bug can pass without an error.
+*In plain terms.* Line the shapes up from the right. Each pair of sizes must be equal, or one must be 1, or one must be missing. The small tensor is stretched to fit, and a real library can do that without copying it. A wrong axis can still have a legal shape, so a bug can pass without an error.
 
 *For example.* Subtracting a (4,) vector of column means from a (1000, 4) table works. Subtracting a (300, 1) column from a (300,) vector gives a (300, 300) result.
 
@@ -841,9 +841,9 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Computational graph** — The record of operations that automatic differentiation builds during the forward pass.
 
-*In plain terms.* Each node is a value and the operation that made it. The backward pass walks the graph in reverse. A value copied out of the graph has no history, so layers before it get no gradient and never learn.
+*In plain terms.* Each node is a value and the operation that made it. The backward pass walks the graph in reverse. A value taken out of the graph has no history. Layers whose only path to the loss runs through it get no gradient and do not learn.
 
-*For example.* Cutting the graph after the hidden layer gave that layer a gradient of exactly 0 while the output layer's was 0.228.
+*For example.* In this module's small library, cutting the graph after the hidden layer gave that layer a gradient of exactly 0, while the largest gradient among the output weights was 0.228.
 
 *Where it shows up:* Debugging a frozen layer; Understanding why training uses memory.
 
@@ -1371,7 +1371,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **DINOv2** — Meta's vision models. DINOv2 learns features without labels that work with a simple linear classifier; DINOv3 continues the line.
 
-*In plain terms.* DINOv2 was pre-trained on 142 million images with no labels. DINOv3 continues the line with ViT and ConvNeXt backbones, including satellite-trained ones. Licences differ: DINOv2 is Apache 2.0, DINOv3 uses its own licence.
+*In plain terms.* DINOv2 was pre-trained on 142 million images with no labels. DINOv3 continues the line with ViT and ConvNeXt backbones, plus satellite-trained ViTs. Licences differ: DINOv2 code and main weights are Apache 2.0, some later weights in that repository are limited to non-commercial or research use, and DINOv3 has its own licence.
 
 *For example.* A linear probe on DINOv2 features as a first defect classifier.
 
@@ -1871,7 +1871,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **float16** — A 16-bit floating-point format with a small range and fine precision.
 
-*In plain terms.* It has 5 exponent bits and 10 fraction bits. Values above 65,504 overflow, and values below about 3 × 10^-8 round to zero. Training in float16 needs loss scaling and a float32 master copy of the weights.
+*In plain terms.* It has 5 exponent bits and 10 fraction bits. Its largest value is 65,504, and any value smaller than 2^-24, about 6 × 10^-8, becomes zero. Training in float16 may need loss scaling and a float32 master copy of the weights.
 
 *For example.* Adding 0.0001 to 1.0 ten thousand times in float16 leaves 1.0, because the smallest step near 1.0 is about 0.001.
 
@@ -1879,7 +1879,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Batching, memory and precision](./tensors/batching-memory-and-precision.md).
 
-**float32** — A 32-bit floating-point format. 4 bytes per number. The classic default for training.
+**float32** — A 32-bit floating-point format. 4 bytes per number.
 
 *In plain terms.* It has 8 exponent bits and 23 fraction bits. Its largest value is about 3.4 × 10^38, and the smallest step near 1.0 is about 1.2 × 10^-7.
 
@@ -2001,9 +2001,9 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Gradient check** — Comparing an automatic gradient with a slow numerical slope to catch a wrong backward rule.
 
-*In plain terms.* Nudge one weight up and down by a tiny amount, measure how the loss moves, and compare with the gradient from the backward pass. They should agree to many digits. It is the standard test for a new or custom layer.
+*In plain terms.* Nudge one weight up and down by a tiny amount, measure how the loss moves, and compare with the gradient from the backward pass. They should agree to many digits. The PyTorch documentation recommends torch.autograd.gradcheck to check the backward method of a custom function.
 
-*For example.* Autograd and a numerical slope agreed to 3 × 10^-10 on four weights of the churn network.
+*For example.* Autograd and a numerical slope agreed to better than 10^-9 on four parameters of the churn network.
 
 *Where it shows up:* Testing a custom layer.
 
@@ -2279,7 +2279,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Function calling](./content/02-reliable-outputs/function-calling.md).
 
-**im2col** — A common way to compute a convolution: stretch every window into a column, then do one big matrix multiplication.
+**im2col** — One way to compute a convolution: stretch every window into a column, then do one big matrix multiplication.
 
 *In plain terms.* Turning a convolution into one matrix multiply lets it use fast matrix code. It also means the matrix-multiplication cost rules apply to convolutions.
 
@@ -2291,7 +2291,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Image classification** — The vision job that gives one label per image, such as 'shelf empty'.
 
-*In plain terms.* The model scores every class it knows and the highest score wins. It says what is in the image, not where. It is the cheapest vision job to label, because a person only picks one label.
+*In plain terms.* The model scores every class it knows and the highest score wins. It says what is in the image, not where. It takes the least labelling work of the vision jobs, because a person only picks one label.
 
 *For example.* A shelf photo is labelled 'full', 'partly empty' or 'empty'.
 
@@ -2301,7 +2301,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Image segmentation** — The vision job that labels pixels: which pixels belong to which class or object.
 
-*In plain terms.* Semantic segmentation gives every pixel a class, such as road or sky. Instance segmentation also separates objects, such as car 1 and car 2. It is the most detailed and the most expensive of the common vision jobs to label.
+*In plain terms.* Semantic segmentation gives every pixel a class, such as road or sky. Instance segmentation also separates objects, such as car 1 and car 2. It is the most detailed of these jobs, and tracing masks takes more labelling work than drawing boxes.
 
 *For example.* A mask marks exactly which pixels of a photo are the damaged part of a panel.
 
@@ -2309,9 +2309,9 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [What computer vision does](./cnns/what-computer-vision-does.md).
 
-**ImageNet** — The standard image-classification benchmark: about 1.2 million training images in 1,000 categories.
+**ImageNet** — A large image dataset, given in the CS231n course notes as 1.2 million images with 1000 categories.
 
-*In plain terms.* Most pre-trained vision backbones were trained or measured on ImageNet. A high ImageNet score is evidence about everyday photos, not about your images.
+*In plain terms.* Torchvision's ResNet weights have published ImageNet scores. A high ImageNet score is evidence about ImageNet's images, not about yours.
 
 *For example.* Torchvision lists ResNet-50 V2 at 80.858% top-1 on ImageNet.
 
@@ -2691,11 +2691,11 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Linear probe** — A single linear classifier trained on top of a frozen model's features.
 
-*In plain terms.* It is the cheapest way to test whether a pre-trained model's features fit your task. If it meets the bar, you may not need fine-tuning at all.
+*In plain terms.* It is a cheap way to test whether a pre-trained model's features fit your task. If it meets the bar, you may not need fine-tuning at all.
 
 *For example.* Train one linear layer on DINOv2 features for 4 defect classes and compare with fine-tuning.
 
-*Where it shows up:* Getting a first baseline in a day; Comparing backbones fairly.
+*Where it shows up:* Getting a first baseline quickly; Comparing backbones fairly.
 
 *See:* [Transfer learning and labels](./cnns/transfer-learning-and-labels.md).
 
@@ -2889,7 +2889,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Batching, memory and precision](./tensors/batching-memory-and-precision.md).
 
-**Matrix multiplication** — The operation that multiplies an (m, k) table by a (k, n) table to give (m, n). Almost all the compute in a neural network.
+**Matrix multiplication** — The operation that multiplies an (m, k) table by a (k, n) table to give (m, n). The operation inside a neural network layer.
 
 *In plain terms.* A layer is one matrix multiplication plus a bias. The inner sizes must match and then disappear. For a batch, the weights are read once and used for every input, which is why batching raises efficiency.
 
@@ -2901,7 +2901,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Max pooling** — A weight-free layer that shrinks a feature map by keeping the largest value in each small window.
 
-*In plain terms.* The most common setting is a 2 by 2 window with stride 2, which halves each side and keeps a quarter of the values. Average pooling keeps the mean instead.
+*In plain terms.* A 2 by 2 window with stride 2, which the CS231n course notes call the most common form, halves each side and keeps a quarter of the values. Average pooling keeps the mean instead.
 
 *For example.* A 224 by 224 by 64 map pooled 2 by 2 at stride 2 becomes 112 by 112 by 64.
 
@@ -2919,11 +2919,11 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Tools & function calling](./agentic-ai/tools-and-function-calling.md).
 
-**Mean average precision** — The usual summary score for a detector, averaged over classes and, in COCO style, over IoU thresholds from 0.50 to 0.95.
+**Mean average precision** — A summary score for a detector, averaged over classes and, in COCO style, over IoU thresholds from 0.50 to 0.95.
 
 *In plain terms.* Average precision summarises the precision-recall curve for one class. The mean takes it over all classes. COCO-style 'mAP 50-95' also averages over ten IoU thresholds, so it rewards boxes that fit tightly.
 
-*For example.* A model table lists a detector at 40.9 mAP 50-95 on COCO val2017.
+*For example.* Ultralytics lists YOLO26n at 40.9 mAP 50-95 on COCO, as of 2026-12-26.
 
 *Where it shows up:* Comparing detectors; Setting a launch bar for detection.
 
@@ -3041,9 +3041,9 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Mixed precision training** — Training with float16 or bfloat16 for most arithmetic and float32 where accuracy matters.
 
-*In plain terms.* The forward and backward passes use the smaller format. A float32 master copy of the weights takes the update. Loss scaling protects small gradients. Model state is still about 16 bytes per parameter with Adam. The saving is in speed and activation memory.
+*In plain terms.* The forward and backward passes use the smaller format. A float32 master copy of the weights can take the update, and loss scaling can protect small gradients. Model state is still about 16 bytes per parameter with Adam. The saving is in speed and activation memory.
 
-*For example.* For 1.5 billion parameters, mixed precision with Adam and float32 with Adam both need about 24 GB of model state.
+*For example.* For 1.5 billion parameters, mixed precision with Adam and float32 with Adam both need about 22.4 GiB of model state.
 
 *Where it shows up:* Speeding up training; Budgeting training memory.
 
@@ -3251,7 +3251,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Object detection** — The vision job that finds each object and draws a box around it, with a label and a score.
 
-*In plain terms.* A detector returns a list of boxes per image. Each box has four corner coordinates, a class and a score. Labelling means drawing every box, so it costs much more than labelling a whole image.
+*In plain terms.* A detector returns a list of boxes per image. Each box has four corner coordinates, a class and a score. Labelling means drawing every box, which takes more work than picking one label for the image.
 
 *For example.* A detector returns 12 boxes on a shelf photo, one per product, each labelled with the product type.
 
@@ -3363,7 +3363,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 *In plain terms.* Plain gradient descent keeps none. Momentum keeps one per parameter. Adam keeps two. With mixed precision, the float32 master weights are counted here too, making 12 bytes per parameter.
 
-*For example.* A 1.5 billion parameter model has 18 GB of optimizer state with mixed precision and Adam (12 bytes each).
+*For example.* A 1.5 billion parameter model has about 16.8 GiB of optimizer state with mixed precision and Adam (12 bytes each).
 
 *Where it shows up:* Budgeting training memory.
 
@@ -3641,7 +3641,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Preprocessing contract** — The exact resize, crop, colour order, scaling and normalisation a set of model weights expects.
 
-*In plain terms.* Each set of pre-trained weights was trained with one preprocessing recipe. Serving must repeat it exactly. A mismatch gives no error, only lower accuracy, so write it down and test it.
+*In plain terms.* Pre-trained weights expect their input prepared in a particular way, and the recipe can differ between weight versions of one network. A mismatch can lower accuracy without raising an error, so write it down and test it.
 
 *For example.* Torchvision's ResNet-50 V2 weights expect resize 232, centre crop 224, then mean (0.485, 0.456, 0.406) and std (0.229, 0.224, 0.225).
 
@@ -4081,7 +4081,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Receptive field** — The patch of the original image that one value in a layer can depend on.
 
-*In plain terms.* Each layer looks at a small window of the layer before it, so the patch grows with depth. Downsampling makes it grow faster. Compare it with the size of what you need to detect.
+*In plain terms.* Each layer looks at a small window of the layer before it, so the patch grows with depth. Downsampling makes it grow faster. The region with real influence is smaller than this theoretical patch. Compare it with the size of what you need to detect.
 
 *For example.* Three stacked 3 by 3 layers at stride 1 have a 7 by 7 receptive field.
 
@@ -4221,9 +4221,9 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Residual connection** — A shortcut that adds a block's input to its output, y = x + F(x), as in ResNet.
 
-*In plain terms.* Instead of replacing its input, each block adds a correction to it. With all-zero weights a residual block passes its input through unchanged. ResNet, built from such blocks, won the 2015 ImageNet challenge.
+*In plain terms.* Instead of replacing its input, each block adds a correction to it. If F(x) is zero, y = x + F(x) returns the input unchanged. An ensemble of ResNets, built from such blocks, won the ILSVRC 2015 classification task.
 
-*For example.* Torchvision's ResNet ends each block with out += identity.
+*For example.* Torchvision's ResNet block adds its input with out += identity, then applies a ReLU.
 
 *Where it shows up:* Reading a backbone's design; Judging depth versus latency.
 
@@ -4239,9 +4239,9 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [The block](./transformers/the-block.md).
 
-**ResNet** — A family of deep convolutional networks built from residual blocks. It won the ILSVRC 2015 ImageNet challenge.
+**ResNet** — A family of deep convolutional networks built from residual blocks. An ensemble of them won the ILSVRC 2015 classification task.
 
-*In plain terms.* ResNets come in depths such as 18, 50, 101 and 152 layers. ResNet-50 is a common baseline backbone: about 25.6 million parameters in torchvision.
+*In plain terms.* ResNets come in depths such as 18, 50, 101 and 152 layers. ResNet-50, the version used in this module, has about 25.6 million parameters in torchvision.
 
 *For example.* A team starts from torchvision's ResNet-50 weights and trains a new 4-class head.
 
@@ -4441,7 +4441,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Segment Anything Model** — Meta's promptable segmentation models. SAM 3 segments objects from points, boxes, masks or a short text phrase.
 
-*In plain terms.* You give a prompt and get masks, boxes and scores back. SAM 3 can segment every instance of a concept named in a short phrase, in images and videos. Its checkpoints need an access request and come under the SAM License.
+*In plain terms.* You give a prompt and get masks, boxes and scores back. SAM 3 can segment every instance of a concept named in a short phrase, in images and videos. Meta released SAM 3.1 in March 2026 with faster multi-object video tracking. The SAM 3 checkpoints need an access request, and the project is under the SAM License.
 
 *For example.* The prompt 'a player in white' returns a mask for each matching player.
 
@@ -4541,7 +4541,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Shape** — The list of axis sizes of a tensor, such as (32, 3, 224, 224).
 
-*In plain terms.* The shape is the contract between the parts of a program. A layer expects one shape and returns another. The product of the sizes is the number of values. Most framework errors are shape errors.
+*In plain terms.* The shape is the contract between the parts of a program. A layer expects one shape and returns another. The product of the sizes is the number of values.
 
 *For example.* A batch of 8 text snippets, 512 tokens each, with a 768-number vector per token has shape (8, 512, 768).
 
@@ -4711,9 +4711,9 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Stride (memory layout)** — How far to move in a tensor's flat storage to step one place along an axis.
 
-*In plain terms.* A tensor is stored as one flat list in row-major order. The strides turn an index into a position in that list. A stride of 0 re-reads the same number, which is how broadcasting can stretch a tensor without copying it.
+*In plain terms.* In the tensors module library, as in new NumPy arrays unless otherwise specified, a new tensor is stored in row-major order. Views can use other strides. The strides turn an index into a position in that list. A stride of 0 re-reads the same number. PyTorch documents that its expand method stretches a size-one axis this way, without allocating new memory.
 
-*For example.* A (1000, 4) table has strides (4, 1). A (4,) vector stretched to (1000, 4) has strides (0, 1).
+*For example.* A (1000, 4) table has strides (4, 1). A (4,) vector can be stretched to (1000, 4) with strides (0, 1).
 
 *Where it shows up:* Understanding views and reshapes; Understanding broadcasting without copies.
 
@@ -4901,7 +4901,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Tensor view** — A tensor that reads the same stored numbers as another, with a different shape or strides.
 
-*In plain terms.* A reshape is a view. It copies nothing, so it is cheap, and a change through one name shows in the other. A copy duplicates the numbers. Know which operations return which.
+*In plain terms.* A reshape returns a view where the memory layout allows it, and a copy otherwise. A change made through a view shows in the original. A copy duplicates the numbers. Know which operations return which.
 
 *For example.* Reshaping a list of 12 numbers into a (3, 4) grid shares the same storage.
 
@@ -5131,7 +5131,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Transfer learning** — Reusing a model trained on one large dataset as the starting point for your task.
 
-*In plain terms.* Few teams train vision models from scratch. They take a pre-trained network and either freeze it and train a small head, or fine-tune some or all of it. How much data you have and how similar it is decide which.
+*In plain terms.* The CS231n course notes say very few people train a whole convolutional network from scratch. They take a pre-trained network and either freeze it and train a small head, or fine-tune some or all of it. How much data you have and how similar it is decide which.
 
 *For example.* An ImageNet-trained ResNet-50, frozen, with a new 4-class layer of 8,196 parameters.
 
@@ -5291,13 +5291,23 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Vision transformer** — A transformer that reads an image as a sequence of patch tokens.
 
-*In plain terms.* A ViT cuts the image into square patches, turns each into a token, adds position information and runs a transformer encoder. Unlike a CNN it builds in no locality. The recommended checkpoints in the ViT authors' repository are pre-trained on ImageNet-21k.
+*In plain terms.* A ViT cuts the image into square patches, turns each into a token, adds position information and runs a transformer encoder. It builds in much less about pictures than a CNN does. The recommended checkpoints in the ViT authors' repository are pre-trained on ImageNet-21k.
 
 *For example.* ViT-B/16 cuts a 224 by 224 image into 196 patches and adds 1 class token: 197 tokens.
 
 *Where it shows up:* Choosing a backbone family; Estimating how cost grows with resolution.
 
 *See:* [CNNs vs. vision transformers](./cnns/cnns-vs-vision-transformers.md).
+
+**Visual token** — A patch of an image counted as one unit of input by a multimodal model, and so a unit of its price.
+
+*In plain terms.* Some multimodal models cut an image into patches and bill each one like a token of text. Anthropic's Claude documentation gives 28 by 28 pixels per visual token, with large images scaled down first (read 2026-12-26).
+
+*For example.* A 1,000 by 1,000 photo is 36 by 36 patches, or 1,296 visual tokens.
+
+*Where it shows up:* Estimating the cost of sending images to a language model.
+
+*See:* [Vision foundation models](./cnns/vision-foundation-models.md).
 
 **Wait state** — A point where a process pauses and persists, waiting for an external event (a human approval, a timer, a message) before continuing.
 

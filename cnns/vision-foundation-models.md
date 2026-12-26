@@ -4,109 +4,97 @@
 
 *Last reviewed: 2026-10 · Volatility: fast*
 
-## TL;DR
+<!-- voice: human -->
 
-A **vision foundation model** is a large model pre-trained on a very large image collection, often without hand-made labels, and meant to be reused for many tasks. This lesson covers three families.
+A marketplace wants every new product photo sent to the right team, whether that is shoes, bags or watches. The plan on the table starts with a labelling project. It might not need to, because there are models already trained on very large image collections that you can try this week. The harder questions are which way of reusing one fits your job, and whether you're allowed to ship it.
 
-- **CLIP** (OpenAI) learns from images paired with captions. You can classify an image by comparing it with text labels you write, with no training. This is **zero-shot** classification.
-- **DINOv2** (Meta) learns image features with no labels. You put a small classifier on top, often a single linear layer. **DINOv3** continues the line with more backbones.
-- **SAM 3** (Meta) segments objects from a prompt: points, boxes, masks, or a short text phrase such as "a player in white".
+A **vision foundation model** is a large model pre-trained on a very large image collection, often without hand-made labels, and meant to be reused for many tasks. You'll meet three families here (CLIP, DINO and SAM) and one neighbouring route, which is sending the image to a multimodal language model. This field moves quickly, so read every name, licence and price below as of 2026-12-26.
 
-These models change the first question. It is no longer "how many images must we label to train?" It is "can a foundation model do this with few labels or none, and are we allowed to ship it?" The licence and the vendor's stated intended use are now part of the technical choice.
-
-This field moves fast. Every model name, licence and figure here is as of 2026-10. Check the source before you build.
-
-> 🎯 **For the product leader**
->
-> **Why it matters** — A foundation model can let a team prototype a vision feature before it labels a training set. It can also carry a licence that forbids your use, or a vendor note that says it is not meant for deployment.
->
-> **What it changes in your decisions** — You try zero-shot or a linear probe before you fund labelling. You check the licence, the access terms and the intended-use statement before the prototype becomes the plan.
->
-> **Ask your eng team** — *"Which foundation model did we try first, what did it score on our test set with no training, and does its licence allow our commercial use?"*
->
-> **Risk if ignored** — A team ships a feature on weights released for non-commercial research. Or it trusts a zero-shot score that looks confident and was never tested on its own images.
-
-## The mental model: three ways to reuse a big model
+## Four ways to reuse a big model
 
 ```mermaid
 flowchart TB
-  NEED["Your vision task"] --> Z["Describe the classes in words<br/>CLIP: zero-shot,<br/>no training"]
+  NEED["Your vision task"] --> Z["Describe the classes in words<br/>CLIP: zero-shot"]
   NEED --> F["Reuse the features<br/>DINOv2 / DINOv3:<br/>train a small head"]
   NEED --> S["Prompt for masks<br/>SAM 3: points, boxes,<br/>or a short phrase"]
-  Z --> T["Test on your images,<br/>check the licence"]
+  NEED --> L["Ask a question about the image<br/>multimodal LLM:<br/>image + text in, text out"]
+  Z --> T["Test on your images,<br/>check the terms"]
   F --> T
   S --> T
+  L --> T
 ```
 
-Think of hiring a contractor who has already seen millions of buildings. You can describe the job in words (zero-shot). You can give a short briefing and a few examples (a small head on frozen features). Or you can point at the parts of a drawing you want traced (prompted segmentation).
+It helps to think of hiring an outside specialist who has already looked at a huge number of pictures. You can describe the categories in words, give a few labelled examples, point at the thing you want outlined, or hand over a photo and ask a question. The comparison breaks because you can't interview the specialist about what they have and haven't seen. OpenAI's own description of CLIP's training data says it is "more representative of people and societies most connected to the internet", and your images may sit outside that.
 
-The analogy breaks because the contractor's experience is its training data, and you cannot interview it. The CLIP model card says the data is "more representative of people and societies most connected to the internet." Your images may sit outside that experience.
+## CLIP compares a picture with sentences
 
-## Mechanics
+**CLIP** learns from images paired with captions. It has one encoder for images and one for text, trained so that a matching pair ends up with similar vectors. To classify a photo, you write one sentence per class, such as "a photo of a shoe", encode the photo and the sentences, and pick the closest sentence. Doing this with classes the model was never trained on as a fixed list is called **zero-shot** classification.
 
-### CLIP: compare an image with text
+OpenAI reports that CLIP "matches the performance of the original ResNet50 on ImageNet 'zero-shot' without using any of the original 1.28M labeled examples". The same project's model card is far more cautious. It says "any deployed use case of the model", commercial or not, "is currently out of scope". Certain surveillance and facial-recognition uses always are, and use should be limited to English. It also names fine-grained classification and counting objects as weak spots. The code repository carries the permissive MIT licence, and that doesn't cancel the card's warning.
 
-CLIP has two encoders, one for images and one for text. Training pulls matching image and caption pairs together. To classify, you write one prompt per class, such as "a photo of a {label}". CLIP encodes the image and each prompt. The class whose text vector is most similar to the image vector wins. The README's example multiplies the similarities by 100 and applies a softmax to get probabilities.
+## DINO gives you features to build on
 
-The README reports that CLIP "matches the performance of the original ResNet50 on ImageNet 'zero-shot' without using any of the original 1.28M labeled examples." The model card lists limits. CLIP struggles with fine-grained classification and counting objects. Its performance and biases depend on how the classes are worded and chosen.
+Meta's **DINOv2** was "pretrained on a dataset of 142 M images without using any labels or annotations". Its authors say the features work "with classifiers as simple as linear layers" and perform well across domains without fine-tuning. That makes it a natural frozen backbone for the approach in [Transfer learning and labels](./transfer-learning-and-labels.md). You still need labels for your classes, but only the small final layer has to learn from them.
 
-### DINOv2 and DINOv3: reusable features
+**DINOv3** continues the line. It offers ViT and ConvNeXt backbones pre-trained on web images, plus ViT backbones pre-trained on satellite imagery, ranging from 21 million parameters to 6,716 million. The satellite ones are a useful reminder to ask what a model was trained on, and not only how big it is. To get DINOv3 weights you request access, and links arrive by email once you're accepted.
 
-DINOv2 was "pretrained on a dataset of 142 M images without using any labels or annotations." Its README says the features work "with classifiers as simple as linear layers" across many tasks "without any requirement for fine-tuning." That makes it a strong frozen backbone for [transfer learning](./transfer-learning-and-labels.md). The DINOv2 README describes DINOv3 as "continuing this line of work." The DINOv3 README offers ViT and ConvNeXt backbones pre-trained on a web dataset, plus ViT backbones pre-trained on satellite imagery.
+## SAM cuts out what you point at
 
-### SAM 3: segment from a prompt
+**SAM** stands for Segment Anything Model. Meta describes **SAM 3** as "a unified foundation model for promptable segmentation in images and videos". You prompt it with points, boxes, masks or a short phrase, and it returns masks. What it adds over SAM 2 is finding every instance of a concept you name, such as "a player in white". Meta reports that it reaches 75 to 80% of human performance on SA-CO, a benchmark Meta built itself, so weigh that figure accordingly. The README lists among its prerequisites a GPU (graphics processor) that supports CUDA, NVIDIA's computing platform, and you request access to the weights on Hugging Face.
 
-SAM 3 is "a unified foundation model for promptable segmentation in images and videos." It can "detect, segment, and track objects using text or visual prompts such as points, boxes, and masks." Compared with SAM 2, it adds the ability to segment every instance of a concept given by a short text phrase. Meta reports that it reaches 75 to 80% of human performance on a new benchmark it built. The README's image example returns masks, boxes and scores for a text prompt.
+Meta released **SAM 3.1** on 27 March 2026, with new weights and a way of tracking many objects in video together. The release notes report about a 7 times speedup at 128 objects on a single H100 GPU, compared with the November 2025 release. The project's front page says it is faster "without sacrificing accuracy". The table in the release notes is more mixed. Several video scores went up, and some went down, for example from 36.3 to 34.3 on a video benchmark called LVVIS and from 57.4 to 56.6 on YTVIS21. That is worth remembering whenever a new version is announced: read the row that looks like your task.
 
-### Licences, access and intended use (as of 2026-10)
+## Sending the image to a multimodal LLM
 
-| Model | Code and weights licence | Access | Vendor's note on use |
+A **multimodal LLM** is a language model that accepts images as well as text. You send the photo with an instruction in plain English, such as "Is this a shoe, a bag or a watch? Say unsure if you can't tell", and you get text back. There is no training step and no class list to build into a model, which makes it a quick way to test whether a task is possible at all.
+
+The cost is counted in tokens, and Anthropic's Claude is a concrete example (its documentation as read on 2026-12-26). Claude splits an image into 28 by 28 pixel patches, each one a **visual token**. An image therefore costs the width divided by 28, rounded up, times the height divided by 28, rounded up. A 1,000 by 1,000 photo is 1,296 tokens. Larger images are scaled down first, to a limit that depends on the model. The documentation gives about $5.18 for 1,000 such photos on Claude Opus 5.6 and about $1.30 on Claude Haiku 4.5. You also pay for your instruction and for the answer.
+
+The same page lists limits that should shape your design. Counts may be approximate, especially with many small objects. Positions and coordinates are approximate. The model can make mistakes on low-quality, rotated or very small images under 200 pixels. It will not name people, and it isn't designed to read complex diagnostic scans such as CT scans. Claude also receives no image metadata, so turn photos the right way up before you send them.
+
+Here is the lesson's own rule of thumb. Try this route when the job needs reading or judgment across many kinds of image and your volume is modest. Lean to a specialised model when you need exact counts or tight boxes, when the image can't leave the device, or when volume makes the per-image price add up.
+
+## Licences and access
+
+| Model | Licence | How you get it | Note |
 | --- | --- | --- | --- |
-| CLIP | MIT licence in the repository | Open download | The model card says "any deployed use case of the model … is currently out of scope", and certain surveillance and facial-recognition uses always are |
-| DINOv2 | Apache License 2.0 for code and weights | Open download | Some later variants in the same repository, such as XRay-DINO, carry the FAIR Noncommercial Research License |
-| DINOv3 | The DINOv3 License | Request access; links sent by e-mail once accepted | Read the licence terms for your use |
-| SAM 3 | The SAM License | Request access on Hugging Face, then authenticate | Read the licence terms for your use |
+| CLIP | MIT, in the code repository | Downloaded by the library | Model card rules out deployed use |
+| DINOv2 | Apache 2.0 for code and weights | Direct download links | XRay-DINO weights are non-commercial, and Cell-DINO is research use only |
+| DINOv3 | DINOv3 License | Access request | Meta's own terms |
+| SAM 3 | SAM License | Access request on Hugging Face | Meta's own terms |
 
-The point of the table is not the rows. It is the habit of making one. Two models in one repository can carry different licences.
+The DINOv3 and SAM licences are royalty-free. Both require you to pass on the same terms if you distribute the model or work derived from it. Both forbid certain uses tied to trade controls, including military ones, and both say Meta may change the terms. Have a lawyer read the one you plan to use. The habit to build is a table like this for your own shortlist, because two sets of weights in one repository can carry different licences.
 
-## Worked example: a zero-shot score that looks too sure
+## Worked example: a score that looks too sure
 
-*This example is illustrative. The similarity values are assumed, not produced by a real model. The method follows CLIP's README.*
+*This example is invented. The similarity values, photo counts and volumes are assumed, and no model produced them. The scoring method follows CLIP's published code.*
 
-A marketplace wants to route product photos to three teams: shoes, bags and watches. Before labelling anything, the team tries CLIP zero-shot with the prompts "a photo of a shoe", "a photo of a bag" and "a photo of a watch".
+The marketplace tries CLIP zero-shot with "a photo of a shoe", "a photo of a bag" and "a photo of a watch". For one photo, assume the similarities come out at 0.31, 0.27 and 0.22.
 
-**Case A.** For one photo the assumed similarities are 0.31, 0.27 and 0.22.
+CLIP's code multiplies these by 100, giving 31, 27 and 22, and then applies softmax, which turns a list of scores into probabilities that add to 1. Subtract the largest to get 0, −4 and −9, raise the number e to each, and divide by the total. The result is **0.982, 0.018 and 0.0001**. The model looks 98% sure, although its top two raw scores differ by only 0.04.
 
-1. Multiply by 100: 31, 27 and 22.
-2. Softmax. Subtract the largest, giving 0, −4 and −9. Raise e to each: 1, 0.0183 and 0.0001.
-3. Divide by their sum. The probabilities are **0.982, 0.018 and 0.0001**.
+Now assume another photo scores 0.29, 0.28 and 0.27. The same steps give **0.665, 0.245 and 0.090**, so this time it hedges.
 
-The model looks 98% sure. The raw similarities differed by only 0.04. The factor of 100 turns small gaps into near-certainty.
+The team shouldn't route on the printed probability alone. They set aside 300 labelled photos as a test set, 100 per class, measure accuracy for each class and choose a threshold below which a person decides. Then they read the model card and see that deploying CLIP is out of scope. For production they compare a linear probe on DINOv2 features, trained on separate labelled photos, against a multimodal LLM, and score both on the same 300.
 
-**Case B.** Another photo scores 0.29, 0.28 and 0.27. The same steps give **0.665, 0.245 and 0.090**. This time the model hedges.
+Price is part of that comparison. Assume 200,000 photos a month, each 1,000 by 1,000. The image tokens alone then come to about $259 a month on Claude Haiku 4.5 and $1,037 on Claude Opus 5.6. A self-hosted probe has its own serving bill, which the team has to measure.
 
-**The decision.** The team does not route on the probability alone. It labels 300 photos as a test set (assumed), measures accuracy per class, and picks a threshold below which a person decides. It then checks the CLIP model card. Deployment is out of scope there, so for production the team compares a model whose licence and stated use fit, such as a DINOv2 backbone with a linear probe trained on the same 300 photos plus more.
+## What each route costs you
 
-## Tradeoffs and decisions
+Zero-shot needs no training labels and is fast to try, but its results move when you reword a class. A trained head needs labelled examples and can fit your categories more closely. Prompted segmentation gives you masks without training, yet you carry a large model and Meta's terms. A multimodal LLM is flexible, though you pay on every image, and the image has to travel to wherever the model runs. All four need a labelled test set from your own images, and none of them lets you skip it.
 
-- **Zero-shot vs. a trained head.** Zero-shot needs no labels and is fast to try. A small head on frozen features needs some labelled training images and can fit your classes better. Both need a labelled test set.
-- **General vs. specialised.** Foundation models know common scenes. Medical, industrial or satellite images may sit outside their training data. DINOv3's satellite backbones exist for this reason.
-- **Capability vs. licence.** The most capable checkpoint may have the most restrictive terms. A permissive, slightly weaker model can be the better product choice.
-- **Size vs. serving cost.** Foundation backbones range from small to very large. DINOv3 lists backbones from 21 million parameters (ViT-S/16 distilled) to 6,716 million (ViT-7B/16). Size up only when a smaller one misses the bar.
-- **Prompt wording vs. stability.** Zero-shot results shift with how the classes are worded. That makes them easy to tune and easy to break.
+## Where it goes wrong
 
-## Failure modes
+- **A licence found at launch.** The prototype used weights you may not ship, and the work starts again.
+- **Confident scores taken at face value.** Softmax can make a small gap look like certainty.
+- **Wording drift.** Someone edits a class sentence, results shift, and no test notices.
+- **Bias in the categories.** The CLIP model card says performance and biases "can depend significantly on class design".
+- **Images unlike the training data.** Everyday-photo features may do poorly on X-rays or wafer scans.
+- **Counting on a model that says it can't count well.** Both CLIP's card and Claude's documentation flag it.
 
-- **A licence found at launch.** The prototype used weights the company may not ship. The work restarts.
-- **Confident zero-shot scores trusted.** The softmax makes small gaps look certain. Errors pass with 98% "confidence".
-- **Wording drift.** Someone edits a class prompt. Results change across the board, and no test catches it.
-- **Bias in the classes.** The CLIP model card reports that its performance and biases "can depend significantly on class design." A product that classifies people inherits this.
-- **Fine detail and counting.** The CLIP model card names fine-grained classification and counting as weak spots. A feature that needs either fails quietly.
-- **Domain gap.** Everyday-photo features do poorly on X-rays or wafers. The team mistakes this for a labelling problem.
+## Run it yourself
 
-## Under the hood
-
-CLIP zero-shot, from its README (abridged). It runs with the `clip` package installed. This lesson does not run it.
+This is CLIP's zero-shot step, abridged from its README. It needs the `clip` package and isn't run by this module.
 
 ```python
 model, preprocess = clip.load('ViT-B/32', device)
@@ -119,10 +107,11 @@ text_features /= text_features.norm(dim=-1, keepdim=True)
 similarity = (100.0 * image_features @ text_features.T).softmax(dim=-1)
 ```
 
-The two `norm` lines make every vector length 1, so the matrix multiply gives cosine similarities. The worked example's arithmetic in plain Python:
+And this is the arithmetic from the worked example in plain Python, which runs with no install.
 
 ```python
 import math
+
 def probs(sims, scale=100.0):
     logits = [scale * s for s in sims]
     top = max(logits)
@@ -131,32 +120,41 @@ def probs(sims, scale=100.0):
 
 assert [round(p, 3) for p in probs([0.31, 0.27, 0.22])] == [0.982, 0.018, 0.0]
 assert [round(p, 3) for p in probs([0.29, 0.28, 0.27])] == [0.665, 0.245, 0.09]
+
+tokens = math.ceil(1000 / 28) * math.ceil(1000 / 28)
+assert tokens == 1296
+# $ per million input tokens: Haiku 4.5 is 1, Opus 5.6 is 4
+assert [round(200_000 * tokens * price / 1_000_000, 2) for price in (1, 4)] == [259.2, 1036.8]
 ```
 
-SAM 3 on an image, from its README: build the model, call `processor.set_image(image)`, then `processor.set_text_prompt(state=inference_state, prompt=...)`. The output holds `masks`, `boxes` and `scores`.
+## What to do next
 
-## Practitioner checklist
+- [ ] Try zero-shot, a linear probe or a multimodal LLM before you fund a large labelling job.
+- [ ] Build a small labelled test set from your own images first.
+- [ ] Set a threshold below which a person decides.
+- [ ] Read the licence, access terms and intended-use note for the exact weights.
+- [ ] Version your class sentences and prompts, and test them like code.
+- [ ] Check results across the groups of people or products you serve.
 
-- [ ] Did we try zero-shot or a linear probe on a foundation model before funding labels?
-- [ ] Do we have a labelled test set from our own images, even a small one?
-- [ ] Have we set a threshold below which a person decides, instead of trusting the softmax?
-- [ ] Have we read the licence, the access terms and the intended-use note for the exact checkpoint?
-- [ ] Are class prompts versioned and tested like code?
-- [ ] Have we checked performance across the groups our product serves?
+Then ask your engineering team: which of these did we try first, what did it score on our own images, and do its terms allow what we plan to do?
 
 ## Related lessons
 
-- [Transfer learning and labels](./transfer-learning-and-labels.md) — frozen features and linear probes.
-- [CNNs vs. vision transformers](./cnns-vs-vision-transformers.md) — the backbones these models use.
-- [Embeddings and semantic search](../rag-vector-databases/embeddings-and-semantic-search.md) — searching by vector similarity, the same idea CLIP uses.
-- [Build, buy, or fine-tune](../generative-ai/build-buy-or-fine-tune.md) — the same decision for generative models.
-- [Governance, audit and compliance](../ai-security-and-guardrails/governance-audit-and-compliance.md) — making licence and use checks part of the process.
+- [Transfer learning and labels](./transfer-learning-and-labels.md): frozen features and linear probes.
+- [CNNs vs. vision transformers](./cnns-vs-vision-transformers.md): the backbones these models use.
+- [Embeddings and semantic search](../rag-vector-databases/embeddings-and-semantic-search.md): comparing vectors by similarity.
+- [The modalities](../generative-ai/the-modalities.md): making images rather than reading them.
+- [Build, buy, or fine-tune](../generative-ai/build-buy-or-fine-tune.md): the same decision for generative models.
+- [Governance, audit and compliance](../ai-security-and-guardrails/governance-audit-and-compliance.md): making licence checks part of the process.
 
 ## Sources
 
-- OpenAI, *CLIP* README ([GitHub, main branch](https://github.com/openai/CLIP/blob/main/README.md)): CLIP trained on image and text pairs; matching the original ResNet-50 on ImageNet zero-shot without the 1.28M labelled examples; the zero-shot code with the "a photo of a {c}" prompt, normalised features and the factor of 100 before the softmax. The repository's LICENSE file is the MIT License. Read 2026-10.
-- OpenAI, *CLIP* model card ([GitHub, main branch](https://github.com/openai/CLIP/blob/main/model-card.md)): image and text encoders trained with a contrastive loss; "any deployed use case of the model … is currently out of scope"; surveillance and facial-recognition uses always out of scope; data skewed toward people "most connected to the internet"; weaknesses in fine-grained classification and counting; performance and biases depending on class design. Read 2026-10.
-- Meta AI Research (FAIR), *DINOv2* README ([GitHub, main branch](https://github.com/facebookresearch/dinov2/blob/main/README.md)): pre-trained on 142 M images without labels; features usable with linear classifiers without fine-tuning; DINOv3 described as "continuing this line of work"; code and weights under Apache License 2.0; XRay-DINO and Cell-DINO weights under the FAIR Noncommercial Research License. Read 2026-10.
-- Meta AI Research, *DINOv3* README ([GitHub, main branch](https://github.com/facebookresearch/dinov3/blob/main/README.md)): ViT and ConvNeXt backbones pre-trained on a web dataset, ViT backbones pre-trained on a satellite dataset, backbones from 21M parameters (ViT-S/16 distilled) to 6,716M (ViT-7B/16); weights by access request; code and weights under the DINOv3 License. Read 2026-10.
-- Meta, *SAM 3* README ([GitHub, main branch](https://github.com/facebookresearch/sam3/blob/main/README.md)): promptable segmentation in images and videos from text or visual prompts; segmenting all instances of a concept from a short phrase, with "a player in white" as an example prompt; 75 to 80% of human performance on Meta's new benchmark; access requested on Hugging Face; the SAM License; the image usage example. Read 2026-10.
-- The marketplace example and its similarity values are invented. The arithmetic is shown and checked in the lesson.
+- OpenAI, [*CLIP* README](https://github.com/openai/CLIP/blob/main/README.md), introduction, "Usage", "API" and "Zero-Shot Prediction": trained on image and text pairs; matching the original ResNet-50 on ImageNet zero-shot without the 1.28M labelled examples; `clip.load` downloads the model; the code with "a photo of a {c}", normalised features and the factor of 100 before softmax. The [LICENSE](https://github.com/openai/CLIP/blob/main/LICENSE) file is MIT (undated page, read 2026-12-26).
+- OpenAI, [*CLIP* model card](https://github.com/openai/CLIP/blob/main/model-card.md), sections "Model Type", "Out-of-Scope Use Cases", "Data" and "Limitations": contrastive training of image and text encoders; deployed use out of scope; surveillance and facial recognition; English only; data skew; fine-grained classification, counting and class design (undated page, read 2026-12-26).
+- Meta AI Research, [*DINOv2* README](https://github.com/facebookresearch/dinov2/blob/main/README.md), the introduction and the "Pretrained models", "XRay-DINO", "DINOv2 for Biology" and "License" sections: 142 M images without labels; linear classifiers without fine-tuning; download links; Apache 2.0; the FAIR Noncommercial Research License for XRay-DINO weights; Cell-DINO code and weights "intended for research use only" (undated page, read 2026-12-26).
+- Meta AI Research, [*DINOv3* README](https://github.com/facebookresearch/dinov3/blob/main/README.md), sections "Pretrained models" and "License", and [*DINOv3 License*](https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md), dated 19 August 2025: web and satellite backbones, 21M to 6,716M parameters, access by request; royalty-free grant, redistribution under the same terms, trade-control restrictions, modification clause (as of 2026-12-26).
+- Meta, [*SAM 3* README](https://github.com/facebookresearch/sam3/blob/main/README.md), introduction, "Latest updates", "Installation", "Getting Started" and "License": the quoted description; prompts; all instances of a concept; 75 to 80% of human performance on SA-CO; CUDA GPU; access request on Hugging Face; SAM 3.1 "without sacrificing accuracy" (as of 2026-12-26).
+- Meta, [*SAM 3.1* release notes](https://github.com/facebookresearch/sam3/blob/main/RELEASE_SAM3p1.md), dated 27 March 2026: Object Multiplex; about 7 times speedup at 128 objects on one H100 against the November 2025 release; the video benchmark tables, including LVVIS 36.3 to 34.3 and YTVIS21 57.4 to 56.6 (as of 2026-12-26).
+- Meta, [*SAM License*](https://github.com/facebookresearch/sam3/blob/main/LICENSE), dated 19 November 2025: royalty-free grant, redistribution under the same terms, trade-control restrictions, modification clause (as of 2026-12-26).
+- Anthropic, [*Vision*](https://platform.claude.com/docs/en/build-with-claude/vision), sections "Resolution and token cost" and "Limitations", and the FAQ on image metadata: 28 by 28 patches; the token formula; downscaling; the Haiku 4.5 ($1 per million input tokens) and Opus 5.6 ($4) cost examples; the listed limitations (undated page, read 2026-12-26).
+- The marketplace, its similarity values, photo counts and volume are invented. The arithmetic is shown in the lesson.

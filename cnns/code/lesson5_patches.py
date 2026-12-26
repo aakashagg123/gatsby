@@ -58,6 +58,7 @@ def main():
 
     # 3. A convolution layer at the same two sizes grows 4x (lesson 2).
     conv = lambda side: 2 * side * side * 64 * 3 * 3 * 3
+    assert (conv(224), conv(448)) == (173_408_256, 693_633_024)
     assert conv(448) == 4 * conv(224)
 
     # 4. One 16 x 16 RGB patch is 768 numbers.
@@ -72,6 +73,18 @@ def main():
     b = conv_patch_embed(img, p, weights)
     assert len(a) == len(b) == vit_tokens(8, 4, class_token=False) == 4
     assert max(abs(x - y) for ra, rb in zip(a, b) for x, y in zip(ra, rb)) < 1e-12
+
+    # 6. Ratios quoted from torchvision's listed figures (read 2026-12-26).
+    #    name: (parameters, listed "GFLOPS", top-1 %, input side)
+    convnext = (28_589_128, 4.456, 82.520, 224)
+    vit = (86_567_656, 17.564, 81.072, 224)
+    vit384 = (86_859_496, 55.484, 85.304, 384)
+    assert 1.4 < convnext[2] - vit[2] < 1.5
+    assert round(vit[1] / convnext[1], 1) == 3.9
+    assert round(vit384[1] / convnext[1]) == 12
+    assert round(vit384[2] - convnext[2], 1) == 2.8
+    assert round(vit384[3] ** 2 / vit[3] ** 2, 2) == 2.94
+    assert round(vit384[1] / vit[1], 2) == 3.16
     print("all lesson 5 checks pass")
 
 
