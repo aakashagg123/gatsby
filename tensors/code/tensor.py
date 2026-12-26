@@ -128,8 +128,9 @@ class Tensor:
         return Tensor(self._broadcast_data(shape), shape)
 
     def broadcast_strides(self, shape):
-        """The strides a real library uses to stretch this tensor to `shape` without copying:
-        a stride of 0 on a stretched axis reads the same number again and again."""
+        """Strides that stretch this tensor to `shape`: a stride of 0 on a stretched axis reads
+        the same number again and again. A real library can use them to avoid a copy. This module
+        uses them in `_broadcast_data`, which still builds a full-size copy to keep the code simple."""
         pad = (1,) * (len(shape) - self.rank) + self.shape
         own = (0,) * (len(shape) - self.rank) + self.strides
         return tuple(0 if p == 1 and s != 1 else st for p, st, s in zip(pad, own, shape))

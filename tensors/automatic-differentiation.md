@@ -67,7 +67,7 @@ We build the churn network from the machine learning module out of our own small
 | Intact graph | 0.816 | 0.385 | yes |
 | Cut graph | 0.816 | 0.396 | no |
 
-Look at how close those two losses are. The broken network ends 0.011 behind, so a team watching only the loss curve would have little reason to suspect anything. On a bigger model the gap could be larger or smaller, and you can't tell which from the curve.
+Look at how close those two losses are. The broken network ends about 0.01 behind, so a team watching only the loss curve would have little reason to suspect anything. On a bigger model the gap could be larger or smaller, and you can't tell which from the curve.
 
 ## What you trade
 
@@ -104,7 +104,7 @@ def matmul(a, b):
     return Var(a.value.matmul(b.value), (a, b), back)
 ```
 
-Run `python3 tensors/code/lesson5_autograd.py`. The cut is one line, `h = Var(h.value)`, a copy with no history. It is worth seeing how innocent that line looks.
+Run `python3 tensors/code/lesson5_autograd.py`. The cut is one line, `h = Var(h.value)`, a new node with no history. It is worth seeing how innocent that line looks.
 
 ## What to do next
 

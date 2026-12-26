@@ -2482,7 +2482,7 @@ GLOSSARY = [
  {
  "k":'broadcasting',"t":'Broadcasting',"cat":"Tensors",
  "short":'The rule that lets tensors of different shapes combine by stretching the smaller one.',
- "fp":'Line the shapes up from the right. Each pair of sizes must be equal, or one must be 1, or one must be missing. The small tensor is stretched to fit, usually without a copy. A wrong axis can still have a legal shape, so a bug can pass without an error.',
+ "fp":'Line the shapes up from the right. Each pair of sizes must be equal, or one must be 1, or one must be missing. The small tensor is stretched to fit, and a real library can do that without copying it. A wrong axis can still have a legal shape, so a bug can pass without an error.',
  "example":'Subtracting a (4,) vector of column means from a (1000, 4) table works. Subtracting a (300, 1) column from a (300,) vector gives a (300, 300) result.',
  "uses":['Adding a bias to every row', 'Finding a silent shape bug'],
  "see":('Operations and broadcasting', 'tensors/operations-and-broadcasting.md'),
@@ -2491,8 +2491,8 @@ GLOSSARY = [
  {
  "k":'tensor-stride',"t":'Stride (memory layout)',"aliases":["strides"],"cat":"Tensors",
  "short":"How far to move in a tensor's flat storage to step one place along an axis.",
- "fp":'A tensor is stored as one flat list in row-major order. The strides turn an index into a position in that list. A stride of 0 re-reads the same number, which is how broadcasting can stretch a tensor without copying it.',
- "example":'A (1000, 4) table has strides (4, 1). A (4,) vector stretched to (1000, 4) has strides (0, 1).',
+ "fp":'A tensor is stored as one flat list in row-major order. The strides turn an index into a position in that list. A stride of 0 re-reads the same number. PyTorch documents that its expand method stretches a size-one axis this way, without allocating new memory.',
+ "example":'A (1000, 4) table has strides (4, 1). A (4,) vector can be stretched to (1000, 4) with strides (0, 1).',
  "uses":['Understanding views and reshapes', 'Understanding broadcasting without copies'],
  "see":('What a tensor is: shape, rank and dtype', 'tensors/what-a-tensor-is.md'),
  "related":['tensor', 'broadcasting', 'tensor-view'],
@@ -2536,7 +2536,7 @@ GLOSSARY = [
  {
  "k":'arithmetic-intensity',"t":'Arithmetic intensity',"cat":"Tensors",
  "short":'The FLOPs an operation does per byte it moves from memory.',
- "fp":"If an operation does fewer FLOPs per byte than the hardware's ratio of compute to memory speed, it waits on memory. A matrix-vector product, where one size is 1, always has an intensity below 1. A big batch raises it, because each weight is reused.",
+ "fp":"If an operation does fewer FLOPs per byte than the hardware's ratio of compute to memory speed, it waits on memory. For numbers of 16 bits or more, a matrix-vector product, where one outer size is 1, has an intensity below 1. A big batch raises it, because each weight is reused.",
  "example":'For a 4,096 by 4,096 float16 layer, one input does about 1 FLOP per byte moved. A batch of 512 does about 410.',
  "uses":['Explaining why serving one request at a time is costly', 'Choosing a batch size'],
  "see":('Matrix multiplication: the workhorse', 'tensors/matrix-multiplication.md'),
@@ -2563,7 +2563,7 @@ GLOSSARY = [
  {
  "k":'float16',"t":'float16',"aliases":["half precision"],"cat":"Tensors",
  "short":'A 16-bit floating-point format with a small range and fine precision.',
- "fp":'It has 5 exponent bits and 10 fraction bits. Its largest value is 65,504, and values below about 3 × 10^-8 round to zero. Training in float16 may need loss scaling and a float32 master copy of the weights.',
+ "fp":'It has 5 exponent bits and 10 fraction bits. Its largest value is 65,504, and any value smaller than 2^-24, about 6 × 10^-8, becomes zero. Training in float16 may need loss scaling and a float32 master copy of the weights.',
  "example":'Adding 0.0001 to 1.0 ten thousand times in float16 leaves 1.0, because the smallest step near 1.0 is about 0.001.',
  "uses":['Halving memory', 'Understanding why gradients vanish in low precision'],
  "see":('Batching, memory and precision', 'tensors/batching-memory-and-precision.md'),
@@ -2663,7 +2663,7 @@ GLOSSARY = [
  "k":'gradient-check',"t":'Gradient check',"aliases":["numerical gradient"],"cat":"Tensors",
  "short":'Comparing an automatic gradient with a slow numerical slope to catch a wrong backward rule.',
  "fp":'Nudge one weight up and down by a tiny amount, measure how the loss moves, and compare with the gradient from the backward pass. They should agree to many digits. It is the standard test for a new or custom layer.',
- "example":'Autograd and a numerical slope agreed to 3 × 10^-10 on four weights of the churn network.',
+ "example":'Autograd and a numerical slope agreed to better than 10^-9 on four weights of the churn network.',
  "uses":['Testing a custom layer'],
  "see":('Automatic differentiation', 'tensors/automatic-differentiation.md'),
  "related":['automatic-differentiation', 'computational-graph'],

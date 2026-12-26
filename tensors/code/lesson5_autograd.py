@@ -117,7 +117,7 @@ class Net:
     def loss(self, x, labels, detach_hidden=False):
         h = tanh(add(matmul(Var(x), self.w1), self.b1))
         if detach_hidden:
-            h = Var(h.value)                      # a copy with no history: the graph is cut here
+            h = Var(h.value)                      # a new node with no history: the graph is cut here
         p = sigmoid_op(add(matmul(h, self.w2), self.b2))
         return log_loss(p, labels), h, p
 

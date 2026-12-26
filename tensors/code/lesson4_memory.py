@@ -7,7 +7,7 @@ Run: python3 lesson4_memory.py
 import math
 import struct
 
-GiB = 2 ** 30   # binary gigabytes. Papers often quote decimal GiB (10^9 bytes).
+GiB = 2 ** 30   # binary gigabytes. Papers often quote decimal GB (10^9 bytes).
 
 # Bytes of "model state" per parameter, for each training setup. Each part is listed.
 SCHEMES = {

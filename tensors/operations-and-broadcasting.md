@@ -21,7 +21,7 @@ Reductions deserve a second look, because choosing the axis is choosing what get
 ```mermaid
 flowchart LR
   A["TABLE<br/>(1000, 4)"] --> OP["subtract"]
-  B["COLUMN MEANS<br/>(4,)"] -->|"stretched down 1000 rows<br/>(no copy: stride 0)"| OP
+  B["COLUMN MEANS<br/>(4,)"] -->|"stretched down 1000 rows<br/>(a real library can avoid a copy)"| OP
   OP --> C["CENTERED TABLE<br/>(1000, 4)"]
 ```
 
@@ -37,7 +37,7 @@ Labels             (300,)     ->  works, but the result is (300, 300)
 
 The second case is legal and almost certainly unintended. It pairs every prediction with every label. PyTorch's own broadcasting notes make the same point with a small case, where adding shapes `(4, 1)` and `(4,)` produces a `(4, 4)` result.
 
-The stretching doesn't have to copy anything. NumPy's documentation calls the analogy "only conceptual", because the smaller array is reused. One way to do that is a stride of 0, which reads the same number again at each step, and the code below does exactly that. The result can still be large. NumPy warns that broadcasting is sometimes a bad idea because it uses memory inefficiently, and our `(300, 300)` result holds 90,000 numbers where 300 were meant.
+The stretching doesn't have to copy anything. NumPy's documentation calls the analogy "only conceptual", because the smaller array is reused. One way to avoid the copy is a stride of 0, and PyTorch documents that its `expand` method stretches a size-one axis that way, without allocating new memory. Our small library works out those strides but then builds a full-size copy, to keep the code simple. The result of an operation can also be large. NumPy warns that broadcasting is sometimes a bad idea because it uses memory inefficiently, and our `(300, 300)` result holds 90,000 numbers where 300 were meant.
 
 ## Worked example: two silent bugs and one loud one
 
@@ -110,5 +110,6 @@ Run `python3 tensors/code/lesson2_broadcasting.py`. If NumPy is installed, `tens
 
 - NumPy v2.5 manual, [Broadcasting](https://numpy.org/doc/stable/user/basics.broadcasting.html), as of 2026-12-26: the introduction and "General broadcasting rules". The trailing-dimension rule, missing dimensions treated as size one, the stretching analogy being "only conceptual", and broadcasting sometimes using memory inefficiently.
 - PyTorch 2.16 documentation, [Broadcasting semantics](https://docs.pytorch.org/docs/2.16/notes/broadcasting.html), as of 2026-12-26: "General semantics", and "Backwards compatibility" for the `(4, 1)` plus `(4,)` result of size `(4, 4)`.
+- PyTorch 2.16 documentation, [torch.Tensor.expand](https://docs.pytorch.org/docs/2.16/generated/torch.Tensor.expand.html), as of 2026-12-26: expanding does not allocate new memory; a size-one dimension is expanded by setting its stride to 0.
 - PyTorch source, release 2.10.0, [`torch/nn/functional.py`](https://github.com/pytorch/pytorch/blob/v2.10.0/torch/nn/functional.py), as of 2026-12-26: `mse_loss` warns when `target.size()` differs from `input.size()`.
 - The churn data, the tables, the predictions and every loss value are invented and come from `tensors/code/lesson2_broadcasting.py`.

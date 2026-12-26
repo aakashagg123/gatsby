@@ -115,7 +115,7 @@ Run `python3 tensors/code/lesson1_shapes.py`. It builds the invented churn table
 ## Sources
 
 - NumPy v2.5 manual, [Copies and views](https://numpy.org/doc/stable/user/basics.copies.html), as of 2026-12-26: sections "View" and "Other operations". A view changes metadata such as strides without changing the data buffer, changes through it show in the original, and `reshape` creates a view where possible or a copy otherwise, for example after a transpose.
-- NumPy v2.5 manual, [The N-dimensional array (ndarray)](https://numpy.org/doc/stable/reference/arrays.ndarray.html), as of 2026-12-26: section "Memory layout". Strides, the row-major scheme, and new arrays being row-major unless otherwise specified.
+- NumPy v2.5 manual, [The N-dimensional array (ndarray)](https://numpy.org/doc/stable/reference/arrays.ndarray.html), as of 2026-12-26: section "Internal memory layout of an ndarray". Strides, the row-major scheme, and new arrays being row-major unless otherwise specified.
 - PyTorch 2.16 documentation, [Conv2d](https://docs.pytorch.org/docs/2.16/generated/torch.nn.Conv2d.html), as of 2026-12-26: "Shape", input `(N, C_in, H_in, W_in)` or `(C_in, H_in, W_in)`.
 - Keras documentation, [Conv2D layer](https://keras.io/api/layers/convolution_layers/convolution2d/), as of 2026-12-26: the `data_format` argument, which is `"channels_last"` if you never set it in the Keras config.
 - PyTorch 2.16 documentation, [Linear](https://docs.pytorch.org/docs/2.16/generated/torch.nn.Linear.html), as of 2026-12-26: "Shape", any number of leading dimensions.

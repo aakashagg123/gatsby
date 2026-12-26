@@ -126,7 +126,7 @@
 </tr>
 </tbody>
 </table>
-<p>Look at how close those two losses are. The broken network ends 0.011 behind, so a team watching only the loss curve would have little reason to suspect anything. On a bigger model the gap could be larger or smaller, and you can't tell which from the curve.</p>
+<p>Look at how close those two losses are. The broken network ends about 0.01 behind, so a team watching only the loss curve would have little reason to suspect anything. On a bigger model the gap could be larger or smaller, and you can't tell which from the curve.</p>
 <h2 id="what-you-trade">What you trade</h2>
 <p>Keeping the activations makes the backward pass quick and costs memory, while recomputing some of them does the reverse. Automatic gradients let you change an architecture without deriving anything by hand. When your team does write its own backward rule, to save memory or time, that rule needs a test against a numerical slope, because a wrong one still produces plausible updates.</p>
 <h2 id="where-it-goes-wrong">Where it goes wrong</h2>
@@ -156,7 +156,7 @@ def matmul(a, b):
         b._accumulate(a.value.transpose().matmul(g))
     return Var(a.value.matmul(b.value), (a, b), back)
 </code></pre>
-<p>Run <code>python3 tensors/code/lesson5_autograd.py</code>. The cut is one line, <code>h = Var(h.value)</code>, a copy with no history. It is worth seeing how innocent that line looks.</p>
+<p>Run <code>python3 tensors/code/lesson5_autograd.py</code>. The cut is one line, <code>h = Var(h.value)</code>, a new node with no history. It is worth seeing how innocent that line looks.</p>
 <h2 id="what-to-do-next">What to do next</h2>
 <ul>
 <li class="task todo">Ask how the team knows that every parameter receives a gradient, and get the check into the training code.</li>
