@@ -35,7 +35,8 @@ def main():
     counted = sum(OPS.values())
     dense, attn = flops_per_token(16, 2, 32, n)
     return dict(gpt2=gpt2, shares=s, tiny_counted=model.n_params(), tiny_formula=formula,
-                madds_counted=counted, madds_formula=n * dense + n * attn)
+                madds_counted=counted, madds_formula=n * dense + n * attn,
+                tiny_dense_per_token=dense, tiny_attn_per_token=attn)
 
 
 if __name__ == "__main__":
@@ -49,8 +50,26 @@ if __name__ == "__main__":
     print(f"  inside the 12 blocks: attention {100 * s['attention'] / block_total:.1f}%, MLP {100 * s['mlp'] / block_total:.1f}%")
     print(f"tiny model: {r['tiny_counted']:,} weights counted, {r['tiny_formula']:,} by formula")
     print(f"tiny forward pass over 8 tokens: {r['madds_counted']:,} multiply-adds counted, {r['madds_formula']:,} by formula")
+    norms = r["gpt2"] - total                                           # layer-norm weights: 2 per block, plus a final one
+    print(f"  {'norms':10s} {norms:>12,}  {100 * norms / r['gpt2']:.2f}%")
+    print(f"tiny model per token: {r['tiny_dense_per_token']:,} dense multiply-adds, {r['tiny_attn_per_token']:,} for attention")
+    print("active share, DeepSeek-V3 37 of 671 billion: %.1f%%; Qwen3-Next 3 of 80 billion: %.2f%%" % (100 * 37 / 671, 100 * 3 / 80))
+    # Every number the lesson quotes, exactly as printed.
     assert r["gpt2"] == 124_439_808
-    assert r["tiny_counted"] == r["tiny_formula"]
-    assert r["madds_counted"] == r["madds_formula"]
-    assert 0.66 < s["mlp"] / (s["attention"] + s["mlp"]) < 0.68        # the MLP holds about two thirds of a block
+    assert s == dict(embeddings=39_383_808, attention=28_348_416, mlp=56_669_184)
+    assert norms == 38_400 == 12 * 4 * 768 + 2 * 768
+    assert [round(100 * s[k] / r["gpt2"], 1) for k in ("embeddings", "attention", "mlp")] == [31.6, 22.8, 45.5]
+    assert round(100 * s["attention"] / block_total, 1) == 33.3 and round(100 * s["mlp"] / block_total, 1) == 66.7
+    assert r["tiny_counted"] == r["tiny_formula"] == 7_680
+    assert r["madds_counted"] == r["madds_formula"] == 57_344
+    assert r["tiny_dense_per_token"] == 6_656 and r["tiny_attn_per_token"] == 512
+    assert 8 * 6_656 == 53_248 and 8 * 512 == 4_096 and 53_248 + 4_096 == 57_344
+    assert round(100 * 37 / 671, 1) == 5.5 and round(100 * 3 / 80, 2) == 3.75   # both under a tenth
+    # Lesson 6's illustrative dense and grouped-query cards: similar size, four times apart in cache per token.
+    from lesson6_variants import DENSE, GQA, card
+    dense_card, gqa_card = card(DENSE), card(GQA)
+    print(f"lesson 6 cards: dense {dense_card['total'] / 1e9:.2f}B, grouped-query {gqa_card['total'] / 1e9:.2f}B, "
+          f"cache ratio {dense_card['kv_per_token'] // gqa_card['kv_per_token']}x")
+    assert f"{dense_card['total'] / 1e9:.2f}" == "6.74" and f"{gqa_card['total'] / 1e9:.2f}" == "5.93"
+    assert dense_card["kv_per_token"] == 4 * gqa_card["kv_per_token"]
     print("lesson 1 ok")

@@ -75,4 +75,9 @@ if __name__ == "__main__":
     assert all(r["weights"][i][j] == 0.0 for i in range(6) for j in range(i + 1, 6))   # nothing looks forward
     assert 12 < r["var16"] < 20 and 220 < r["var256"] < 290        # variance grows with d_k
     assert r["sharp_unscaled"] > 0.9 and r["sharp_scaled"] < 0.6   # without the scale, softmax saturates
+    # Every number the lesson quotes, exactly as printed.
+    assert r["copied"] == ["the", "the", "cat", "sat", "on", "the"]
+    assert [round(x, 3) for x in r["last_row"]] == [0.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+    assert round(r["var16"], 1) == 16.7 and round(r["var256"], 1) == 248.0
+    assert round(r["sharp_unscaled"], 2) == 0.92 and round(r["sharp_scaled"], 2) == 0.34
     print("lesson 2 ok")

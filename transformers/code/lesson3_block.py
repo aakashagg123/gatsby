@@ -59,4 +59,10 @@ if __name__ == "__main__":
     assert r["heads"] < 1e-12
     assert r["identity"] == 0.0
     assert all(abs(m) < 1e-9 and abs(v - 1) < 1e-4 for m, v in r["norms"])
+    # Every number the lesson quotes, exactly as printed.
+    assert f"{r['heads']:.1e}" == "4.4e-16"
+    assert [(round(m, 6), round(v, 4)) for m, v in r["norms"]] == [(0.0, 1.0), (0.0, 1.0)]
+    s = r["shares"]
+    assert round(100 * s["attention"] / (s["attention"] + s["mlp"]), 1) == 33.3
+    assert round(100 * s["mlp"] / (s["attention"] + s["mlp"]), 1) == 66.7
     print("lesson 3 ok")

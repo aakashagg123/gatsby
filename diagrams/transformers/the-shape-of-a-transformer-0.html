@@ -43,10 +43,10 @@
       <div class="dgm-tf-num"><b>Five numbers</b>layers L · hidden size d_model · heads h · vocabulary V · context n_max</div>
       <div class="dgm-tf-num"><b>GPT-2 small: 124,439,808 parameters</b>
         <div class="dgm-tf-bar"><i class="dgm-tf-b1"></i><i class="dgm-tf-b2"></i><i class="dgm-tf-b3"></i></div>
-        <div class="dgm-tf-leg"><span>Embeddings 31.6%</span><span>Attention 22.8%</span><span>Feed-forward 45.5%</span></div>
+        <div class="dgm-tf-leg"><span>Embeddings 31.6%</span><span>Attention 22.8%</span><span>Feed-forward 45.5%</span><span>Layer norms 0.03%</span></div>
       </div>
-      <div class="dgm-tf-num"><b>Cost rule</b>about 2 FLOPs per parameter, per token, plus 2n²d per layer for attention</div>
+      <div class="dgm-tf-num"><b>Cost rule</b>about 2 FLOPs per non-embedding parameter, per token, plus 2n²d multiply-adds per layer for attention over n tokens</div>
     </div>
   </div>
-  <p class="dgm-tf-foot">Inside a block, attention holds 33.3% of the weights and the feed-forward layer 66.7%.</p>
+  <p class="dgm-tf-foot">Inside a block, with a feed-forward width of 4 × d_model, attention holds 33.3% of the weights and the feed-forward layer 66.7%.</p>
 </div>

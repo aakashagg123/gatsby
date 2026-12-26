@@ -14,18 +14,11 @@
     <h1>The shape of a transformer</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: medium</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>A <strong>transformer</strong> is a stack of identical blocks. Tokens go in at the bottom as numbers. Each block updates a vector for every token. At the top, the last vector becomes a score for every word in the vocabulary. The model picks one token, adds it to the input, and runs again.</p>
-<p>That picture lets you count. Where do the parameters live? Where do the multiplies go? How much memory does a request need? Most answers come from five numbers on a model's spec sheet: layers, hidden size, number of heads, vocabulary size and context length.</p>
-<p>Two rules carry most of the weight. In a block, the <strong>feed-forward layer</strong> holds about two thirds of the parameters and attention holds one third. And a forward pass costs about two multiply-adds per parameter, per token. The rest of this module opens each part of the stack.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the product leader</strong></p>
-<p><strong>Why it matters</strong> — "A 7 billion parameter model" is one number. Cost, speed and memory depend on the shape behind it. Two models with the same parameter count can differ by four times in memory per request.</p>
-<p><strong>What it changes in your decisions</strong> — You ask for the spec sheet, not the headline. You can turn it into memory, compute and cost on one page, before the team runs a single test.</p>
-<p><strong>Ask your eng team</strong> — <em>"What are the layers, hidden size, heads, vocabulary and context length, and what do they give for weights, memory per request and compute per token?"</em></p>
-<p><strong>Risk if ignored</strong> — A plan that fits the model on a device and forgets the request memory. Or a vendor comparison that ranks two models by parameter count when their serving costs differ widely.</p>
-</blockquote>
-<h2 id="the-mental-model-a-stack-that-keeps-one-vector-per-token">The mental model: a stack that keeps one vector per token</h2>
+<!-- voice: human -->
+
+<p>Two vendors pitch you a model in the same week. One says 7 billion parameters, the other says 8, and someone in the room concludes that the 7 billion one will be cheaper to run. It might be. But a parameter count is one number, and what you pay for memory, speed and hardware depends on the shape behind it. By the end of this lesson you should be able to ask for that shape and turn it into a rough bill on one page, before anyone runs a test.</p>
+<p>A <strong>transformer</strong> is a stack of identical blocks. Text goes in at the bottom as token ids, and each block rewrites a vector of numbers for every token. At the top, the last vector becomes a score for every word in the vocabulary. The model picks one token, adds it to the input and runs again. That's the whole loop, and because the blocks are identical, the questions in this lesson can all be answered by counting them.</p>
+<h2 id="a-stack-that-keeps-one-vector-per-token">A stack that keeps one vector per token</h2>
 <style>
 .dgm-tf{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-discovery-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -71,17 +64,17 @@
       <div class="dgm-tf-num"><b>Five numbers</b>layers L · hidden size d_model · heads h · vocabulary V · context n_max</div>
       <div class="dgm-tf-num"><b>GPT-2 small: 124,439,808 parameters</b>
         <div class="dgm-tf-bar"><i class="dgm-tf-b1"></i><i class="dgm-tf-b2"></i><i class="dgm-tf-b3"></i></div>
-        <div class="dgm-tf-leg"><span>Embeddings 31.6%</span><span>Attention 22.8%</span><span>Feed-forward 45.5%</span></div>
+        <div class="dgm-tf-leg"><span>Embeddings 31.6%</span><span>Attention 22.8%</span><span>Feed-forward 45.5%</span><span>Layer norms 0.03%</span></div>
       </div>
-      <div class="dgm-tf-num"><b>Cost rule</b>about 2 FLOPs per parameter, per token, plus 2n²d per layer for attention</div>
+      <div class="dgm-tf-num"><b>Cost rule</b>about 2 FLOPs per non-embedding parameter, per token, plus 2n²d multiply-adds per layer for attention over n tokens</div>
     </div>
   </div>
-  <p class="dgm-tf-foot">Inside a block, attention holds 33.3% of the weights and the feed-forward layer 66.7%.</p>
+  <p class="dgm-tf-foot">Inside a block, with a feed-forward width of 4 × d_model, attention holds 33.3% of the weights and the feed-forward layer 66.7%.</p>
 </div>
 
-<p>Think of a table with one row per token. The embedding fills each row with a vector of <code>d_model</code> numbers. Each block rewrites the table. Attention lets a row read from other rows. The feed-forward layer then reworks each row on its own. The table keeps the same shape all the way up. Only the last row matters for the next token.</p>
-<h2 id="mechanics">Mechanics</h2>
-<h3 id="the-five-numbers">The five numbers</h3>
+<p>Picture a table with one row per token. The embedding fills each row with a vector of <code>d_model</code> numbers, and every block rewrites the table. Inside a block, attention lets a row read from other rows, which is the only place tokens exchange anything, and the feed-forward layer then reworks each row on its own. The table keeps the same shape all the way up, and only the last row is used to pick the next token.</p>
+<p>The picture is a simplification in one way worth knowing. The rows aren't rewritten from scratch: each block adds its changes to what's already there, which <a href="the-block.html">lesson 3</a> calls the residual stream. The table view is still the right one for counting.</p>
+<h2 id="five-numbers-on-the-spec-sheet">Five numbers on the spec sheet</h2>
 <table>
 <thead>
 <tr>
@@ -109,7 +102,7 @@
 <tr>
 <td>Vocabulary</td>
 <td><code>V</code></td>
-<td>How many tokens the model knows.</td>
+<td>How many distinct tokens the model knows.</td>
 </tr>
 <tr>
 <td>Context length</td>
@@ -118,31 +111,74 @@
 </tr>
 </tbody>
 </table>
-<h3 id="where-the-parameters-live">Where the parameters live</h3>
-<p>In one block, attention has four matrices of size <code>d × d</code>: query, key, value and output. That is <code>4d²</code> numbers. The feed-forward layer widens each vector to <code>4d</code>, then narrows it again. That is two matrices of <code>d × 4d</code>, or <code>8d²</code>. So the feed-forward layer holds <code>8 / 12</code>, about two thirds, of a block.</p>
-<p>Outside the blocks sits the embedding table, with <code>V × d</code> numbers. Many models reuse it as the output matrix, so it counts once.</p>
-<p>The small model in the GPT-2 family (generative pre-trained transformer, GPT) has 12 layers, <code>d = 768</code>, <code>V = 50,257</code> and 1,024 positions. It has 124,439,808 parameters. Embeddings hold 31.6% of them. Attention holds 22.8% and the feed-forward layers hold 45.5%. The vocabulary is a large share here. In bigger models it shrinks, because blocks grow with <code>d²</code> and the table grows with <code>d</code>.</p>
-<p>Doubling the width multiplies a block's size by four. Doubling the depth doubles it.</p>
-<h3 id="where-the-multiplies-go">Where the multiplies go</h3>
-<p>For one token, each weight in a block does one multiply-add. A multiply-add counts as two floating-point operations. So the forward pass costs about <code>2N</code> FLOPs per token, where <code>N</code> is the non-embedding parameter count. Kaplan and colleagues use the same rule.</p>
-<p>Attention adds a term that depends on context. For <code>n</code> tokens, the scores and the weighted sum cost <code>2n²d</code> multiply-adds in each layer. <a href="position-and-the-cost-of-context.html">Lesson 4</a> shows when that term takes over.</p>
-<h2 id="tradeoffs-and-decisions">Tradeoffs and decisions</h2>
+<p>These five give you the weights. A model card for a newer model adds a few more, such as key and value heads and experts, and <a href="variants-and-reading-a-model-card.html">lesson 6</a> reads one of those in full.</p>
+<h2 id="where-the-parameters-live">Where the parameters live</h2>
+<p>In one block, attention has four matrices of size <code>d × d</code>, written <code>d</code> for <code>d_model</code>: query, key, value and output. That's <code>4d²</code> numbers. The feed-forward layer widens each vector to <code>4d</code> and narrows it back, which is two matrices of <code>d × 4d</code>, or <code>8d²</code>. So the feed-forward layer holds <code>8 / 12</code>, about two thirds, of a block, and Kaplan and colleagues use the same <code>12d²</code> per layer when they count model size. The two-thirds split holds when the feed-forward width is <code>4d</code>, which is the width the original paper used (2,048 for a hidden size of 512).</p>
+<p>Outside the blocks sits the embedding table, with <code>V × d</code> numbers. The original transformer paper shares one matrix between the embedding and the output layer, and Hugging Face's GPT-2 implementation ties them the same way, so in those models the table counts once. Not every model ties them, so check the card.</p>
+<p>The width matters more than the depth. Doubling <code>d</code> multiplies each block's weights by four, while doubling the layers only doubles the number of blocks. The vocabulary's share is largest in small models, because blocks grow with <code>d²</code> and the table only with <code>d</code>.</p>
+<h2 id="where-the-multiplies-go">Where the multiplies go</h2>
+<p>For one token, each weight in a block does one multiply-add, and a multiply-add counts as two floating-point operations (FLOPs). So a forward pass costs about <code>2N</code> FLOPs per token, where <code>N</code> is the parameter count without the embeddings. Kaplan and colleagues give the same estimate, <code>C_forward ≈ 2N</code>, plus a term that grows with the context.</p>
+<p>Attention adds that context term. For a pass over <code>n</code> tokens, the scores and the weighted sum cost <code>2n²d</code> multiply-adds in each layer, counted the simple way, with every pair scored whether the mask hides it or not. At short inputs this is small next to <code>2N</code>, and at long ones it takes over, which is the subject of <a href="position-and-the-cost-of-context.html">lesson 4</a>.</p>
+<h2 id="worked-example-counting-gpt-2-small-on-one-page">Worked example: counting GPT-2 small on one page</h2>
+<p><em>This example uses a published configuration and an invented tiny model. Every number comes from <code>transformers/code/lesson1_shape.py</code>, which asserts each one.</em></p>
+<p>The small model in OpenAI's generative pre-trained transformer (GPT) family GPT-2 has 12 layers, a hidden size of 768, a vocabulary of 50,257 and 1,024 positions, all from the GPT-2 paper. Its positions are learned, so they add a table of their own. Put those numbers through the formula, with biases, two layer norms per block, a final norm and a tied output matrix, and you get 124,439,808 parameters.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>How it's counted</th>
+<th>Parameters</th>
+<th>Share</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Embeddings (tokens and positions)</td>
+<td>50,257 × 768 + 1,024 × 768</td>
+<td>39,383,808</td>
+<td>31.6%</td>
+</tr>
+<tr>
+<td>Attention, 12 blocks</td>
+<td>12 × (4 × 768² + 4 × 768)</td>
+<td>28,348,416</td>
+<td>22.8%</td>
+</tr>
+<tr>
+<td>Feed-forward, 12 blocks</td>
+<td>12 × (2 × 768 × 3,072 + 3,072 + 768)</td>
+<td>56,669,184</td>
+<td>45.5%</td>
+</tr>
+<tr>
+<td>Layer norms</td>
+<td>12 × 4 × 768 + 2 × 768</td>
+<td>38,400</td>
+<td>0.03%</td>
+</tr>
+</tbody>
+</table>
+<p>Inside the blocks, attention is 33.3% and the feed-forward layer is 66.7%. Nearly a third of this small model is the token and position tables, not the blocks.</p>
+<p>Two published figures sit near this count, and they don't agree with each other. Hugging Face's model card for the smallest GPT-2 says 124M parameters, which our count matches. The GPT-2 paper's own table lists the smallest model as 117M. The paper doesn't explain the gap, and we won't guess at it. The useful habit is to quote the source of any parameter count you put in a plan.</p>
+<p><strong>The tiny model.</strong> The code also builds an invented model with 2 layers, <code>d = 16</code>, 4 heads, a vocabulary of 32 and 64 positions, with no biases and no norm weights. The formula gives 32 × 16 + 64 × 16 = 1,536 for the embeddings and 2 × (4 × 16² + 2 × 16 × 64) = 6,144 for the blocks, so 7,680 weights. Counting the real matrices gives 7,680 as well.</p>
+<p>Then we run it on 8 tokens and count every multiply-add as it happens. Per token, the blocks cost 2 × 3,072 = 6,144 and the output matrix 16 × 32 = 512, so 6,656, and attention costs 2 layers × 2 × 8 × 16 = 512. Over 8 tokens that's 53,248 + 4,096 = 57,344. The counter reads 57,344. The model does exactly the arithmetic the formula predicts, which is the point of the module: once you trust the formula, you can count a model you'll never run.</p>
+<h2 id="the-tradeoffs-in-the-shape">The tradeoffs in the shape</h2>
+<p><strong>Deep or wide.</strong> More layers mean more rounds of read and rewrite on each token's vector, and more width gives each round more room. Both cost parameters. Depth also costs latency, because layers run one after another and can't be done side by side.</p>
+<p><strong>A big vocabulary or a small one.</strong> A larger vocabulary cuts text into fewer tokens, which saves work on every request. You pay for it in a larger embedding table and output matrix.</p>
+<p><strong>Long context or memory.</strong> For models with rotary positions, covered in <a href="position-and-the-cost-of-context.html">lesson 4</a>, a longer <code>n_max</code> adds no parameters at all. It costs you in request memory and in the attention term instead, and those costs grow with every token a user sends.</p>
+<p><strong>Total or active parameters.</strong> A mixture-of-experts model uses only part of its weights for each token, so it has two sizes. DeepSeek-AI's DeepSeek-V3 report (December 2024) gives 671 billion parameters in total and 37 billion active per token. The Qwen team's Qwen3-Next-80B-A3B model card (published September 2025) gives 80 billion in total and 3 billion active. Dividing those, the active share is about 5.5% and 3.75%, both under a tenth (derived). Total sets the memory you need, and active sets the compute, so one headline number can mislead you by more than ten times. <a href="variants-and-reading-a-model-card.html">Lesson 6</a> covers these models.</p>
+<p>Here's the question to bring to the next model review: <em>"What are the layers, hidden size, heads, vocabulary and context length, and what do they give us for weights, memory per request and compute per token?"</em> Lesson 6's illustrative cards show why it matters. A dense card with 6.74 billion parameters and a grouped-query card with 5.93 billion differ by four times in cache memory per token (derived from those cards), a gap the headline size doesn't show.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li><strong>Deep vs. wide.</strong> More layers give more steps of reasoning-like composition. More width gives each step more room. Both cost parameters, and depth also adds latency, because layers run in sequence.</li>
-<li><strong>Big vocabulary vs. small.</strong> A large vocabulary shortens text, which saves tokens at run time. It also grows the embedding table and the output matrix.</li>
-<li><strong>Long context vs. memory.</strong> A larger <code>n_max</code> costs nothing in parameters for models with rotary positions. It costs a great deal in request memory and compute.</li>
-<li><strong>Parameters vs. active parameters.</strong> Some models use only part of their weights per token, and in the largest open models the active share is under a tenth. <a href="variants-and-reading-a-model-card.html">Lesson 6</a> covers them.</li>
+<li><strong>Counting only parameters.</strong> The headline number leaves out the cache that each request adds, which <a href="generating-text-and-the-kv-cache.html">lesson 5</a> sizes.</li>
+<li><strong>Forgetting the embedding.</strong> In GPT-2 small, 31.6% of the weights are the token and position tables.</li>
+<li><strong>Mixing up depth and width.</strong> Going from 32 to 40 layers adds 25% more blocks. A change in width changes each block by its square.</li>
+<li><strong>Trusting a rule past its range.</strong> "Two FLOPs per parameter" leaves out attention, which dominates at long inputs.</li>
+<li><strong>Comparing models across vocabularies.</strong> Cost per token and cost per word differ when the tokenizers differ, so compare on your own text.</li>
+<li><strong>Comparing a mixture on its active size.</strong> It computes like a small model and needs the memory of a large one.</li>
 </ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>Counting only parameters.</strong> The headline number leaves out the cache that grows with every request.</li>
-<li><strong>Forgetting the embedding.</strong> A small model can spend a third of its weights on the vocabulary.</li>
-<li><strong>Mixing up depth and width.</strong> A change from 32 to 40 layers is a 25% change in blocks. A change in width is a quadratic change.</li>
-<li><strong>Trusting a rule past its range.</strong> "2 FLOPs per parameter" ignores attention, which dominates at long context.</li>
-<li><strong>Comparing models across vocabularies.</strong> Cost per token and cost per word differ when the tokenizers differ.</li>
-</ul>
-<h2 id="under-the-hood">Under the hood</h2>
-<p>The file is <code>transformers/code/mini_transformer.py</code>. It is a small decoder-only transformer in plain Python, with random weights and a counter for multiply-adds. The weights say nothing useful. The point is that every claim in this module can be counted.</p>
+<h2 id="run-it-yourself">Run it yourself</h2>
+<p>The file is <code>transformers/code/mini_transformer.py</code>. It's a small decoder-only transformer in plain Python, with random weights and a counter for multiply-adds. The weights say nothing useful. Their job is to let every claim in this module be counted.</p>
 <pre><code class="language-python">def count_params(d, layers, vocab, max_len, d_ff=None, bias=True, layernorm=True, tied=True):
     d_ff = d_ff or 4 * d
     attn = 4 * d * d + (4 * d if bias else 0)           # query, key, value and output matrices
@@ -152,64 +188,38 @@
     emb = vocab * d + max_len * d
     return emb + layers * block + (2 * d if layernorm else 0) + (0 if tied else vocab * d)
 </code></pre>
-<p><code>lesson1_shape.py</code> calls this for GPT-2 small, and for the tiny model. For the tiny model it also counts the real weights and the real multiply-adds, and checks both against the formulas.</p>
-<h2 id="worked-example-counting-a-model-on-one-page">Worked example: counting a model on one page</h2>
-<p><em>This example uses a published configuration and an invented tiny model. The numbers come from <code>transformers/code/lesson1_shape.py</code>.</em></p>
-<p><strong>GPT-2 small.</strong> The formula gives 124,439,808 parameters. That matches the 124 million usually quoted for the released small model.</p>
-<table>
-<thead>
-<tr>
-<th>Part</th>
-<th>Parameters</th>
-<th>Share</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Embeddings (tokens and positions)</td>
-<td>39,383,808</td>
-<td>31.6%</td>
-</tr>
-<tr>
-<td>Attention, 12 blocks</td>
-<td>28,348,416</td>
-<td>22.8%</td>
-</tr>
-<tr>
-<td>Feed-forward, 12 blocks</td>
-<td>56,669,184</td>
-<td>45.5%</td>
-</tr>
-</tbody>
-</table>
-<p>Inside the blocks, attention is 33.3% and the feed-forward layer is 66.7%.</p>
-<p><strong>The tiny model.</strong> It has 2 layers, <code>d = 16</code>, 4 heads, a vocabulary of 32 and 64 positions. The formula says 7,680 weights. Counting the real matrices gives 7,680.</p>
-<p>Run it on 8 tokens. The counter shows 57,344 multiply-adds. The formula for projections, feed-forward layers, attention scores and the output matrix also gives 57,344. The model does exactly the arithmetic the formula predicts.</p>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<p><code>lesson1_shape.py</code> calls this for GPT-2 small and for the tiny model. For the tiny model it also counts the real weights and the real multiply-adds, and asserts that both match the formula. Run it with <code>python3 transformers/code/lesson1_shape.py</code> and every number in the worked example prints. Change <code>d_ff</code> or <code>tied</code> and watch the split move, which is a quick way to see what a gated feed-forward layer or an untied output matrix does to the count.</p>
+<h2 id="what-to-do-next">What to do next</h2>
 <ul>
-<li class="task todo">Do we have the five numbers for every model we compare: layers, hidden size, heads, vocabulary and context length?</li>
-<li class="task todo">Do we know the share of parameters in embeddings, attention and feed-forward layers?</li>
-<li class="task todo">Do we know total parameters and active parameters per token?</li>
-<li class="task todo">Have we added the request memory to the weight memory?</li>
-<li class="task todo">Are we comparing costs per word or per task, not only per token?</li>
+<li class="task todo">Ask for the five numbers for every model you compare, not the headline size.</li>
+<li class="task todo">Split the weights into embeddings, attention and feed-forward layers.</li>
+<li class="task todo">Get total and active parameters for any mixture-of-experts model.</li>
+<li class="task todo">Add the request memory to the weight memory before you size hardware.</li>
+<li class="task todo">Compare cost per word or per task on your own text, not only cost per token.</li>
+<li class="task todo">Write down the source of every parameter count you quote.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="attention.html">Attention</a> — the first of the two parts of a block.</li>
-<li><a href="../llms/what-is-an-llm.html">What an LLM actually is</a> — the same machine described for the product reader.</li>
-<li><a href="../tensors/matrix-multiplication.html">Matrix multiplication: the workhorse</a> — why the multiplies dominate.</li>
-<li><a href="../tensors/batching-memory-and-precision.html">Batching, memory and precision</a> — turning parameters into bytes.</li>
-<li><a href="../llms/choosing-a-model.html">Choosing a model</a> — reading a spec sheet in a buying decision.</li>
+<li><a href="attention.html">Attention</a>: the first of the two parts of a block.</li>
+<li><a href="../llms/what-is-an-llm.html">What an LLM actually is</a>: the same machine, described for the product reader.</li>
+<li><a href="../explainers/one-token-through-a-transformer.html">One token through a transformer</a>: a picture-led walk through one block.</li>
+<li><a href="../tensors/matrix-multiplication.html">Matrix multiplication: the workhorse</a>: why the multiplies dominate.</li>
+<li><a href="../tensors/batching-memory-and-precision.html">Batching, memory and precision</a>: turning parameters into bytes.</li>
+<li><a href="../llms/choosing-a-model.html">Choosing a model</a>: reading a spec sheet in a buying decision.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Vaswani et al., <em>Attention Is All You Need</em>, NeurIPS 2017 (<a href="https://arxiv.org/abs/1706.03762">arxiv.org/abs/1706.03762</a>): the transformer, its block and its attention.</li>
-<li>Radford et al., <em>Language Models are Unsupervised Multitask Learners</em>, OpenAI, 2019: the GPT-2 family, with a 1,024-token context and a vocabulary of 50,257. The 124 million figure for the small model is the one usually quoted for the released weights.</li>
-<li>Kaplan et al., <em>Scaling Laws for Neural Language Models</em>, 2020 (<a href="https://arxiv.org/abs/2001.08361">arxiv.org/abs/2001.08361</a>): about <code>2N</code> FLOPs per token for a forward pass, with <code>N</code> excluding embeddings.</li>
-<li>The tiny model and every number from it are invented. They come from <code>transformers/code/lesson1_shape.py</code>. The 2026-11-15 refresh confirmed the 124 million, 50,257 and 1,024 figures on the Hugging Face GPT-2 model card. The fact-check is pending.</li>
+<li>Vaswani et al., <em>Attention Is All You Need</em>, NeurIPS 2017 (<a href="https://arxiv.org/abs/1706.03762">arxiv.org/abs/1706.03762</a>), as of 2026-12-26: the transformer as a stack of attention and feed-forward layers; section 3.3, a feed-forward inner size of 2,048 for a model size of 512; section 3.4, one weight matrix shared between the embedding layers and the pre-softmax linear layer.</li>
+<li>Radford et al., <em>Language Models are Unsupervised Multitask Learners</em>, OpenAI, 2019 (<a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">PDF</a>), as of 2026-12-26: section 2.3, a vocabulary of 50,257 and a context of 1,024 tokens; Table 2, the smallest model with 12 layers, a model size of 768 and 117M parameters.</li>
+<li>Hugging Face, <a href="https://huggingface.co/openai-community/gpt2"><em>openai-community/gpt2</em></a> model card, as of 2026-12-26: "the smallest version of GPT-2, with 124M parameters", a vocabulary size of 50,257 and inputs of 1,024 tokens.</li>
+<li>Hugging Face Transformers documentation, <a href="https://huggingface.co/docs/transformers/model_doc/gpt2"><em>GPT-2</em></a>, as of 2026-12-26: <code>GPT2LMHeadModel</code> has a language modeling head "with weights tied to the input embeddings".</li>
+<li>Kaplan et al., <em>Scaling Laws for Neural Language Models</em>, 2020 (<a href="https://arxiv.org/abs/2001.08361">arxiv.org/abs/2001.08361</a>), as of 2026-12-26: section 2.1, equation 2.1, <code>N ≈ 12 n_layer d_model²</code> non-embedding parameters with <code>d_ff = 4 d_model</code>; equation 2.2, <code>C_forward ≈ 2N + 2 n_layer n_ctx d_model</code> add-multiply operations per token, the factor of two coming from the multiply-accumulate.</li>
+<li>DeepSeek-AI, <em>DeepSeek-V3 Technical Report</em>, submitted 27 December 2024 (<a href="https://arxiv.org/abs/2412.19437">arxiv.org/abs/2412.19437</a>), as of 2026-12-26: 671B total parameters with 37B activated for each token.</li>
+<li>Qwen team, <a href="https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct"><em>Qwen3-Next-80B-A3B-Instruct</em></a> model card, as of 2026-12-26: 80B parameters in total and 3B activated. The repository was created on 9 September 2025, per the Hugging Face <a href="https://huggingface.co/api/models/Qwen/Qwen3-Next-80B-A3B-Instruct">model API record</a> (<code>createdAt</code>).</li>
+<li>The tiny model, every count and the active-share percentages are computed by <code>transformers/code/lesson1_shape.py</code>, which asserts each quoted value. The 6.74 and 5.93 billion sizes and the four-times cache gap come from the illustrative cards in <code>transformers/code/lesson6_variants.py</code>, and <code>lesson1_shape.py</code> asserts them too.</li>
 </ul></div>
-  <div class="pagenav"><a class="navcard prev" href="index.html"><span class="lbl">← Previous</span><span class="ttl">Overview</span></a><a class="navcard next" href="attention.html"><span class="lbl">→ Next</span><span class="ttl">Attention</span></a></div><footer class="foot"><strong>Core insight:</strong> A transformer is one block repeated, so almost every question about it is a counting question: parameters, multiply-adds and cache.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-a-stack-that-keeps-one-vector-per-token">The mental model: a stack that keeps one vector per token</a><a class="h2" href="#mechanics">Mechanics</a><a class="h3" href="#the-five-numbers">The five numbers</a><a class="h3" href="#where-the-parameters-live">Where the parameters live</a><a class="h3" href="#where-the-multiplies-go">Where the multiplies go</a><a class="h2" href="#tradeoffs-and-decisions">Tradeoffs and decisions</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-counting-a-model-on-one-page">Worked example: counting a model on one page</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  <div class="pagenav"><a class="navcard prev" href="index.html"><span class="lbl">← Previous</span><span class="ttl">Overview</span></a><a class="navcard next" href="attention.html"><span class="lbl">→ Next</span><span class="ttl">Attention</span></a></div><footer class="foot"><strong>Core insight:</strong> A transformer is one block repeated, so the questions you bring to a model review, about memory, speed and cost, come down to counting parameters, multiply-adds and cache.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#a-stack-that-keeps-one-vector-per-token">A stack that keeps one vector per token</a><a class="h2" href="#five-numbers-on-the-spec-sheet">Five numbers on the spec sheet</a><a class="h2" href="#where-the-parameters-live">Where the parameters live</a><a class="h2" href="#where-the-multiplies-go">Where the multiplies go</a><a class="h2" href="#worked-example-counting-gpt-2-small-on-one-page">Worked example: counting GPT-2 small on one page</a><a class="h2" href="#the-tradeoffs-in-the-shape">The tradeoffs in the shape</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#run-it-yourself">Run it yourself</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

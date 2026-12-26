@@ -14,18 +14,11 @@
     <h1>The block: heads, the feed-forward layer and the residual stream</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: medium</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>A transformer block has two parts. <strong>Multi-head attention</strong> lets tokens read from each other. A <strong>feed-forward layer</strong>, also called the MLP, then reworks each token's vector alone. Around both sit two helpers. A <strong>residual connection</strong> adds each part's output to its input, so nothing is overwritten. <strong>Layer normalization</strong> rescales each vector so the numbers stay in a stable range.</p>
-<p>The best way to picture a block is a shared notebook, the <strong>residual stream</strong>. Each token has a page. Every head and every feed-forward layer reads the page and writes a small note on it. Nothing erases. The last page, after all the blocks, is what the model uses to predict the next token.</p>
-<p>This view explains three facts a leader meets often. Models can be made deeper without retraining from scratch, because a block that writes nothing changes nothing. Heads add up, so they can be studied, and pruned, one by one. And the feed-forward layers hold most of the weights, so they set most of the memory and the cost.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the product leader</strong></p>
-<p><strong>Why it matters</strong> — "Layers" and "heads" are on every spec sheet. They are not decoration. They set how much a model can compose, and how much it weighs.</p>
-<p><strong>What it changes in your decisions</strong> — You see compression as a choice of where to cut. Quantizing or pruning the feed-forward layers saves the most. Pruning attention heads saves less, and can hurt long-range tasks.</p>
-<p><strong>Ask your eng team</strong> — <em>"Where does the size reduction come from, which layers did we compress, and what did we measure on long inputs?"</em></p>
-<p><strong>Risk if ignored</strong> — A compressed model that passes short tests and loses accuracy on the long, multi-step tasks your product depends on.</p>
-</blockquote>
-<h2 id="the-mental-model-a-shared-notebook">The mental model: a shared notebook</h2>
+<!-- voice: human -->
+
+<p>Say your team proposes a smaller version of the model behind a feature, and it passes the usual eval. Before you sign off, you want to know where the savings came from, because a transformer's weights aren't spread evenly and the parts do different jobs. Cutting the wrong part can keep the average score and quietly lose something your product depends on. This lesson opens one block so you can ask that question well.</p>
+<p>A transformer block has two parts. <strong>Multi-head attention</strong> lets tokens read from each other, and a <strong>feed-forward layer</strong>, also called the MLP (multilayer perceptron), then reworks each token's vector alone. Around both sit two helpers. A <strong>residual connection</strong> adds each part's output to its input instead of replacing it, and <strong>layer normalization</strong> rescales each vector so the numbers stay in a steady range. Stack a dozen or more of these, 12 in the small version of OpenAI's generative pre-trained transformer (GPT) model GPT-2, and you have the model.</p>
+<h2 id="a-shared-notebook">A shared notebook</h2>
 <style>
 .dgm-bk{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-discovery-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -62,39 +55,45 @@
     <div class="dgm-bk-c dgm-bk-discovery"><h5><span class="dgm-bk-n">3</span>Multi-head attention</h5><span class="dgm-bk-t">reads other pages</span><p>Each head writes its own note.</p></div>
     <div class="dgm-bk-c dgm-bk-success"><h5><span class="dgm-bk-n">4</span>Add a note</h5><span class="dgm-bk-t">x + attention(x)</span><p>The input is kept.</p></div>
     <div class="dgm-bk-c dgm-bk-plain"><h5><span class="dgm-bk-n">5</span>Normalize</h5><span class="dgm-bk-t">again</span><p>Before the second part.</p></div>
-    <div class="dgm-bk-c dgm-bk-warning"><h5><span class="dgm-bk-n">6</span>Feed-forward layer</h5><span class="dgm-bk-t">reworks this page alone</span><p>Holds about two thirds of the block weights.</p></div>
+    <div class="dgm-bk-c dgm-bk-warning"><h5><span class="dgm-bk-n">6</span>Feed-forward layer</h5><span class="dgm-bk-t">reworks this page alone</span><p>Holds two thirds of the block weights at a width of 4 × d_model.</p></div>
     <div class="dgm-bk-c dgm-bk-success"><h5><span class="dgm-bk-n">7</span>Add a note</h5><span class="dgm-bk-t">x + feed-forward(x)</span><p>The input is kept again.</p></div>
     <div class="dgm-bk-c dgm-bk-info"><h5><span class="dgm-bk-n">8</span>Page after the block</h5><span class="dgm-bk-t">input to the next block</span><p>Same shape all the way up.</p></div>
   </div>
   <p class="dgm-bk-foot">Set both output matrices to zero and the block returns its input exactly.</p>
 </div>
 
-<h2 id="mechanics">Mechanics</h2>
-<h3 id="multi-head-attention">Multi-head attention</h3>
-<p>One attention step has one set of weights. It can attend to only one kind of thing at a time. <strong>Multi-head</strong> attention splits the vector into <code>h</code> slices of size <code>d_k = d_model / h</code>. Each head runs its own attention on its slice. The heads' outputs are joined and multiplied by one output matrix.</p>
-<p>The result has a useful property. Joining the heads and then applying the output matrix gives the same answer as applying a slice of that matrix to each head and adding the results. So each head writes its own note into the stream, and the notes add. Elhage and colleagues used this view to study trained models head by head.</p>
-<h3 id="the-feed-forward-layer">The feed-forward layer</h3>
-<p>The feed-forward layer takes one token's vector. It widens it to <code>4 × d_model</code>, applies a nonlinear function such as GELU, and narrows it back. Many newer models use a gated version with three matrices, which gives a slightly different width. The layer works on each token separately. No information crosses between tokens here.</p>
-<p>It holds about two thirds of a block's parameters. Research suggests that these layers store much of what a model knows as facts, with attention moving information to the right place. Geva and colleagues described them as key-value memories.</p>
-<h3 id="residuals-and-normalization">Residuals and normalization</h3>
-<p>A <strong>residual connection</strong> computes <code>x + f(x)</code>. If <code>f</code> outputs nothing, the block returns <code>x</code> unchanged. This does two things. Gradients flow straight through the stack during training, so deep models train. And each layer only has to learn a small change.</p>
-<p><strong>Layer normalization</strong> rescales each vector to mean 0 and spread 1. Most current models normalize before each part. The original paper normalized after. GPT-2 moved the norm to the input of each part, which trains more stably in deep stacks.</p>
-<h2 id="tradeoffs-and-decisions">Tradeoffs and decisions</h2>
+<p>A good picture here is a shared notebook, which researchers call the <strong>residual stream</strong>. Each token has a page. Every attention head and every feed-forward layer reads the page, writes a small note and adds it on. The last page, after all the blocks, is what the model uses to predict the next token. Elhage and colleagues at Anthropic built their study of trained models on this view, treating the stream as a channel the parts use to talk to each other.</p>
+<p>The analogy breaks in one place. "Nothing is erased" is true of the arithmetic, since each part adds to the page, but a later note can cancel an earlier one, so the page isn't a clean history of who wrote what.</p>
+<h2 id="multi-head-attention">Multi-head attention</h2>
+<p>One attention step has one set of weights, so it can only look for one kind of match at a time. Multi-head attention splits each vector into <code>h</code> slices of size <code>d_k = d_model / h</code>, and each head runs its own attention on its slice. The heads' outputs are joined back together and multiplied by one output matrix.</p>
+<p>That last step has a property worth knowing. Joining the heads and then applying the output matrix gives the same answer as applying a slice of that matrix to each head and adding the results. Elhage and colleagues describe heads this way, as independent operations that each add a result into the residual stream. They point out that the familiar "concatenate and multiply" form is mathematically the same thing. It means each head's contribution can be studied on its own, and removed on its own. Michel and colleagues did exactly that in 2019. They found that a large percentage of heads could be removed at test time without significantly hurting performance, which is a warning against reading a head count as a measure of capacity.</p>
+<h2 id="the-feed-forward-layer">The feed-forward layer</h2>
+<p>The feed-forward layer takes one token's vector, widens it to <code>4 × d_model</code>, applies a nonlinear function and narrows it back. The original paper used the rectified linear unit (ReLU) as that function, and this module's code uses the Gaussian error linear unit (GELU). No information crosses between tokens here.</p>
+<p>With a width of <code>4 × d_model</code>, it holds two thirds of a block's parameters, as <a href="the-shape-of-a-transformer.html">lesson 1</a> counted. What it does with them is less settled. Geva and colleagues argue that these layers work as key-value memories: each key responds to patterns in the text, and each value pushes the prediction toward words likely to come next. They found the patterns readable by people, with shallow patterns in the lower layers and more semantic ones higher up. That's a finding about how the layers behave, not a map of where any given fact lives. Read it as a reason for caution when you cut them, not as a guarantee of what you'd lose.</p>
+<p>Some designs use a <em>gated</em> feed-forward layer, from a family Shazeer called gated linear unit (GLU) variants. It has three matrices instead of two. In his 2020 tests on Text-to-Text Transfer Transformer (T5) models, some variants improved quality over the plain ReLU or GELU layer. To keep the parameter and compute counts the same, he cut the hidden width by a factor of 2/3, from 3,072 to 2,048. So a gated model's <code>d_ff</code> on a model card won't be <code>4 × d_model</code>, and that's expected.</p>
+<h2 id="residuals-and-normalization">Residuals and normalization</h2>
+<p>A residual connection computes <code>x + f(x)</code>. If <code>f</code> outputs nothing, the block returns <code>x</code> unchanged. The design helps training in two ways. First, gradients can flow straight down the stack, which helps deep models train. Second, each part only has to learn a small change to the page, not a whole new page.</p>
+<p>Layer normalization rescales each vector to mean 0 and spread 1. A full layer norm also multiplies by a learned scale and adds a learned shift, which this module's code leaves out as a simplification. Where the norm sits has changed over time. The original transformer applied it after each part, as <code>LayerNorm(x + Sublayer(x))</code>. GPT-2 moved it to the input of each part and added one more after the final block. Xiong and colleagues later showed why that matters. With the norm after each part, the gradients near the output are large at the start of training, so training needs a careful warm-up of the learning rate. With the norm first, the gradients are well behaved and the warm-up can be dropped.</p>
+<h2 id="worked-example-four-facts-about-a-block">Worked example: four facts about a block</h2>
+<p><em>This example is invented. Every input is stated below, and every number comes from <code>transformers/code/lesson3_block.py</code>, which asserts each one.</em></p>
+<p><strong>Heads add.</strong> We build a model with <code>d_model = 12</code> and 3 heads, from random weights (seed 3), and feed it four tokens with ids 1, 5, 2 and 9. We run all three heads, join them and apply the output matrix. Then we keep one head's slice at a time, apply the output matrix to that alone, and sum the three results. The largest difference between the two answers is 4.4 × 10⁻¹⁶, which is floating-point rounding. They're the same.</p>
+<p><strong>A block can do nothing.</strong> We take a block with <code>d_model = 8</code> and 2 heads (seed 4) and feed it three tokens with ids 1, 2 and 3. Then we set its two output matrices, attention's and the feed-forward layer's, to zero. The block returns its input exactly: the largest change is 0.0. That's why a block added to a model with zeroed output matrices starts as a no-op.</p>
+<p><strong>Normalization sets the scale.</strong> We normalize two rows: <code>[3, -1, 7, 2, 0.5, 9]</code> and <code>[100, 120, 90, 80, 110, 130]</code>. After layer normalization both rows have mean 0 and mean square 1.0, to four decimals, even though one started around 3 and the other around 105.</p>
+<p><strong>The weight split.</strong> In GPT-2 small, attention has 33.3% of the block parameters and the feed-forward layer 66.7%, as lesson 1 counted.</p>
+<p>Put those together and you have the compression question from the opening. The feed-forward layers are the biggest target, so quantizing them saves the most memory. Removing heads saves less, since attention is a third of a block, and some heads can go with little loss. Neither tells you what a cut does on the inputs your product depends on. Only a test on those inputs does.</p>
+<h2 id="the-tradeoffs">The tradeoffs</h2>
+<p><strong>More heads or wider heads.</strong> At the same total width, more heads can look for more kinds of match, and each head has less room to do it.</p>
+<p><strong>Dense or gated feed-forward.</strong> A gated layer costs a third matrix, paid for with a narrower hidden width. Shazeer's results favour some gated variants on quality, at the price of a slightly more complex layer.</p>
+<p><strong>Where to compress.</strong> The feed-forward layers are the largest target, and Geva's findings tie them to how patterns in the text shape the next-word prediction. Attention is smaller and is the only route between tokens, so cuts there are worth testing on long inputs.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li><strong>More heads vs. wider heads.</strong> Same total width, split more ways. More heads attend to more kinds of things. Each head has less room.</li>
-<li><strong>Depth vs. width.</strong> Each added block adds one more read and write on the stream.</li>
-<li><strong>Dense vs. gated feed-forward.</strong> A gated layer often gives better quality for the same cost. It has three matrices, so its hidden size is set to keep parameters level.</li>
-<li><strong>Compress here or there.</strong> The feed-forward layers are the largest target. They are also where much of the stored knowledge sits.</li>
+<li><strong>Unstable training.</strong> With the norm after each part, a large learning rate early in training makes the run unstable, which is the problem Xiong and colleagues analysed and the reason post-norm models need a warm-up.</li>
+<li><strong>Heads counted as capacity.</strong> Michel and colleagues removed a large share of heads with little loss, so a head count can overstate what the model uses.</li>
+<li><strong>Compression that hurts the wrong thing.</strong> A cut keeps the average score and loses accuracy on a slice the eval barely covers.</li>
+<li><strong>Layers read as steps of thought.</strong> A block is a layer of computation, not one step of reasoning.</li>
 </ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>Unstable training.</strong> Without normalization or with the wrong placement, the numbers blow up in deep stacks.</li>
-<li><strong>Dead heads.</strong> Some heads learn little. Teams find them by pruning. Counting heads overstates capacity.</li>
-<li><strong>Compression that hurts the wrong thing.</strong> A cut that keeps average accuracy and loses rare facts.</li>
-<li><strong>Mistaking layers for steps of thought.</strong> A block is a layer of computation, not one reasoning step.</li>
-</ul>
-<h2 id="under-the-hood">Under the hood</h2>
-<p>The file is <code>transformers/code/lesson3_block.py</code>. It checks three facts about the block on the tiny model.</p>
+<h2 id="run-it-yourself">Run it yourself</h2>
+<p>The file is <code>transformers/code/lesson3_block.py</code>. Here's the check that a zeroed block changes nothing.</p>
 <pre><code class="language-python">def zero_block_is_identity(seed=4):
     model = Transformer(Config(d_model=8, n_heads=2, n_layers=1, vocab=10, max_len=8), seed)
     L = copy.deepcopy(model.layers[0])
@@ -103,40 +102,37 @@
     x = add([model.tok[t] for t in (1, 2, 3)], model.position_rows(0, 3))
     return max(abs(a - b) for r, s in zip(x, model.block(x, L)) for a, b in zip(r, s))
 </code></pre>
-<p>The other two checks are that the heads' notes add up, and that layer normalization gives mean 0 and mean square 1.</p>
-<h2 id="worked-example-three-facts-about-a-block">Worked example: three facts about a block</h2>
-<p><em>This example is invented. The numbers come from <code>transformers/code/lesson3_block.py</code>.</em></p>
-<p><strong>Heads add.</strong> A model with 3 heads and <code>d_model = 12</code>. We run all heads and apply the output matrix. We also keep one head's slice at a time, apply the output matrix, and sum the three results. The largest difference is 4.4 × 10⁻¹⁶. That is rounding.</p>
-<p><strong>A block can do nothing.</strong> We set the two output matrices of a block to zero. The block returns its input exactly: the largest change is 0.0. This is why a new block can be added to a trained model and start as a no-op.</p>
-<p><strong>Normalization sets the scale.</strong> One row has values near 3, 9 and -1. Another has values near 100. After layer normalization, both rows have mean 0 and mean square 1.0.</p>
-<p><strong>The weight split.</strong> In GPT-2 small, attention has 33.3% of the block parameters and the feed-forward layer has 66.7%, as <a href="the-shape-of-a-transformer.html">lesson 1</a> counted.</p>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<p>The other functions in the file check that the heads' notes add up and that layer normalization gives mean 0 and mean square 1. The block in <code>mini_transformer.py</code> normalizes before each part, the GPT-2 way, so you can read the order of operations straight from the code.</p>
+<h2 id="what-to-do-next">What to do next</h2>
 <ul>
-<li class="task todo">Do we know the share of weights in attention and in feed-forward layers for the models we compare?</li>
-<li class="task todo">When a model is compressed, do we know which layers were cut?</li>
-<li class="task todo">Do we test compressed models on long and multi-step tasks, not only short ones?</li>
-<li class="task todo">Do we avoid describing layers as steps of reasoning?</li>
-<li class="task todo">Do we know if the model normalizes before or after each part, if we change it?</li>
+<li class="task todo">Get the split of weights between attention and feed-forward layers for each model you compare.</li>
+<li class="task todo">When a model is compressed, ask which layers were cut and by how much.</li>
+<li class="task todo">Test compressed models on your longest and most multi-step inputs, not only the short eval.</li>
+<li class="task todo">Treat the head count on a card as a design number, not a measure of capability.</li>
+<li class="task todo">Don't describe layers as steps of reasoning in a product document.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="attention.html">Attention</a> — the first part of a block.</li>
-<li><a href="the-shape-of-a-transformer.html">The shape of a transformer</a> — the parameter counts.</li>
-<li><a href="../ai/01-inference-internals.html#quantization-formats">Quantization formats</a> — compressing the weights.</li>
-<li><a href="../tensors/automatic-differentiation.html">Automatic differentiation</a> — why residual paths help gradients.</li>
-<li><a href="../machine-learning/model-families.html">Model families</a> — where a transformer sits among the model kinds.</li>
+<li><a href="attention.html">Attention</a>: the first part of a block.</li>
+<li><a href="the-shape-of-a-transformer.html">The shape of a transformer</a>: the parameter counts.</li>
+<li><a href="../explainers/one-token-through-a-transformer.html">One token through a transformer</a>: heads, the feed-forward layer and the residual stream in pictures.</li>
+<li><a href="../ai/01-inference-internals.html#quantization-formats">Quantization formats</a>: compressing the weights.</li>
+<li><a href="../tensors/automatic-differentiation.html">Automatic differentiation</a>: why residual paths help gradients.</li>
+<li><a href="../machine-learning/model-families.html">Model families</a>: where a transformer sits among the model kinds.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Vaswani et al., <em>Attention Is All You Need</em>, NeurIPS 2017 (<a href="https://arxiv.org/abs/1706.03762">arxiv.org/abs/1706.03762</a>): multi-head attention, the feed-forward layer, residual connections and layer normalization.</li>
-<li>Radford et al., <em>Language Models are Unsupervised Multitask Learners</em>, OpenAI, 2019: layer normalization moved to the input of each sub-block.</li>
-<li>Elhage et al., <em>A Mathematical Framework for Transformer Circuits</em>, Anthropic, 2021 (<a href="https://transformer-circuits.pub/2021/framework/index.html">transformer-circuits.pub/2021/framework</a>): the residual stream, and heads that add to it independently.</li>
-<li>Geva et al., <em>Transformer Feed-Forward Layers Are Key-Value Memories</em>, EMNLP 2021 (<a href="https://arxiv.org/abs/2012.14913">arxiv.org/abs/2012.14913</a>).</li>
-<li>Shazeer, <em>GLU Variants Improve Transformer</em>, 2020 (<a href="https://arxiv.org/abs/2002.05202">arxiv.org/abs/2002.05202</a>): gated feed-forward layers.</li>
-<li>The tiny model and every number from it are invented. They come from <code>transformers/code/lesson3_block.py</code>. This module's sources were not re-opened during the build, and its fact-check is pending.</li>
+<li>Vaswani et al., <em>Attention Is All You Need</em>, NeurIPS 2017 (<a href="https://arxiv.org/abs/1706.03762">arxiv.org/abs/1706.03762</a>), as of 2026-12-26: section 3.1, residual connections and the output <code>LayerNorm(x + Sublayer(x))</code>; section 3.2.2, multi-head attention with heads concatenated and projected; section 3.3, a feed-forward network with a ReLU between two linear layers, inner size 2,048 for a model size of 512.</li>
+<li>Radford et al., <em>Language Models are Unsupervised Multitask Learners</em>, OpenAI, 2019 (<a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">PDF</a>), as of 2026-12-26: section 2.3, layer normalization "was moved to the input of each sub-block" and an additional layer normalization was added after the final self-attention block.</li>
+<li>Xiong et al., <em>On Layer Normalization in the Transformer Architecture</em>, 2020 (<a href="https://arxiv.org/abs/2002.04745">arxiv.org/abs/2002.04745</a>), as of 2026-12-26: in the post-norm transformer, the expected gradients near the output layer are large at initialization, so training needs a learning-rate warm-up; with pre-norm the gradients are well behaved and the warm-up can be removed.</li>
+<li>Elhage et al., <em>A Mathematical Framework for Transformer Circuits</em>, Anthropic, 2021 (<a href="https://transformer-circuits.pub/2021/framework/index.html">transformer-circuits.pub/2021/framework</a>), as of 2026-12-26: the residual stream as a communication channel; attention heads as independent operations, each adding a result into the residual stream; the "concatenate and multiply" form as mathematically equivalent.</li>
+<li>Michel et al., <em>Are Sixteen Heads Really Better than One?</em>, NeurIPS 2019 (<a href="https://arxiv.org/abs/1905.10650">arxiv.org/abs/1905.10650</a>), as of 2026-12-26: a large percentage of attention heads can be removed at test time without significantly impacting performance.</li>
+<li>Geva et al., <em>Transformer Feed-Forward Layers Are Key-Value Memories</em>, Conference on Empirical Methods in Natural Language Processing (EMNLP) 2021 (<a href="https://arxiv.org/abs/2012.14913">arxiv.org/abs/2012.14913</a>), as of 2026-12-26: feed-forward layers make up two thirds of a transformer's parameters; they operate as key-value memories, with keys that correlate with textual patterns and values that induce distributions over the output vocabulary; the patterns are human-interpretable, shallower in lower layers and more semantic in upper ones.</li>
+<li>Shazeer, <em>GLU Variants Improve Transformer</em>, 2020 (<a href="https://arxiv.org/abs/2002.05202">arxiv.org/abs/2002.05202</a>), as of 2026-12-26: some GLU variants give quality improvements over ReLU or GELU; section 2, the variants have three weight matrices, and the hidden size is reduced by a factor of 2/3 to keep parameters and computation constant; section 3.1, <code>d_ff</code> of 3,072 reduced to 2,048 in the T5 base setup.</li>
+<li>The tiny models and every number in the worked example are invented, and come from <code>transformers/code/lesson3_block.py</code>, which asserts each quoted value.</li>
 </ul></div>
-  <div class="pagenav"><a class="navcard prev" href="attention.html"><span class="lbl">← Previous</span><span class="ttl">Attention</span></a><a class="navcard next" href="position-and-the-cost-of-context.html"><span class="lbl">→ Next</span><span class="ttl">Position, and the cost of context</span></a></div><footer class="foot"><strong>Core insight:</strong> A transformer is one block repeated, so almost every question about it is a counting question: parameters, multiply-adds and cache.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-a-shared-notebook">The mental model: a shared notebook</a><a class="h2" href="#mechanics">Mechanics</a><a class="h3" href="#multi-head-attention">Multi-head attention</a><a class="h3" href="#the-feed-forward-layer">The feed-forward layer</a><a class="h3" href="#residuals-and-normalization">Residuals and normalization</a><a class="h2" href="#tradeoffs-and-decisions">Tradeoffs and decisions</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-three-facts-about-a-block">Worked example: three facts about a block</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  <div class="pagenav"><a class="navcard prev" href="attention.html"><span class="lbl">← Previous</span><span class="ttl">Attention</span></a><a class="navcard next" href="position-and-the-cost-of-context.html"><span class="lbl">→ Next</span><span class="ttl">Position, and the cost of context</span></a></div><footer class="foot"><strong>Core insight:</strong> A transformer is one block repeated, so the questions you bring to a model review, about memory, speed and cost, come down to counting parameters, multiply-adds and cache.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#a-shared-notebook">A shared notebook</a><a class="h2" href="#multi-head-attention">Multi-head attention</a><a class="h2" href="#the-feed-forward-layer">The feed-forward layer</a><a class="h2" href="#residuals-and-normalization">Residuals and normalization</a><a class="h2" href="#worked-example-four-facts-about-a-block">Worked example: four facts about a block</a><a class="h2" href="#the-tradeoffs">The tradeoffs</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#run-it-yourself">Run it yourself</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

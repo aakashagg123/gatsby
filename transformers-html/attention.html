@@ -14,19 +14,12 @@
     <h1>Attention</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: medium</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p><strong>Attention</strong> lets each token read from the tokens before it. Every token makes three vectors. A <strong>query</strong> says what it is looking for. A <strong>key</strong> says what it offers. A <strong>value</strong> is what it hands over. The model compares a token's query with every key. The scores go through a <strong>softmax</strong>, which turns them into weights that add up to 1. The token's new vector is the weighted sum of the values.</p>
-<p>Two details make it work. The scores are divided by <code>√d_k</code>, so the softmax does not saturate. And a <strong>causal mask</strong> hides later tokens, so the model cannot read the answer it is meant to predict.</p>
-<p>Attention is the only step where tokens exchange information. Everything else in a transformer treats each token on its own. That is why context length, cost and many failures trace back to this one step.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the product leader</strong></p>
-<p><strong>Why it matters</strong> — Attention is the reason a model can use something said 5,000 words ago. It is also why more context costs more, and why a model can attend to the wrong sentence.</p>
-<p><strong>What it changes in your decisions</strong> — You stop treating the prompt as a bag of text. Each token competes with the others for attention. Clear, well-placed information beats more information.</p>
-<p><strong>Ask your eng team</strong> — <em>"For the failures we see on long inputs, do we know if the information was missing, or present and ignored?"</em></p>
-<p><strong>Risk if ignored</strong> — Prompts stuffed with near-duplicates and distractors. The model has the answer in view and weights something else higher.</p>
-</blockquote>
-<h2 id="the-mental-model-a-lookup-that-blends">The mental model: a lookup that blends</h2>
-<p>Picture a library card catalogue. Your query is a question. Each card has a key, a short label, and a value, the page it points to. A normal lookup returns the one best card. Attention returns a blend of all the pages, weighted by how well each key matches the question.</p>
+<!-- voice: human -->
+
+<p>A support assistant gives a wrong refund answer, and the right policy was in its prompt the whole time, four pages down. The team's first instinct is to add more context. Before anyone does, there's a better question to ask: was the information missing, or was it present and ignored? Those two failures have different fixes, and telling them apart starts with knowing what attention does with the text you send.</p>
+<p>If you haven't met attention before, read <a href="../llms/what-is-an-llm.html#inside-the-model-attention">the attention section of <em>What an LLM actually is</em></a> first, or follow one token through the <a href="../explainers/one-token-through-a-transformer.html">picture-led explainer</a>. Both walk through queries, keys and values with a worked example, and this lesson doesn't repeat them. It adds three things they leave out. You'll see why the scores are divided by a square root, what the mask does and how a broken one fools you, and a head you can build by hand and count.</p>
+<h2 id="the-one-line-version-and-the-diagram">The one-line version, and the diagram</h2>
+<p>Each token makes a query, a key and a value. Its query is compared with the keys of the tokens it can see, and a softmax turns the scores into weights that add up to 1. The token's new vector is the blend of their values, mixed by those weights. A card catalogue is a handy picture: a normal lookup returns the one best card, and attention returns a blend of every page, weighted by how well each label matched. The picture breaks because the "labels" are learned numbers, not words, so a model can match confidently on the wrong thing.</p>
 <style>
 .dgm-at{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-discovery-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -72,57 +65,25 @@
     </div>
     <p class="dgm-at-note"><b>The causal mask.</b> Row 4 can weigh tokens 1 to 4. Tokens 5 and 6 have weight exactly 0, so a model cannot read the answer it is meant to predict.</p>
   </div>
-  <p class="dgm-at-foot">Without the √d_k division, 8 random keys at d_k = 256 give a top weight of 0.92. With it, 0.34.</p>
+  <p class="dgm-at-foot">Over 200 random draws of 8 keys at d_k = 256, the largest weight averages 0.92 without the √d_k division and 0.34 with it.</p>
 </div>
 
-<h2 id="mechanics">Mechanics</h2>
-<h3 id="the-four-steps">The four steps</h3>
-<ol>
-<li><strong>Project.</strong> Multiply the token vectors by three learned matrices to get queries, keys and values.</li>
-<li><strong>Score.</strong> For each pair of tokens, take the dot product of one token's query and the other's key. A large number means a good match.</li>
-<li><strong>Normalize.</strong> Divide by <code>√d_k</code>. Hide later tokens. Apply a softmax across each row. Each row now holds weights that sum to 1.</li>
-<li><strong>Blend.</strong> Multiply the weights by the values. Each token gets a new vector that mixes what it attended to.</li>
-</ol>
-<h3 id="why-divide-by-the-square-root">Why divide by the square root</h3>
-<p>A dot product of two vectors of <code>d_k</code> numbers adds <code>d_k</code> products. If the numbers are random with variance 1, the sum has variance <code>d_k</code>. Large scores make the softmax nearly one-hot, and the gradient through it nearly zero. Dividing by <code>√d_k</code> puts the variance back at 1. Vaswani and colleagues gave this reason in the original paper.</p>
-<h3 id="the-causal-mask">The causal mask</h3>
-<p>A language model learns by predicting each next token. If token 5 could read token 6, it would copy the answer. The mask sets the score for every later token to minus infinity. After the softmax, those weights are exactly zero.</p>
-<h3 id="what-attention-is-not">What attention is not</h3>
-<p>The weights are not a clean explanation of an answer. Jain and Wallace showed that attention weights often disagree with other measures of what mattered. Treat them as one signal among many.</p>
-<p>Studies of trained models do find clear patterns in some heads. Olsson and colleagues at Anthropic found heads that look at the previous token, and heads that finish a repeated pattern. Those heads are a large part of how models copy text from their context.</p>
-<h2 id="tradeoffs-and-decisions">Tradeoffs and decisions</h2>
-<ul>
-<li><strong>Sharp vs. blurred attention.</strong> Sharp weights pick one source. Blurred weights average many. A model needs both, and it chooses per token.</li>
-<li><strong>Every pair vs. a window.</strong> Full attention compares every pair of tokens. A window compares only nearby ones. Windows are cheaper and lose long-range links.</li>
-<li><strong>Clean context vs. complete context.</strong> Extra text can add useful facts. It also adds keys that compete for weight.</li>
-</ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>Distractors.</strong> A near-duplicate of the right passage takes weight from it.</li>
-<li><strong>Position bias.</strong> Models often use the start and end of a long prompt better than the middle. See <a href="../rag-vector-databases/rag-vs-long-context-vs-finetuning.html">Lost in the middle</a>.</li>
-<li><strong>Treating weights as proof.</strong> A heat map of attention is not a reason for an answer.</li>
-<li><strong>Unscaled scores.</strong> A hand-written attention without the <code>√d_k</code> division trains badly or not at all.</li>
-<li><strong>A leaky mask.</strong> A bug that lets a token see the future makes training look perfect and serving fail.</li>
-</ul>
-<h2 id="under-the-hood">Under the hood</h2>
-<p>The file is <code>transformers/code/lesson2_attention.py</code>. It writes one head from scratch, with the matrix multiply from the previous lesson.</p>
-<pre><code class="language-python">def attention(q, k, v, scale=True, causal=True):
-    dk = len(q[0])
-    scores = matmul(q, transpose(k), &quot;attn&quot;)
-    weights = []
-    for i, row in enumerate(scores):
-        row = [(s / math.sqrt(dk) if scale else s) if (not causal or j &lt;= i) else float(&quot;-inf&quot;)
-               for j, s in enumerate(row)]
-        weights.append(softmax(row))
-    return matmul(weights, v, &quot;attn&quot;), weights
-</code></pre>
-<p>The file also builds a head with hand-set weights that copies the previous token. Trained models learn heads like it. The queries ask for "the position before me", the keys say "I am position <code>i</code>", and the values carry the token.</p>
+<p>Attention is the only step in a transformer where tokens exchange information. Everything else works on each token alone. That's why context length, cost and a whole family of long-prompt failures trace back to this one step.</p>
+<h2 id="why-divide-by-the-square-root">Why divide by the square root</h2>
+<p>A score is the dot product of a query and a key, each <code>d_k</code> numbers long, so it adds up <code>d_k</code> products. Vaswani and colleagues spell out the arithmetic in the original paper: if the numbers are independent with mean 0 and variance 1, the dot product has mean 0 and variance <code>d_k</code>. Long keys mean wildly spread scores.</p>
+<p>Spread-out scores are a problem for the softmax. When one score is far above the rest, the softmax puts nearly all the weight on it. The paper's authors suspected that this pushes the softmax into regions where it has extremely small gradients, which slows learning. They divide the scores by <code>√d_k</code> to counteract it, which brings the variance back to 1.</p>
+<p>You can watch this happen in the worked example below. The design lesson for you is narrower than the maths. A hand-written attention layer that skips this step can look fine on small tests and then train badly, so it's worth a line in a code review.</p>
+<h2 id="the-causal-mask">The causal mask</h2>
+<p>A language model learns by predicting each next token from the ones before it. If token 5 could read token 6, it would simply copy the answer, and the training loss would fall to almost nothing without the model learning anything useful. The mask prevents that. Before the softmax, it sets the score for every later token to minus infinity, which is how the original paper describes it, and after the softmax those weights are exactly zero.</p>
+<p>A leaky mask is one of the nastier bugs in this area, because it makes training look excellent. The model only meets the truth when it serves, where the future tokens don't exist yet, and quality falls off a cliff. If a training run looks far better than the last one and nobody can say why, the mask is one of the first places to look.</p>
 <h2 id="worked-example-a-head-that-reads-the-previous-token">Worked example: a head that reads the previous token</h2>
-<p><em>This example is invented. The numbers come from <code>transformers/code/lesson2_attention.py</code>.</em></p>
-<p>The input is <code>the cat sat on the mat</code>. The hand-set head attends to the position before each token. Its output, read as the token each position took in, is:</p>
+<p><em>This example is invented. The tokens and the hand-set weights are stated below, and every number comes from <code>transformers/code/lesson2_attention.py</code>, which asserts each one.</em></p>
+<p>The input is six tokens, <code>the cat sat on the mat</code>. We build one head by hand. Each key is a one-hot vector saying "I am position <code>i</code>". Each query asks for "the position before me", with a strength of 12, and the first token, which has nothing before it, asks for itself. Each value is the token itself, written as a one-hot vector over the five distinct words.</p>
+<p>Run it with the scale and the mask, and read each output as the token it took in:</p>
 <p><code>the, the, cat, sat, on, the</code></p>
-<p>The first position has nothing before it, so it reads itself. Every other position reads the token before it. The last row of weights is <code>[0, 0, 0, 0, 1.0, 0]</code>. All the weight sits on <code>on</code>, the token before <code>mat</code>. Every row sums to 1. Every weight on a later token is exactly 0, so the mask works.</p>
-<p><strong>The scale.</strong> We draw random queries and keys with variance 1.</p>
+<p>The first position reads itself, and every other position reads the token before it. The last row of weights, rounded to three decimals, is <code>[0, 0, 0, 0, 1.0, 0]</code>: all the weight sits on <code>on</code>, the token before <code>mat</code>. Every row sums to 1, and every weight on a later token is exactly 0, so the mask works.</p>
+<p>This isn't a toy pattern. Olsson and colleagues at Anthropic found heads like it, previous-token heads, in trained models. They paired them with <em>induction heads</em>, which complete a repeated sequence: having seen "A B" earlier, on seeing "A" again they predict "B". They present preliminary and indirect evidence that induction heads might be the mechanism behind the majority of in-context learning in large transformer models. The evidence is causal in small attention-only models and correlational in larger ones.</p>
+<p><strong>Now the scale.</strong> We draw random queries and keys with variance 1 and measure the variance of their dot products over 2,000 trials.</p>
 <table>
 <thead>
 <tr>
@@ -141,33 +102,63 @@
 </tr>
 </tbody>
 </table>
-<p>The variance tracks <code>d_k</code>, as the argument says. With 8 random keys at <code>d_k = 256</code>, the largest softmax weight averages 0.92 without the scale. With the scale it averages 0.34. Without it, the softmax picks one key almost every time.</p>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<p>The variance tracks <code>d_k</code>, as the argument says. Then we draw 8 random keys at <code>d_k = 256</code>, 200 times, and record the largest softmax weight each time. Without the scale it averages 0.92, so the softmax picks one key almost every time. With the scale it averages 0.34, and the weight is shared.</p>
+<h2 id="reading-attention-weights">Reading attention weights</h2>
+<p>It's tempting to show a heat map of attention weights and call it an explanation of an answer. Jain and Wallace tested this across several language tasks in 2019 and concluded that attention weights largely don't provide meaningful explanations. The weights were frequently uncorrelated with gradient-based measures of which inputs mattered, and very different weights could give the same prediction. Wiegreffe and Pinter replied the same year that the answer depends on what you mean by explanation, and proposed tests for when attention can be read as one. Wiegreffe and Pinter's tests were built for recurrent models, and neither paper studied the large language models you'd buy today.</p>
+<p>So reasonable researchers disagree, and that disagreement is itself the useful fact. Treat a heat map as one clue, and don't put it in front of a customer or a regulator as the reason for an answer.</p>
+<h2 id="the-tradeoffs">The tradeoffs</h2>
+<p><strong>Sharp or blurred.</strong> Sharp weights pick one source and blurred weights average many. A trained model needs both, and it chooses per head and per token, which you don't control.</p>
+<p><strong>Every pair or a window.</strong> Full attention compares every pair of tokens. A window compares only nearby ones, which is cheaper and loses direct links to anything far back. <a href="position-and-the-cost-of-context.html">Lesson 4</a> puts numbers on that cost.</p>
+<p><strong>Clean context or complete context.</strong> Extra text can add a useful fact, and it also adds keys that compete for weight. Liu and colleagues found that models' performance was often highest when the relevant information sat at the beginning or end of a long input, and could degrade significantly when it sat in the middle. They tested models available in 2023, so measure your own, but the direction is a reason to send fewer, better passages.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li class="task todo">Do we know which failures come from missing information and which from ignored information?</li>
-<li class="task todo">Is the most important text near the start or the end of the prompt?</li>
-<li class="task todo">Have we removed near-duplicates and boilerplate from long inputs?</li>
-<li class="task todo">Do we avoid presenting attention heat maps as explanations?</li>
-<li class="task todo">Do we test on long inputs, with the answer at different positions?</li>
+<li><strong>Distractors.</strong> A near-duplicate of the right passage takes weight from it.</li>
+<li><strong>Buried information.</strong> The answer sits in the middle of a long prompt and gets less use, as Liu and colleagues found. See <a href="../rag-vector-databases/rag-vs-long-context-vs-finetuning.html">RAG vs. long context</a>.</li>
+<li><strong>Weights treated as proof.</strong> A heat map is shown as the reason for an answer.</li>
+<li><strong>Unscaled scores.</strong> A hand-written attention without the <code>√d_k</code> division can train badly at large key sizes.</li>
+<li><strong>A leaky mask.</strong> A token can see the future in training, so training looks perfect and serving fails.</li>
+</ul>
+<h2 id="run-it-yourself">Run it yourself</h2>
+<p>The file is <code>transformers/code/lesson2_attention.py</code>. It writes one head from scratch, using the matrix multiply from <a href="../tensors/matrix-multiplication.html">Tensors</a>.</p>
+<pre><code class="language-python">def attention(q, k, v, scale=True, causal=True):
+    dk = len(q[0])
+    scores = matmul(q, transpose(k), &quot;attn&quot;)
+    weights = []
+    for i, row in enumerate(scores):
+        row = [(s / math.sqrt(dk) if scale else s) if (not causal or j &lt;= i) else float(&quot;-inf&quot;)
+               for j, s in enumerate(row)]
+        weights.append(softmax(row))
+    return matmul(weights, v, &quot;attn&quot;), weights
+</code></pre>
+<p>The mask is the <code>j &lt;= i</code> test, and the scale is the division by <code>math.sqrt(dk)</code>. Flip <code>scale</code> to <code>False</code> and the sharpness number jumps from 0.34 to 0.92. Flip <code>causal</code> to <code>False</code> and the previous-token head still works, but the assert that no weight falls on a later token fails, which is exactly the check you'd want in a real codebase.</p>
+<h2 id="what-to-do-next">What to do next</h2>
+<ul>
+<li class="task todo">For each failure on a long input, find out whether the information was missing or present and ignored.</li>
+<li class="task todo">Put the most important text near the start or the end of the prompt, and test it at other positions too.</li>
+<li class="task todo">Remove near-duplicates and boilerplate from long inputs before adding more.</li>
+<li class="task todo">Don't present attention heat maps as explanations.</li>
+<li class="task todo">Ask engineering whether there's a test that fails if the causal mask leaks.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="the-block.html">The block</a> — how many heads work together, and what comes after attention.</li>
-<li><a href="position-and-the-cost-of-context.html">Position and the cost of context</a> — why the score matrix grows with the square of the length.</li>
-<li><a href="../llms/what-is-an-llm.html">What an LLM actually is</a> — a worked example of what "it" looks at.</li>
-<li><a href="../tensors/matrix-multiplication.html">Matrix multiplication: the workhorse</a> — the operation underneath.</li>
-<li><a href="../rag-vector-databases/retrieval-quality.html">Retrieval quality</a> — why sending fewer, better passages helps.</li>
+<li><a href="../llms/what-is-an-llm.html#inside-the-model-attention">What an LLM actually is</a>: queries, keys and values with a worked example.</li>
+<li><a href="../explainers/one-token-through-a-transformer.html">One token through a transformer</a>: the same step, picture by picture.</li>
+<li><a href="the-block.html">The block</a>: how many heads work together, and what comes after attention.</li>
+<li><a href="position-and-the-cost-of-context.html">Position and the cost of context</a>: why the score table grows with the square of the length.</li>
+<li><a href="../llms/the-context-window.html">The context window</a>: the same limits as a product constraint.</li>
+<li><a href="../rag-vector-databases/retrieval-quality.html">Retrieval quality</a>: why sending fewer, better passages helps.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Vaswani et al., <em>Attention Is All You Need</em>, NeurIPS 2017 (<a href="https://arxiv.org/abs/1706.03762">arxiv.org/abs/1706.03762</a>): scaled dot-product attention, the <code>√d_k</code> division and the reason for it, and the masked decoder.</li>
-<li>Jain and Wallace, <em>Attention is not Explanation</em>, NAACL 2019 (<a href="https://arxiv.org/abs/1902.10186">arxiv.org/abs/1902.10186</a>): attention weights often disagree with other importance measures.</li>
-<li>Olsson et al., <em>In-context Learning and Induction Heads</em>, Anthropic, 2022 (<a href="https://arxiv.org/abs/2209.11895">arxiv.org/abs/2209.11895</a>): previous-token heads and induction heads.</li>
-<li>Liu et al., <em>Lost in the Middle</em>, TACL 2024 (<a href="https://arxiv.org/abs/2307.03172">arxiv.org/abs/2307.03172</a>): position effects in long prompts.</li>
-<li>The tokens, the hand-set head and every number are invented. They come from <code>transformers/code/lesson2_attention.py</code>. This module's sources were not re-opened during the build, and its fact-check is pending.</li>
+<li>Vaswani et al., <em>Attention Is All You Need</em>, NeurIPS 2017 (<a href="https://arxiv.org/abs/1706.03762">arxiv.org/abs/1706.03762</a>), as of 2026-12-26: section 3.2.1, scaled dot-product attention, the suspicion that large dot products push the softmax into regions with extremely small gradients, and the <code>1/√d_k</code> scale; footnote 4, a dot product of independent mean-0, variance-1 components has mean 0 and variance <code>d_k</code>; section 3.2.3, masking by setting illegal connections to −∞ before the softmax.</li>
+<li>Jain and Wallace, <em>Attention is not Explanation</em>, Annual Conference of the North American Chapter of the Association for Computational Linguistics (NAACL) 2019 (<a href="https://arxiv.org/abs/1902.10186">arxiv.org/abs/1902.10186</a>), as of 2026-12-26: attention weights largely do not provide meaningful explanations; they are frequently uncorrelated with gradient-based feature importance, and different attention distributions can give equivalent predictions.</li>
+<li>Wiegreffe and Pinter, <em>Attention is not not Explanation</em>, Conference on Empirical Methods in Natural Language Processing (EMNLP) 2019 (<a href="https://arxiv.org/abs/1908.04626">arxiv.org/abs/1908.04626</a>), as of 2026-12-26: the claim depends on the definition of explanation; four alternative tests for when attention can be used as explanation, in recurrent models.</li>
+<li>Olsson et al., <em>In-context Learning and Induction Heads</em>, Anthropic, 2022 (<a href="https://arxiv.org/abs/2209.11895">arxiv.org/abs/2209.11895</a>), as of 2026-12-26: induction heads complete sequences like [A][B] … [A] → [B]; preliminary and indirect evidence that they might constitute the mechanism for the majority of in-context learning in large transformer models; causal evidence for small attention-only models and correlational evidence for larger models.</li>
+<li>Liu et al., <em>Lost in the Middle: How Language Models Use Long Contexts</em>, Transactions of the Association for Computational Linguistics, vol. 12, 2024, pp. 157–173 (<a href="https://aclanthology.org/2024.tacl-1.9/">anthology page</a>), as of 2026-12-26: performance is often highest when relevant information is at the beginning or end of the input context, and can degrade significantly when models must use information in the middle of a long context.</li>
+<li>The tokens, the hand-set head and every number in the worked example are invented, and come from <code>transformers/code/lesson2_attention.py</code>, which asserts each quoted value.</li>
 </ul></div>
-  <div class="pagenav"><a class="navcard prev" href="the-shape-of-a-transformer.html"><span class="lbl">← Previous</span><span class="ttl">The shape of a transformer</span></a><a class="navcard next" href="the-block.html"><span class="lbl">→ Next</span><span class="ttl">The block: heads, the feed-forward layer and the residual stream</span></a></div><footer class="foot"><strong>Core insight:</strong> A transformer is one block repeated, so almost every question about it is a counting question: parameters, multiply-adds and cache.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-a-lookup-that-blends">The mental model: a lookup that blends</a><a class="h2" href="#mechanics">Mechanics</a><a class="h3" href="#the-four-steps">The four steps</a><a class="h3" href="#why-divide-by-the-square-root">Why divide by the square root</a><a class="h3" href="#the-causal-mask">The causal mask</a><a class="h3" href="#what-attention-is-not">What attention is not</a><a class="h2" href="#tradeoffs-and-decisions">Tradeoffs and decisions</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-a-head-that-reads-the-previous-token">Worked example: a head that reads the previous token</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  <div class="pagenav"><a class="navcard prev" href="the-shape-of-a-transformer.html"><span class="lbl">← Previous</span><span class="ttl">The shape of a transformer</span></a><a class="navcard next" href="the-block.html"><span class="lbl">→ Next</span><span class="ttl">The block: heads, the feed-forward layer and the residual stream</span></a></div><footer class="foot"><strong>Core insight:</strong> A transformer is one block repeated, so the questions you bring to a model review, about memory, speed and cost, come down to counting parameters, multiply-adds and cache.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#the-one-line-version-and-the-diagram">The one-line version, and the diagram</a><a class="h2" href="#why-divide-by-the-square-root">Why divide by the square root</a><a class="h2" href="#the-causal-mask">The causal mask</a><a class="h2" href="#worked-example-a-head-that-reads-the-previous-token">Worked example: a head that reads the previous token</a><a class="h2" href="#reading-attention-weights">Reading attention weights</a><a class="h2" href="#the-tradeoffs">The tradeoffs</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#run-it-yourself">Run it yourself</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

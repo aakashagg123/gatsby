@@ -1771,7 +1771,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Feed-forward layer** — The part of a transformer block that reworks each token's vector on its own, and holds about two thirds of a block's weights.
 
-*In plain terms.* After attention mixes information between tokens, the feed-forward layer, or MLP, processes each token alone. It widens the vector to about four times its size, applies a nonlinear function, and narrows it again. It holds most of a block's parameters, and research suggests much of a model's stored knowledge.
+*In plain terms.* After attention mixes information between tokens, the feed-forward layer, or MLP, processes each token alone. It widens the vector to about four times its size, applies a nonlinear function, and narrows it again. With a width of four times the vector, it holds two thirds of a block's parameters. Geva and colleagues argue that these layers work as key-value memories that link patterns in the text to likely next words.
 
 *For example.* In GPT-2 small, the feed-forward layers hold 66.7% of the block parameters.
 
@@ -2631,7 +2631,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Layer normalization** — A step that rescales each token's vector to a steady mean and spread, which keeps training stable.
 
-*In plain terms.* Numbers in a deep network can grow or shrink from layer to layer. Layer normalization rescales each vector to mean 0 and spread 1. Most current models apply it before each part of a block. The original transformer applied it after.
+*In plain terms.* Numbers in a deep network can grow or shrink from layer to layer. Layer normalization rescales each vector to mean 0 and spread 1. The original transformer applied it after each part of a block. GPT-2 moved it to the input of each part. Xiong and colleagues showed that this placement lets training drop the learning-rate warm-up that the original one needs.
 
 *For example.* A row of values near 100 and a row near 3 both come out with mean 0 and mean square 1.
 

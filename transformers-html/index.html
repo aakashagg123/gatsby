@@ -11,14 +11,14 @@
 </header><main class="content index" id="top">
   <div class="index-hero">
     <h1>Transformers for the product and technology leader</h1>
-    <p class="lede">The stack behind almost every language model: attention, the block, position and the cost of context, the KV cache, and how to read a model card as memory, compute and cost.</p>
-    <div class="index-insight"><span class="Badge" data-color="discovery" data-size="md" data-variant="soft" data-pill="">Core insight</span><p>A transformer is one block repeated, so almost every question about it is a counting question: parameters, multiply-adds and cache.</p></div>
+    <p class="lede">The stack inside the language models you buy, and the hybrids built from it: attention, the block, position and the cost of context, the KV cache, and how to read a model card as memory, compute and cost.</p>
+    <div class="index-insight"><span class="Badge" data-color="discovery" data-size="md" data-variant="soft" data-pill="">Core insight</span><p>A transformer is one block repeated, so the questions you bring to a model review, about memory, speed and cost, come down to counting parameters, multiply-adds and cache.</p></div>
     <div class="index-meta"><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">6 lessons</span><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">+ recap</span><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">runnable code</span><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">knowledge graph</span><span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">diagrams included</span></div>
   </div>
-  <div class="intro MarkdownContent"><p>Almost every language model you buy or build is a <strong>transformer</strong>. It is a stack of identical blocks, and each block does two things. Attention lets each token read from the others. A feed-forward layer then reworks each token on its own. That is the whole design. The rest is scale, and a few well-chosen tricks.</p>
-<p>You do not need the mathematics to decide well. You need to count. How many parameters? How many are active for each token? How much memory does a request add? How does cost change when the input is ten times longer? This module teaches the parts, so you can turn a model's spec sheet into memory, compute and cost on one page.</p>
-<p>Every lesson has two layers. The body is for the leader who decides. A short <strong>Under the hood</strong> section is for the engineer who builds. It points to code that runs on the Python standard library, with no install, and ends in <code>assert</code> lines. The code builds one small transformer, with random weights, and a counter for multiply-adds. The weights say nothing useful. Their job is to let every claim be counted and checked. The matrix multiplication underneath is the one from <a href="../tensors/matrix-multiplication.html">Tensors</a>.</p>
-<p><strong>A note on scope.</strong> <a href="../llms/index.html">LLMs</a> covers the model most products call: tokens, context, prompting and choosing. This module goes one level lower, into the machine. <a href="../ai/01-inference-internals.html">Inference internals</a> covers serving in engineering depth. Here you get the arithmetic behind those lessons. The delta over <code>llms/what-is-an-llm</code> is the counted, runnable version: parameters, multiply-adds, the cache and the model card.</p>
+  <div class="intro MarkdownContent"><p>A <strong>transformer</strong> is a stack of identical blocks, and each block does two things: attention lets each token read from the others, and a feed-forward layer then reworks each token on its own. GPT-2, from 2019, is built exactly this way. DeepSeek-V3, from 2024, keeps the same two parts, with its feed-forward stage built from a mixture of experts. Some newer models are transformers only in part. Hybrids such as Qwen3-Next swap some attention layers for cheaper ones and keep full attention in the rest, which <a href="variants-and-reading-a-model-card.html">lesson 6</a> covers. Either way, the block in this module is the thing to understand.</p>
+<p>You don't need the mathematics to decide well about these models. You need to count. How many parameters does it have, and how many are active for each token? How much memory does one more request add, and what happens to cost when the input is ten times longer? Those questions come up in vendor reviews, capacity plans and pricing, and each one has an answer you can work out from a model's spec sheet. By the end of this module you should be able to turn that sheet into memory, compute and cost on one page.</p>
+<p>Each lesson is written for the person who decides, and each has a short section for the engineer who builds. That section points to code that runs on the Python standard library alone, with no install, and ends in <code>assert</code> lines so the lesson's numbers are checked. The code builds one small transformer with random weights and a counter for multiply-adds. The weights say nothing useful; their job is to let every claim be counted. The matrix multiplication underneath is the one from <a href="../tensors/matrix-multiplication.html">Tensors</a>.</p>
+<p><strong>What this module leaves out.</strong> <a href="../llms/index.html">LLMs</a> covers the models you call from a product: tokens, context, prompting and choosing, and <a href="../llms/what-is-an-llm.html#inside-the-model-attention">its attention section</a> explains attention for the product reader. <a href="../ai/01-inference-internals.html">Inference internals</a> covers serving in engineering depth. This module sits between them and adds the counted, runnable version: parameters, multiply-adds, the cache and the model card.</p>
 <h2 id="where-the-depth-lives">Where the depth lives</h2>
 <p>Each lesson summarizes an idea and points to the lesson that covers it in full.</p>
 <table>
@@ -32,6 +32,10 @@
 <tr>
 <td>What an LLM is, and how to choose one</td>
 <td><a href="../llms/what-is-an-llm.html">What an LLM actually is</a> and <a href="../llms/choosing-a-model.html">Choosing a model</a></td>
+</tr>
+<tr>
+<td>Queries, keys and values, picture by picture</td>
+<td><a href="../explainers/one-token-through-a-transformer.html">One token through a transformer</a></td>
 </tr>
 <tr>
 <td>The context window as a product limit</td>
@@ -96,8 +100,8 @@
   <p class="dgm-tr-sub">Count the parameters, the multiply-adds and the cache, then turn a spec sheet into a cost.</p>
   <div class="dgm-tr-grid">
     <div class="dgm-tr-c dgm-tr-info"><h5><span class="dgm-tr-n">1</span>The shape</h5><span class="dgm-tr-t">layers · width · parameters</span><p>Five numbers on the spec sheet give the weights.</p></div>
-    <div class="dgm-tr-c dgm-tr-discovery"><h5><span class="dgm-tr-n">2</span>Attention</h5><span class="dgm-tr-t">query · key · value</span><p>How a token reads from other tokens.</p></div>
-    <div class="dgm-tr-c dgm-tr-success"><h5><span class="dgm-tr-n">3</span>The block</h5><span class="dgm-tr-t">heads · feed-forward · residuals</span><p>What repeats, and where the weights live.</p></div>
+    <div class="dgm-tr-c dgm-tr-discovery"><h5><span class="dgm-tr-n">2</span>Attention</h5><span class="dgm-tr-t">scale · mask · a counted head</span><p>How a token reads from other tokens.</p></div>
+    <div class="dgm-tr-c dgm-tr-success"><h5><span class="dgm-tr-n">3</span>The block</h5><span class="dgm-tr-t">heads · feed-forward · residuals</span><p>What repeats, where the weights live, and where to compress.</p></div>
     <div class="dgm-tr-c dgm-tr-caution"><h5><span class="dgm-tr-n">4</span>Position and context</h5><span class="dgm-tr-t">order · the n² cost</span><p>Why long inputs cost more than they look.</p></div>
     <div class="dgm-tr-c dgm-tr-warning"><h5><span class="dgm-tr-n">5</span>Generation</h5><span class="dgm-tr-t">prefill · decode · KV cache</span><p>Why memory, not weights, sets concurrency.</p></div>
     <div class="dgm-tr-c dgm-tr-info"><h5><span class="dgm-tr-n">6</span>Variants and the model card</h5><span class="dgm-tr-t">grouped-query · experts · tiles</span><p>Reading total and active size.</p></div>
@@ -105,22 +109,22 @@
   <p class="dgm-tr-foot">The loop closes: a spec sheet becomes a serving cost, and a serving cost sends you back to the sheet.</p>
 </div>
 
-<p>Read it as a chain with one loop. You see the <strong>shape</strong>: five numbers on a spec sheet. <strong>Attention</strong> is the one step where tokens exchange information. The <strong>block</strong> pairs it with a feed-forward layer and keeps a running notebook, the residual stream. <strong>Position</strong> fixes order, and the cost of attention grows with the square of the length. <strong>Generation</strong> writes one token at a time, and a cache of keys and values keeps that affordable and sets how many requests fit on a machine. The <strong>variants</strong> change these costs. Reading a model card then closes the loop, from spec sheet back to the shape.</p>
+<p>Read it as a chain with one loop back. You start with the shape, five numbers on a spec sheet, and then the one step where tokens exchange information, which is attention. The block pairs attention with a feed-forward layer around a running notebook called the residual stream. Position adds word order, and it's also where you see attention's cost grow with the square of the input length. Generation writes one token at a time, and the cache of keys and values that keeps it affordable also decides how many requests fit on a machine. The variants change all of these costs, and reading a model card takes you from the spec sheet back to the shape you started with.</p>
 <h2 id="the-lessons">The lessons</h2>
 <ol>
-<li><a href="the-shape-of-a-transformer.html">The shape of a transformer</a> — five numbers, where the parameters live, and what a forward pass costs.</li>
-<li><a href="attention.html">Attention</a> — queries, keys and values, the scale, the mask, and a head you can build by hand.</li>
-<li><a href="the-block.html">The block: heads, the feed-forward layer and the residual stream</a> — what one block does, and why the feed-forward layer is most of the weight.</li>
-<li><a href="position-and-the-cost-of-context.html">Position, and the cost of context</a> — why order must be added, and when attention takes over the bill.</li>
-<li><a href="generating-text-and-the-kv-cache.html">Generating text and the KV cache</a> — prefill, decode, and why memory per request limits serving.</li>
-<li><a href="variants-and-reading-a-model-card.html">Variants, and reading a model card</a> — grouped-query attention, mixtures of experts and tiled kernels.</li>
+<li><a href="the-shape-of-a-transformer.html">The shape of a transformer</a>: five numbers, where the parameters live, what a forward pass costs, and why total and active size differ.</li>
+<li><a href="attention.html">Attention</a>: why the scores are scaled, what the mask protects, and a head you can build by hand and count.</li>
+<li><a href="the-block.html">The block: heads, the feed-forward layer and the residual stream</a>: what one block does, where its weights sit, and what that means for compression.</li>
+<li><a href="position-and-the-cost-of-context.html">Position, and the cost of context</a>: why order must be added, and when attention takes over the bill.</li>
+<li><a href="generating-text-and-the-kv-cache.html">Generating text and the KV cache</a>: prefill, decode, and why memory per request limits serving.</li>
+<li><a href="variants-and-reading-a-model-card.html">Variants, and reading a model card</a>: grouped-query attention, mixtures of experts and tiled kernels.</li>
 </ol>
 <p>Then the <a href="recap.html">recap and real-world examples</a>, with a self-test.</p>
 <h2 id="run-the-code">Run the code</h2>
 <p>Every example is in <code>transformers/code/</code>. Run them all with one command.</p>
 <pre><code class="language-bash">python3 transformers/code/test_examples.py
 </code></pre>
-<p>The files are <code>lesson1_shape.py</code> through <code>lesson6_variants.py</code>, built on <code>mini_transformer.py</code>. A passing file checks the direction of each claim, such as the cache giving the same tokens as recomputing. Run a file to see every quoted number printed.</p></div>
+<p>The files run from <code>lesson1_shape.py</code> to <code>lesson6_variants.py</code>, built on <code>mini_transformer.py</code>. The files for lessons 1 to 3 assert every number their lessons quote. The others check the direction of each claim, such as the cache giving the same tokens as recomputing. Run a single file to see its numbers printed.</p></div>
   <h2 class="sec">The lessons</h2>
   <div class="cards"><a class="card" href="the-shape-of-a-transformer.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">01</span><h3>The shape of a transformer</h3><span class="card-go">Read lesson →</span></a><a class="card" href="attention.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">02</span><h3>Attention</h3><span class="card-go">Read lesson →</span></a><a class="card" href="the-block.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">03</span><h3>The block: heads, the feed-forward layer and the residual stream</h3><span class="card-go">Read lesson →</span></a><a class="card" href="position-and-the-cost-of-context.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">04</span><h3>Position, and the cost of context</h3><span class="card-go">Read lesson →</span></a><a class="card" href="generating-text-and-the-kv-cache.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">05</span><h3>Generating text and the KV cache</h3><span class="card-go">Read lesson →</span></a><a class="card" href="variants-and-reading-a-model-card.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">06</span><h3>Variants, and reading a model card</h3><span class="card-go">Read lesson →</span></a><a class="card" href="recap.html"><span class="Badge" data-color="secondary" data-size="md" data-variant="soft">📌</span><h3>Recap &amp; real-world examples</h3><span class="card-go">Read recap →</span></a></div>
   <footer class="foot">Educational content. Use it, fork it, teach from it.</footer>

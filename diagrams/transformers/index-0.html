@@ -30,8 +30,8 @@
   <p class="dgm-tr-sub">Count the parameters, the multiply-adds and the cache, then turn a spec sheet into a cost.</p>
   <div class="dgm-tr-grid">
     <div class="dgm-tr-c dgm-tr-info"><h5><span class="dgm-tr-n">1</span>The shape</h5><span class="dgm-tr-t">layers · width · parameters</span><p>Five numbers on the spec sheet give the weights.</p></div>
-    <div class="dgm-tr-c dgm-tr-discovery"><h5><span class="dgm-tr-n">2</span>Attention</h5><span class="dgm-tr-t">query · key · value</span><p>How a token reads from other tokens.</p></div>
-    <div class="dgm-tr-c dgm-tr-success"><h5><span class="dgm-tr-n">3</span>The block</h5><span class="dgm-tr-t">heads · feed-forward · residuals</span><p>What repeats, and where the weights live.</p></div>
+    <div class="dgm-tr-c dgm-tr-discovery"><h5><span class="dgm-tr-n">2</span>Attention</h5><span class="dgm-tr-t">scale · mask · a counted head</span><p>How a token reads from other tokens.</p></div>
+    <div class="dgm-tr-c dgm-tr-success"><h5><span class="dgm-tr-n">3</span>The block</h5><span class="dgm-tr-t">heads · feed-forward · residuals</span><p>What repeats, where the weights live, and where to compress.</p></div>
     <div class="dgm-tr-c dgm-tr-caution"><h5><span class="dgm-tr-n">4</span>Position and context</h5><span class="dgm-tr-t">order · the n² cost</span><p>Why long inputs cost more than they look.</p></div>
     <div class="dgm-tr-c dgm-tr-warning"><h5><span class="dgm-tr-n">5</span>Generation</h5><span class="dgm-tr-t">prefill · decode · KV cache</span><p>Why memory, not weights, sets concurrency.</p></div>
     <div class="dgm-tr-c dgm-tr-info"><h5><span class="dgm-tr-n">6</span>Variants and the model card</h5><span class="dgm-tr-t">grouped-query · experts · tiles</span><p>Reading total and active size.</p></div>
