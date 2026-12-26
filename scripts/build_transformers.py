@@ -15,7 +15,7 @@ CFG = {
     "src": os.path.join(ROOT, "transformers"),
     "out": os.path.join(ROOT, "transformers-html"),
     "brand": "Transformers",
-    "tagline": "a foundation module",
+    "tagline": "an ML foundations module",
     "title": "Transformers for the product and technology leader",
     "lede": "The stack inside the language models you buy, and the hybrids built from it: attention, the block, "
             "position and the cost of context, the KV cache, and how to read a model card as memory, compute and cost.",

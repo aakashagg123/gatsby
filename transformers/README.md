@@ -59,7 +59,7 @@ Every example is in `transformers/code/`. Run them all with one command.
 python3 transformers/code/test_examples.py
 ```
 
-The files run from `lesson1_shape.py` to `lesson6_variants.py`, built on `mini_transformer.py`. The files for lessons 1 to 3 assert every number their lessons quote. The others check the direction of each claim, such as the cache giving the same tokens as recomputing. Run a single file to see its numbers printed.
+The files run from `lesson1_shape.py` to `lesson6_variants.py`, built on `mini_transformer.py`. Each file asserts every number its lesson quotes, and checks the direction of each claim, such as the cache giving the same tokens as recomputing. Run a single file to see its numbers printed.
 
 ## Sources
 

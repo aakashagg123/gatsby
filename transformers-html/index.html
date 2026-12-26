@@ -6,7 +6,7 @@
 <title>Transformers for the product and technology leader</title>
 </head>
 <body><header class="topbar">
-  <a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>Transformers</span><em>a foundation module</em></a>
+  <a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>Transformers</span><em>an ML foundations module</em></a>
   <nav class="topnav"><a class="Button" data-variant="ghost" data-color="secondary" data-size="sm" data-pill href="../index.html"><span class="ButtonInner">← All courses</span></a></nav>
 </header><main class="content index" id="top">
   <div class="index-hero">
@@ -124,7 +124,7 @@
 <p>Every example is in <code>transformers/code/</code>. Run them all with one command.</p>
 <pre><code class="language-bash">python3 transformers/code/test_examples.py
 </code></pre>
-<p>The files run from <code>lesson1_shape.py</code> to <code>lesson6_variants.py</code>, built on <code>mini_transformer.py</code>. The files for lessons 1 to 3 assert every number their lessons quote. The others check the direction of each claim, such as the cache giving the same tokens as recomputing. Run a single file to see its numbers printed.</p>
+<p>The files run from <code>lesson1_shape.py</code> to <code>lesson6_variants.py</code>, built on <code>mini_transformer.py</code>. Each file asserts every number its lesson quotes, and checks the direction of each claim, such as the cache giving the same tokens as recomputing. Run a single file to see its numbers printed.</p>
 <h2 id="sources">Sources</h2>
 <ul>
 <li>OpenAI, <em>gpt-2</em> source code, <a href="https://raw.githubusercontent.com/openai/gpt-2/master/src/model.py"><code>src/model.py</code></a>, as of 2026-12-26: each block applies attention and then an MLP (feed-forward layer), each to a layer-normalized copy of its input, and adds the result back to the input; the <code>n_layer</code> hyperparameter sets the number of blocks. Radford et al., <em>Language Models are Unsupervised Multitask Learners</em>, OpenAI, 2019 (<a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">PDF</a>), Table 2: the smallest model has 12 layers.</li>

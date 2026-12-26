@@ -6,7 +6,7 @@
 <title>Generating text and the KV cache — Transformers</title>
 </head>
 <body><header class="topbar">
-  <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>Transformers</span><em>a foundation module</em></a>
+  <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>Transformers</span><em>an ML foundations module</em></a>
   <nav class="topnav"><a class="Button" data-variant="ghost" data-color="secondary" data-size="sm" data-pill href="../index.html"><span class="ButtonInner">← All courses</span></a></nav>
 </header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink" href="the-shape-of-a-transformer.html">1 · The shape of a transformer</a><a class="modlink" href="attention.html">2 · Attention</a><a class="modlink" href="the-block.html">3 · The block: heads, the feed-forward layer and the residual stream</a><a class="modlink" href="position-and-the-cost-of-context.html">4 · Position, and the cost of context</a><a class="modlink active" href="generating-text-and-the-kv-cache.html">5 · Generating text and the KV cache</a><a class="modlink" href="variants-and-reading-a-model-card.html">6 · Variants, and reading a model card</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
   <div class="hero">
@@ -14,19 +14,11 @@
     <h1>Generating text and the KV cache</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: medium</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>A transformer writes one token at a time. It reads the whole text so far, picks the next token, adds it, and reads again. Done naively, each step repeats almost all of the last step's work.</p>
-<p>The fix is the <strong>KV cache</strong>. When a token passes through a layer, the model computes its key and value vectors. Those never change for that token. So the model stores them. For each new token it computes one query, one key and one value, and reads the stored keys and values of every earlier token.</p>
-<p>The cache has a price. It grows with every token in every request, and it lives in the memory of the accelerator. For a long context or many users, the cache, not the weights, sets how many requests one machine can serve. <strong>Prefill</strong>, which reads the prompt in one pass, and <strong>decode</strong>, which makes one token per pass, have different costs, because decode must read every weight to make a single token.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the product leader</strong></p>
-<p><strong>Why it matters</strong> — The cache explains why long prompts raise price, why concurrency drops as context grows, and why the first token is slower than the rest.</p>
-<p><strong>What it changes in your decisions</strong> — You size serving by cache memory, not by weights alone. You see why shorter prompts and shared prefixes lower cost.</p>
-<p><strong>Ask your eng team</strong> — <em>"At our target context length, how many requests fit on one accelerator beside the weights, and what limits us: compute or cache memory?"</em></p>
-<p><strong>Risk if ignored</strong> — A capacity plan built on the weights alone. The first week of real traffic runs out of memory at a fraction of the planned concurrency.</p>
-</blockquote>
-<h2 id="the-mental-model-notes-you-keep-versus-notes-you-rewrite">The mental model: notes you keep versus notes you rewrite</h2>
-<p>Imagine writing a report one sentence at a time. After each sentence you could re-read the whole page and re-derive your notes on every earlier sentence. Or you could keep the notes and add one line. The cache is the notebook.</p>
+<!-- voice: human -->
+
+<p>The capacity plan for a new assistant says one accelerator can serve dozens of users at once, because the model's weights fill only a small part of its memory. Then real users paste long documents into their chats, and the service starts refusing requests at a fraction of the planned number. Nobody got the weights wrong. The plan left out the memory each conversation needs while it's running, and this lesson is about that memory.</p>
+<p>A transformer writes one token at a time. It reads the whole text so far, picks the next token, adds it, and reads again. Done naively, each step repeats almost all of the last step's work. The fix is the <strong>KV cache</strong> (key-value cache). When a token passes through a layer, the model computes its key and value vectors, and those never change for that token, so the model stores them. For each new token it computes one query, one key and one value, and reads the stored keys and values of every earlier token.</p>
+<h2 id="notes-you-keep-instead-of-rewriting">Notes you keep instead of rewriting</h2>
 <style>
 .dgm-kv{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-discovery-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -82,51 +74,21 @@
   <p class="dgm-kv-foot">7B-class shape at 8,192 tokens, 16-bit: 4.0 GiB per sequence, or 1.0 GiB with 8 key and value heads.</p>
 </div>
 
-<h2 id="mechanics">Mechanics</h2>
-<h3 id="prefill-and-decode">Prefill and decode</h3>
-<p><strong>Prefill</strong> processes all prompt tokens at once. The multiplies are large matrix by matrix products, which hardware handles well. The model reads its weights once and uses them for hundreds of tokens.</p>
-<p><strong>Decode</strong> produces one token per pass. Each pass multiplies the weights by a single vector. The model must still read every weight from memory to do it. Each 16-bit weight takes 2 bytes and does one multiply-add, which is 2 FLOPs. That is 1 FLOP per byte. Prefill over 512 tokens does about 512 FLOPs per byte. Decode is limited by memory speed. Prefill is limited by compute. The <a href="../tensors/matrix-multiplication.html">Tensors module</a> explains the ratio.</p>
-<h3 id="what-the-cache-holds">What the cache holds</h3>
-<p>For each layer and each token, the cache holds one key vector and one value vector. The size in bytes is</p>
+<p>Picture writing a report one sentence at a time. After each sentence you could reread the whole page and redo your notes on every earlier sentence, or you could keep the notes and add one line. The cache is the notebook. The analogy breaks on cost: a paper notebook is cheap to keep, and this one lives in the accelerator's scarcest memory, one notebook per request.</p>
+<p>The work happens in two phases. <strong>Prefill</strong> reads the whole prompt in one pass and builds the cache for every prompt token. <strong>Decode</strong> then makes one token per pass, adding one entry to the cache each time. The two phases have different bottlenecks, which <a href="../ai/01-inference-internals.html#prefill-vs-decode">Prefill vs. decode</a> explains, and that's why the first token of an answer arrives at a different pace from the rest.</p>
+<h2 id="how-big-the-cache-is">How big the cache is</h2>
+<p>For each layer and each token, the cache holds one key vector and one value vector. In bytes, that's</p>
 <p><code>2 × layers × kv_heads × d_head × tokens × bytes per number</code></p>
-<p>The <code>2</code> is for keys and values. In a standard model, <code>kv_heads × d_head</code> equals <code>d_model</code>. In a hybrid or local-global model, count only the layers that keep a full-length cache.</p>
-<h3 id="what-it-saves">What it saves</h3>
-<p>Without the cache, each step recomputes keys and values for every token so far. With <code>n</code> tokens in total, the work is proportional to <code>n²</code> over the whole generation. With the cache, it is proportional to <code>n</code>.</p>
-<h3 id="how-it-limits-serving">How it limits serving</h3>
-<p>The accelerator holds the weights once. Each active request then needs its own cache. After the weights, the leftover memory divided by the cache per request gives the number of requests that fit. Techniques such as <a href="../ai/01-inference-internals.html#batching-and-paged-attention">paged attention</a> manage this memory without waste. <strong>Grouped-query attention</strong>, covered in <a href="variants-and-reading-a-model-card.html">lesson 6</a>, cuts the cache by sharing key and value heads. Latent attention, local windows and linear-attention layers cut it further.</p>
-<p>Output length matters as much as prompt length. The cache grows with every generated token, so a model that writes a long reasoning trace before it answers holds a larger cache for longer. Plan memory for prompt plus maximum output.</p>
-<h2 id="tradeoffs-and-decisions">Tradeoffs and decisions</h2>
-<ul>
-<li><strong>Memory vs. recompute.</strong> Keeping the cache costs memory. Dropping it costs compute. Almost all production systems keep it.</li>
-<li><strong>Precision.</strong> A 16-bit cache is the default. Lower precision saves memory and can cost quality. See <a href="../ai/01-inference-internals.html#quantization-formats">quantization</a>.</li>
-<li><strong>Prefix sharing.</strong> If many requests share a prompt prefix, the cache for that prefix can be reused. This is the basis of prompt caching.</li>
-<li><strong>Batch size vs. latency.</strong> More requests per pass use the weights better. Each needs cache memory.</li>
-</ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>Weights-only capacity plan.</strong> Memory for the weights fits. Cache memory for real traffic does not.</li>
-<li><strong>Long prompts at high concurrency.</strong> Cache memory per request multiplies by the number of requests.</li>
-<li><strong>Cache fragmentation.</strong> Reserving the maximum length for every request wastes memory.</li>
-<li><strong>Mixed-up latency.</strong> A slow first token, from prefill, is blamed on decode, and the reverse.</li>
-<li><strong>Stale cache.</strong> A cached prefix reused after the prompt template changed.</li>
-</ul>
-<h2 id="under-the-hood">Under the hood</h2>
-<p>The file is <code>transformers/code/lesson5_kv_cache.py</code>. The model has a <code>step</code> method that handles one token and a cache of keys and values.</p>
-<pre><code class="language-python">def generate_with_cache(model, prompt, steps):
-    cache, tokens = model.new_cache(), list(prompt)
-    for pos, t in enumerate(prompt):                      # prefill
-        logits = model.step(t, pos, cache)
-    for i in range(steps):                                # decode
-        tokens.append(argmax(logits))
-        if i &lt; steps - 1:
-            logits = model.step(tokens[-1], len(tokens) - 1, cache)
-    return tokens, cache
-</code></pre>
-<p>The no-cache version calls <code>model.forward</code> on the whole list at every step. The file runs both and compares them.</p>
+<p>The <code>2</code> is for keys and values. In a standard model, <code>kv_heads × d_head</code> equals <code>d_model</code>. In a hybrid or local-global model, from <a href="variants-and-reading-a-model-card.html">lesson 6</a>, count only the layers that keep a full-length cache.</p>
+<p>What it saves is easy to state. Without the cache, each step recomputes keys and values for every token so far, so over a whole generation of <code>n</code> tokens the work grows with <code>n²</code>. With the cache it grows with <code>n</code>.</p>
+<h2 id="why-it-limits-serving">Why it limits serving</h2>
+<p>The accelerator holds the weights once, and each active request needs its own cache. So the memory left after the weights, divided by the cache per request, gives the number of requests that fit at once. That division is the whole capacity question, and the worked example below runs it.</p>
+<p>Output length matters as much as prompt length, because the cache grows with every generated token too. A model that writes a long reasoning trace before it answers holds a larger cache for longer, so plan memory for the prompt plus the longest output you allow. <a href="variants-and-reading-a-model-card.html">Lesson 6</a> comes back to this for reasoning models.</p>
+<p>Serving engineers have several levers here. Kwon and colleagues found that cache memory, managed naively, "can be significantly wasted by fragmentation and redundant duplication", and their PagedAttention design manages it in pages, the way an operating system manages memory. Sharing key and value heads, from Shazeer's multi-query attention to the grouped-query attention in lesson 6, shrinks the cache per token. <a href="../system-design/genai-and-agent-platforms.html#why-memory-is-the-limit">GenAI and agent platforms</a> is the serving home for these choices, and it uses the same numbers as the example below.</p>
 <h2 id="worked-example-the-same-text-seven-times-less-key-and-value-work">Worked example: the same text, seven times less key and value work</h2>
-<p><em>This example is invented. The numbers come from <code>transformers/code/lesson5_kv_cache.py</code>.</em></p>
-<p><strong>Same output.</strong> A 2-layer tiny model reads a 6-token prompt and generates 10 more tokens. With the cache and without it, the 16 tokens are identical.</p>
-<p><strong>Less work.</strong> Counting the multiply-adds spent on keys and values:</p>
+<p><em>This example is invented. The model shapes are illustrative, every input is stated below, and every number comes from <code>transformers/code/lesson5_kv_cache.py</code>, which asserts each one. Memory is in binary units: 1 MiB is 2²⁰ bytes and 1 GiB is 2³⁰ bytes.</em></p>
+<p><strong>Same output:</strong> a 2-layer tiny model with <code>d_model = 16</code> (seed 7) reads the 6-token prompt <code>3, 7, 1, 9, 4, 2</code> and generates 10 more tokens, so 16 in all. With the cache and without it, the 16 tokens are identical.</p>
+<p><strong>Less work:</strong> here are the multiply-adds spent on keys and values.</p>
 <table>
 <thead>
 <tr>
@@ -145,8 +107,8 @@
 </tr>
 </tbody>
 </table>
-<p>That is 7.0 times fewer. The gap widens as generation gets longer.</p>
-<p><strong>The cache size matches the formula.</strong> The cache holds 960 numbers for 15 tokens. The formula <code>2 × layers × d_model × tokens</code> gives <code>2 × 2 × 16 × 15 = 960</code>.</p>
+<p>That's 7.0 times fewer, and the gap widens as the generation gets longer.</p>
+<p><strong>The cache size matches the formula:</strong> the cache holds 960 numbers for 15 tokens, because the last generated token never needs a step of its own. The formula gives <code>2 × 2 layers × 16 × 15 = 960</code>.</p>
 <p><strong>Real sizes, at 16-bit.</strong></p>
 <table>
 <thead>
@@ -174,33 +136,60 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Concurrency on an 80 GiB accelerator.</strong> This ignores activations and overhead, so real numbers are lower. The dense 7B-class card has 12.6 GiB of weights and 4.0 GiB of cache per 8,192-token request. That leaves room for 16 requests. The grouped-query card has 11.1 GiB of weights and 1.0 GiB of cache. That fits 68 requests. The same hardware serves four times as many long requests.</p>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<p><strong>Concurrency on an 80 GiB accelerator:</strong> here we use the dense and grouped-query cards from lesson 6, which have 32 layers and a hidden size of 4,096. This ignores activations and runtime overhead, so real numbers are lower. The dense card has 12.6 GiB of weights and needs 4.0 GiB of cache per 8,192-token request. That leaves 67.4 GiB, room for 16 requests. The grouped-query card has 11.1 GiB of weights and needs 1.0 GiB per request, which leaves 68.9 GiB, room for 68. The same hardware serves more than four times as many long requests, and nothing about the model's size on a slide would tell you so.</p>
+<h2 id="the-tradeoffs">The tradeoffs</h2>
+<p><strong>Memory or recompute:</strong> keeping the cache costs memory, and dropping it costs compute that grows with the square of the length. For long generations the cache wins, so the real decision is how much memory to give it.</p>
+<p><strong>Precision:</strong> storing the cache in fewer bits saves memory and can cost quality, so measure it on your task. See <a href="../ai/01-inference-internals.html#quantization-formats">quantization formats</a>.</p>
+<p><strong>Shared prefixes:</strong> when many requests start with the same prompt prefix, the cache for that prefix can be reused instead of rebuilt. <a href="../ai/01-inference-internals.html#prompt-vs-semantic-caching">Prompt caching vs. semantic caching</a> covers how vendors and engines do it.</p>
+<p><strong>Batch size or latency:</strong> more requests per pass use the weights better, and each one needs cache memory, so concurrency trades against how long each user waits.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li class="task todo">Do we compute cache memory per request at our target context length?</li>
-<li class="task todo">Is the capacity plan weights plus cache, with a margin for overhead?</li>
-<li class="task todo">Do we measure time to first token and time per token separately?</li>
-<li class="task todo">Are shared prompt prefixes cached and reused?</li>
-<li class="task todo">Is the serving stack managing cache memory without fixed reservations?</li>
-<li class="task todo">Do we know the key and value head count of each model we compare?</li>
+<li><strong>A weights-only capacity plan:</strong> the weights fit, and the cache for real traffic doesn't.</li>
+<li><strong>Long prompts at high concurrency:</strong> cache memory per request multiplies by the number of requests.</li>
+<li><strong>Reserved space:</strong> memory is reserved for each request's maximum length and never used.</li>
+<li><strong>Mixed-up latency:</strong> a slow first token, from prefill, is blamed on decode, or the reverse.</li>
+<li><strong>A stale prefix:</strong> a cached prefix is reused after the prompt template changed.</li>
+</ul>
+<h2 id="run-it-yourself">Run it yourself</h2>
+<p>The file is <code>transformers/code/lesson5_kv_cache.py</code>. The model has a <code>step</code> method that handles one token and a cache of keys and values.</p>
+<pre><code class="language-python">def generate_with_cache(model, prompt, steps):
+    cache, tokens = model.new_cache(), list(prompt)
+    for pos, t in enumerate(prompt):                      # prefill
+        logits = model.step(t, pos, cache)
+    for i in range(steps):                                # decode
+        tokens.append(argmax(logits))
+        if i &lt; steps - 1:
+            logits = model.step(tokens[-1], len(tokens) - 1, cache)
+    return tokens, cache
+</code></pre>
+<p>The version without a cache calls <code>model.forward</code> on the whole list at every step. The file runs both, compares the tokens, counts the key and value work, and then runs the concurrency division for the two cards.</p>
+<h2 id="what-to-do-next">What to do next</h2>
+<ul>
+<li class="task todo">Compute cache memory per request at your target context length, prompt plus maximum output.</li>
+<li class="task todo">Ask for the capacity plan as weights plus cache, with a margin for overhead.</li>
+<li class="task todo">Measure time to first token and time per token separately.</li>
+<li class="task todo">Check that shared prompt prefixes are cached and reused.</li>
+<li class="task todo">Ask whether the serving stack allocates cache memory as needed, not as fixed reservations.</li>
+<li class="task todo">Get the key and value head count of each model you compare.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="position-and-the-cost-of-context.html">Position and the cost of context</a> — the cost of attention over a long cache.</li>
-<li><a href="variants-and-reading-a-model-card.html">Variants and reading a model card</a> — shrinking the cache with grouped-query attention.</li>
-<li><a href="../ai/01-inference-internals.html#kv-cache-management">KV cache management</a> — the engineering view.</li>
-<li><a href="../ai/01-inference-internals.html#prefill-vs-decode">Prefill vs. decode</a> — two phases, two bottlenecks.</li>
-<li><a href="../ai/01-inference-internals.html#prompt-vs-semantic-caching">Prompt caching vs. semantic caching</a> — reusing a prefix across requests.</li>
+<li><a href="../system-design/genai-and-agent-platforms.html">GenAI and agent platforms</a>: the serving system around the cache, with the same concurrency example.</li>
+<li><a href="position-and-the-cost-of-context.html">Position and the cost of context</a>: the cost of attention over a long cache.</li>
+<li><a href="variants-and-reading-a-model-card.html">Variants and reading a model card</a>: shrinking the cache with grouped-query attention.</li>
+<li><a href="../ai/01-inference-internals.html#kv-cache-management">KV cache management</a>: the engineering view.</li>
+<li><a href="../ai/01-inference-internals.html#prefill-vs-decode">Prefill vs. decode</a>: two phases, two bottlenecks.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Vaswani et al., <em>Attention Is All You Need</em>, NeurIPS 2017 (<a href="https://arxiv.org/abs/1706.03762">arxiv.org/abs/1706.03762</a>): autoregressive decoding with masked attention.</li>
-<li>Pope et al., <em>Efficiently Scaling Transformer Inference</em>, 2022 (<a href="https://arxiv.org/abs/2211.05102">arxiv.org/abs/2211.05102</a>): the cost of the key-value cache and the memory-bound decode phase.</li>
-<li>Kwon et al., <em>Efficient Memory Management for Large Language Model Serving with PagedAttention</em>, SOSP 2023 (<a href="https://arxiv.org/abs/2309.06180">arxiv.org/abs/2309.06180</a>): cache memory waste in serving and paged allocation.</li>
-<li>The tiny model, the model shapes and every number are invented or illustrative. They come from <code>transformers/code/lesson5_kv_cache.py</code>. The 2026-11-15 refresh did not re-open these papers for this lesson. Its fact-check is pending.</li>
+<li>Vaswani et al., <em>Attention Is All You Need</em>, NeurIPS 2017 (<a href="https://arxiv.org/abs/1706.03762">arxiv.org/abs/1706.03762</a>), as of 2026-12-26: section 3, the decoder generates its output one element at a time, auto-regressively; section 3.2.3, masked self-attention in the decoder.</li>
+<li>Shazeer, <em>Fast Transformer Decoding: One Write-Head is All You Need</em>, 2019 (<a href="https://arxiv.org/abs/1911.02150">arxiv.org/abs/1911.02150</a>), as of 2026-12-26: incremental decoding is slowed by the memory-bandwidth cost of loading keys and values; multi-query attention shares them across heads.</li>
+<li>Pope et al., <em>Efficiently Scaling Transformer Inference</em>, 2022 (<a href="https://arxiv.org/abs/2211.05102">arxiv.org/abs/2211.05102</a>), as of 2026-12-26: the lower memory requirements of multi-query attention enable up to 32 times longer context lengths.</li>
+<li>Kwon et al., <em>Efficient Memory Management for Large Language Model Serving with PagedAttention</em>, Symposium on Operating Systems Principles (SOSP) 2023 (<a href="https://arxiv.org/abs/2309.06180">arxiv.org/abs/2309.06180</a>), as of 2026-12-26: key-value cache memory for each request is large and grows and shrinks dynamically, and "can be significantly wasted by fragmentation and redundant duplication"; paging techniques from operating systems.</li>
+<li>The tiny model, the model shapes and every number in the worked example are invented or illustrative, and come from <code>transformers/code/lesson5_kv_cache.py</code>, which asserts each quoted value.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="position-and-the-cost-of-context.html"><span class="lbl">← Previous</span><span class="ttl">Position, and the cost of context</span></a><a class="navcard next" href="variants-and-reading-a-model-card.html"><span class="lbl">→ Next</span><span class="ttl">Variants, and reading a model card</span></a></div><footer class="foot"><strong>Core insight:</strong> A transformer is one block repeated, so the questions you bring to a model review, about memory, speed and cost, come down to counting parameters, multiply-adds and cache.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-notes-you-keep-versus-notes-you-rewrite">The mental model: notes you keep versus notes you rewrite</a><a class="h2" href="#mechanics">Mechanics</a><a class="h3" href="#prefill-and-decode">Prefill and decode</a><a class="h3" href="#what-the-cache-holds">What the cache holds</a><a class="h3" href="#what-it-saves">What it saves</a><a class="h3" href="#how-it-limits-serving">How it limits serving</a><a class="h2" href="#tradeoffs-and-decisions">Tradeoffs and decisions</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-the-same-text-seven-times-less-key-and-value-work">Worked example: the same text, seven times less key and value work</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#notes-you-keep-instead-of-rewriting">Notes you keep instead of rewriting</a><a class="h2" href="#how-big-the-cache-is">How big the cache is</a><a class="h2" href="#why-it-limits-serving">Why it limits serving</a><a class="h2" href="#worked-example-the-same-text-seven-times-less-key-and-value-work">Worked example: the same text, seven times less key and value work</a><a class="h2" href="#the-tradeoffs">The tradeoffs</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#run-it-yourself">Run it yourself</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');
