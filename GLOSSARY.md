@@ -3489,11 +3489,11 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [ML system design](./system-design/ml-system-design.md).
 
-**Permission mode** — The overall posture of a coding agent: ask for everything, auto-approve edits, plan only, let a classifier decide, or skip checks.
+**Permission mode** — A setting for what a coding agent may do without asking you first.
 
-*In plain terms.* The mode sets the default for what the agent may do alone. Bypass modes belong only in isolated environments.
+*In plain terms.* In Claude Code, manual mode asks before most edits, commands and network actions. Other modes accept edits, plan before editing, let a classifier review actions, deny anything that would prompt, or skip checks. Plan mode is not read-only. Keep the skip-checks mode for isolated environments.
 
-*For example.* Default asks first; acceptEdits approves file edits; plan proposes before it changes files.
+*For example.* Manual asks before most edits; acceptEdits approves file edits; dontAsk denies anything that would prompt.
 
 *Where it shows up:* Setting a default posture per environment.
 
@@ -3851,7 +3851,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **PSI** — A score of how far a column's live spread has moved from its spread in training.
 
-*In plain terms.* Cut the training values into ten bands of roughly equal count. Count what share of live values lands in each band. The index is zero when the shares match and grows as they diverge. Rules of thumb put 0.1 and 0.25 as the marks for little and significant shift. They are not a standard, so tune them on your own history.
+*In plain terms.* Cut the training values into ten bands of roughly equal count. Count what share of live values lands in each band. The index is zero when the shares match and grows as they diverge. The Machine learning module uses 0.1 to look and 0.25 to act. That is a rule of thumb, not a standard, so tune it on your own history.
 
 *For example.* A unit slip from months to days gave a PSI of 7.51 on tenure and 0.00 on an untouched column.
 
@@ -4533,7 +4533,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 *In plain terms.* The new model scores real requests. Nobody sees or acts on its answers. You compare them with the live model and with real outcomes. It is a way to check a model before a canary release.
 
-*For example.* A retrained churn model scores every customer for two weeks while the old one still drives offers.
+*For example.* Say a retrained churn model scores every customer for two weeks while the old one still drives offers.
 
 *Where it shows up:* Releasing a retrained model safely; Finding skew before customers do.
 

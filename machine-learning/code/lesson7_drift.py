@@ -16,7 +16,7 @@ def psi(expected, actual, bins=N_BINS):
 
     Cut the training values into bands of roughly equal count (ties make them uneven). Count the
     share of live values in each band. A share that matches the training share contributes zero.
-    The marks 0.1 ('look') and 0.25 ('act') are rules of thumb, not a standard.
+    The lesson uses 0.1 ('look') and 0.25 ('act') as rules of thumb. They are not a standard.
     """
     ordered = sorted(expected)
     edges = [ordered[int(len(ordered) * i / bins)] for i in range(1, bins)]

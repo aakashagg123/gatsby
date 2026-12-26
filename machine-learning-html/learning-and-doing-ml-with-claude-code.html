@@ -144,7 +144,7 @@
     self.log.append((split, round(value, 4), note))
     return value
 </code></pre>
-<p>The leak audit is shorter still, built on a function that tries about 40 cut points per column in both directions.</p>
+<p>The leak audit is shorter still, built on a function that tries cut points in both directions on each column. In a column with fewer than 80 distinct values it tries every one. Otherwise it steps through the sorted values, which still leaves at least 40 cut points.</p>
 <pre><code class="language-python">def leak_audit(rows, labels, names, limit=0.90):
     &quot;&quot;&quot;Names of columns that predict the label better than `limit` on their own.&quot;&quot;&quot;
     return [n for n, s in zip(names, column_strength(rows, labels)) if s &gt; limit]

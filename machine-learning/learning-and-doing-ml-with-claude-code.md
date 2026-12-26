@@ -118,7 +118,7 @@ def score(self, split, predict, note=""):
     return value
 ```
 
-The leak audit is shorter still, built on a function that tries about 40 cut points per column in both directions.
+The leak audit is shorter still, built on a function that tries cut points in both directions on each column. In a column with fewer than 80 distinct values it tries every one. Otherwise it steps through the sorted values, which still leaves at least 40 cut points.
 
 ```python
 def leak_audit(rows, labels, names, limit=0.90):
