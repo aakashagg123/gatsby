@@ -82,4 +82,4 @@ Every example is in `machine-learning/code/`, and one command runs them all.
 python3 machine-learning/code/test_examples.py
 ```
 
-The files run from `lesson1_rules_vs_learning.py` to `lesson8_agent_guardrails.py`, with shared pieces in `data.py`, `tree.py` and `mlp.py`. A passing file checks the direction of each claim, such as a deep tree scoring worse on new rows than a shallow one. Run a single file to see every number the lesson quotes.
+The files run from `lesson1_rules_vs_learning.py` to `lesson8_agent_guardrails.py`, with shared pieces in `data.py`, `tree.py` and `mlp.py`. A passing file means every number the lessons quote from the code still comes out the same, and you can run a single file to see them.

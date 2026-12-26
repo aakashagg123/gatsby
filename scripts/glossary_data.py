@@ -2392,7 +2392,7 @@ GLOSSARY = [
 {
  "k":"psi","t":"PSI","aliases":["population stability index"],"cs":False,"cat":"Machine learning",
  "short":"A score of how far a column's live spread has moved from its spread in training.",
- "fp":"Cut the training values into ten equal bands. Count what share of live values lands in each band. The index is zero when the shares match and grows as they diverge. Many teams treat 0.1 as 'look' and 0.25 as 'act'. That is a habit from credit-risk work, not a standard.",
+ "fp":"Cut the training values into ten bands of roughly equal count. Count what share of live values lands in each band. The index is zero when the shares match and grows as they diverge. Rules of thumb put 0.1 and 0.25 as the marks for little and significant shift. They are not a standard, so tune them on your own history.",
  "example":"A unit slip from months to days gave a PSI of 7.51 on tenure and 0.00 on an untouched column.",
  "uses":["Alarming on input drift","Finding a broken input on day one"],
  "see":("ML in production: drift, skew and the lifecycle","machine-learning/ml-in-production.md"),
@@ -2401,7 +2401,7 @@ GLOSSARY = [
 {
  "k":"shadow-mode","t":"Shadow mode","aliases":["shadow deployment"],"cat":"Machine learning",
  "short":"Running a new model on live traffic without acting on its output, to compare it with the current one.",
- "fp":"The new model scores real requests. Nobody sees or acts on its answers. You compare them with the live model and with real outcomes. It is the safe step before a canary release.",
+ "fp":"The new model scores real requests. Nobody sees or acts on its answers. You compare them with the live model and with real outcomes. It is a way to check a model before a canary release.",
  "example":"A retrained churn model scores every customer for two weeks while the old one still drives offers.",
  "uses":["Releasing a retrained model safely","Finding skew before customers do"],
  "see":("ML in production: drift, skew and the lifecycle","machine-learning/ml-in-production.md"),
@@ -4207,8 +4207,8 @@ GLOSSARY = [
 },
 {
  "k":'plan-mode',"t":'Plan mode',"cat":"AI-assisted development",
- "short":'A mode in which the agent reads and proposes a plan but cannot edit until you approve it.',
- "fp":'It separates exploring from changing. You see the approach before any file changes, which cuts wasted work on large or unclear tasks.',
+ "short":'A mode in which the agent explores and proposes a plan before it starts the work.',
+ "fp":'It separates exploring from changing. You see the approach before the work starts, which cuts wasted effort on large or unclear tasks. In Claude Code it is not a strict read-only mode, so check what your tool still allows.',
  "example":'Press Shift+Tab to enter plan mode, review the plan, then approve.',
  "uses":['Large or unclear changes', 'Reviewing an approach early'],
  "see":('Specs and the context file', 'ai-assisted-development/specs-and-the-context-file.md'),
@@ -4245,7 +4245,7 @@ GLOSSARY = [
  "k":'permission-mode',"t":'Permission mode',"cat":"AI-assisted development",
  "short":'The overall posture of a coding agent: ask for everything, auto-approve edits, plan only, let a classifier decide, or skip checks.',
  "fp":'The mode sets the default for what the agent may do alone. Bypass modes belong only in isolated environments.',
- "example":'Default asks first; acceptEdits approves file edits; plan cannot edit.',
+ "example":'Default asks first; acceptEdits approves file edits; plan proposes before it changes files.',
  "uses":['Setting a default posture per environment'],
  "see":('Control: permissions, modes and hooks', 'ai-assisted-development/control-permissions-modes-and-hooks.md'),
  "related":['permission-rule', 'plan-mode'],

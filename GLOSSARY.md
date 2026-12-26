@@ -1281,9 +1281,9 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Decision threshold** — The score above which a model's output becomes an action, such as flag, block or call.
 
-*In plain terms.* A model gives each case a score. A threshold turns the score into a yes or no. Moving it changes who is flagged without changing the model. Pick it from what each mistake costs and how many cases your team can act on. The default of 0.5 is rarely right.
+*In plain terms.* A model gives each case a score. A threshold turns the score into a yes or no. Moving it changes who is flagged without changing the model. Pick it from what each mistake costs and how many cases your team can act on. A library default of 0.5 knows nothing about your costs.
 
-*For example.* If a missed churner costs $60 and a wasted offer costs $15, flag anyone with a risk of at least 15 ÷ (15 + 60) = 20%.
+*For example.* If a missed churner costs $60 and a wasted offer costs $15, and correct decisions cost nothing, flag anyone whose calibrated risk is at least 15 ÷ (15 + 60) = 20%.
 
 *Where it shows up:* Setting alert volume; Trading precision against recall.
 
@@ -1291,7 +1291,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Decision tree** — A model that asks a chain of yes-or-no questions about a case and ends in a leaf with an answer.
 
-*In plain terms.* A tree splits the cases on one question, such as 'tickets at most 2?', then splits each group again. Each leaf holds similar cases and the share of them that left. Trees need little data preparation, handle mixed columns, find interactions, and can be drawn. One deep tree overfits, so trees are usually combined into ensembles.
+*In plain terms.* A tree splits the cases on one question, such as 'tickets at most 2?', then splits each group again. Each leaf holds similar cases and the share of them that left. Trees need little data preparation, handle mixed columns, find interactions, and can be drawn. One deep tree overfits, so trees are combined into ensembles.
 
 *For example.* If tenure is under 6 months and tickets are above 3, risk is high.
 
@@ -1463,7 +1463,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 *In plain terms.* Training keeps lowering the loss on the training rows. Past some point it begins to memorize them, and the loss on validation rows rises. Early stopping ends the run at the best validation point.
 
-*For example.* The validation loss bottoms out at epoch 60 while the training loss keeps falling to epoch 150. Stop at 60.
+*For example.* Say the validation loss bottoms out at epoch 60 while the training loss keeps falling to epoch 150. Stop at 60.
 
 *Where it shows up:* Saving training cost; Limiting overfitting.
 
@@ -1531,7 +1531,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Epoch** — One full pass of training over all the training data.
 
-*In plain terms.* Training usually reads the data many times. Each full pass is an epoch. Real systems often update after small groups of rows called mini-batches, so one epoch holds many updates. Training cost grows with data size, parameter count and number of epochs.
+*In plain terms.* Training usually reads the data many times. Each full pass is an epoch. A model can also update after small groups of rows called mini-batches, so one epoch holds many updates. Training cost grows with data size, parameter count and number of epochs.
 
 *For example.* The churn model trained for 150 epochs over 3,000 rows.
 
@@ -1991,11 +1991,11 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Gradient boosting** — Building small trees one after another, each trained on the mistakes the ensemble still makes.
 
-*In plain terms.* The first tree makes a rough guess. The next tree is trained to correct its errors. Then another, and so on, and their outputs are added with small weights. It is a strong baseline on table data. XGBoost is a popular implementation.
+*In plain terms.* The first tree makes a rough guess. The next tree is trained to correct its errors. Then another, and so on, and their outputs are added with small weights. It is a model to try on table data. XGBoost is one implementation.
 
-*For example.* Tree 1 predicts a 15% churn risk for a customer who left. Tree 2 learns to push that up.
+*For example.* Say tree 1 predicts a 15% churn risk for a customer who left. Tree 2 learns to push that up.
 
-*Where it shows up:* A common baseline for table data; Competitions and production scoring.
+*Where it shows up:* A baseline for table data; Scoring cases for ranking or decisions.
 
 *See:* [Model families: linear models, trees and neural networks](./machine-learning/model-families.md).
 
@@ -2009,7 +2009,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Automatic differentiation](./tensors/automatic-differentiation.md).
 
-**Gradient descent** — The method that trains most models: nudge every parameter a small step downhill on the loss.
+**Gradient descent** — A method for training models: nudge every parameter a small step downhill on the loss.
 
 *In plain terms.* The gradient is the slope of the loss for each parameter. Gradient descent moves each parameter a small step opposite to its slope, then repeats. It is like walking downhill in fog by feeling the slope under your feet. The step size is the learning rate.
 
@@ -2641,9 +2641,9 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Learning rate** — How big a step training takes on each update.
 
-*In plain terms.* Too small and training crawls. Too large and each step overshoots, so the loss jumps around or grows. It is the most-tuned setting in training. A short search over a few values is cheap next to a bad long run.
+*In plain terms.* Too small and training crawls. Too large and each step overshoots, so the loss jumps around or grows. A short search over a few values is cheap next to a bad long run.
 
-*For example.* On the same churn data, a rate of 0.01 was still far from done after 150 epochs, 0.5 converged, and 60 never settled.
+*For example.* On the same churn data, a rate of 0.01 was still far from done after 150 epochs, 0.5 converged, and 60 was still swinging after 20 epochs.
 
 *Where it shows up:* Diagnosing a run that stalls or diverges; Budgeting experiments.
 
@@ -2771,7 +2771,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Logistic regression** — A linear model for yes-or-no questions: a weighted sum of the features, turned into a probability.
 
-*In plain terms.* Each feature gets a weight. The model adds them up and squeezes the sum into a number between 0 and 1. The weights are readable: a positive weight on support tickets means more tickets raise the risk. It is fast and less prone to overfit when features are few. Its probabilities are often reasonably calibrated.
+*In plain terms.* Each feature gets a weight. The model adds them up and squeezes the sum into a number between 0 and 1. The weights are readable: a positive weight on support tickets means more tickets raise the risk. It is fast. It can still overfit when there are many features. Its probabilities are more likely to be well calibrated when the model suits the data.
 
 *For example.* Weights on standardized churn data: tickets +0.69, tenure −0.70, logins −0.41.
 
@@ -3493,7 +3493,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 *In plain terms.* The mode sets the default for what the agent may do alone. Bypass modes belong only in isolated environments.
 
-*For example.* Default asks first; acceptEdits approves file edits; plan cannot edit.
+*For example.* Default asks first; acceptEdits approves file edits; plan proposes before it changes files.
 
 *Where it shows up:* Setting a default posture per environment.
 
@@ -3529,9 +3529,9 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [OAuth 2.0, OpenID Connect and tokens](./access-control/oauth-openid-connect-and-tokens.md).
 
-**Plan mode** — A mode in which the agent reads and proposes a plan but cannot edit until you approve it.
+**Plan mode** — A mode in which the agent explores and proposes a plan before it starts the work.
 
-*In plain terms.* It separates exploring from changing. You see the approach before any file changes, which cuts wasted work on large or unclear tasks.
+*In plain terms.* It separates exploring from changing. You see the approach before the work starts, which cuts wasted effort on large or unclear tasks. In Claude Code it is not a strict read-only mode, so check what your tool still allows.
 
 *For example.* Press Shift+Tab to enter plan mode, review the plan, then approve.
 
@@ -3851,7 +3851,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **PSI** — A score of how far a column's live spread has moved from its spread in training.
 
-*In plain terms.* Cut the training values into ten equal bands. Count what share of live values lands in each band. The index is zero when the shares match and grows as they diverge. Many teams treat 0.1 as 'look' and 0.25 as 'act'. That is a habit from credit-risk work, not a standard.
+*In plain terms.* Cut the training values into ten bands of roughly equal count. Count what share of live values lands in each band. The index is zero when the shares match and grows as they diverge. Rules of thumb put 0.1 and 0.25 as the marks for little and significant shift. They are not a standard, so tune them on your own history.
 
 *For example.* A unit slip from months to days gave a PSI of 7.51 on tenure and 0.00 on an untouched column.
 
@@ -3959,13 +3959,13 @@ Which words get an entry — and why — is defined by the rubric in
 
 *See:* [Products and go-to-market](./business-acumen/products-and-marketing.md).
 
-**Random forest** — Many decision trees, each trained on a random sample, whose answers are averaged.
+**Random forest** — Many decision trees, each trained on a random sample, whose answers are combined.
 
-*In plain terms.* Each tree sees a random sample of the rows and a random subset of the columns. Their quirks differ, so averaging cancels much of the noise. This lowers variance. Leo Breiman described the method in 2001.
+*In plain terms.* Each tree is grown on a random sample of the rows, and each split considers a random subset of the columns. Their quirks differ, so some errors cancel when the answers are combined. Leo Breiman described the method in 2001.
 
-*For example.* Five hundred trees vote, and the share voting 'will cancel' becomes the risk score.
+*For example.* Say 500 trees each estimate a customer's chance of cancelling. The forest averages the 500 estimates into one risk score.
 
-*Where it shows up:* A strong first model on table data; Reducing overfitting of a single tree.
+*Where it shows up:* Reducing overfitting of a single tree.
 
 *See:* [Model families: linear models, trees and neural networks](./machine-learning/model-families.md).
 
@@ -4531,7 +4531,7 @@ Which words get an entry — and why — is defined by the rubric in
 
 **Shadow mode** — Running a new model on live traffic without acting on its output, to compare it with the current one.
 
-*In plain terms.* The new model scores real requests. Nobody sees or acts on its answers. You compare them with the live model and with real outcomes. It is the safe step before a canary release.
+*In plain terms.* The new model scores real requests. Nobody sees or acts on its answers. You compare them with the live model and with real outcomes. It is a way to check a model before a canary release.
 
 *For example.* A retrained churn model scores every customer for two weeks while the old one still drives offers.
 

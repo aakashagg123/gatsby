@@ -4,168 +4,77 @@
 
 *Last reviewed: 2026-10 · Volatility: medium*
 
-## TL;DR
+<!-- voice: human -->
 
-Launch is the middle of the story. A normal feature keeps working until someone changes
-the code. An ML feature can get worse with no code change at all, because its inputs and
-the world around it change.
+The churn model shipped in spring and nobody has touched the code since. In autumn the retention lead says the flagged list feels worse than it used to. The release log is empty, every service is up and no error has fired. Where would you even look?
 
-Five problems cause most production failures. **Training-serving skew:** the model sees
-different inputs live than it saw in training. **Data drift:** the mix of incoming cases
-changes. **Concept drift:** the link between the inputs and the outcome changes. **Feedback
-loops:** the model's own actions change the data it learns from later. **Silent upstream
-changes:** a column changes meaning and nothing crashes.
+Ordinary software tends to fail when somebody changes it or something underneath it breaks. A model can also get worse while its own code stays exactly the same, because what it reads and the world it describes keep changing. A 2015 paper by Google engineers on the "hidden technical debt" of machine learning (ML) systems says that "it is common to incur massive ongoing maintenance costs in real-world ML systems." So the decision in front of you comes before launch. You're deciding who will notice the decline, how they'll notice it and what they're allowed to do about it.
 
-The defense is a lifecycle, not a better model. Watch the inputs, the scores and the
-outcomes. Decide in advance when to retrain and who owns the decision. Treat the
-surrounding system as the product. The ML code is one part of it.
-
-> 🎯 **For the product leader**
->
-> **Why it matters** — A model's accuracy is a measurement taken at one moment. The product
-> promise is for every moment after. Most of the cost of ML sits after launch.
->
-> **What it changes in your decisions** — You budget for monitoring and retraining before
-> you approve the build. You assign an owner. You ask for the alarm that would tell you the
-> model has decayed.
->
-> **Ask your eng team** — *"If this model got worse next Tuesday, which alarm fires, who
-> gets it, and what do they do?"*
->
-> **Risk if ignored** — Revenue decays quietly for months. The first alarm is a customer
-> complaint, a finance review, or an audit.
-
-## The mental model: a loop with five weak points
+## A loop with five weak points
 
 ```mermaid
 flowchart LR
-  DATA["Data<br/>collect + label"] --> TRAIN["Train and<br/>evaluate"]
-  TRAIN --> DEPLOY["Deploy"]
-  DEPLOY --> LIVE["Live traffic<br/>predictions"]
-  LIVE --> MON["Monitor<br/>inputs · scores · outcomes"]
-  MON -->|"drift alarm or<br/>schedule"| DATA
-  S1["1 Skew:<br/>train ≠ serve"] -.-> DEPLOY
-  S2["2 Data drift:<br/>inputs move"] -.-> LIVE
-  S3["3 Concept drift:<br/>the rule changes"] -.-> LIVE
-  S4["4 Feedback loop:<br/>we change the data"] -.-> DATA
-  S5["5 Upstream change:<br/>a column shifts"] -.-> DATA
+  DATA["Data<br/>collect and label"] --> TRAIN["Train<br/>and evaluate"]
+  TRAIN --> DEPLOY["Deploy<br/>ship the model"]
+  DEPLOY --> LIVE["Live<br/>predictions on real traffic"]
+  LIVE --> MON["Monitor<br/>inputs, scores, outcomes"]
+  MON -->|"alarm or schedule"| DATA
+  S1["1 Skew<br/>training and serving differ"] -.-> DEPLOY
+  S2["2 Data drift<br/>the mix of cases moves"] -.-> LIVE
+  S3["3 Concept drift<br/>the link to the outcome moves"] -.-> LIVE
+  S4["4 Feedback loop<br/>our actions change the data"] -.-> DATA
+  S5["5 Upstream change<br/>a column changes meaning"] -.-> DATA
 ```
 
-A model is not a file you ship once. It is a loop. Each arrow is a handoff between people
-or systems, and each can break.
+The picture is a loop because a shipped model keeps needing data, checks and releases. It's simpler than real life in one way, since a single bad week can involve two or three of these at once, and the worked example below has exactly that problem.
 
-## The model is a small part of the system
+The model is also a small piece of the machine. The same paper notes that only a tiny fraction of the code in many ML systems does the learning or predicting. The rest moves data around and serves answers. The authors add a warning they call CACE, "Changing Anything Changes Everything". Shift the distribution of one input and the weight or use of all the others may change too, so you can't safely repair one column in isolation.
 
-Sculley and colleagues at Google described this in a 2015 paper on the "hidden technical
-debt" of ML systems. ML makes the usual maintenance costs of software worse, and adds new
-ones. Their list of risk factors includes entanglement, hidden feedback loops, undeclared
-consumers, data dependencies, configuration problems and changes in the external world.
+## Five ways it goes stale
 
-The paper's sharpest idea is the changing-anything-changes-everything (CACE) principle.
-If you change the distribution of one input, the model may reweigh all the others. So you
-cannot fix one feature in isolation, and you cannot treat a model as a set of independent
-parts.
+**Training-serving skew** means the model gets different inputs live from the ones it learned on. One piece of code builds the features for training and another builds them for live requests, and they disagree about a unit, a default or a lookup. Google's *Rules of Machine Learning* uses the term more widely, for a difference between performance in training and in serving. Its causes there include data changing in between and feedback loops. Its advice is to save the features actually used at serving time and train on that log, to share code between the two pipelines, and to measure the gap.
 
-## Five failure modes
+**Data drift** means the cases arriving now have a different mix from the ones you trained on, perhaps because a campaign brought in newer customers. **Concept drift** means the link between the inputs and the outcome has changed, as when a price rise changes why people cancel. A survey by João Gama and colleagues draws the line this way and points out that real concept drift can happen while the inputs look the same. Methods that handle it typically rely on feedback about how well the predictions did, which means waiting for outcomes.
 
-### 1. Training-serving skew
+A **feedback loop** starts when the model's own actions shape the data it learns from next. If you only offer discounts to customers the model flags, the history for flagged customers now includes your offer. A later model trained on it may read a saved customer as someone who was never at risk. The Google paper suggests some randomization, or keeping part of the data out of the model's reach. In product terms that's a holdout group, and you pay for it in missed offers.
 
-The model trained on one version of the inputs and serves on another. The code that builds
-features for training is not the same code that builds them live. Units differ, defaults
-differ, or a lookup is stale. Nothing crashes. The numbers are just wrong.
+The fifth is a **silent upstream change**. Another team changes a unit or a category, or a table stops updating, and your model reads the result as if nothing happened. Google's Rule #10 describes a table in Google Play that was stale for 6 months, where refreshing it alone raised the install rate by 2%. Even a fix can hurt. The 2015 paper warns that correcting a badly calibrated input can upset a model that had learned around the error.
 
-Google's *Rules of Machine Learning* treats this as its own family of problems. It advises
-saving the features the model used at serving time and using that log for training, and it
-has a rule to measure the gap between training and serving. A strong habit is to share one
-feature-building code path between training and serving.
+## What to watch
 
-### 2. Data drift
+You can watch three things, and they arrive at different speeds.
 
-The cases arriving now do not look like the cases the model trained on. Growth brings new
-customers. A new channel brings a different mix. The model's rules may still be right. It
-has just not seen these cases.
-
-### 3. Concept drift
-
-The link between inputs and outcome changes. A price rise changes why people cancel. A new
-fraud tactic makes yesterday's pattern useless. Gama and colleagues surveyed this problem in
-2014. The model's inputs may look unchanged while its answers get worse. This is harder to
-detect, because you need outcomes to see it.
-
-### 4. Feedback loops
-
-The model's action changes the data it will later learn from. If you only offer discounts to
-customers the model flags, you will never learn what the unflagged customers would have
-done. If a recommender shows only what it already favors, it trains on the clicks it caused.
-The model slowly confirms itself.
-
-### 5. Silent upstream changes
-
-Another team renames a field, changes a unit, adds a new category, or starts filling a blank
-with a default. Your model reads the new values as if they were old. Sculley and colleagues
-call this "unstable data dependencies". They also warn about the reverse case: teams that
-use your output without telling you, which they call "undeclared consumers".
-
-## Monitoring: inputs, scores and outcomes
-
-Watch three layers. They answer different questions and arrive at different speeds.
-
-| Layer | What you watch | Example alarm | Speed |
+| Layer | What you watch | Example alarm | When you know |
 | --- | --- | --- | --- |
-| **Inputs** | The spread of each input and the share of missing values, against training | Population stability index above a limit on any key column | Immediate |
-| **Scores** | The spread of the model's outputs | The average predicted risk jumps, or the share flagged doubles | Immediate |
-| **Outcomes** | Real results against predictions | AUC or precision on recent labelled cases falls | Delayed by the label delay |
+| **Inputs** | The spread of each column and its share of missing values, against training | A key column has moved, or gone blank | As soon as a batch of live rows arrives |
+| **Scores** | The spread of the model's outputs | The share of customers flagged doubles | As soon as a batch is scored |
+| **Outcomes** | Predictions against what really happened | AUC or precision falls on recent labelled cases | After the label delay |
 
-The first two layers are fast and cannot prove the model is wrong. The third proves it, and
-arrives late. A 30-day churn label means the first accurate reading is a month behind. So
-teams run all three. Fast alarms trigger a look. Slow outcomes confirm it.
+AUC and precision are explained in [lesson 5](./measuring-a-model.md). Input and score alarms are early and can't prove the model is wrong. Outcomes can, but a 30-day churn label means you're always reading last month. So you want all of them, with fast alarms that start an investigation and slow results that settle it. Google's monitoring course adds two cheap checks, the age of the model and its performance on important slices of customers, because a good average can hide a group that's failing.
 
-The **population stability index (PSI)** compares the live spread of one input to its
-spread in training. Cut the training values into ten equal bands. Count what share of live
-values lands in each. The score is zero when the shares match and grows as they diverge. A
-common habit treats 0.1 as "look" and 0.25 as "act". That is a convention from credit-risk
-work, not a standard. Tune it on your own history.
+One common input score is the **population stability index (PSI)**. You cut a column's training values into ten bands, count what share of live values falls in each and add up how far the shares have moved. It's zero when they match. Rules of thumb put 0.10 and 0.25 as the marks for "little shift" and "significant shift, action required". Bilal Yurdakul's 2018 dissertation on the statistic notes that these benchmarks are used without reference to error rates, so tune them on your own history.
 
-## Retraining is a decision
+## Retraining is a release
 
-Retraining brings a model back up to date. It is also a release, with all the risks of one.
-Plan three things.
+Retraining brings a model closer to current data, and it can also break it, so treat it as you would any other release. You need a **trigger**, which may be a schedule, an alarm or a drop in measured results. A schedule is simple and spends effort in quiet months, while an alarm is only as good as your monitoring.
 
-- **Triggers.** Retrain on a schedule, on a drift alarm, on a fall in measured performance,
-  or on a mix. A schedule is simple and wastes effort when nothing changed. An alarm is
-  efficient and needs good monitoring.
-- **Safe rollout.** Run the new model in **shadow mode**: it scores live traffic, nobody
-  acts on it, and you compare it with the old one. Then send it a small share of traffic,
-  called a **canary**. Keep a one-step rollback.
-- **Versions.** Record the data, the code and the settings for every model. Without that you
-  cannot reproduce it or explain a past decision.
+You also need a safe rollout. In **shadow mode** the new model scores live traffic and nobody acts on it, so you can compare it with the old one. A **canary** then gives it a small share of traffic, with a way back in one step. Recheck the cutoff too. The 2015 paper points out that a threshold set by hand may be invalid once the model updates on new data. Finally, record the data, code and settings behind every version, or you won't be able to explain a past decision.
 
-Retraining does not cure everything. If the world changed so that the problem is harder, a
-retrained model will still do worse than at launch. The example below shows this.
+Would you let retraining run without a person approving it? Automation is faster, and a person is more likely to notice that last night's training data was broken. The answer depends on what a bad model would cost you before someone spotted it.
 
-## Ownership
+## Who owns it
 
-A model without an owner decays. Name one person or team who sees the alarms, can retrain,
-and can switch the model off. Write a short runbook. State what happens when the model is
-unavailable, such as a default rule. Teams call the practice around all of this MLOps. It is
-the same discipline as running any other service, extended with data and models.
+Name one person or team who receives the alarms, can retrain and can switch the model off. Give them a short runbook that says what happens while the model is off, such as falling back to a plain rule. People call the practice around all this **MLOps**, and it's the ordinary discipline of running a service with data and models added. It costs time every month, which belongs in the plan you approve and tends to be missing from the prototype's estimate.
 
-## Worked example: a unit slip, then six months of drift
+## Worked example: a unit slip, then five months of drift
 
-*This example is invented. The data is generated by code with a fixed seed.*
+*This example is invented. The customers are generated by code with a fixed seed, and every number below can be reproduced with `python3 machine-learning/code/lesson7_drift.py`.*
 
-**Skew.** We train the churn model on customers whose tenure is in months. It scores an AUC
-of 0.727 on a held-out set, the offline number. At launch, the serving system sends tenure
-in **days** by mistake. No error appears. The same model's AUC on live traffic is 0.621.
-That is a loss of 10.6 points.
+**Skew first.** We train the churn model on 3,000 customers whose tenure is in months. On another 3,000 it has an AUC of 0.727. Now suppose the serving system sends tenure in days, which we simulate by multiplying the column by 30. Nothing raises an error. The same model on the same customers scores 0.621, a loss of 10.6 points.
 
-The input monitor would have caught it on day one. The PSI for tenure is 7.51. The PSI for
-tickets, which did not change, is 0.00. A single check on input spread points straight at
-the broken column.
+An input check would have flagged it on the first batch. The PSI for tenure is 7.51 and the PSI for support tickets, which nobody touched, is 0.00.
 
-**Drift.** Now the customer base changes over six months. New customers arrive faster,
-logins fall, and support tickets stop being such a strong signal. We score the original
-model on each month's new customers.
+**Then drift.** A second run trains on 4,000 customers and scores 3,000 new ones each month. From month 0 to month 5, average tenure halves, logins fall by about 40% and support tickets become a much weaker warning of churn. The original model is never changed. Its month 0 score differs from the 0.727 above because these are different customers.
 
 | Month | AUC of the original model | PSI of tenure | PSI of logins |
 | --- | --- | --- | --- |
@@ -176,45 +85,32 @@ model on each month's new customers.
 | 4 | 0.639 | 0.29 | 0.36 |
 | 5 | 0.611 | 0.49 | 0.44 |
 
-Look at what each layer saw. The AUC fell from month 1. A real team would see that only
-after the 30-day label delay. The input check stayed quiet longer. The logins PSI crossed
-0.1 in month 3 and tenure crossed 0.25 in month 4, by which time the AUC was down 11 and 12
-points. One reason is that part of this drift is concept drift. The tickets column spreads
-the same as before. It just predicts less. A PSI check cannot see that. So neither fast
-alarms nor slow outcomes are enough on their own. You need both.
+The AUC starts falling in month 1, but with a 30-day label you'd learn that a month later. Both input scores pass 0.10 in month 3 and 0.25 in month 4, by which time the AUC is down 10.9 and then 11.7 points. Neither alarm was quick here.
 
-**Retraining.** We retrain on the newest data and score a fresh sample from that period. The
-old model scores 0.594. The retrained model scores 0.613. Retraining helped by about two
-points. It did not bring the model back to 0.756. The new customers are simply harder to
-predict. That is a product fact for the roadmap, not a modelling fix: when the world gets
-less predictable, a better model is not always available.
+**Pull the two drifts apart.** Because we built the data, we can apply one change at a time to the month 5 customers. We can also rank them by the true churn risk the generator used, which shows roughly the best any model could do with these four columns.
 
-## Tradeoffs and decisions
+| What changed | Original model's AUC | Ranking by true risk | PSI of tickets |
+| --- | --- | --- | --- |
+| Only the mix of customers (data drift) | 0.696 | 0.696 | 0.00 |
+| Only the link between tickets and churn (concept drift) | 0.646 | 0.677 | 0.00 |
+| Both | 0.594 | 0.615 | 0.00 |
 
-- **Retrain often vs. rarely.** Frequent retraining keeps the model fresh and creates more
-  releases to test. Rare retraining is stable and risks long decay.
-- **Alarm sensitivity vs. noise.** Tight limits catch drift early and cry wolf. Loose limits
-  stay quiet and miss it.
-- **Automate the retrain vs. keep a person in the loop.** Automation is fast. A person
-  catches a retrain that learned from a broken input.
-- **Fresh vs. reproducible.** Always training on the latest data makes results hard to
-  repeat. Pin the data version for every model.
-- **Monitoring cost vs. coverage.** You cannot watch everything. Start with the inputs and
-  scores that matter most.
+The first row is worth a pause. The AUC is well below 0.756, yet the old model ranks these customers as well as the true risk does, so retraining could hardly help. They're simply harder to tell apart. In the second row there's room to recover, and the PSI on tickets sees nothing, because the column is spread as before and only its meaning for churn has changed.
 
-## Failure modes
+**Retrain.** We train a new model on the month 5 customers and their outcomes, then score both models on 3,000 fresh ones. The old model gets 0.594 and the new one 0.613, a gain of 1.9 points that takes it close to the 0.615 ceiling. It doesn't get back to 0.756. If you'd promised the launch number on the roadmap, this is the conversation you'd need to have.
 
-- **No owner.** The model keeps running and nobody sees it decay.
-- **Monitoring only accuracy.** Outcomes arrive late, so the first alarm is far too late.
-- **Two feature code paths.** Training and serving build inputs in different places.
-- **Retraining on broken data.** An upstream error becomes the new training set.
-- **A feedback loop nobody modelled.** The system confirms its own mistakes.
-- **No fallback.** The model fails and there is no default rule to fall back on.
+## Where it goes wrong
 
-## Under the hood
+- **No owner:** the model keeps running and nobody is paid to see it decline.
+- **Watching only accuracy:** outcomes arrive late, so the first alarm comes long after the damage started.
+- **Two feature code paths:** training and serving build the same column differently.
+- **Retraining on broken data:** an upstream error becomes part of what the new model learns.
+- **A loop nobody drew:** the model's actions remove the evidence that it was wrong.
+- **No fallback:** someone needs to switch the model off and there's no rule to replace it.
 
-The PSI function is short. Bin edges come from the training values. The live share in each
-bin is compared with the training share.
+## Run it yourself
+
+This is the PSI function from `machine-learning/code/lesson7_drift.py`, which needs `import math`. Band edges come from the training values only, and the small floor avoids taking the logarithm of zero.
 
 ```python
 def psi(expected, actual, bins=10):
@@ -225,70 +121,44 @@ def psi(expected, actual, bins=10):
         counts = [0] * bins
         for v in values:
             counts[sum(1 for e in edges if v > e)] += 1
-        return [max(c / len(values), 1e-4) for c in counts]   # floor avoids log(0)
+        return [max(c / len(values), 1e-4) for c in counts]
 
     e, a = shares(expected), shares(actual)
     return sum((ai - ei) * math.log(ai / ei) for ei, ai in zip(e, a))
 ```
 
-A skew test can run before every release. Replay a sample of real requests through the
-training feature code and the serving feature code and compare the outputs.
+A skew test can run before each release. The sketch below assumes you have two functions, one for each pipeline, and a sample of real requests.
 
 ```python
 for request in sample_of_live_requests:
     assert train_features(request) == serve_features(request)   # same inputs, same numbers
 ```
 
-The files are `machine-learning/code/lesson7_drift.py` and `data.py`. Habits that pay off:
+It won't catch data that changes between serving and training, which is why logging the features you actually served matters. Log the score with them, and attach the outcome to the same record when it arrives.
 
-- **Log the features and the score** for every live prediction. You need them to debug, to
-  compute PSI, and to retrain on what the model actually saw.
-- **Join outcomes back** when they arrive, keyed to the prediction. That gives you the slow
-  signal.
-- **Alert on missing data**, not just on changed data. A column that goes blank is the
-  commonest silent failure.
-- **Version everything**: data snapshot, feature code, model file, and cutoff.
+## What to do next
 
-## Practitioner checklist
-
-- [ ] Is there a named owner and a runbook?
-- [ ] Do training and serving share one feature code path, with a test that proves it?
-- [ ] Do we monitor inputs, scores and outcomes?
-- [ ] Do we know the label delay, and what we watch while we wait?
-- [ ] Are there written triggers for retraining?
-- [ ] Is new-model rollout done in shadow mode or on a canary, with a rollback?
-- [ ] Are data, code, settings and cutoff versioned for every model?
-- [ ] Is there a fallback rule if the model is switched off?
-- [ ] Have we asked how our own actions change the data we will learn from?
+- [ ] Ask, "If this model got worse next Tuesday, which alarm fires, who gets it, and what do they do?"
+- [ ] Name the owner and write the fallback rule before launch.
+- [ ] Get a test that shows training and serving build the same features.
+- [ ] Monitor inputs, including missing values, as well as scores and outcomes.
+- [ ] Find out the label delay, and agree what you'll watch while you wait.
+- [ ] Write down what triggers retraining, how the new model is rolled out and how you roll it back.
+- [ ] Decide which group your actions won't touch, so you can still see what would have happened.
 
 ## Related lessons
 
-- [Measuring a model](./measuring-a-model.md) — the scores you monitor.
-- [Data: features, labels, splits and leakage](./data-features-labels-and-leakage.md) — the
-  same discipline before launch.
-- [Evaluation and observability](../evaluation-and-observability/README.md) — monitoring
-  for LLM features.
-- [Running an agent in production](../ai-agents/running-an-agent-in-production.md) — limits,
-  approvals and a kill switch for a system that acts.
-- [Cost optimization](../cost-optimization/README.md) — what training and serving cost over
-  a model's life.
+- [Measuring a model](./measuring-a-model.md): the scores you keep watching.
+- [Data: features, labels, splits and leakage](./data-features-labels-and-leakage.md): the same discipline before launch.
+- [Evaluation and observability](../evaluation-and-observability/README.md): monitoring for features built on a large language model.
+- [Running an agent in production](../ai-agents/running-an-agent-in-production.md): limits, approvals and a kill switch for a system that acts.
+- [Cost optimization](../cost-optimization/README.md): what models cost to run over their life.
 
 ## Sources
 
-- Sculley et al., *Hidden Technical Debt in Machine Learning Systems*, Advances in Neural
-  Information Processing Systems 28 (2015), 2503–2511.
-  [papers.nips.cc/paper/5656-hidden-technical-debt-in-machine-learning-systems](https://papers.nips.cc/paper/5656-hidden-technical-debt-in-machine-learning-systems.pdf).
-  The risk factors (entanglement, hidden feedback loops, undeclared consumers, data
-  dependencies, configuration issues, changes in the external world) and the CACE
-  principle. Checked through the abstract and search-result excerpts, 2026-10.
-- Zinkevich, M. *Rules of Machine Learning: Best Practices for ML Engineering*, Google.
-  [developers.google.com/machine-learning/guides/rules-of-ml](https://developers.google.com/machine-learning/guides/rules-of-ml).
-  The advice to save the features used at serving time and train on them (Rule 29), and the
-  rule to measure training-serving skew (Rule 37). Checked through search-result excerpts,
-  2026-10.
-- Gama, Žliobaitė, Bifet, Pechenizkiy and Bouchachia, *A survey on concept drift
-  adaptation*, Computing Surveys 46(4), article 44, 2014 (Association for Computing Machinery).
-- PSI thresholds of 0.1 and 0.25: a habit from credit-risk practice. This lesson gives them
-  as a convention, not a standard. No primary standard was found.
-- The data, the unit mismatch, the six months of drift and every score are invented. They
-  come from `machine-learning/code/lesson7_drift.py` and can be reproduced with it.
+- D. Sculley and co-authors, Google, [*Hidden Technical Debt in Machine Learning Systems*](https://papers.nips.cc/paper_files/paper/2015/file/86df7dcfd896fcaf2674f757a2463eba-Paper.pdf), Advances in Neural Information Processing Systems 28, 2015: the abstract and section 1 (maintenance costs); section 2 (the CACE principle); section 3 (unstable data dependencies, including a correction to a mis-calibrated signal); section 4 (direct feedback loops, randomization and isolating data); section 5 (only a tiny fraction of code is learning or prediction); section 7 (manually set thresholds after model updates) (as of 2026-12-26).
+- Martin Zinkevich, Google, [*Rules of Machine Learning: Best Practices for ML Engineering*](https://developers.google.com/machine-learning/guides/rules-of-ml): Rule #10 (silent failures and the stale table in Google Play); the "Training-Serving Skew" section with Rules #29, #32 and #37 (as of 2026-12-26).
+- Google, Machine Learning Crash Course, [Production ML systems: Monitoring pipelines](https://developers.google.com/machine-learning/crash-course/production-ml-systems/monitoring): monitoring model age and metrics for data slices (as of 2026-12-26).
+- João Gama, Indrė Žliobaitė, Albert Bifet, Mykola Pechenizkiy and Abdelhamid Bouchachia, [*A Survey on Concept Drift Adaptation*](https://eprints.bournemouth.ac.uk/22491/1/ACM%20computing%20surveys.pdf), authors' copy at Bournemouth University of the article in ACM Computing Surveys; section 2.1 (pages 4 and 5 of the copy): real concept drift as a change in the link between inputs and target, with or without a change in the inputs, virtual drift as a change in the inputs alone, and reliance on performance feedback (as of 2026-12-26).
+- Bilal Yurdakul, [*Statistical Properties of Population Stability Index*](https://scholarworks.wmich.edu/dissertations/3208/), Western Michigan University dissertation, 2018, abstract: the definition of PSI's use, the 0.10 and 0.25 rules of thumb and the lack of reference to Type I or Type II error rates (as of 2026-12-26).
+- The data, the unit slip, the five months of drift and every score are invented and come from `machine-learning/code/lesson7_drift.py` and `machine-learning/code/data.py`, which reproduce them and assert each quoted value.
