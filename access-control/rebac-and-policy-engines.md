@@ -42,7 +42,7 @@ A second decision sits next to the first. A **policy engine** evaluates rules th
 
 ## Worked example: a rule that failed open
 
-*This example is invented, to show the method. Both policies were run with `cedarpy` 4.12.3 and OPA 1.23.3 on 2026-12-26.*
+*This example is invented, to show the method. `access-control/code/test_examples.py` runs both drafts and both safe versions with `cedarpy` 4.12.3 and OPA 1.23.3, and checks every row of the table below.*
 
 The rule is that an editor may edit a report from their own department, and a suspended user may do nothing. A natural first draft in Cedar writes the second half as `forbid (principal, action, resource) when { principal.suspended };`, and in Rego adds the line `not input.user.suspended`.
 
@@ -124,7 +124,9 @@ Roles in your identity server are enough for a few stable jobs in one applicatio
     return False
 ```
 
-The last line is the default deny: if no path is found, the answer is no. The two policies above are saved as `lesson5_report.cedar` and `lesson5_report.rego` in the same folder.
+The last line is the default deny: if no path is found, the answer is no. The safe policies are saved in the same folder as `lesson5_report.cedar` and `lesson5_report.rego`. The first drafts sit beside them, in files with `UNSAFE_first_draft` in the name, so don't copy those.
+
+To check the table yourself, install `cedarpy==4.12.3`, download the OPA 1.23.3 binary, and run `OPA_BIN=/path/to/opa python3 access-control/code/test_examples.py`. The script prints SKIP for an engine it can't find or whose version differs.
 
 ## What to do next
 
@@ -151,4 +153,4 @@ Then ask your engineering team: if we remove someone from a group now, what's th
 - CNCF, [*Open Policy Agent* project page](https://www.cncf.io/projects/open-policy-agent-opa/): graduated on January 29, 2021 (as of 2026-12-26).
 - Cedar, [project README](https://github.com/cedar-policy/cedar/blob/main/README.md): the quoted description, RBAC and ABAC, analysis and schema validation (as of 2026-12-26). [*Authorization*](https://docs.cedarpolicy.com/auth/authorization.html): default deny, forbid overrides permit, and skip on error (as of 2026-12-26).
 - AWS, [*Introducing Cedar, an open-source language for access control*](https://aws.amazon.com/about-aws/whats-new/2023/05/cedar-open-source-language-access-control/), May 10, 2023 (as of 2026-12-26).
-- The folder story, people, tuples and policies are invented. The relationship answers are checked in `access-control/code/lesson5_relationships.py`. The policy results come from running the two files with `cedarpy` 4.12.3 and OPA 1.23.3 on 2026-12-26.
+- The folder story, people, tuples and policies are invented. The relationship answers are checked in `access-control/code/lesson5_relationships.py`. The policy table and the undefined result without `default` are asserted by `access-control/code/test_examples.py`, run with `cedarpy` 4.12.3 and OPA 1.23.3 on 2026-12-28.

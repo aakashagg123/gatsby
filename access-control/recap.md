@@ -14,7 +14,7 @@
 
 **The agent that did what the asker could not (an illustration).** An internal assistant is given a service key that can read the whole company wiki. A junior employee asks it about pay bands. It answers from a restricted page. Nothing was hacked. The agent had more access than the person asking. 🎯 *Takeaway:* an agent must carry the user's authority, not its own. See [access control for AI agents](./access-control-for-ai-agents.md). This story is invented.
 
-**The role list that grew to thirty-two (an illustration).** A document product launches with four roles, then adds a role for each department and region. Soon nobody can say what `viewer-legal-apac` allows. 🎯 *Takeaway:* department and region are attributes, not jobs. Keep a short role list and add rules for the rest. See [RBAC](./rbac-roles-groups-and-where-it-breaks.md). This story is invented.
+**The role list that grew to thirty-two (an illustration).** A document product launches with four roles: `viewer`, `editor`, `admin` and `billing`. It then splits `viewer` and `editor` by each of 5 departments and 3 regions, which gives 2 × 5 × 3 + 2 = 32 roles. Soon nobody can say what `viewer-legal-apac` allows. 🎯 *Takeaway:* department and region are attributes, not jobs. Keep a short role list and add rules for the rest. See [RBAC](./rbac-roles-groups-and-where-it-breaks.md). This story is invented.
 
 ## Module recap
 
@@ -64,7 +64,7 @@ If yes, access is a feature you can stand behind. If no, you know which lesson t
 - US Office of the Comptroller of the Currency, Capital One enforcement action (Aug 2020, $80 million civil money penalty); press and law-firm coverage of the 2019 incident. Described from search-result excerpts. The OCC order could not be opened.
 - OpenAI, *March 20 ChatGPT outage: here's what happened* (Mar 2023). Search-result excerpts only; the page could not be opened.
 - Pang et al., *Zanzibar: Google's Consistent, Global Authorization System*, USENIX ATC 2019. Search-result excerpts only.
-- The pay-band assistant and the thirty-one role stories are invented illustrations.
+- The pay-band assistant and the thirty-two role stories are invented illustrations.
 
 ---
 

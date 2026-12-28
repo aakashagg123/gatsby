@@ -82,7 +82,7 @@ def assign(held, new_role):
 
 The word `expand` matters there. In the file, `finance-lead` inherits `payment-approver`, so giving it to someone who can request payments must fail too. A check that looked only at directly assigned roles would let it through.
 
-I also ran inheritance on a real server. In a local Keycloak 26.8.4 test on 2026-12-26, `editor` was made a **composite role** that includes `viewer`. A user assigned `editor` directly, and not `viewer`, received a token listing both.
+Keycloak has inheritance built in, under the name **composite role**. Its 26.8.4 documentation says that "when a composite role is mapped to a user, the user gains the roles associated with the composite role". So an `editor` role that includes `viewer` gives an editor both. The same page warns against overusing composite roles.
 
 ## What to do next
 
@@ -103,8 +103,9 @@ Then ask your engineering team: how many roles exist today, how many have a sing
 ## Sources
 
 - NIST, [*Role Based Access Control* project page](https://csrc.nist.gov/projects/role-based-access-control) (marked archived): adoption as ANSI INCITS 359-2004 and revision as INCITS 359-2012 (as of 2026-12-26).
-- NIST, [RBAC FAQ](https://csrc.nist.gov/projects/role-based-access-control/faqs), "What Is The RBAC Standard?" (marked archived): the 2000 proposal and the four model components. Static separation of duty concerns user assignments, and dynamic separation concerns roles activated in a session (as of 2026-12-26).
+- NIST, [RBAC FAQ](https://csrc.nist.gov/projects/role-based-access-control/faqs), "What Is The RBAC Standard?": the 2000 proposal and the four model components. Static separation of duty concerns user assignments, and dynamic separation concerns roles activated in a session (as of 2026-12-26).
 - NIST, [*Role Engineering and RBAC Standards*](https://csrc.nist.gov/projects/role-based-access-control/role-engineering-and-rbac-standards) (marked archived): the European bank case study and its figures (as of 2026-12-26).
 - NIST, Special Publication 800-162, [*Guide to Attribute Based Access Control*](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-162.pdf), section 2.1: the limits of RBAC and "role explosion" (as of 2026-12-26).
 - Keycloak 26.8.4 documentation source, [*Groups compared to roles*](https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/roles-groups/con-comparing-groups-roles.adoc): the two quoted definitions (as of 2026-12-26).
-- The composite-role result comes from a local run of Keycloak 26.8.4 on 2026-12-26. The sales story, the role counts and the code are invented, and the counts are checked in `access-control/code/lesson3_roles.py`.
+- Keycloak 26.8.4 documentation source, [*Converting a role to a composite role*](https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/roles-groups/proc-converting-composite-roles.adoc): the quoted sentence, inheritance through composites, and the advice not to overuse them (as of 2026-12-28).
+- The sales story, the role counts and the code are invented, and the counts are checked in `access-control/code/lesson3_roles.py`.

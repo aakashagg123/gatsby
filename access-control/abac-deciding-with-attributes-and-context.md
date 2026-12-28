@@ -38,17 +38,24 @@ NIST's RBAC pages put the other side bluntly, calling ABAC a rule-based approach
 
 A rule is only as trustworthy as the facts it reads. If people can edit their own `department` on a profile screen, then a rule built on department is a rule they can rewrite. For each attribute, find out who sets it, how quickly a change arrives, and what the rule does when the value is empty.
 
-*The next result comes from a local test of Keycloak 26.8.4, an open-source identity server, on 2026-12-26.* I wrote a `department` value onto a user through the admin API before declaring the attribute anywhere. The write succeeded, yet reading the user back showed no such value, and the token had no `department` claim. Keycloak's documentation says why. By default it "will only recognize the attributes defined in your user profile configuration", and that "the server ignores any other attribute not explicitly defined there." After I declared `department` in the user profile (editable by admins only), added a mapper to the client and wrote the value again, the token carried `"finance"` for one user and `"support"` for another. The lesson for planning is that adding an attribute is closer to adding a database column that security depends on than to typing a note on a record.
+Keycloak, an open-source identity server, shows why this needs planning. Its 26.8.4 documentation says that by default it "will only recognize the attributes defined in your user profile configuration", and that "the server ignores any other attribute not explicitly defined there." So a `department` value needs to be declared in the user profile before you build a rule on it, and you should decode a real token to confirm the value arrives. Adding an attribute is closer to adding a database column that security depends on than to typing a note on a record.
 
 ## Worked example: one requirement, two designs
 
 *This example is invented, to show the method.*
 
-The requirement is that editors may edit reports only in their own department, and that of all editors, only those in finance may delete reports. There are three departments: finance, support and legal.
+The requirement has four rules:
 
-With roles alone you'd create `editor-finance`, `editor-support` and `editor-legal`, plus a `report-deleter` that you hand to finance editors. A fourth department means a fourth role, and a person who moves needs their roles swapped by hand.
+1. Editors may edit reports only in their own department.
+2. An editor may edit a report only if its sensitivity is no higher than their clearance.
+3. Of all editors, only those in finance may delete reports, whichever department owns them.
+4. Every request must come from a managed device.
 
-With one `editor` role plus attributes, two rules cover it. An editor may edit a report when the report's department equals theirs and their clearance is high enough, and an editor may delete a report when their department is finance. A move now changes one field, as long as that field comes from a source you trust.
+There are three departments: finance, support and legal.
+
+With roles alone you'd create `editor-finance`, `editor-support` and `editor-legal`, plus a `report-deleter` that you hand to finance editors. Those cover rules 1 and 3, and the clearance and device rules would need still more roles or code of their own. A fourth department means a fourth role, and a person who moves needs their roles swapped by hand.
+
+With one `editor` role plus attributes, the policy has one check on the device and then two ways to say yes. An editor may edit a report when the report's department equals theirs and their clearance is high enough, and may delete one when their own department is finance. A move now changes one field, as long as that field comes from a source you trust.
 
 | Person | Department, clearance | Action on a support report at sensitivity 2 | Result |
 | --- | --- | --- | --- |
@@ -71,7 +78,7 @@ All five assume a managed device. Read the last row twice, because a new hire wh
 
 ## Run it yourself
 
-`access-control/code/lesson4_abac.py` implements the two rules plus the device condition. It's a sketch, and in real code every attribute must be loaded by the server from a trusted source.
+`access-control/code/lesson4_abac.py` implements the four rules. It's a sketch, and in real code every attribute must be loaded by the server from a trusted source.
 
 ```python
 def decide(subject, action, report, env):
@@ -97,7 +104,7 @@ def decide(subject, action, report, env):
 
 Look at the first line of the body. It asks for proof that the device is managed, so a request that carries no device signal at all is refused. The file asserts that case, along with every row of the table above. Each answer also comes with a reason, which you can write to the log and show to support.
 
-Keycloak can express a claim rule without custom code. In the same 26.8.4 test, a built-in regex policy matched `^finance$` against the `department` claim and guarded `delete` on a report. The finance user was allowed, while the support user and an editor with no department were refused. [Keycloak Authorization Services](./keycloak-authorization-services.md) covers how those policies fit together.
+Keycloak can express a claim rule without custom code. Its 26.8.4 documentation describes a regex-based policy, where you name a target claim and a pattern, such as `department` and `^finance$`. Before you rely on one, test a user who has no such claim and confirm that your release refuses them. [Keycloak Authorization Services](./keycloak-authorization-services.md) covers how policies fit together.
 
 ## What to do next
 
@@ -121,4 +128,5 @@ Then ask your engineering team: which attribute would hurt most if it were wrong
 - NIST, Special Publication 800-162, [*Guide to Attribute Based Access Control (ABAC) Definition and Considerations*](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-162.pdf): the quoted definition (Abstract), and subject, object and environment attributes with the examples of environment conditions (section 2.2) (as of 2026-12-26).
 - NIST, [*Role Based Access Control* project page](https://csrc.nist.gov/projects/role-based-access-control), "RBAC vs. ABAC" (marked archived): the quoted remark on managing ABAC (as of 2026-12-26).
 - Keycloak 26.8.4 documentation source, [*user-profile.adoc*](https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/users/user-profile.adoc), "Understanding Managed and Unmanaged Attributes": the two quoted sentences (as of 2026-12-26).
-- The attribute and regex-policy results come from a local run of Keycloak 26.8.4 on 2026-12-26. The requirement, people, values and code are invented, and the code's cases are checked in `access-control/code/lesson4_abac.py`.
+- Keycloak 26.8.4 documentation source, [*Regex-Based Policy*](https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/authorization_services/topics/policy-regex-policy.adoc): the target claim and regex pattern settings (as of 2026-12-28).
+- The requirement, people, values and code are invented, and the code's cases are checked in `access-control/code/lesson4_abac.py`.
