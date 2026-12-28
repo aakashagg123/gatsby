@@ -2,6 +2,8 @@
 
 *Part of [Access control for the technical PM](./README.md)*
 
+*Last reviewed: 2026-12 · Volatility: medium*
+
 <!-- voice: human -->
 
 Before the self-test, look at how these questions turn up outside a lesson. Some of what follows is on the public record and some is invented to make one point, and each story says which. As you read, try to name the check or the control you would have asked about, and who on your team would answer.

@@ -275,6 +275,13 @@ LANDING = """<!doctype html>
       or foundation model, and why vision features break in production. Runnable code in
       five lessons.</p>
     </a>
+    <a class="card" href="access-control/index.html">
+      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
+      <h3>Access control →</h3>
+      <p>Who may do what, and where that is decided: authentication vs authorization,
+      OAuth and tokens, RBAC, ABAC, relationship-based access, Keycloak, and access
+      control for AI agents. 8 lessons.</p>
+    </a>
     <a class="card" href="ai/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
       <h3>AI engineering →</h3>
@@ -374,13 +381,6 @@ LANDING = """<!doctype html>
       <p>Which lever fixes which cost driver, the build-vs-buy breakeven done as
       arithmetic, and the FinOps practice that turns attribution into governance
       before the invoice, not after.</p>
-    </a>
-    <a class="card" href="access-control/index.html">
-      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
-      <h3>Access control →</h3>
-      <p>Who may do what, and where that is decided: authentication vs authorization,
-      OAuth and tokens, RBAC, ABAC, relationship-based access, Keycloak, and access
-      control for AI agents. 8 lessons.</p>
     </a>
     <a class="card" href="prompt-engineering/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>

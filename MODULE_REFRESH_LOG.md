@@ -55,7 +55,7 @@ picks the lowest tier number among due modules.
 | first-principles | first-principles/ | scripts/build_first_principles.py | 3 | 90 | 2026-09-21 |
 | machine-learning | machine-learning/ | scripts/build_machine_learning.py | 3 | 90 | 2026-12-26 |
 | tensors | tensors/ | scripts/build_tensors.py | 3 | 90 | 2026-12-26 |
-| access-control | access-control/ | scripts/build_access_control.py | 3 | 90 | 2026-10-01 |
+| access-control | access-control/ | scripts/build_access_control.py | 3 | 90 | 2026-12-28 |
 | learning-paths | learning-paths/ | scripts/build_learning_paths.py | 3 | 90 | 2026-10 |
 
 ## Run history
@@ -1338,3 +1338,4 @@ and a link to the merged PR.)
 - 2026-12-28 — access-control — voice rewrite, batch 9 done; module in progress. README and lessons 1, 3, 4 and 5 rewritten in the human voice with no podcast quotes; primary sources only. Fixed: the RBAC "four levels" and ABAC attribute claims, the ABAC sketch's rule order, and Cedar and Rego drafts that allowed a user with no `suspended` field. New code in `access-control/code/`, including `test_examples.py`. Lesson 3 and 4 local Keycloak run results replaced by what the 26.8.4 documentation says. Independent fact-check: every flagged row was fixed and re-checked; final result CLEAN (web ok). Stamps: lessons 1, 3, 4 and 5 `2026-12 · medium`, following CONTENT_FRAMEWORK section 6; README unstamped.
   - Lessons 2, 6, 7, 8 and the recap are to follow and keep their 2026-10 stamps (the recap had one consistency edit). The table's `last_refreshed` stays at 2026-10-01 until the last batch stamps. No card move.
   - check_module: PASS, avg sentence 13.3, 3% over 30 words, Flesch 59.
+- 2026-12-28 — access-control — voice rewrite, batch 10 done; module complete. Lessons 2, 6, 7, 8 and the recap rewritten in the human voice with no podcast quotes; primary sources only. Keycloak results moved from a one-off 26.7.5 run to `access-control/code/keycloak_checks.py`, which asserts them against 26.8.4 and prints SKIP without a server; MCP cited at revision 2026-07-28; token exchange delegation noted as preview; the OCC and Capital One claims narrowed to their sources; Consensus added to the lesson 7 diagram. Independent fact-check: every flagged row was fixed and re-checked; final results CLEAN (web ok). Stamps: lesson 2 and the recap `2026-12 · medium`, lessons 6, 7 and 8 `2026-12 · fast`, following CONTENT_FRAMEWORK section 6. With batch 9, all eight lessons and the recap are stamped 2026-12; the README stays unstamped. Card and graph entry moved to follow cnns.
