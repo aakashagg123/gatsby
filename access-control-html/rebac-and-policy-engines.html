@@ -13,7 +13,7 @@
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 05</span>
     <h1>ReBAC and policy engines</h1>
   </div>
-  <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: medium</em></p>
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: medium</em></p>
 <!-- voice: human -->
 
 <p>A manager shares a folder with the finance team, and a month later one analyst moves to another part of the company. The documents in that folder never had her name on them, and yet until this morning she could open every one. Whether she still can at lunchtime depends on how your system stores sharing and how quickly it notices a change.</p>
@@ -151,7 +151,7 @@ doc:plan       parent  folder:q3                 # the document lives in folder 
 <li>OpenFGA, <a href="https://github.com/openfga/openfga/blob/main/README.md">project README</a>: the quoted description (as of 2026-12-26). OpenFGA, <a href="https://openfga.dev/docs/concepts"><em>Concepts</em></a>: authorization models, relationship tuples and list-objects requests (as of 2026-12-26).</li>
 <li>Open Policy Agent, <a href="https://github.com/open-policy-agent/opa/blob/main/README.md">project README</a>: the quoted description (as of 2026-12-26). <a href="https://www.openpolicyagent.org/docs/policy-language"><em>Policy Language</em></a>: Rego and <code>default</code> (as of 2026-12-26). <a href="https://www.openpolicyagent.org/docs/rest-api"><em>REST API</em></a>: the response for an undefined document (as of 2026-12-26).</li>
 <li>CNCF, <a href="https://www.cncf.io/projects/open-policy-agent-opa/"><em>Open Policy Agent</em> project page</a>: graduated on January 29, 2021 (as of 2026-12-26).</li>
-<li>Cedar, <a href="https://github.com/cedar-policy/cedar/blob/main/README.md">project README</a>: the quoted description, RBAC and ABAC, analysis and schema validation (as of 2026-12-26). <a href="https://docs.cedarpolicy.com/auth/authorization.html"><em>Authorization</em></a>: default deny, forbid overrides permit, and skip on error (as of 2026-12-26).</li>
+<li>Cedar, <a href="https://github.com/cedar-policy/cedar/blob/main/README.md">project README</a>: the quoted description, RBAC and ABAC, analysis and schema validation (as of 2026-12-26). <a href="https://docs.cedarpolicy.com/auth/authorization.html"><em>Authorization</em></a>: default deny, forbid overrides permit, and skip on error (as of 2026-12-26). <a href="https://docs.cedarpolicy.com/policies/syntax-operators.html"><em>Operators and functions</em></a>: reading a missing attribute is an evaluation error (as of 2026-12-28).</li>
 <li>AWS, <a href="https://aws.amazon.com/about-aws/whats-new/2023/05/cedar-open-source-language-access-control/"><em>Introducing Cedar, an open-source language for access control</em></a>, May 10, 2023 (as of 2026-12-26).</li>
 <li>The folder story, people, tuples and policies are invented. The relationship answers are checked in <code>access-control/code/lesson5_relationships.py</code>. The policy table and the undefined result without <code>default</code> are asserted by <code>access-control/code/test_examples.py</code>, run with <code>cedarpy</code> 4.12.3 and OPA 1.23.3 on 2026-12-28.</li>
 </ul></div>

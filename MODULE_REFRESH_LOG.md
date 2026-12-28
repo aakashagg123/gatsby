@@ -1334,3 +1334,7 @@ and a link to the merged PR.)
   - Added: a section on sending images to a multimodal LLM (Anthropic vision docs, read 2026-12-26), SAM 3.1, and the CC-BY-NC licence of the SWAG weights behind the 85.3% ViT row. Fixed: the lesson 6 example now trains its probe on photos separate from the test set.
   - Landing page and knowledge graph: the cnns card and its `build_graph.py` TRACKS entry moved to right after tensors.
   - check_module: PASS, avg sentence 16.7, 5% over 30 words, Flesch 61.
+
+- 2026-12-28 — access-control — voice rewrite, batch 9 done; module in progress. README and lessons 1, 3, 4 and 5 rewritten in the human voice with no podcast quotes; primary sources only. Fixed: the RBAC "four levels" and ABAC attribute claims, the ABAC sketch's rule order, and Cedar and Rego drafts that allowed a user with no `suspended` field. New code in `access-control/code/`, including `test_examples.py`. Lesson 3 and 4 local Keycloak run results replaced by what the 26.8.4 documentation says. Independent fact-check: every flagged row was fixed and re-checked; final result CLEAN (web ok). Stamps: lessons 1, 3, 4 and 5 `2026-12 · medium`, following CONTENT_FRAMEWORK section 6; README unstamped.
+  - Lessons 2, 6, 7, 8 and the recap are to follow and keep their 2026-10 stamps (the recap had one consistency edit). The table's `last_refreshed` stays at 2026-10-01 until the last batch stamps. No card move.
+  - check_module: PASS, avg sentence 13.3, 3% over 30 words, Flesch 59.

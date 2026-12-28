@@ -2,7 +2,7 @@
 
 *Part of [Access control for the technical PM](./README.md)*
 
-*Last reviewed: 2026-10 · Volatility: medium*
+*Last reviewed: 2026-12 · Volatility: medium*
 
 <!-- voice: human -->
 
@@ -151,6 +151,6 @@ Then ask your engineering team: if we remove someone from a group now, what's th
 - OpenFGA, [project README](https://github.com/openfga/openfga/blob/main/README.md): the quoted description (as of 2026-12-26). OpenFGA, [*Concepts*](https://openfga.dev/docs/concepts): authorization models, relationship tuples and list-objects requests (as of 2026-12-26).
 - Open Policy Agent, [project README](https://github.com/open-policy-agent/opa/blob/main/README.md): the quoted description (as of 2026-12-26). [*Policy Language*](https://www.openpolicyagent.org/docs/policy-language): Rego and `default` (as of 2026-12-26). [*REST API*](https://www.openpolicyagent.org/docs/rest-api): the response for an undefined document (as of 2026-12-26).
 - CNCF, [*Open Policy Agent* project page](https://www.cncf.io/projects/open-policy-agent-opa/): graduated on January 29, 2021 (as of 2026-12-26).
-- Cedar, [project README](https://github.com/cedar-policy/cedar/blob/main/README.md): the quoted description, RBAC and ABAC, analysis and schema validation (as of 2026-12-26). [*Authorization*](https://docs.cedarpolicy.com/auth/authorization.html): default deny, forbid overrides permit, and skip on error (as of 2026-12-26).
+- Cedar, [project README](https://github.com/cedar-policy/cedar/blob/main/README.md): the quoted description, RBAC and ABAC, analysis and schema validation (as of 2026-12-26). [*Authorization*](https://docs.cedarpolicy.com/auth/authorization.html): default deny, forbid overrides permit, and skip on error (as of 2026-12-26). [*Operators and functions*](https://docs.cedarpolicy.com/policies/syntax-operators.html): reading a missing attribute is an evaluation error (as of 2026-12-28).
 - AWS, [*Introducing Cedar, an open-source language for access control*](https://aws.amazon.com/about-aws/whats-new/2023/05/cedar-open-source-language-access-control/), May 10, 2023 (as of 2026-12-26).
 - The folder story, people, tuples and policies are invented. The relationship answers are checked in `access-control/code/lesson5_relationships.py`. The policy table and the undefined result without `default` are asserted by `access-control/code/test_examples.py`, run with `cedarpy` 4.12.3 and OPA 1.23.3 on 2026-12-28.

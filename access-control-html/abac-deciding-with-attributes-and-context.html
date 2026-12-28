@@ -13,7 +13,7 @@
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 04</span>
     <h1>ABAC: deciding with attributes and context</h1>
   </div>
-  <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: stable</em></p>
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: medium</em></p>
 <!-- voice: human -->
 
 <p>A customer's requirements document says that editors may change reports in their own department, and only on a company-managed laptop. Your roles can express "editor". They have no good place for "own department" or "managed laptop", and somebody on the team is about to suggest a role called <code>editor-finance-managed</code>.</p>
@@ -123,7 +123,7 @@
 <li><strong>A missing value slips through.</strong> Some rule languages treat "no value" in surprising ways, and <a href="rebac-and-policy-engines.html">lesson 5</a> shows two that did.</li>
 <li><strong>Stale facts.</strong> Someone changes teams and keeps the old access until a token or cache expires.</li>
 <li><strong>Two spellings of one value.</strong> HR sends "Finance", the app stores "finance", and an exact comparison says no.</li>
-<li><strong>Rules in the wrong order.</strong> A refusal placed after an allow never runs. A device check is easy to lose this way.</li>
+<li><strong>Rules in the wrong order.</strong> In first-match code like the function below, a refusal placed after an allow that has already returned never runs. A device check is easy to lose this way.</li>
 <li><strong>No reason recorded.</strong> Support can't explain a denial, so someone "fixes" it by widening the rule.</li>
 </ul>
 <h2 id="run-it-yourself">Run it yourself</h2>

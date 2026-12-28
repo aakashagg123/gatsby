@@ -2,7 +2,7 @@
 
 *Part of [Access control for the technical PM](./README.md)*
 
-*Last reviewed: 2026-10 · Volatility: stable*
+*Last reviewed: 2026-12 · Volatility: medium*
 
 <!-- voice: human -->
 
@@ -73,7 +73,7 @@ All five assume a managed device. Read the last row twice, because a new hire wh
 - **A missing value slips through.** Some rule languages treat "no value" in surprising ways, and [lesson 5](./rebac-and-policy-engines.md) shows two that did.
 - **Stale facts.** Someone changes teams and keeps the old access until a token or cache expires.
 - **Two spellings of one value.** HR sends "Finance", the app stores "finance", and an exact comparison says no.
-- **Rules in the wrong order.** A refusal placed after an allow never runs. A device check is easy to lose this way.
+- **Rules in the wrong order.** In first-match code like the function below, a refusal placed after an allow that has already returned never runs. A device check is easy to lose this way.
 - **No reason recorded.** Support can't explain a denial, so someone "fixes" it by widening the rule.
 
 ## Run it yourself
