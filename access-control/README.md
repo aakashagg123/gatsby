@@ -10,7 +10,7 @@ The questions behind those failures are product questions. Somebody has to speci
 
 Neighbouring modules cover parts of the subject for particular settings. [Tool permissions, blast radius & the trust boundary](../tool-calling/permissions-blast-radius-and-the-trust-boundary.md) covers what an AI tool may do. [Memory: session, user & organizational](../memory-and-context/session-user-and-organizational-memory.md) covers boundaries for memory, and [Multi-tenant isolation](../content/05-safety-multitenancy/multi-tenant-isolation.md) covers keeping customers apart.
 
-Where a lesson reports what Keycloak did, it names the release that was run locally. Treat those results as observations of that release and re-check them on yours.
+Where a lesson says what Keycloak did, a script in `access-control/code` asserts it against Keycloak 26.8.4. Run it, or your own version of it, against the release you actually use.
 
 ## Where the depth lives
 
@@ -63,8 +63,8 @@ The lessons fall into four groups. Lessons 1, 3, 4 and 5 are about how to decide
 - [**RBAC: roles, groups and where it breaks**](./rbac-roles-groups-and-where-it-breaks.md): roles, and how their number multiplies.
 - [**ABAC: deciding with attributes and context**](./abac-deciding-with-attributes-and-context.md): rules over facts, and the cost of trusting them.
 - [**ReBAC and policy engines**](./rebac-and-policy-engines.md): sharing as a graph, and rules kept outside the code.
-- [**Keycloak: realms, clients, roles, groups and tokens**](./keycloak-realms-clients-roles-groups-and-tokens.md): the parts, what a real token carries, and what running it costs.
-- [**Keycloak Authorization Services**](./keycloak-authorization-services.md): resources, scopes, policies and permissions, with real decisions.
-- [**Access control for AI agents**](./access-control-for-ai-agents.md): the agent carries the user's authority and no more.
+- [**Keycloak: realms, clients, roles, groups and tokens**](./keycloak-realms-clients-roles-groups-and-tokens.md): the parts, what a token carries, and what running it costs.
+- [**Keycloak Authorization Services**](./keycloak-authorization-services.md): resources, scopes, policies and permissions, with decisions from a test server.
+- [**Access control for AI agents**](./access-control-for-ai-agents.md): the agent should carry the user's authority and no more.
 
 If you're short of time, read lesson 1, then the lesson for the model your product already uses. The [recap and real-world examples](./recap.md) close the module with a self-test.

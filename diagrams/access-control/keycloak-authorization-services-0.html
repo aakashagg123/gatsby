@@ -20,7 +20,7 @@
 <div class="dgm-ac7">
   <span class="dgm-ac7-chip">Authorization Services</span>
   <h4>Resources and scopes, policies, permissions, decision</h4>
-  <p class="dgm-ac7-sub">A permission binds what is protected to the conditions that must hold.</p>
+  <p class="dgm-ac7-sub">A permission binds what is protected to the conditions that must hold. Four policy types are shown.</p>
   <div class="dgm-ac7-grid" style="grid-template-columns:1fr 1fr">
     <div class="dgm-ac7-box"><b>Resources</b><i>report · handbook</i></div>
     <div class="dgm-ac7-box"><b>Scopes</b><i>view · edit · delete</i></div>
@@ -35,8 +35,9 @@
     <div class="dgm-ac7-box"><b>Regex</b><i>claim matches</i></div>
   </div>
   <div class="dgm-ac7-arr">↓ combined by the decision strategy</div>
-  <div class="dgm-ac7-grid" style="grid-template-columns:1fr 1fr">
+  <div class="dgm-ac7-grid" style="grid-template-columns:repeat(3,1fr)">
     <div class="dgm-ac7-box dgm-ac7-ok"><b>Unanimous (default)</b><i>All policies must pass. Works as AND.</i></div>
     <div class="dgm-ac7-box dgm-ac7-ok"><b>Affirmative</b><i>One passing policy is enough. Works as OR.</i></div>
+    <div class="dgm-ac7-box dgm-ac7-ok"><b>Consensus</b><i>More passes than fails. A tie refuses.</i></div>
   </div>
 </div>

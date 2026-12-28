@@ -3,7 +3,8 @@
 The Python examples need only the standard library. The policy tables in lesson 5 also need:
   * cedarpy 4.12.3           pip install cedarpy==4.12.3
   * an OPA 1.23.3 binary     on PATH as `opa`, or named in the OPA_BIN variable
-An engine that is missing, or a different version, is reported as SKIP and nothing is claimed for it.
+The Keycloak checks behind lessons 2, 6, 7 and 8 are in keycloak_checks.py and need a local Keycloak 26.8.4.
+An engine or server that is missing, or a different version, is reported as SKIP and nothing is claimed for it.
 
 Run:  OPA_BIN=/path/to/opa python3 access-control/code/test_examples.py
 """
@@ -111,3 +112,4 @@ if __name__ == "__main__":
     run_python_examples()
     run_cedar()
     run_opa()
+    subprocess.run([sys.executable, str(HERE / "keycloak_checks.py")], check=True)

@@ -14,18 +14,11 @@
     <h1>Keycloak: realms, clients, roles, groups and tokens</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: fast</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p><strong>Keycloak</strong> is an open-source identity and access management server. It handles login, single sign-on, and the issuing of tokens. Your applications trust it to say who a user is and what roles they hold. It speaks the standard protocols: OpenID Connect, OAuth 2.0 and SAML.</p>
-<p>You use it to avoid building login yourself. You still decide the model: which realms, which clients, which roles and groups, and what goes into each token. Keycloak does not decide for you. It gives you the parts.</p>
-<p>This lesson covers those parts and the traps. It was checked by running Keycloak 26.7.5 locally. The next lesson covers its built-in authorization rules.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — Login and tokens touch most products and integrations. Choosing an identity server is a long-term commitment. The setup you pick on day one shapes SSO, partner access and audits for years.</p>
-<p><strong>What it changes in your decisions</strong> — You decide the realm layout, who administers it, how roles map to your product, and who runs and upgrades the server. Running it is a team's ongoing job.</p>
-<p><strong>Ask yourself</strong> — <em>"If we adopt Keycloak, who owns upgrades, backups, high availability and the admin console, and what do we still have to build ourselves?"</em></p>
-<p><strong>Risk if ignored</strong> — A single realm mixes employees and customers. Every token carries every role. The admin console is open to too many people. Nobody tested an upgrade.</p>
-</blockquote>
-<h2 id="the-mental-model-realms-contain-everything">The mental model: realms contain everything</h2>
+<!-- voice: human -->
+
+<p>Your team has decided not to build login again, and someone has proposed Keycloak. It will take passwords and second factors off your plate and hand your applications signed tokens. It will also ask you to choose how users are divided, which roles exist and what each token carries, and those choices are hard to reverse once customers depend on them.</p>
+<p><strong>Keycloak</strong> is an open-source identity and access management server, released under the Apache 2.0 licence. It speaks OpenID Connect, OAuth 2.0 and SAML. This lesson covers its parts and its defaults, and <a href="keycloak-authorization-services.html">the next one</a> covers its built-in permission rules.</p>
+<h2 id="everything-lives-in-a-realm">Everything lives in a realm</h2>
 <pre class="mermaid">flowchart TB
   subgraph REALM[&quot;Realm: demo&quot;]
     USERS[&quot;Users&lt;br/&gt;and credentials&quot;]
@@ -41,83 +34,59 @@
   GROUPS --&gt; RROLES
   USERS --&gt;|&quot;logs in via&quot;| CLIENT
   CLIENT --&gt;|&quot;issues&quot;| TOK[&quot;Tokens with claims&quot;]</pre>
-<h2 id="the-parts">The parts</h2>
+<p>The documentation says a <strong>realm</strong> "manages a set of users, credentials, roles, and groups", that a user belongs to and logs into one, and that realms are isolated from one another. So the first product question is how many user populations you have.</p>
 <table>
 <thead>
 <tr>
 <th>Part</th>
 <th>What it is</th>
-<th>Product meaning</th>
+<th>What it means for your product</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Realm</strong></td>
-<td>An isolated space. Keycloak's documentation says it manages "a set of users, credentials, roles, and groups" and "a user belongs to and logs into a realm."</td>
-<td>One user population, such as employees or customers.</td>
-</tr>
-<tr>
-<td><strong>User</strong></td>
-<td>An account with credentials and attributes</td>
-<td>A person or a service</td>
-</tr>
-<tr>
 <td><strong>Client</strong></td>
-<td>An application that uses Keycloak to log users in or call APIs</td>
-<td>Your web app, your API, a partner app</td>
+<td>An application that asks Keycloak to log users in or to issue tokens</td>
+<td>Your web app, your API, a partner's app</td>
 </tr>
 <tr>
 <td><strong>Realm role</strong></td>
-<td>A role defined for the whole realm</td>
-<td>A job across applications</td>
+<td>A role for the whole realm</td>
+<td>A job that spans applications</td>
 </tr>
 <tr>
 <td><strong>Client role</strong></td>
-<td>A role in one client's own namespace. The docs say "each client gets its own namespace."</td>
-<td>A permission specific to one application</td>
+<td>A role in one client's own namespace</td>
+<td>A permission that means something in one app</td>
 </tr>
 <tr>
 <td><strong>Composite role</strong></td>
-<td>A role that contains other roles</td>
-<td>A role hierarchy</td>
+<td>A role that includes other roles</td>
+<td>A hierarchy, as in <a href="rbac-roles-groups-and-where-it-breaks.html">lesson 3</a></td>
 </tr>
 <tr>
 <td><strong>Group</strong></td>
-<td>A collection of users to which you apply roles and attributes</td>
+<td>A set of users who inherit its attributes and role mappings</td>
 <td>A team or department</td>
 </tr>
 <tr>
 <td><strong>Protocol mapper</strong></td>
-<td>A rule that puts a value in a token</td>
-<td>The path from a user attribute to a claim</td>
-</tr>
-<tr>
-<td><strong>Identity brokering and federation</strong></td>
-<td>Login through another provider, or sync users from LDAP or Active Directory</td>
-<td>Existing logins and directories</td>
+<td>A rule that puts a value into a token</td>
+<td>How a fact about a user reaches your code</td>
 </tr>
 </tbody>
 </table>
-<p>Keycloak's feature list also includes single sign-on and sign-out, social login, passkeys and one-time-password second factors, and an admin console for central management.</p>
-<h2 id="what-keycloak-does-and-does-not-do">What Keycloak does and does not do</h2>
-<p><strong>It does:</strong> log users in, run single sign-on, issue and sign tokens, keep users, roles and groups, connect to other identity providers and directories, and record events.</p>
-<p><strong>It does not:</strong> decide every access question in your application. Roles in a token are a coarse answer. Rules about specific objects need either Keycloak's authorization services or your own code or policy engine. See <a href="keycloak-authorization-services.html">Keycloak Authorization Services</a> and <a href="rebac-and-policy-engines.html">ReBAC and policy engines</a>.</p>
-<h2 id="roles-groups-and-tokens-in-a-real-test">Roles, groups and tokens in a real test</h2>
-<p><em>This section reports a local test against Keycloak 26.7.5 (downloaded from Maven Central), run on 2026-10-01. The realm, client and users were created for the test.</em></p>
-<p>The test created a realm <code>demo</code>, realm roles <code>viewer</code>, <code>editor</code> and <code>admin</code>, a group <code>finance</code>, and a client <code>docs-app</code>. It made <code>editor</code> a composite role that includes <code>viewer</code>. Two users were created: Priya, given <code>editor</code> and placed in <code>finance</code>, and Sam, given <code>viewer</code>.</p>
-<p><strong>1. Composite roles expand in the token.</strong> Priya was given only <code>editor</code>. Her access token contained both:</p>
-<pre><code class="language-json">&quot;realm_access&quot;: { &quot;roles&quot;: [&quot;viewer&quot;, &quot;editor&quot;, &quot;offline_access&quot;,
-                            &quot;default-roles-demo&quot;, &quot;uma_authorization&quot;] }
-</code></pre>
-<p>Sam's contained <code>viewer</code> and the same defaults, but not <code>editor</code>. The extra roles <code>offline_access</code>, <code>default-roles-demo</code> and <code>uma_authorization</code> came from the realm's defaults. Keycloak's documentation says default roles are assigned "when any user is newly created or imported through Identity Brokering."</p>
-<p><strong>2. Groups are not in the token by default.</strong> A client with no group mapper issued Priya a token with no <code>groups</code> claim, although she was in <code>finance</code>. After a group-membership mapper was added to <code>docs-app</code>, her token showed <code>"groups": ["finance"]</code>. Sam, in no group, had no <code>groups</code> claim.</p>
-<p><strong>3. Custom attributes do not appear by default either.</strong> A <code>department</code> attribute set through the admin API was silently dropped, and no claim appeared. Keycloak's documentation explains: it "will only recognize the attributes defined in your user profile configuration" and "the server ignores any other attribute not explicitly defined there." After the attribute was declared in the realm's user profile and a mapper was added, the claim <code>"department": "finance"</code> appeared.</p>
-<p><strong>4. Tokens are short.</strong> The access token lived 300 seconds. The refresh token's lifetime was 1,800 seconds, as returned by the server in this test.</p>
-<p><strong>5. Full scope allowed is on by default.</strong> The access token included every role the user held. The documentation says this means "every access token contains all roles the authenticated user holds," which "unnecessarily widens the blast radius if a token is compromised." Turn it off and map only the roles a client needs. Keycloak's documentation also warns that "the <em>Full Scope Allowed</em> switch is deprecated and will be removed in a future release," and points to a client policy with the <em>Full Scope Disabled</em> executor to enforce the setting across a realm.</p>
-<p>What to take from this: roles, groups and attributes live in Keycloak. Getting them into a token is a separate, deliberate step.</p>
+<p>It can also pass login to other identity providers, sync users from LDAP or Active Directory, and offer passkeys and one-time codes. What it doesn't do by itself is know your objects. A role in a token says Priya is an editor and says nothing about which report she may edit, so that needs <a href="keycloak-authorization-services.html">Keycloak's authorization services</a>, your own code or a <a href="rebac-and-policy-engines.html">policy engine</a>.</p>
+<h2 id="what-reaches-the-token">What reaches the token</h2>
+<p>I built a small realm and wrote down, as assertions, what Keycloak 26.8.4 did with it. It has realm roles <code>viewer</code> and <code>editor</code>, where <code>editor</code> is a composite that includes <code>viewer</code>, plus a group <code>finance</code> and a client <code>docs-app</code>. Priya is given only <code>editor</code> and put in <code>finance</code>, while Sam is given <code>viewer</code>.</p>
+<p><strong>Composite roles expand.</strong> Priya's access token listed both <code>editor</code> and <code>viewer</code>, although only <code>editor</code> had been assigned to her. It also carried <code>offline_access</code>, <code>uma_authorization</code> and <code>default-roles-&lt;realm&gt;</code>, which arrive through the realm's default roles.</p>
+<p><strong>Groups stayed out until they were asked for.</strong> With no group mapper on the client, Priya's token had no <code>groups</code> claim. After one was added it showed <code>"groups": ["finance"]</code>.</p>
+<p><strong>A custom attribute was silently dropped.</strong> The script set <code>department</code> on a user through the admin API, the call succeeded, and nothing was stored. The documentation explains that by default the server "will only recognize the attributes defined in your user profile configuration". After <code>department</code> was declared in the user profile and a mapper was added, the claim appeared. The script lets users see the field and lets only administrators edit it, which matters as soon as a rule depends on it.</p>
+<p><strong>Every role went into the token.</strong> A new client had <strong>Full Scope Allowed</strong> switched on, so its tokens held all the roles the user had. The documentation warns that this "unnecessarily widens the blast radius if a token is compromised" and that the switch is deprecated and will be removed in a future release. Turn it off and map only the roles each client needs, or use the <em>Full Scope Disabled</em> client policy to enforce that across a realm.</p>
+<p>None of this happens by accident in a well-run setup. Roles, groups and attributes live in Keycloak, and putting each one into a token is a separate decision that somebody should own.</p>
 <h2 id="worked-example-laying-out-a-realm-for-a-b2b-product">Worked example: laying out a realm for a B2B product</h2>
 <p><em>This example is invented, to show the method.</em></p>
-<p>A company sells a document product to businesses and also has staff who support it.</p>
+<p>A company sells a document product to other businesses and has staff who support it.</p>
 <table>
 <thead>
 <tr>
@@ -129,119 +98,101 @@
 <tbody>
 <tr>
 <td>Realms</td>
-<td><code>staff</code> (employees) and <code>customers</code> (all customer users)</td>
-<td>Different user populations, different admins, different login rules. Never mix them.</td>
+<td><code>staff</code> and <code>customers</code></td>
+<td>Different people, different administrators, different login rules</td>
 </tr>
 <tr>
-<td>Customer organizations</td>
-<td>One realm, with each customer as a group or an organization, not one realm per customer</td>
-<td>One realm per customer multiplies the admin work. This is this lesson's judgement, so check Keycloak's Organizations documentation for your release.</td>
+<td>Customer companies</td>
+<td>One realm, with each company as an organization</td>
+<td>One realm per customer multiplies the settings somebody maintains</td>
 </tr>
 <tr>
 <td>Realm roles</td>
 <td><code>viewer</code>, <code>editor</code>, <code>admin</code></td>
-<td>Short list. Job names.</td>
+<td>A short list named after jobs</td>
 </tr>
 <tr>
 <td>Client roles</td>
-<td><code>docs-app: export</code>, <code>billing-app: refund</code></td>
-<td>Permissions that mean something only in one app</td>
+<td><code>export</code> on the document app</td>
+<td>A permission that only one app understands</td>
 </tr>
 <tr>
 <td>Groups</td>
-<td>One per customer team, holding role mappings</td>
-<td>New hires join a group and get the right access</td>
+<td>One for each customer team, holding role mappings</td>
+<td>A new hire joins a group and gets the access</td>
 </tr>
 <tr>
 <td>Tokens</td>
-<td>Full scope off. Only needed roles per client. Short access token.</td>
-<td>Smaller blast radius</td>
-</tr>
-<tr>
-<td>Admin console</td>
-<td>Separate admin accounts, few people, strong login</td>
-<td>The console controls every login</td>
+<td>Full scope off, short access token</td>
+<td>A leaked token does less</td>
 </tr>
 <tr>
 <td>Master realm</td>
-<td>Used only to administer the server, never for applications</td>
-<td>Keep operators apart from users</td>
+<td>Server administration only</td>
+<td>Operators stay apart from users</td>
 </tr>
 </tbody>
 </table>
-<p>The table is the decision record. Each row is something to review.</p>
-<h2 id="running-keycloak-what-you-take-on">Running Keycloak: what you take on</h2>
+<p>The documentation describes <strong>organizations</strong> as the way to represent business customers and partners inside one realm, so check what your release supports before settling the second row. The <code>master</code> realm is special, because its users can be granted the right to manage other realms. That's why I'd keep applications out of it.</p>
+<p>The one-realm choice has a cost. A setting you change for one customer may change it for all of them, and a mistake in the shared realm reaches everybody.</p>
+<h2 id="what-running-it-asks-of-you">What running it asks of you</h2>
+<p>Login is now your service. If it's down, people can't sign in, so the production guide describes two or more instances, a supported database and HTTPS. It also calls it best practice to put the admin console and admin API on a different hostname or path from the public login pages.</p>
+<p>Upgrades need a plan and an owner. The upgrade guide warns that Keycloak does not support rolling back database changes, so going back means restoring the old installation and the database backup. Rolling updates are supported for patch releases from 26.6.0, while a minor or major upgrade means shutting the server down first. As of 28 December 2026 the downloads page offered 26.8.4, and you should expect that number to move.</p>
+<p>There's no licence fee, though the people who run it are a real cost. Compare that total with a managed identity service.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li><strong>A service that must be up.</strong> If login is down, nothing works. Plan for high availability and a database you back up.</li>
-<li><strong>Upgrades.</strong> Keycloak ships frequent releases. At the time of this test, the latest release was 26.7.5. The documentation tree on the main branch already had 26.8 release notes, for a release not yet shipped. Read the notes for each upgrade, test it, and plan for it.</li>
-<li><strong>Customisation.</strong> Themes, mappers and extensions are possible. Each one adds something to maintain across upgrades.</li>
-<li><strong>Security of the admin plane.</strong> Treat the admin console and API as a high-value target.</li>
-<li><strong>Cost.</strong> Open source means no licence fee. It does not mean no cost. Compare with a managed identity service on total effort, not price.</li>
+<li><strong>Full scope stays on</strong>, and every token carries every role.</li>
+<li><strong>An attribute never arrives</strong>, because nobody declared it, and a rule that depends on it refuses everyone.</li>
+<li><strong>Users can edit a fact that grants access.</strong> Check the profile permissions for every attribute a rule reads.</li>
+<li><strong>Applications land in the master realm.</strong></li>
+<li><strong>The admin console is open to the internet</strong> or to too many people.</li>
+<li><strong>Role names are hard-coded in many services</strong>, so renaming one needs all of them released together.</li>
+<li><strong>The first upgrade is rehearsed in production.</strong></li>
 </ul>
-<h2 id="tradeoffs">Tradeoffs</h2>
-<ul>
-<li><strong>Self-host vs. managed.</strong> Control and no per-user fee, against the work of running it.</li>
-<li><strong>One realm vs. many.</strong> One realm is simpler and shares settings. Many realms isolate but multiply the admin work.</li>
-<li><strong>Roles in tokens vs. live checks.</strong> See <a href="oauth-openid-connect-and-tokens.html">lesson 2</a>.</li>
-<li><strong>Realm roles vs. client roles.</strong> Realm roles are shared jobs. Client roles keep one app's permissions in its own namespace.</li>
-<li><strong>Groups for people vs. roles for permissions.</strong> Keep the split clean, as in <a href="rbac-roles-groups-and-where-it-breaks.html">lesson 3</a>.</li>
-</ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>Full scope allowed left on.</strong> Every token carries every role.</li>
-<li><strong>Applications in the master realm.</strong> Operators and users share a space.</li>
-<li><strong>Everyone is an admin.</strong> The console is broadly open.</li>
-<li><strong>Attribute surprise.</strong> An attribute is set and never reaches a token, or reaches it for the wrong users.</li>
-<li><strong>Unreviewed upgrades.</strong> A release changes a default, and login breaks on a Friday.</li>
-<li><strong>Realm per customer at scale.</strong> Management cost grows with each customer.</li>
-<li><strong>Hard-coded role names in many services.</strong> Renaming a role becomes a release train.</li>
-</ul>
-<h2 id="under-the-hood">Under the hood</h2>
-<p>Here is how a test like the one above is set up through Keycloak's admin REST API. Calls shown are the ones used in the test. Paths and payloads can change between versions, so check the documentation for your release. The snippet is not a production configuration.</p>
-<pre><code class="language-text">POST /admin/realms                                   {&quot;realm&quot;:&quot;demo&quot;,&quot;enabled&quot;:true}
-POST /admin/realms/demo/roles                        {&quot;name&quot;:&quot;editor&quot;}
-POST /admin/realms/demo/roles/editor/composites      [ &lt;the viewer role object&gt; ]
-POST /admin/realms/demo/groups                       {&quot;name&quot;:&quot;finance&quot;}
-POST /admin/realms/demo/clients                      {&quot;clientId&quot;:&quot;docs-app&quot;, ... }
+<h2 id="run-it-yourself">Run it yourself</h2>
+<p><code>access-control/code/keycloak_checks.py</code> builds the realm above on a local 26.8.4 server, asserts each behaviour in this lesson and deletes the realm. These are some of the admin REST calls it makes. They're shortened, and they aren't a production configuration.</p>
+<pre><code class="language-text">POST /admin/realms                                  {&quot;realm&quot;:&quot;demo&quot;,&quot;enabled&quot;:true}
+POST /admin/realms/demo/roles                       {&quot;name&quot;:&quot;editor&quot;}
+POST /admin/realms/demo/roles/editor/composites     [ &lt;the viewer role&gt; ]
+POST /admin/realms/demo/groups                      {&quot;name&quot;:&quot;finance&quot;}
+POST /admin/realms/demo/clients                     {&quot;clientId&quot;:&quot;docs-app&quot;,&quot;publicClient&quot;:true, ...}
 POST /admin/realms/demo/clients/{id}/protocol-mappers/models
      {&quot;name&quot;:&quot;groups&quot;,&quot;protocol&quot;:&quot;openid-connect&quot;,
       &quot;protocolMapper&quot;:&quot;oidc-group-membership-mapper&quot;,
-      &quot;config&quot;:{&quot;claim.name&quot;:&quot;groups&quot;,&quot;access.token.claim&quot;:&quot;true&quot;}}
-PUT  /admin/realms/demo/users/profile                add attribute &quot;department&quot; to the user profile
+      &quot;config&quot;:{&quot;claim.name&quot;:&quot;groups&quot;,&quot;access.token.claim&quot;:&quot;true&quot;,&quot;full.path&quot;:&quot;false&quot;}}
+PUT  /admin/realms/demo/users/profile               (the profile, with &quot;department&quot; added)
 </code></pre>
-<p>Habits worth adopting:</p>
+<p>Set <code>KEYCLOAK_URL</code> and <code>KEYCLOAK_ADMIN_PASSWORD</code> for a test server on your own machine, then run the file. It refuses to use a remote host, and it prints SKIP if the version differs.</p>
+<h2 id="what-to-do-next">What to do next</h2>
 <ul>
-<li><strong>Keep realm configuration in code.</strong> Export it, review it, and apply it through a pipeline. Do not rely on clicks in the console.</li>
-<li><strong>Test the token.</strong> Decode a token for each type of user in a test, and assert the roles and claims you expect.</li>
-<li><strong>Pin and rehearse upgrades.</strong> Run the new version against a copy of your realm first.</li>
-<li><strong>Limit what goes into tokens.</strong> Turn off full scope and map only what each client needs.</li>
+<li class="task todo">Write down your user populations and give each a realm, with a reason.</li>
+<li class="task todo">Turn off full scope and list the roles each client needs.</li>
+<li class="task todo">For every claim your code reads, name who can change the value behind it.</li>
+<li class="task todo">Decode a real token for each type of user, and keep that as a test.</li>
+<li class="task todo">Keep realm configuration in version control.</li>
+<li class="task todo">Name the owner of upgrades and backups, and book a rehearsal.</li>
 </ul>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
-<ul>
-<li class="task todo">Do we have separate realms for staff and customers, and none of our apps in the master realm?</li>
-<li class="task todo">Is full scope allowed off, with explicit role scope mappings per client?</li>
-<li class="task todo">Do we have a short, owned list of realm roles, and client roles only where they are app-specific?</li>
-<li class="task todo">Are custom attributes declared in the user profile, and mapped to claims on purpose?</li>
-<li class="task todo">Is realm configuration in version control and applied by a pipeline?</li>
-<li class="task todo">Who owns upgrades, backups and high availability, and have we rehearsed an upgrade?</li>
-<li class="task todo">Is the admin console limited to a few strongly authenticated people?</li>
-<li class="task todo">Do tests decode tokens and assert roles and claims?</li>
-</ul>
+<p>Then ask your engineering team: who upgrades this server, how would we get back if the upgrade failed, and have we tried it?</p>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="oauth-openid-connect-and-tokens.html">OAuth 2.0, OpenID Connect and tokens</a> — the tokens Keycloak issues.</li>
-<li><a href="rbac-roles-groups-and-where-it-breaks.html">RBAC: roles, groups and where it breaks</a> — designing the roles.</li>
-<li><a href="keycloak-authorization-services.html">Keycloak Authorization Services</a> — resources, policies and permissions.</li>
-<li><a href="../flowable/phases/03-user-tasks-identity-and-forms/03-identity-management/docs/en.html">Identity management in Flowable</a> — how a process engine connects to an identity source.</li>
+<li><a href="oauth-openid-connect-and-tokens.html">OAuth 2.0, OpenID Connect and tokens</a>: the tokens Keycloak issues.</li>
+<li><a href="rbac-roles-groups-and-where-it-breaks.html">RBAC: roles, groups and where it breaks</a>: designing the role list.</li>
+<li><a href="keycloak-authorization-services.html">Keycloak Authorization Services</a>: resources, policies and permissions.</li>
+<li><a href="../flowable/phases/03-user-tasks-identity-and-forms/03-identity-management/docs/en.html">Identity management in Flowable</a>: how a process engine connects to an identity source.</li>
 </ul>
 <h2 id="sources">Sources</h2>
+<p>Keycloak documentation is cited from its source at the <code>26.8.4</code> tag.</p>
 <ul>
-<li>Keycloak documentation source (<code>keycloak/keycloak</code>, <code>docs/documentation/server_admin/topics</code>, main branch): <code>realms.adoc</code> (the realm definition), <code>overview/features.adoc</code> (the feature list), <code>user-federation.adoc</code>, <code>roles-groups/con-client-roles.adoc</code>, <code>con-comparing-groups-roles.adoc</code>, <code>con-default-roles.adoc</code> and <code>con-role-scope-mappings.adoc</code>, <code>users/user-profile.adoc</code>. Checked 2026-10. The keycloak.org site itself could not be opened.</li>
-<li>Keycloak 26.7.5, downloaded from Maven Central (<code>org.keycloak:keycloak-quarkus-dist</code>) and run locally in development mode on 2026-10-01. Every observation in the test section comes from that run. The latest Keycloak documentation tree at the time listed 26.8 release notes.</li>
-<li>The B2B realm layout and the explanation of running costs are this lesson's own guidance, not from the Keycloak documentation. They are illustrative.</li>
+<li><a href="https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/overview/concepts.adoc"><em>Core concepts and terms</em></a> and <a href="https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/overview/features.adoc"><em>Features</em></a>: realms, clients, composite roles, groups and the feature list (as of 2026-12-28).</li>
+<li><a href="https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/roles-groups/con-role-scope-mappings.adoc"><em>Role scope mappings</em></a>: the full scope warning and the client policy (as of 2026-12-28).</li>
+<li><a href="https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/users/user-profile.adoc"><em>user-profile.adoc</em></a>, "Understanding Managed and Unmanaged Attributes": the quoted words (as of 2026-12-28).</li>
+<li><a href="https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/organizations/intro.adoc"><em>Organizations</em></a> and <a href="https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/admin-console-permissions/master-realm.adoc"><em>Master realm access control</em></a> (as of 2026-12-28).</li>
+<li><a href="https://github.com/keycloak/keycloak/blob/26.8.4/docs/guides/server/configuration-production.adoc"><em>Configuring Keycloak for production</em></a> and <a href="https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/upgrading/topics/prep_migration.adoc"><em>Preparing for an upgrade</em></a> (as of 2026-12-28).</li>
+<li><a href="https://github.com/keycloak/keycloak/blob/26.8.4/LICENSE.txt"><em>LICENSE.txt</em></a>, Apache License 2.0, and the <a href="https://www.keycloak.org/downloads">downloads page</a> (as of 2026-12-28).</li>
+<li>The token, claim and default behaviour is asserted by <code>access-control/code/keycloak_checks.py</code>, run against Keycloak 26.8.4 on 2026-12-28. The B2B layout and the people are invented.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="rebac-and-policy-engines.html"><span class="lbl">← Previous</span><span class="ttl">ReBAC and policy engines</span></a><a class="navcard next" href="keycloak-authorization-services.html"><span class="lbl">→ Next</span><span class="ttl">Keycloak Authorization Services</span></a></div><footer class="foot"><strong>Core insight:</strong> Every access decision has four inputs: who, what, which object and under what conditions. Most failures are a missing check, not a clever attack.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-realms-contain-everything">The mental model: realms contain everything</a><a class="h2" href="#the-parts">The parts</a><a class="h2" href="#what-keycloak-does-and-does-not-do">What Keycloak does and does not do</a><a class="h2" href="#roles-groups-and-tokens-in-a-real-test">Roles, groups and tokens in a real test</a><a class="h2" href="#worked-example-laying-out-a-realm-for-a-b2b-product">Worked example: laying out a realm for a B2B product</a><a class="h2" href="#running-keycloak-what-you-take-on">Running Keycloak: what you take on</a><a class="h2" href="#tradeoffs">Tradeoffs</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#everything-lives-in-a-realm">Everything lives in a realm</a><a class="h2" href="#what-reaches-the-token">What reaches the token</a><a class="h2" href="#worked-example-laying-out-a-realm-for-a-b2b-product">Worked example: laying out a realm for a B2B product</a><a class="h2" href="#what-running-it-asks-of-you">What running it asks of you</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#run-it-yourself">Run it yourself</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

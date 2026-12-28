@@ -21,7 +21,7 @@
 <p>Your product decides, over and over, whether this person may do that thing to that record right now. Get it wrong in one direction and people can't do their work. Get it wrong in the other and one customer reads another's data, sometimes through a login that was working perfectly.</p>
 <p>The questions behind those failures are product questions. Somebody has to specify who may see a shared folder and what a suspended account can still do. The same goes for how fast a removal takes effect, and how much an AI agent may do for the person it serves. This module gives you the models for specifying them, then puts the models into Keycloak, an open-source identity server. It's written for technical product managers and the engineers who work with them, and several lessons include small pieces of code you can run.</p>
 <p>Neighbouring modules cover parts of the subject for particular settings. <a href="../tool-calling/permissions-blast-radius-and-the-trust-boundary.html">Tool permissions, blast radius &amp; the trust boundary</a> covers what an AI tool may do. <a href="../memory-and-context/session-user-and-organizational-memory.html">Memory: session, user &amp; organizational</a> covers boundaries for memory, and <a href="../ai/05-safety-multitenancy.html#multi-tenant-isolation">Multi-tenant isolation</a> covers keeping customers apart.</p>
-<p>Where a lesson reports what Keycloak did, it names the release that was run locally. Treat those results as observations of that release and re-check them on yours.</p>
+<p>Where a lesson says what Keycloak did, a script in <code>access-control/code</code> asserts it against Keycloak 26.8.4. Run it, or your own version of it, against the release you actually use.</p>
 <h2 id="where-the-depth-lives">Where the depth lives</h2>
 <table>
 <thead>
@@ -117,9 +117,9 @@
 <li><a href="rbac-roles-groups-and-where-it-breaks.html"><strong>RBAC: roles, groups and where it breaks</strong></a>: roles, and how their number multiplies.</li>
 <li><a href="abac-deciding-with-attributes-and-context.html"><strong>ABAC: deciding with attributes and context</strong></a>: rules over facts, and the cost of trusting them.</li>
 <li><a href="rebac-and-policy-engines.html"><strong>ReBAC and policy engines</strong></a>: sharing as a graph, and rules kept outside the code.</li>
-<li><a href="keycloak-realms-clients-roles-groups-and-tokens.html"><strong>Keycloak: realms, clients, roles, groups and tokens</strong></a>: the parts, what a real token carries, and what running it costs.</li>
-<li><a href="keycloak-authorization-services.html"><strong>Keycloak Authorization Services</strong></a>: resources, scopes, policies and permissions, with real decisions.</li>
-<li><a href="access-control-for-ai-agents.html"><strong>Access control for AI agents</strong></a>: the agent carries the user's authority and no more.</li>
+<li><a href="keycloak-realms-clients-roles-groups-and-tokens.html"><strong>Keycloak: realms, clients, roles, groups and tokens</strong></a>: the parts, what a token carries, and what running it costs.</li>
+<li><a href="keycloak-authorization-services.html"><strong>Keycloak Authorization Services</strong></a>: resources, scopes, policies and permissions, with decisions from a test server.</li>
+<li><a href="access-control-for-ai-agents.html"><strong>Access control for AI agents</strong></a>: the agent should carry the user's authority and no more.</li>
 </ul>
 <p>If you're short of time, read lesson 1, then the lesson for the model your product already uses. The <a href="recap.html">recap and real-world examples</a> close the module with a self-test.</p></div>
   <h2 class="sec">The lessons</h2>

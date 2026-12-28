@@ -14,144 +14,114 @@
     <h1>OAuth 2.0, OpenID Connect and tokens</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: medium</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p><strong>OAuth 2.0</strong> lets one application act on a user's behalf at another application, without sharing the user's password. It is about delegation. <strong>OpenID Connect (OIDC)</strong> sits on top of OAuth. It adds login: it tells an app who the user is.</p>
-<p>The system issues <strong>tokens</strong>. An <strong>ID token</strong> says who logged in. An <strong>access token</strong> says what an app may call. A <strong>refresh token</strong> gets a new access token without asking the user again. Each token has a different audience, and mixing them up is a common mistake.</p>
-<p>Roles and attributes travel inside tokens as <strong>claims</strong>. That is how a decision made at login reaches the API. It is also why a stale or oversized token can cause real harm.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — Tokens carry the user's identity and permissions across your products and to partners. Their design sets security, speed and how fast a change in access takes effect.</p>
-<p><strong>What it changes in your decisions</strong> — You decide the lifetime of tokens, what goes in them, and which login flow each kind of app uses. Those are product and risk choices as well as technical ones.</p>
-<p><strong>Ask yourself</strong> — <em>"If we remove someone's access right now, how long can their existing token still be used?"</em></p>
-<p><strong>Risk if ignored</strong> — A fired employee keeps working for an hour. A token with every permission in it leaks from a log. A single-page app stores a long-lived token where any script can read it.</p>
-</blockquote>
-<h2 id="the-mental-model-who-issues-what-to-whom">The mental model: who issues what, to whom</h2>
+<!-- voice: human -->
+
+<p>Someone leaves the company at ten o'clock, and IT disables her account a minute later. At four minutes past, one of your APIs is still answering her laptop, and the security lead wants to know why. The answer is usually sitting in a token that was issued before anybody knew she was leaving, so it helps to know what a token is and who checks it.</p>
+<h2 id="delegation-first-then-login">Delegation first, then login</h2>
+<p><strong>OAuth 2.0</strong> lets one application reach another on a user's behalf without ever holding the user's password. A calendar app can read your contacts because you told the contacts service that it may. <strong>OpenID Connect</strong> (OIDC) is a layer on top of OAuth that adds login, so the app also learns who you are.</p>
 <pre class="mermaid">flowchart LR
   U[&quot;User&quot;] --&gt;|&quot;1. logs in and consents&quot;| AS[&quot;Authorization server&lt;br/&gt;(identity provider)&quot;]
   C[&quot;Client app&quot;] --&gt;|&quot;2. asks for tokens&quot;| AS
   AS --&gt;|&quot;3. ID token + access token&quot;| C
   C --&gt;|&quot;4. calls with access token&quot;| RS[&quot;Resource server&lt;br/&gt;(your API)&quot;]
   RS --&gt;|&quot;5. validates the token,&lt;br/&gt;then decides&quot;| C</pre>
-<p>Four roles appear in every OAuth flow.</p>
-<ul>
-<li><strong>Resource owner:</strong> the user, who owns the data.</li>
-<li><strong>Client:</strong> the app that wants to act for the user.</li>
-<li><strong>Authorization server:</strong> issues tokens after the user logs in. Keycloak is one. The authorization server is also called the identity provider (IdP).</li>
-<li><strong>Resource server:</strong> the API that holds the data and checks the token.</li>
-</ul>
-<h2 id="the-three-tokens">The three tokens</h2>
+<p>The OAuth specification, RFC 6749, names four roles. The <strong>resource owner</strong> is whoever can grant access, usually the user. The <strong>client</strong> is the app that wants to act for her. The <strong>authorization server</strong> authenticates her and issues tokens, and the <strong>resource server</strong> is the API that holds the data. When the authorization server also handles login, you'll hear it called the identity provider.</p>
+<h2 id="three-tokens-with-three-readers">Three tokens with three readers</h2>
 <table>
 <thead>
 <tr>
 <th>Token</th>
-<th>Meaning</th>
-<th>Who reads it</th>
-<th>Typical lifetime</th>
+<th>What it says</th>
+<th>Who it's for</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><strong>ID token</strong></td>
-<td>"This user logged in, here are their details."</td>
+<td>This person logged in, and here are some facts about that</td>
 <td>The client app</td>
-<td>Short. Used once at login.</td>
 </tr>
 <tr>
 <td><strong>Access token</strong></td>
-<td>"The holder may call this API with these permissions."</td>
+<td>The holder may call an API within these limits</td>
 <td>The resource server</td>
-<td>Short, minutes.</td>
 </tr>
 <tr>
 <td><strong>Refresh token</strong></td>
-<td>"The holder may get a new access token."</td>
-<td>The authorization server only</td>
-<td>Longer, hours or days.</td>
+<td>The holder may ask for a new access token</td>
+<td>The authorization server</td>
 </tr>
 </tbody>
 </table>
-<p>Never send an ID token to an API as proof of access. The ID token is for the client. The API wants an access token meant for it.</p>
-<h2 id="the-login-flow-to-use-authorization-code-with-pkce">The login flow to use: authorization code with PKCE</h2>
-<p>Most apps should use the <strong>authorization code flow with PKCE</strong> (Proof Key for Code Exchange, pronounced "pixie").</p>
-<ol>
-<li>The app creates a random secret, the <em>code verifier</em>, and sends a hash of it, the <em>code challenge</em>, to the authorization server.</li>
-<li>The user logs in at the authorization server, not in your app.</li>
-<li>The server returns a short-lived <em>code</em> to the app.</li>
-<li>The app swaps the code and the original verifier for tokens. The server checks that they match.</li>
-</ol>
-<p>PKCE stops an attacker who steals the code from using it. The OAuth 2.0 Security Best Current Practice, RFC 9700 (January 2025), says public clients must use PKCE. It says confidential clients should too. It also steers away from the older implicit flow, which put tokens in the browser address bar.</p>
+<p>The mistake to watch for is an API that accepts an ID token as proof of access. OpenID Connect requires the client's own id in the ID token's audience, because the token is addressed to the app. A refresh token is never sent to your APIs, and it's worth protecting hard because it can produce new access tokens.</p>
+<h2 id="the-login-flow-to-ask-for">The login flow to ask for</h2>
+<p>Ask for the <strong>authorization code flow with PKCE</strong> (Proof Key for Code Exchange). The app makes up a random secret, sends a hash of it when login starts, and shows the secret itself when it swaps the returned code for tokens. Somebody who steals the code on the way doesn't have the secret, so the code is useless to them.</p>
+<p>The IETF's security best practice for OAuth, RFC 9700 (January 2025), says public clients, meaning apps that can't keep a secret, MUST use PKCE. For server-side clients it says PKCE is RECOMMENDED. It also says clients SHOULD NOT use the older implicit grant, which hands tokens back in the browser's redirect, and that the password grant, where your app collects the password itself, MUST NOT be used.</p>
+<p>Browser apps deserve their own question. RFC 10017, published in August 2026, strongly recommends a <strong>backend for frontend</strong> for business applications, sensitive applications and applications that handle personal data. In that design your own server holds the tokens and the browser gets only a cookie. It costs you a server component to build and run. In return, a hostile script in the page has no tokens to carry away, although it can still send requests while the user's tab is open.</p>
 <h2 id="scope-role-and-claim">Scope, role and claim</h2>
-<p>These three words are often mixed up.</p>
+<p>These three get mixed up in almost every requirements meeting.</p>
 <table>
 <thead>
 <tr>
 <th>Term</th>
-<th>What it is</th>
+<th>What it describes</th>
 <th>Example</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><strong>Scope</strong></td>
-<td>What the <em>client</em> asks to do on the user's behalf</td>
+<td>What this client asked to do, and was granted</td>
 <td><code>read:invoices</code></td>
 </tr>
 <tr>
 <td><strong>Role</strong></td>
-<td>A bundle of permissions assigned to a <em>user</em></td>
+<td>What this user is allowed to do</td>
 <td><code>editor</code></td>
 </tr>
 <tr>
 <td><strong>Claim</strong></td>
-<td>A fact inside a token</td>
+<td>Any fact carried inside a token</td>
 <td><code>"department": "finance"</code></td>
 </tr>
 </tbody>
 </table>
-<p>A scope limits the client. A role describes the user. A claim is how either is carried. A request is allowed only if the user may do it <strong>and</strong> the client was granted it.</p>
-<h2 id="what-a-real-token-looks-like">What a real token looks like</h2>
-<p><em>This is a trimmed token from a local test against Keycloak 26.7.5, run on 2026-10-01. Values are shortened. The real token also carried <code>aud: "account"</code> and a <code>resource_access</code> section. By default, Keycloak does not put your API's client id in <code>aud</code> unless the token carries one of that client's roles, so an API that checks audience needs an audience mapper on the client. Without it, step 3 below fails.</em></p>
-<p>Decoded access token for a user named Priya who has the roles <code>editor</code> and <code>viewer</code>:</p>
+<p>A good API asks two questions before it acts. May this user do this, and was this client allowed to do it for her? A role alone would let any app she signs into use everything she has.</p>
+<h2 id="what-a-token-looks-like">What a token looks like</h2>
+<p>The shape below comes from a local Keycloak 26.8.4 server, using the script described further down. The ids and timestamps here are made up, and the other values are ones the script asserts.</p>
 <pre><code class="language-json">{
-  &quot;iss&quot;: &quot;http://localhost:8180/realms/demo&quot;,
-  &quot;sub&quot;: &quot;7cfb5ab5-19ce-4c78-9f11-7a678fe9d64c&quot;,
+  &quot;iss&quot;: &quot;http://127.0.0.1:8180/realms/demo&quot;,
+  &quot;sub&quot;: &quot;3f0b0c1e-0000-4000-8000-000000000001&quot;,
   &quot;azp&quot;: &quot;docs-app&quot;,
-  &quot;scope&quot;: &quot;openid email profile&quot;,
+  &quot;aud&quot;: &quot;account&quot;,
+  &quot;scope&quot;: &quot;openid profile email&quot;,
   &quot;realm_access&quot;: { &quot;roles&quot;: [&quot;viewer&quot;, &quot;editor&quot;, &quot;offline_access&quot;,
                               &quot;default-roles-demo&quot;, &quot;uma_authorization&quot;] },
-  &quot;preferred_username&quot;: &quot;priya&quot;,
-  &quot;exp&quot;: 1790822164,
-  &quot;iat&quot;: 1790821864
+  &quot;iat&quot;: 1800000000,
+  &quot;exp&quot;: 1800000300
 }
 </code></pre>
-<p>Read it field by field.</p>
-<ul>
-<li><code>iss</code> names who issued it. Your API must check this is the issuer you trust.</li>
-<li><code>sub</code> is the stable user id. Use it as the key, not the email.</li>
-<li><code>azp</code> is the client the token was issued to.</li>
-<li><code>scope</code> is what the client may do.</li>
-<li><code>realm_access.roles</code> carries the user's roles. This claim name is Keycloak's. Other providers use other names.</li>
-<li><code>exp</code> minus <code>iat</code> is 300 seconds. In this test the access token lived five minutes. The refresh token lived 1,800 seconds.</li>
-</ul>
-<h2 id="validating-a-token-what-the-api-must-check">Validating a token: what the API must check</h2>
-<p>A token is only a claim until the API checks it. A JSON Web Token (JWT) is signed. The API must verify:</p>
+<p><code>iss</code> says who issued it, <code>sub</code> is the user's stable id, and <code>azp</code> is the client it was issued to. <code>scope</code> limits the client, while <code>realm_access</code> is Keycloak's own claim name for roles. The token lasts <code>exp</code> minus <code>iat</code>, which is 300 seconds, and the refresh token in the same test lasted 1,800 seconds.</p>
+<p>Look closely at <code>aud</code>, the audience. It says <code>account</code>, which is Keycloak's built-in account client, and your API isn't mentioned. An API that checks the audience will refuse this token until you add your API to it, for example with an audience mapper. An API that doesn't check will accept it, which is the worse outcome.</p>
+<p>Two defaults from the same test belong on your security review. A new client did not require PKCE, although the server enforced it once the client was set to require <code>S256</code>. The server's discovery document also advertised <code>plain</code> next to <code>S256</code>, and <code>plain</code> sends the secret itself at the start, which defeats much of the point. RFC 7636 says a client that can use <code>S256</code> MUST use it.</p>
+<h2 id="what-the-api-has-to-check">What the API has to check</h2>
+<p>Decoding a token only reads it. A signed JSON Web Token (JWT) becomes trustworthy after the API has checked it, and RFC 9068, a standard profile for JWT access tokens, gives a good list:</p>
 <ol>
-<li><strong>The signature</strong>, using the issuer's published public keys.</li>
-<li><strong>The issuer</strong> (<code>iss</code>) is the one you expect.</li>
-<li><strong>The audience</strong> (<code>aud</code>) includes your API.</li>
-<li><strong>The expiry</strong> (<code>exp</code>) has not passed.</li>
-<li><strong>The scope or role</strong> allows this action.</li>
+<li>The <strong>signature</strong>, with the issuer's published keys, using an algorithm you allow. <code>none</code> is always refused.</li>
+<li>The <strong>issuer</strong> matches the one you expect exactly.</li>
+<li>The <strong>audience</strong> includes this API.</li>
+<li>The <strong>expiry</strong> hasn't passed, with a small allowance for clock differences.</li>
 </ol>
-<p>Skip any of these and a forged or misdirected token can pass.</p>
-<h2 id="worked-example-how-long-does-a-revoked-user-keep-access">Worked example: how long does a revoked user keep access?</h2>
-<p><em>This example is invented, to show the method. The lifetimes are illustrative.</em></p>
-<p>A company fires an employee at 10:00. Their account is disabled at 10:01. They had logged in at 09:58.</p>
+<p>Then comes your own decision about whether this scope and this user permit this action. RFC 9068 also expects a <code>typ</code> header of <code>at+jwt</code>, which helps an API tell an access token from an ID token. The Keycloak token in the test said <code>JWT</code>, so don't switch that check on without looking at what your server sends.</p>
+<h2 id="worked-example-how-long-does-a-removed-user-keep-access">Worked example: how long does a removed user keep access?</h2>
+<p><em>This example is invented, to show the method. The times and lifetimes are assumed.</em></p>
+<p>Dana logs in at 09:58 and her account is disabled at 10:01. Assume her app asks for a new access token only when the old one expires.</p>
 <table>
 <thead>
 <tr>
 <th>Design</th>
 <th>Access token lifetime</th>
-<th>Access continues until</th>
+<th>Her access ends</th>
 <th>Why</th>
 </tr>
 </thead>
@@ -159,83 +129,77 @@
 <tr>
 <td>A: long-lived tokens</td>
 <td>8 hours</td>
-<td>About 17:58</td>
-<td>The API trusts the signed token and never asks the server.</td>
+<td>17:58</td>
+<td>The API checks the signature and expiry and nothing else</td>
 </tr>
 <tr>
-<td>B: short tokens, refresh checked</td>
+<td>B: short tokens</td>
 <td>5 minutes</td>
-<td>About 10:03</td>
-<td>The next refresh fails because the account is disabled.</td>
+<td>10:03</td>
+<td>The refresh at 10:03 is refused</td>
 </tr>
 <tr>
-<td>C: B plus introspection on risky actions</td>
+<td>C: B, plus a live check on payments</td>
 <td>5 minutes</td>
-<td>Immediately, for those actions</td>
-<td>The API asks the server "is this token still good?" before a payment.</td>
+<td>10:01 for payments, 10:03 for the rest</td>
+<td>The API asks the server before each payment</td>
 </tr>
 </tbody>
 </table>
-<p>Short tokens narrow the window but add refresh traffic. Introspection closes the window for the actions that matter. A PM picks the window for each class of action.</p>
-<h2 id="tradeoffs">Tradeoffs</h2>
+<p>If the app had refreshed just before 10:01, design B would run to nearly 10:06, so the honest promise to a customer is "up to five minutes after we disable the account". The live check is called <strong>introspection</strong> (RFC 7662), where the API asks the authorization server whether a token is still active. In the Keycloak test, disabling a user made the refresh fail and made introspection answer <code>active: false</code>, while the access token itself still carried its original five-minute expiry.</p>
+<h2 id="what-you-trade">What you trade</h2>
+<p>Short lifetimes shrink the window after a removal, and they add traffic and a dependency on the authorization server being up. Introspection closes the window for one action at the price of a network call each time. Putting roles in the token saves a lookup but the answer can be stale. A crowded token also gets large and tells whoever reads it more than they needed to know.</p>
+<p>I'd sort actions into two piles with the customer's security team: those where a few minutes of stale access is tolerable, and those where it isn't. Only the second pile needs the live check.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li><strong>Token lifetime.</strong> Short is safer and chattier. Long is faster and riskier.</li>
-<li><strong>Roles in the token or looked up live.</strong> In the token is fast and can be stale. Live is fresh and adds a call.</li>
-<li><strong>Token size.</strong> Putting every role and group in a token makes it large. Large tokens slow requests and can hit header limits.</li>
-<li><strong>Opaque or JWT.</strong> A JWT can be checked offline. An opaque token must be checked with the server, which allows instant revocation.</li>
+<li><strong>The ID token is used as an API credential.</strong> It was never addressed to the API.</li>
+<li><strong>Nobody checks the audience.</strong> A token meant for service A works on service B.</li>
+<li><strong>The token is decoded but not verified.</strong> Anyone can write JSON.</li>
+<li><strong>Tokens sit in <code>localStorage</code>.</strong> RFC 10017 notes that it doesn't protect against malicious JavaScript running in your page.</li>
+<li><strong>Lifetimes were picked for convenience</strong>, and the removal promise in the contract was never compared with them.</li>
 </ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>ID token used as an API credential.</strong> The API accepts a token meant for the client.</li>
-<li><strong>No audience check.</strong> A token issued for service A is accepted by service B.</li>
-<li><strong>Tokens in browser storage.</strong> A script injected into the page steals them.</li>
-<li><strong>Everything in the token.</strong> All roles go in every token, so one leak exposes everything.</li>
-<li><strong>Long-lived access tokens.</strong> Revocation takes hours.</li>
-<li><strong>Trusting the payload without verifying the signature.</strong> Decoding is not validating.</li>
-</ul>
-<h2 id="under-the-hood">Under the hood</h2>
-<p>Here is the core of an API-side check. It is illustrative. Use a maintained library for the real work.</p>
-<pre><code class="language-python">def authenticate(request, jwks, issuer, audience):
-    token = bearer_token(request)                      # from the Authorization header
-    claims = jwt_verify(token, jwks,                    # 1. signature, from issuer's keys
-                        issuer=issuer,                  # 2. expected issuer
-                        audience=audience,              # 3. meant for THIS API
-                        leeway=30)                      # 4. expiry, small clock skew
+<h2 id="run-it-yourself">Run it yourself</h2>
+<p>This sketch shows the order of an API's checks. The helper functions are imaginary and it is not production code, so use a maintained library.</p>
+<pre><code class="language-python">def authenticate(request, keys, issuer, audience):
+    token = bearer_token(request)                        # from the Authorization header
+    claims = jwt_verify(token, keys, algorithms=[&quot;RS256&quot;],
+                        issuer=issuer, audience=audience,
+                        leeway=30)                       # signature, iss, aud, exp
     return Subject(id=claims[&quot;sub&quot;],
                    roles=claims.get(&quot;realm_access&quot;, {}).get(&quot;roles&quot;, []),
                    scopes=claims.get(&quot;scope&quot;, &quot;&quot;).split())
 </code></pre>
-<p>Two facts from the Keycloak test are worth knowing.</p>
+<p><code>access-control/code/keycloak_checks.py</code> asserts the Keycloak behaviour in this lesson against a local 26.8.4 server. It creates a throwaway realm and deletes it afterwards. Set <code>KEYCLOAK_URL</code> and <code>KEYCLOAK_ADMIN_PASSWORD</code> for your test server, then run the file. With no server, or a different version, it prints SKIP.</p>
+<h2 id="what-to-do-next">What to do next</h2>
 <ul>
-<li>The server's discovery document listed <code>S256</code> and <code>plain</code> as supported PKCE methods. RFC 9700 steers clients to <code>S256</code>, so configure clients to require it.</li>
-<li><strong>Full scope allowed</strong> is on by default for a new client. Keycloak's documentation says every access token then contains all the user's roles, which "unnecessarily widens the blast radius if a token is compromised." Limit it. The same documentation says the switch is deprecated, so plan for its removal. See <a href="keycloak-realms-clients-roles-groups-and-tokens.html">Keycloak: realms, clients, roles, groups and tokens</a>.</li>
+<li class="task todo">List every client and the login flow it uses, and ask that each one require PKCE with <code>S256</code>.</li>
+<li class="task todo">Ask for proof that each API checks signature, issuer, audience and expiry.</li>
+<li class="task todo">Write down the longest a disabled user can still act, in minutes.</li>
+<li class="task todo">Choose the actions that get a live check.</li>
+<li class="task todo">Find out where browser apps keep their tokens.</li>
 </ul>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
-<ul>
-<li class="task todo">Does every web, mobile and single-page app use authorization code with PKCE?</li>
-<li class="task todo">Do we require the <code>S256</code> challenge method?</li>
-<li class="task todo">Does every API check signature, issuer, audience, expiry and scope?</li>
-<li class="task todo">Is the access-token lifetime short, and do we know how long a revoked user can still act?</li>
-<li class="task todo">Do risky actions check the token live, not only offline?</li>
-<li class="task todo">Are tokens kept out of places scripts can read?</li>
-<li class="task todo">Do tokens carry only the roles and claims a client needs?</li>
-</ul>
+<p>Then ask your engineering team: if we disable an account right now, which of our APIs would still accept that person's token, and until when?</p>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="authentication-authorization-and-the-access-control-model.html">Authentication, authorization and the access-control model</a> — where tokens fit in a decision.</li>
-<li><a href="keycloak-realms-clients-roles-groups-and-tokens.html">Keycloak: realms, clients, roles, groups and tokens</a> — how one identity provider issues them.</li>
-<li><a href="access-control-for-ai-agents.html">Access control for AI agents</a> — passing user identity to an agent safely.</li>
-<li><a href="../api-integrations/the-request-response-contract.html">The request-response contract</a> — the HTTP basics under tokens.</li>
+<li><a href="authentication-authorization-and-the-access-control-model.html">Authentication, authorization and the access-control model</a>: where a token fits in a decision.</li>
+<li><a href="keycloak-realms-clients-roles-groups-and-tokens.html">Keycloak: realms, clients, roles, groups and tokens</a>: how one server issues them.</li>
+<li><a href="access-control-for-ai-agents.html">Access control for AI agents</a>: passing a user's authority to an agent.</li>
+<li><a href="../api-integrations/the-request-response-contract.html">The request-response contract</a>: the HTTP basics under tokens.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>IETF, RFC 6749, <em>The OAuth 2.0 Authorization Framework</em> (Oct 2012); RFC 7636, <em>Proof Key for Code Exchange</em> (Sep 2015); OpenID Foundation, <em>OpenID Connect Core 1.0</em> (Nov 2014). The primary pages could not be opened when this lesson was written. The roles, tokens and flow are described from general knowledge and search-result excerpts.</li>
-<li>IETF, RFC 9700, <em>Best Current Practice for OAuth 2.0 Security</em> (Jan 2025, BCP 240): PKCE for public clients, S256, and moving away from the implicit grant. Described from search-result excerpts. The page could not be opened.</li>
-<li>Keycloak documentation source, <em>Role scope mappings and token content</em> (<code>server_admin/topics/roles-groups/con-role-scope-mappings.adoc</code>, main branch): the full scope allowed quotation. Checked 2026-10.</li>
-<li>The token and lifetimes come from a local test against Keycloak 26.7.5 on 2026-10-01 (downloaded from Maven Central). The revocation scenario and the code sketch are invented and illustrative.</li>
+<li>IETF, <a href="https://www.rfc-editor.org/rfc/rfc6749.txt">RFC 6749, <em>The OAuth 2.0 Authorization Framework</em></a>, sections 1.1 and 1.5: the four roles and refresh tokens (as of 2026-12-28).</li>
+<li>IETF, <a href="https://www.rfc-editor.org/rfc/rfc7636.txt">RFC 7636, <em>Proof Key for Code Exchange by OAuth Public Clients</em></a>, section 4: the verifier, the challenge and the <code>S256</code> requirement (as of 2026-12-28).</li>
+<li>IETF, <a href="https://www.rfc-editor.org/rfc/rfc9700.txt">RFC 9700, <em>Best Current Practice for OAuth 2.0 Security</em></a>, January 2025, sections 2.1.1, 2.1.2 and 2.4 (as of 2026-12-28).</li>
+<li>IETF, <a href="https://www.rfc-editor.org/rfc/rfc10017.txt">RFC 10017, <em>OAuth 2.0 for Browser-Based Applications</em></a>, August 2026, sections 6.1 and 8.5 (as of 2026-12-28).</li>
+<li>OpenID Foundation, <a href="https://openid.net/specs/openid-connect-core-1_0.html"><em>OpenID Connect Core 1.0</em></a>, sections 2 and 3.1.3.7: the ID token and its audience (as of 2026-12-28).</li>
+<li>IETF, <a href="https://www.rfc-editor.org/rfc/rfc8725.txt">RFC 8725, <em>JSON Web Token Best Current Practices</em></a>, section 3.1: allow only the algorithms you expect (as of 2026-12-28).</li>
+<li>IETF, <a href="https://www.rfc-editor.org/rfc/rfc9068.txt">RFC 9068, <em>JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens</em></a>, sections 2.1 and 4 (as of 2026-12-28).</li>
+<li>IETF, <a href="https://www.rfc-editor.org/rfc/rfc7662.txt">RFC 7662, <em>OAuth 2.0 Token Introspection</em></a>, section 2 (as of 2026-12-28).</li>
+<li>The Keycloak values, defaults and removal behaviour are asserted by <code>access-control/code/keycloak_checks.py</code>, run against Keycloak 26.8.4 on 2026-12-28. Dana, the times and the code sketch are invented.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="authentication-authorization-and-the-access-control-model.html"><span class="lbl">← Previous</span><span class="ttl">Authentication, authorization and the access-control model</span></a><a class="navcard next" href="rbac-roles-groups-and-where-it-breaks.html"><span class="lbl">→ Next</span><span class="ttl">RBAC: roles, groups and where it breaks</span></a></div><footer class="foot"><strong>Core insight:</strong> Every access decision has four inputs: who, what, which object and under what conditions. Most failures are a missing check, not a clever attack.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-who-issues-what-to-whom">The mental model: who issues what, to whom</a><a class="h2" href="#the-three-tokens">The three tokens</a><a class="h2" href="#the-login-flow-to-use-authorization-code-with-pkce">The login flow to use: authorization code with PKCE</a><a class="h2" href="#scope-role-and-claim">Scope, role and claim</a><a class="h2" href="#what-a-real-token-looks-like">What a real token looks like</a><a class="h2" href="#validating-a-token-what-the-api-must-check">Validating a token: what the API must check</a><a class="h2" href="#worked-example-how-long-does-a-revoked-user-keep-access">Worked example: how long does a revoked user keep access?</a><a class="h2" href="#tradeoffs">Tradeoffs</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#delegation-first-then-login">Delegation first, then login</a><a class="h2" href="#three-tokens-with-three-readers">Three tokens with three readers</a><a class="h2" href="#the-login-flow-to-ask-for">The login flow to ask for</a><a class="h2" href="#scope-role-and-claim">Scope, role and claim</a><a class="h2" href="#what-a-token-looks-like">What a token looks like</a><a class="h2" href="#what-the-api-has-to-check">What the API has to check</a><a class="h2" href="#worked-example-how-long-does-a-removed-user-keep-access">Worked example: how long does a removed user keep access?</a><a class="h2" href="#what-you-trade">What you trade</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#run-it-yourself">Run it yourself</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

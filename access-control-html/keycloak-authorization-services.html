@@ -14,52 +14,39 @@
     <h1>Keycloak Authorization Services</h1>
   </div>
   <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: fast</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>Roles in a token answer coarse questions. <strong>Keycloak Authorization Services</strong> answers finer ones: "May this user <em>edit</em> this <em>report</em>?" It lets you describe protected <strong>resources</strong> and the <strong>scopes</strong> (actions) on them, write <strong>policies</strong> (conditions), and bind them with <strong>permissions</strong>. Keycloak then decides.</p>
-<p>It is a policy decision point built into the identity server. It can do role-based rules, and attribute-style rules through claim, group and time policies. It does not replace a full policy engine for complex cases.</p>
-<p>This lesson explains the pieces and shows real decisions from a test on Keycloak 26.7.5. It also says when to use it and when to put the decision somewhere else.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the technical PM</strong></p>
-<p><strong>Why it matters</strong> — If you already run Keycloak, its authorization services let you centralise "who may do what to which object" without a second system. That is attractive. It also ties your permission model to your identity server.</p>
-<p><strong>What it changes in your decisions</strong> — You decide whether fine-grained rules live in Keycloak, in your application, or in a separate engine. You also choose how an application asks Keycloak, and what happens when Keycloak is slow or down.</p>
-<p><strong>Ask yourself</strong> — <em>"If we put object-level rules in Keycloak, how many of our services will depend on it for every request, and what do we do when it is unreachable?"</em></p>
-<p><strong>Risk if ignored</strong> — Rules spread across Keycloak policies and application code. Nobody can say which decides what. Keycloak becomes a hot path with no failure plan.</p>
-</blockquote>
-<h2 id="the-mental-model-resources-scopes-policies-permissions">The mental model: resources, scopes, policies, permissions</h2>
-<p>Keycloak's documentation defines the vocabulary.</p>
+<!-- voice: human -->
+
+<p>A customer asks that editors be able to change the handbook, but that only finance editors touch the finance report. You already run Keycloak for login, and someone points out that it can make this decision too. That's true, and whether you want it to depends on how many questions like this you expect and what happens to them when Keycloak is slow.</p>
+<p><strong>Authorization Services</strong> is the part of Keycloak that answers "may this user do this to that?". You describe what's protected, write the conditions, and Keycloak evaluates them. In the language of <a href="authentication-authorization-and-the-access-control-model.html">lesson 1</a>, it's a decision point inside your identity server.</p>
+<h2 id="four-words-to-learn">Four words to learn</h2>
 <table>
 <thead>
 <tr>
 <th>Term</th>
-<th>Definition in the docs</th>
-<th>In plain words</th>
+<th>In the documentation's words</th>
+<th>In yours</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Resource server</strong></td>
-<td>"the server hosting the protected resources and capable of accepting and responding to protected resource requests"</td>
-<td>Your API, registered as a Keycloak client</td>
-</tr>
-<tr>
 <td><strong>Resource</strong></td>
 <td>"part of the assets of an application and the organization"</td>
-<td>The thing protected: a report, a handbook</td>
+<td>The thing protected, such as a report</td>
 </tr>
 <tr>
 <td><strong>Scope</strong></td>
 <td>"a bounded extent of access that is possible to perform on a resource"</td>
-<td>The verbs: view, edit, delete</td>
+<td>A verb such as view, edit or delete</td>
 </tr>
 <tr>
 <td><strong>Policy</strong></td>
 <td>"defines the conditions that must be satisfied to grant access to an object"</td>
-<td>A condition: "is an editor", "in Finance"</td>
+<td>"Is an editor", "is in Finance"</td>
 </tr>
 <tr>
 <td><strong>Permission</strong></td>
-<td>Associates a protected object with policies: X can do Y on resource Z</td>
-<td>The binding of what to which conditions</td>
+<td>It "associates the object being protected with the policies that must be evaluated"</td>
+<td>The join between the two</td>
 </tr>
 </tbody>
 </table>
@@ -85,7 +72,7 @@
 <div class="dgm-ac7">
   <span class="dgm-ac7-chip">Authorization Services</span>
   <h4>Resources and scopes, policies, permissions, decision</h4>
-  <p class="dgm-ac7-sub">A permission binds what is protected to the conditions that must hold.</p>
+  <p class="dgm-ac7-sub">A permission binds what is protected to the conditions that must hold. Four policy types are shown.</p>
   <div class="dgm-ac7-grid" style="grid-template-columns:1fr 1fr">
     <div class="dgm-ac7-box"><b>Resources</b><i>report · handbook</i></div>
     <div class="dgm-ac7-box"><b>Scopes</b><i>view · edit · delete</i></div>
@@ -100,103 +87,48 @@
     <div class="dgm-ac7-box"><b>Regex</b><i>claim matches</i></div>
   </div>
   <div class="dgm-ac7-arr">↓ combined by the decision strategy</div>
-  <div class="dgm-ac7-grid" style="grid-template-columns:1fr 1fr">
+  <div class="dgm-ac7-grid" style="grid-template-columns:repeat(3,1fr)">
     <div class="dgm-ac7-box dgm-ac7-ok"><b>Unanimous (default)</b><i>All policies must pass. Works as AND.</i></div>
     <div class="dgm-ac7-box dgm-ac7-ok"><b>Affirmative</b><i>One passing policy is enough. Works as OR.</i></div>
+    <div class="dgm-ac7-box dgm-ac7-ok"><b>Consensus</b><i>More passes than fails. A tie refuses.</i></div>
   </div>
 </div>
 
-<h2 id="policy-types">Policy types</h2>
-<p>In the test, Keycloak 26.7.5 offered these policy types out of the box: <strong>role</strong>, <strong>group</strong>, <strong>user</strong>, <strong>client</strong>, <strong>client scope</strong>, <strong>time</strong>, <strong>regex</strong>, <strong>aggregate</strong>, plus resource-based and scope-based permission types. A script-based (JavaScript) policy was <strong>not</strong> available by default.</p>
-<table>
-<thead>
-<tr>
-<th>Policy type</th>
-<th>Decides on</th>
-<th>Use for</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Role</td>
-<td>Roles the user holds</td>
-<td>RBAC rules</td>
-</tr>
-<tr>
-<td>Group</td>
-<td>Group membership</td>
-<td>"Members of Finance"</td>
-</tr>
-<tr>
-<td>User</td>
-<td>A named user</td>
-<td>Owner-only rules</td>
-</tr>
-<tr>
-<td>Client / client scope</td>
-<td>The calling app or its scope</td>
-<td>"Only the billing app may…"</td>
-</tr>
-<tr>
-<td>Time</td>
-<td>A date or time window</td>
-<td>"Only during business hours"</td>
-</tr>
-<tr>
-<td>Regex</td>
-<td>A claim matched against a pattern</td>
-<td>ABAC-style rules on token claims</td>
-</tr>
-<tr>
-<td>Aggregate</td>
-<td>A combination of other policies</td>
-<td>Reusable bundles</td>
-</tr>
-</tbody>
-</table>
-<h2 id="decision-strategies">Decision strategies</h2>
-<p>When a permission has several policies, the <strong>decision strategy</strong> says how to combine them. Keycloak's documentation defines three.</p>
-<ul>
-<li><strong>Unanimous (the default):</strong> "all policies must evaluate to a positive decision for the final decision to be also positive."</li>
-<li><strong>Affirmative:</strong> "at least one policy must evaluate to a positive decision for the final decision to be also positive."</li>
-<li><strong>Consensus:</strong> "the number of positive decisions must be greater than the number of negative decisions. If the number of positive and negative decisions is equal, the final decision will be negative."</li>
-</ul>
-<p>Unanimous means AND. Affirmative means OR. Consensus is a majority vote. Picking the wrong one gives too much or too little access, so test both outcomes.</p>
-<h2 id="real-decisions-from-a-test">Real decisions from a test</h2>
-<p><em>These results come from a local test against Keycloak 26.7.5 on 2026-10-01. The realm, users and rules were created for the test.</em></p>
-<p>Setup: a resource server <code>docs-app</code> with two resources (<code>report</code>, <code>handbook</code>) and three scopes (<code>view</code>, <code>edit</code>, <code>delete</code>). Three policies: <code>is-viewer</code> (role), <code>is-editor</code> (role), <code>in-finance</code> (group). Users: <strong>Priya</strong> (editor, in finance), <strong>Sam</strong> (viewer), <strong>Lee</strong> (editor, no group, no department). The <code>editor</code> role includes <code>viewer</code>.</p>
-<p>Permissions:</p>
+<p>The application that owns the resources is registered as a confidential client with authorization switched on, and Keycloak calls it the <strong>resource server</strong>.</p>
+<p>A fresh 26.8.4 server offered policies based on role, group, user, client, client scope, time, a regular expression (regex) and a combination of other policies. It offered no script policy, and the documentation says that by default JavaScript policies can't be uploaded to the server.</p>
+<h2 id="the-two-settings-that-decide-who-gets-in">The two settings that decide who gets in</h2>
+<p>When a permission has several policies, its <strong>decision strategy</strong> says how to combine them. <strong>Unanimous</strong>, the default, requires all of them to pass, so it works like "and". <strong>Affirmative</strong> needs only one, like "or". <strong>Consensus</strong> counts votes, and a tie is a refusal.</p>
+<p>The resource server also has a <strong>policy enforcement mode</strong>. The default is Enforcing, where "requests are denied by default even when there is no policy associated with a given resource." Permissive allows those requests, and Disabled stops evaluating policies and allows everything. Check which one production uses, because a mode changed during debugging is easy to forget.</p>
+<p>The server has a decision strategy of its own for combining permissions. It was Unanimous on the test server, and the documentation says that under Unanimous a single refusing permission is enough to refuse. Switching it to Affirmative means any granting permission wins, which can quietly undo a restriction you added on purpose.</p>
+<h2 id="real-decisions-from-a-small-setup">Real decisions from a small setup</h2>
+<p>The resource server has two resources, <code>report</code> and <code>handbook</code>, with the scopes <code>view</code>, <code>edit</code> and <code>delete</code>. <strong>Priya</strong> is an editor in the finance group, <strong>Sam</strong> is a viewer, and <strong>Lee</strong> is an editor in no group. The <code>editor</code> role includes <code>viewer</code>.</p>
 <table>
 <thead>
 <tr>
 <th>Permission</th>
-<th>Applies to</th>
-<th>Policies</th>
-<th>Strategy</th>
+<th>Covers</th>
+<th>Policies, unanimous</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>view-any</code></td>
-<td><code>view</code> on report and handbook</td>
+<td><code>view</code> on any resource</td>
 <td>is-viewer</td>
-<td>Unanimous</td>
 </tr>
 <tr>
 <td><code>edit-handbook</code></td>
-<td><code>edit</code> on handbook</td>
+<td><code>edit</code> on the handbook</td>
 <td>is-editor</td>
-<td>Unanimous</td>
 </tr>
 <tr>
 <td><code>edit-report</code></td>
-<td><code>edit</code> on report</td>
-<td>is-editor <strong>and</strong> in-finance</td>
-<td>Unanimous</td>
+<td><code>edit</code> on the report</td>
+<td>is-editor and in-finance</td>
 </tr>
 </tbody>
 </table>
-<p>The application asks Keycloak by sending the user's access token to the token endpoint with an authorization request for a permission such as <code>report#edit</code>. Keycloak evaluates the policies and answers. In this test the request asked for a plain decision.</p>
+<p>The application sends the user's access token to Keycloak's token endpoint, names a permission such as <code>report#edit</code>, and asks for a plain decision.</p>
 <table>
 <thead>
 <tr>
@@ -213,184 +145,126 @@
 <td>allow</td>
 <td>allow</td>
 <td>allow</td>
-<td><strong>deny</strong></td>
+<td>deny</td>
 </tr>
 <tr>
 <td>Sam</td>
 <td>allow</td>
-<td><strong>deny</strong></td>
-<td><strong>deny</strong></td>
-<td><strong>deny</strong></td>
+<td>deny</td>
+<td>deny</td>
+<td>deny</td>
 </tr>
 <tr>
 <td>Lee</td>
-<td>not tested</td>
-<td><strong>deny</strong></td>
 <td>allow</td>
-<td>not tested</td>
+<td>deny</td>
+<td>allow</td>
+<td>deny</td>
 </tr>
 </tbody>
 </table>
-<p>The delete column was taken before the regex <code>delete-report</code> permission, shown below, was added. Once that permission exists, Priya may delete. Four things to see.</p>
-<ol>
-<li><strong>Deny by default.</strong> Nobody could <code>delete</code>, because no permission covered it. A scope with no permission is closed.</li>
-<li><strong>Unanimous works as AND.</strong> Lee is an editor but not in finance, so <code>edit-report</code> denied him. He could still edit the handbook.</li>
-<li><strong>Inheritance helps.</strong> Sam holds only <code>viewer</code>. Priya holds only <code>editor</code>, which includes <code>viewer</code>, so she passed <code>view-any</code>.</li>
-<li><strong>Strategy changes the answer.</strong> After <code>edit-report</code> was recreated with the <strong>affirmative</strong> strategy, Lee was allowed (editor <strong>or</strong> finance) and Sam was still denied.</li>
-</ol>
-<p><strong>An attribute-style rule.</strong> A regex policy matched the <code>department</code> claim against <code>^finance$</code> and was attached to a new <code>delete-report</code> permission. Priya (department <code>finance</code>) was allowed to delete. Sam (<code>support</code>) and Lee (no department) were denied.</p>
-<p><strong>What comes back.</strong> When the request asks for a full token instead of a plain decision, Keycloak returns a <strong>requesting party token (RPT)</strong>. Priya's carried:</p>
+<p>Nobody can delete, because no permission covers it and the server is enforcing. Lee may edit the handbook but not the report, since <code>edit-report</code> wants both conditions. Recreate that one permission as affirmative and Lee gets in, although he has nothing to do with finance, while Sam is still refused.</p>
+<p>Next, add a <code>delete-report</code> permission with a regex policy that matches the <code>department</code> claim against <code>^finance$</code>. Priya's claim says <code>finance</code>, so she may now delete. Sam's says <code>support</code> and Lee has no such claim, and both are refused. That claim only exists because it was declared and mapped, as <a href="keycloak-realms-clients-roles-groups-and-tokens.html">lesson 6</a> describes.</p>
+<p>If you ask for a token instead of a yes or no, Keycloak returns a <strong>requesting party token</strong> (RPT) listing what was granted. Priya's request for <code>report#edit</code> came back with this, apart from the resource id, which I've replaced.</p>
 <pre><code class="language-json">&quot;authorization&quot;: { &quot;permissions&quot;: [
-  { &quot;scopes&quot;: [&quot;edit&quot;], &quot;rsid&quot;: &quot;b2880f33-da96-4ec5-9673-03b585a77e0c&quot;, &quot;rsname&quot;: &quot;report&quot; }
+  { &quot;scopes&quot;: [&quot;edit&quot;], &quot;rsid&quot;: &quot;&lt;resource id&gt;&quot;, &quot;rsname&quot;: &quot;report&quot; }
 ] }
 </code></pre>
-<p>The RPT is a token that lists exactly what was granted. An API can verify it like any other token.</p>
-<h2 id="how-an-application-enforces-the-decision">How an application enforces the decision</h2>
-<p>Keycloak decides. Your service must still ask and obey. There are three common ways.</p>
-<ul>
-<li><strong>Ask for a decision on each request.</strong> The service calls the token endpoint, as in the test, and allows or denies by the result.</li>
-<li><strong>Use a policy enforcer.</strong> Keycloak provides ways to build one. Its authorization documentation describes the policy enforcement point pattern, and says Authorization Services "leverages OAuth2 authorization capabilities for fine-grained authorization using a centralized authorization server." The enforcer sits in front of your service and asks Keycloak for you.</li>
-<li><strong>Check the RPT's permissions.</strong> A service reads the <code>authorization.permissions</code> claim in an RPT that a client obtained.</li>
-</ul>
-<p>Pick one pattern per service, document it, and add a test that expects a denial.</p>
-<h2 id="when-to-use-it-and-when-not-to">When to use it, and when not to</h2>
-<p><em>This table is this lesson's judgement, not a Keycloak recommendation or a measured result.</em></p>
-<table>
-<thead>
-<tr>
-<th>Use Keycloak Authorization Services when</th>
-<th>Look elsewhere when</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>You already run Keycloak and rules are roles, groups, claims and time</td>
-<td>Rules need rich attributes from many sources</td>
-</tr>
-<tr>
-<td>You want one admin console for access and identity</td>
-<td>Access follows deep sharing graphs (see ReBAC)</td>
-</tr>
-<tr>
-<td>Resources are few and relatively stable</td>
-<td>You have millions of objects, each with its own sharing</td>
-</tr>
-<tr>
-<td>A coarse resource-and-scope model fits</td>
-<td>You need policy analysis or very low latency decisions on every call</td>
-</tr>
-</tbody>
-</table>
-<p>For many products the right split is: Keycloak for identity, roles and coarse scopes, and your application or a dedicated engine for per-object rules. See <a href="rebac-and-policy-engines.html">ReBAC and policy engines</a>.</p>
+<h2 id="which-facts-does-a-policy-read">Which facts does a policy read?</h2>
+<p>This surprises people. A policy doesn't necessarily look only at the token you send. The 26.8 upgrade notes say a group policy reads the <code>groups</code> claim first and, when the claim is missing or empty, falls back to the user's actual group memberships.</p>
+<p>The test showed what that means. An agent's client, with no group mapper and full scope switched off, exchanged Priya's token for one with no roles and no groups. Role policies refused her, as you'd hope, yet the affirmative <code>edit-report</code> still allowed her because she really is in finance. So a trimmed token doesn't guarantee a trimmed decision. Test each policy type with the tokens your services will actually send.</p>
+<h2 id="enforcing-the-answer">Enforcing the answer</h2>
+<p>Keycloak decides, and your service still has to ask and obey. It can call the token endpoint on each request, or read the permissions in an RPT that the client obtained, after validating that token like any other. Keycloak also provides <strong>policy enforcers</strong> for Java applications and for its JavaScript adapter.</p>
+<h2 id="when-id-use-it">When I'd use it</h2>
+<p>This is my judgment and not a Keycloak recommendation. It fits when you already run Keycloak and your rules are about roles, groups, a few claims and the time, over a modest number of resources. I'd look elsewhere when users share individual documents with each other, or when a rule compares the object's attributes with the user's across many departments. <a href="rebac-and-policy-engines.html">ReBAC and policy engines</a> covers those cases.</p>
+<p>The price of central rules is a new dependency on the path of every protected request. Rules edited in an admin console are also easy to change without review, so export them and treat them like code.</p>
 <h2 id="worked-example-documents-with-owners">Worked example: documents with owners</h2>
 <p><em>This example is invented, to show the method.</em></p>
-<p>A team wants: "Anyone may view the handbook. Editors may edit the handbook. Only finance editors may edit a finance report. Only finance may delete a report."</p>
 <table>
 <thead>
 <tr>
 <th>Requirement</th>
-<th>Keycloak modelling</th>
-<th>Notes</th>
+<th>How you'd model it</th>
+<th>Fit</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Anyone views the handbook</td>
-<td>Permission on <code>handbook#view</code> with a role policy for the base role</td>
-<td>Done</td>
+<td>Anyone with the base role views the handbook</td>
+<td>Permission on <code>handbook#view</code> with a role policy</td>
+<td>Good</td>
 </tr>
 <tr>
 <td>Editors edit the handbook</td>
 <td>Permission on <code>handbook#edit</code> with <code>is-editor</code></td>
-<td>Done</td>
+<td>Good</td>
 </tr>
 <tr>
-<td>Only finance editors edit a finance report</td>
-<td>Permission on <code>report#edit</code> with <code>is-editor</code> and <code>in-finance</code>, unanimous</td>
-<td>Done</td>
+<td>Only finance editors edit the finance report</td>
+<td><code>is-editor</code> and <code>in-finance</code>, unanimous</td>
+<td>Good</td>
 </tr>
 <tr>
-<td>Only finance may delete a report</td>
-<td>Permission on <code>report#delete</code> with a regex policy on <code>department</code></td>
-<td>Needs the <code>department</code> claim, which needs a user-profile attribute and a mapper</td>
-</tr>
-<tr>
-<td>"Editors edit reports in their own department" for hundreds of departments</td>
-<td>One policy per department, or a custom policy</td>
-<td><strong>Poor fit.</strong> One rule over attributes is simpler in a policy engine or in code</td>
+<td>Editors edit reports of their own department, across 200 departments</td>
+<td>A policy and permission for each department</td>
+<td>Poor</td>
 </tr>
 </tbody>
 </table>
-<p>The last row shows the limit. Keycloak is strong at a handful of named conditions. It is awkward for "match this attribute of the object to that attribute of the user" at scale.</p>
-<h2 id="tradeoffs">Tradeoffs</h2>
+<p>The last row would mean 200 policies to keep in step with the organization chart. One rule comparing two attributes, in code or in a <a href="abac-deciding-with-attributes-and-context.html">policy engine</a>, says the same thing once.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li><strong>Central rules vs. a hot dependency.</strong> One place to manage rules, and one more thing on every request path.</li>
-<li><strong>Admin-console policy vs. policy in code.</strong> Console policy is visible to administrators. Code is reviewed and tested with your app. Export and version the policy either way.</li>
-<li><strong>Coarse resource types vs. per-object resources.</strong> Typed resources scale. A resource per object does not.</li>
-<li><strong>Unanimous vs. affirmative.</strong> Choose by how the conditions should combine, and test both outcomes.</li>
-<li><strong>Roles in tokens vs. asking per request.</strong> Roles are fast. Decisions are fresh.</li>
+<li><strong>The strategy is affirmative where it should be unanimous</strong>, and people who meet one condition get in.</li>
+<li><strong>The enforcement mode is left permissive</strong> or disabled after a debugging session.</li>
+<li><strong>A claim is missing from the token.</strong> A regex rule then refuses everyone who should pass.</li>
+<li><strong>The service allows the request when Keycloak doesn't answer.</strong></li>
+<li><strong>Rules split between console and code</strong>, and nobody can say which one decided.</li>
+<li><strong>A resource for every object</strong> grows without limit, so measure it before you design around it.</li>
 </ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>Wrong decision strategy.</strong> An affirmative permission that should have been unanimous gives access to people who meet only one condition.</li>
-<li><strong>A scope with no permission.</strong> In the test this denied by default. A looser setup could allow it. Check the enforcement mode.</li>
-<li><strong>Missing claim.</strong> A regex policy runs against a claim that is not in the token, and every user is denied, or an unexpected one passes.</li>
-<li><strong>Fail-open.</strong> The service allows access when Keycloak does not answer.</li>
-<li><strong>Console-only policy.</strong> Rules changed by hand with no review and no export.</li>
-<li><strong>Per-object resources.</strong> Very large numbers of resources can make evaluation and administration slow. Measure it in your own setup.</li>
-<li><strong>Mixed ownership.</strong> Some rules live in Keycloak, some in code, and nobody knows which wins.</li>
-</ul>
-<h2 id="under-the-hood">Under the hood</h2>
-<p>A service-side check in the style of the test. The call shape follows the User-Managed Access (UMA) grant that Keycloak supports. Verify the details against your version's documentation. The snippet is illustrative.</p>
-<pre><code class="language-python">def keycloak_allows(user_access_token, resource, scope, audience=&quot;docs-app&quot;):
-    resp = http.post(
-        f&quot;{KEYCLOAK}/realms/demo/protocol/openid-connect/token&quot;,
-        headers={&quot;Authorization&quot;: f&quot;Bearer {user_access_token}&quot;},
-        data={
-            &quot;grant_type&quot;: &quot;urn:ietf:params:oauth:grant-type:uma-ticket&quot;,
-            &quot;audience&quot;: audience,
-            &quot;permission&quot;: f&quot;{resource}#{scope}&quot;,     # e.g. &quot;report#edit&quot;
-            &quot;response_mode&quot;: &quot;decision&quot;,             # a yes/no, not a full token
-        },
-        timeout=0.2,
-    )
-    if resp.status_code == 200:
-        return resp.json().get(&quot;result&quot;) is True
-    return False                                      # 403 or any error: deny (fail closed)
+<h2 id="run-it-yourself">Run it yourself</h2>
+<p>This sketch asks for a decision and refuses on anything but a clear yes. <code>http</code> and <code>KEYCLOAK</code> are stand-ins, the call isn't production code, and you'd add logging and a sensible timeout.</p>
+<pre><code class="language-python">def keycloak_allows(user_access_token, resource, scope, audience=&quot;docs-api&quot;):
+    try:
+        resp = http.post(f&quot;{KEYCLOAK}/realms/demo/protocol/openid-connect/token&quot;,
+                         headers={&quot;Authorization&quot;: f&quot;Bearer {user_access_token}&quot;},
+                         data={&quot;grant_type&quot;: &quot;urn:ietf:params:oauth:grant-type:uma-ticket&quot;,
+                               &quot;audience&quot;: audience,
+                               &quot;permission&quot;: f&quot;{resource}#{scope}&quot;,    # e.g. &quot;report#edit&quot;
+                               &quot;response_mode&quot;: &quot;decision&quot;},
+                         timeout=1.0)
+        return resp.status_code == 200 and resp.json().get(&quot;result&quot;) is True
+    except Exception:
+        return False                                                   # fail closed
 </code></pre>
-<p>Four habits.</p>
+<p><code>access-control/code/keycloak_checks.py</code> creates this setup on a local 26.8.4 server and asserts the table, the affirmative and regex changes, the RPT contents and the group fallback. Point <code>KEYCLOAK_URL</code> and <code>KEYCLOAK_ADMIN_PASSWORD</code> at a test server on your machine and run it.</p>
+<h2 id="what-to-do-next">What to do next</h2>
 <ul>
-<li><strong>Fail closed.</strong> Anything but a clear yes is a no.</li>
-<li><strong>Cache with care.</strong> Short caches speed things up. Long caches keep removed access alive.</li>
-<li><strong>Export policy.</strong> Keep resource server configuration in version control and apply it through a pipeline.</li>
-<li><strong>Write a test table.</strong> For each permission, the users who must be allowed and denied. Run it on every change.</li>
+<li class="task todo">Write down which rules live in Keycloak, which in code and which elsewhere.</li>
+<li class="task todo">Confirm the enforcement mode and both decision strategies in production.</li>
+<li class="task todo">Keep a table of who must be allowed and who refused, and run it on every change.</li>
+<li class="task todo">Decide what a service does when Keycloak doesn't answer, and test it.</li>
+<li class="task todo">Export the resource server settings into version control.</li>
 </ul>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
-<ul>
-<li class="task todo">Have we written down which rules live in Keycloak, which in code, and which in an engine?</li>
-<li class="task todo">Does every permission use the right decision strategy, with tests for both outcomes?</li>
-<li class="task todo">Is every scope covered by a permission, and have we confirmed that uncovered scopes are denied?</li>
-<li class="task todo">Is the enforcement path fail-closed, with a timeout?</li>
-<li class="task todo">Are all claims used in policies present in the tokens we issue?</li>
-<li class="task todo">Is resource server configuration exported and reviewed?</li>
-<li class="task todo">Are resources typed, not one per object?</li>
-<li class="task todo">Is there a test table of allows and denies that runs on every change?</li>
-</ul>
+<p>Then ask your engineering team: if Keycloak stops answering for five minutes, which features refuse, which ones carry on, and did we choose that?</p>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="keycloak-realms-clients-roles-groups-and-tokens.html">Keycloak: realms, clients, roles, groups and tokens</a> — the identity side this builds on.</li>
-<li><a href="abac-deciding-with-attributes-and-context.html">ABAC: deciding with attributes and context</a> — the attribute rules, and their limits here.</li>
-<li><a href="rebac-and-policy-engines.html">ReBAC and policy engines</a> — when to move the decision out of Keycloak.</li>
-<li><a href="access-control-for-ai-agents.html">Access control for AI agents</a> — asking these questions on behalf of an agent.</li>
+<li><a href="keycloak-realms-clients-roles-groups-and-tokens.html">Keycloak: realms, clients, roles, groups and tokens</a>: the identity side this builds on.</li>
+<li><a href="abac-deciding-with-attributes-and-context.html">ABAC: deciding with attributes and context</a>: rules over facts.</li>
+<li><a href="rebac-and-policy-engines.html">ReBAC and policy engines</a>: when to move the decision elsewhere.</li>
+<li><a href="access-control-for-ai-agents.html">Access control for AI agents</a>: asking these questions on behalf of an agent.</li>
 </ul>
 <h2 id="sources">Sources</h2>
+<p>Keycloak documentation is cited from its source at the <code>26.8.4</code> tag.</p>
 <ul>
-<li>Keycloak documentation source (<code>keycloak/keycloak</code>, <code>docs/documentation/authorization_services/topics</code>, main branch): <code>auth-services-terminology.adoc</code> (the quoted definitions), <code>permission-decision-strategy.adoc</code> (unanimous is the default, affirmative), <code>enforcer-overview.adoc</code> (the enforcer quotation) and <code>resource-server-overview.adoc</code>. Checked 2026-10. The keycloak.org site itself could not be opened.</li>
-<li>The decisions, policy types, enforcement mode (ENFORCING, default strategy UNANIMOUS) and RPT contents come from a local test against Keycloak 26.7.5 on 2026-10-01. A script (JavaScript) policy type was not offered in that default setup.</li>
-<li>The document-owner scenario and the code sketch are invented and illustrative.</li>
+<li><a href="https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/authorization_services/topics/auth-services-terminology.adoc"><em>Terminology</em></a>: the four quoted definitions and the resource server (as of 2026-12-28).</li>
+<li><a href="https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/authorization_services/topics/permission-decision-strategy.adoc"><em>Policy decision strategies</em></a> (as of 2026-12-28).</li>
+<li><a href="https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/authorization_services/topics/resource-server-enable-authorization.adoc"><em>Enabling authorization services</em></a>: the enforcement modes, the quoted sentence and the server's decision strategy (as of 2026-12-28).</li>
+<li><a href="https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/authorization_services/topics/policy-js-policy.adoc"><em>JavaScript-based policy</em></a> and <a href="https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/authorization_services/topics/enforcer-overview.adoc"><em>Policy enforcers</em></a> (as of 2026-12-28).</li>
+<li><a href="https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/upgrading/topics/changes/changes-26_8_0.adoc"><em>Changes in 26.8.0</em></a>, "Group policy matching for bare group names": the claim first, then real memberships (as of 2026-12-28).</li>
+<li>The policy types, default settings, decisions and RPT contents are asserted by <code>access-control/code/keycloak_checks.py</code>, run against Keycloak 26.8.4 on 2026-12-28. The users, the document scenario and the code sketch are invented.</li>
 </ul></div>
   <div class="pagenav"><a class="navcard prev" href="keycloak-realms-clients-roles-groups-and-tokens.html"><span class="lbl">← Previous</span><span class="ttl">Keycloak: realms, clients, roles, groups and tokens</span></a><a class="navcard next" href="access-control-for-ai-agents.html"><span class="lbl">→ Next</span><span class="ttl">Access control for AI agents</span></a></div><footer class="foot"><strong>Core insight:</strong> Every access decision has four inputs: who, what, which object and under what conditions. Most failures are a missing check, not a clever attack.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-resources-scopes-policies-permissions">The mental model: resources, scopes, policies, permissions</a><a class="h2" href="#policy-types">Policy types</a><a class="h2" href="#decision-strategies">Decision strategies</a><a class="h2" href="#real-decisions-from-a-test">Real decisions from a test</a><a class="h2" href="#how-an-application-enforces-the-decision">How an application enforces the decision</a><a class="h2" href="#when-to-use-it-and-when-not-to">When to use it, and when not to</a><a class="h2" href="#worked-example-documents-with-owners">Worked example: documents with owners</a><a class="h2" href="#tradeoffs">Tradeoffs</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#four-words-to-learn">Four words to learn</a><a class="h2" href="#the-two-settings-that-decide-who-gets-in">The two settings that decide who gets in</a><a class="h2" href="#real-decisions-from-a-small-setup">Real decisions from a small setup</a><a class="h2" href="#which-facts-does-a-policy-read">Which facts does a policy read?</a><a class="h2" href="#enforcing-the-answer">Enforcing the answer</a><a class="h2" href="#when-id-use-it">When I&#x27;d use it</a><a class="h2" href="#worked-example-documents-with-owners">Worked example: documents with owners</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#run-it-yourself">Run it yourself</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

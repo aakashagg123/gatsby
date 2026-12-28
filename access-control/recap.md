@@ -2,69 +2,80 @@
 
 *Part of [Access control for the technical PM](./README.md)*
 
-## Real-world examples & war stories
+<!-- voice: human -->
 
-**A missing object check tops the API risk list.** The OWASP API Security Top 10 (2023 edition) ranks Broken Object Level Authorization first. That is a ranking of risk, not a count of incidents. It happens when an API accepts an object id, such as an invoice number, and never checks that the caller may access that object. The attacker only changes the id. 🎯 *Takeaway:* a verified login is not a permitted request. Check the object on every endpoint. See the [missing check example](./authentication-authorization-and-the-access-control-model.md). The description comes from search-result summaries of the OWASP entry. The OWASP page could not be opened.
+Before the self-test, look at how these questions turn up outside a lesson. Some of what follows is on the public record and some is invented to make one point, and each story says which. As you read, try to name the check or the control you would have asked about, and who on your team would answer.
 
-**A misconfiguration, and a regulator's view of cloud access (2019 to 2020).** In 2019 an attacker used a misconfigured web application firewall on Capital One's cloud environment to reach customer data on more than 100 million credit card applicants, according to press and regulator accounts. In August 2020 the US Office of the Comptroller of the Currency assessed an $80 million civil money penalty. It cited weak risk management for the cloud move and gaps in network security controls, data loss prevention, alert handling and audit. 🎯 *Takeaway:* regulators check how you control and monitor access to data in the cloud. Configuration, data loss controls and alert handling matter as much as the login. This summary comes from search-result excerpts of law-firm and press coverage. The OCC order could not be opened.
+## Real-world examples and war stories
 
-**A bug that showed one user another user's data (2023).** On March 20, 2023, a caching bug in a library used by ChatGPT let some users see other users' chat titles. OpenAI said a small share of ChatGPT Plus subscribers could also see some billing details. 🎯 *Takeaway:* leaks need no attacker. Any shared store can cross a boundary. See [memory and context](../memory-and-context/when-memory-goes-wrong.md). Details come from search-result excerpts of press coverage.
+**A missing object check heads an API risk list.** The OWASP API Security Top 10, in its 2023 edition, puts Broken Object Level Authorization first. An API accepts an id, such as an invoice number, and never checks that this caller may touch that object, so an attacker only has to change the id. It's a ranking of risks and doesn't count incidents. Your takeaway is that a verified login is not a permitted request, which [lesson 1](./authentication-authorization-and-the-access-control-model.md) walks through.
 
-**Google built a system for sharing at scale (2019).** Google's Zanzibar paper describes one authorization system serving products such as Calendar, Drive and YouTube, built on stored relationships between users and objects. 🎯 *Takeaway:* once sharing and nesting matter, access becomes a graph. Plan for relationships, caching and the "which objects can this user see" question. See [ReBAC and policy engines](./rebac-and-policy-engines.md). From search-result excerpts of the paper.
+**A cloud breach and a regulator's findings.** A US Department of Justice case page says that, according to the criminal complaint, an intrusion into Capital One's stored data came through a misconfigured web application firewall, which Capital One learned of in July 2019. In August 2020 the US Office of the Comptroller of the Currency (OCC) issued an $80 million civil money penalty by consent order. It found weak risk assessment before the move to the cloud, shortfalls in network security controls, data loss prevention and alert handling, and failings in internal audit and board oversight. The bank neither admitted nor denied the findings, and the order does not describe the intrusion. The product lesson is that someone has to watch and respond to what happens to data, as well as decide who may reach it.
 
-**The agent that did what the asker could not (an illustration).** An internal assistant is given a service key that can read the whole company wiki. A junior employee asks it about pay bands. It answers from a restricted page. Nothing was hacked. The agent had more access than the person asking. 🎯 *Takeaway:* an agent must carry the user's authority, not its own. See [access control for AI agents](./access-control-for-ai-agents.md). This story is invented.
+**A bug that showed one user another user's data.** In March 2023 OpenAI reported that a bug in the open-source Redis client library had let some ChatGPT users see titles from another user's chat history. The company also said payment-related details of 1.2% of ChatGPT Plus subscribers who were active during a nine-hour window may have been visible to others. OpenAI described a shared connection returning data meant for someone else. A shared cache can cross a boundary with no attacker involved, so ask how yours is checked.
 
-**The role list that grew to thirty-two (an illustration).** A document product launches with four roles: `viewer`, `editor`, `admin` and `billing`. It then splits `viewer` and `editor` by each of 5 departments and 3 regions, which gives 2 × 5 × 3 + 2 = 32 roles. Soon nobody can say what `viewer-legal-apac` allows. 🎯 *Takeaway:* department and region are attributes, not jobs. Keep a short role list and add rules for the rest. See [RBAC](./rbac-roles-groups-and-where-it-breaks.md). This story is invented.
+**Sharing at Google's scale.** Google's 2019 Zanzibar paper describes one authorization system serving products such as Calendar, Drive and YouTube, built on stored relationships between users and objects. Once sharing and nesting matter, access becomes a graph, and you have to plan for caching and for the question of which objects a person can see. [ReBAC and policy engines](./rebac-and-policy-engines.md) takes this up.
+
+**The assistant that knew too much (an illustration).** An internal assistant holds a key that reads the whole wiki. A junior employee asks about pay bands and gets an answer from a restricted page. The agent had more access than the person asking, which is what [lesson 8](./access-control-for-ai-agents.md) is about. This story is invented.
+
+**The role list that grew (an illustration).** A product launches with `viewer`, `editor`, `admin` and `billing`, then splits the first two by 5 departments and 3 regions. That makes 2 × 5 × 3 + 2 = 32 roles, and soon nobody can say what `viewer-legal-apac` allows. Department and region are facts about people and documents, so they belong in rules, as [lesson 3](./rbac-roles-groups-and-where-it-breaks.md) shows. This story is invented.
 
 ## Module recap
 
 | Lesson | The one idea | The question it makes you ask |
 | --- | --- | --- |
-| [Authentication, authorization and the access-control model](./authentication-authorization-and-the-access-control-model.md) | Authentication says who. Authorization decides what. Deny by default, enforce on the server, log every decision. | Where is this rule enforced, and what is the default? |
-| [OAuth 2.0, OpenID Connect and tokens](./oauth-openid-connect-and-tokens.md) | Tokens carry identity and permission. Each has an audience and a lifetime. | If we remove access now, how long can an existing token still work? |
-| [RBAC](./rbac-roles-groups-and-where-it-breaks.md) | Roles are jobs. They break on objects and context, and they grow. | Can a new admin say what each role allows? |
-| [ABAC](./abac-deciding-with-attributes-and-context.md) | Decide from attributes of subject, object, action and context. Treat attributes as managed data. | Who sets each attribute, and can a user change it? |
-| [ReBAC and policy engines](./rebac-and-policy-engines.md) | Sharing is a graph. Policy can live in one reviewed place. | If someone is removed from a folder, how fast do they lose access to what is in it? |
-| [Keycloak: realms, clients, roles, groups and tokens](./keycloak-realms-clients-roles-groups-and-tokens.md) | Keycloak holds identity. Getting roles and attributes into tokens is a separate, deliberate step. | What does each of our tokens carry, and who owns running the server? |
-| [Keycloak Authorization Services](./keycloak-authorization-services.md) | Resources, scopes, policies and permissions. Strategy matters. Deny by default. | Which rules live in Keycloak, which in code, and what happens when Keycloak is down? |
-| [Access control for AI agents](./access-control-for-ai-agents.md) | An agent carries the user's authority and no more. | What is the most a tricked agent could read or change? |
+| [Authentication, authorization and the access-control model](./authentication-authorization-and-the-access-control-model.md) | Login says who someone is, and a separate check says what they may do | Where is this rule enforced, and what is the default? |
+| [OAuth 2.0, OpenID Connect and tokens](./oauth-openid-connect-and-tokens.md) | Every token has a reader, an audience and a lifetime | If we remove access now, how long can an old token still work? |
+| [RBAC](./rbac-roles-groups-and-where-it-breaks.md) | Roles describe jobs and can't name objects | Can a new admin say what each role allows? |
+| [ABAC](./abac-deciding-with-attributes-and-context.md) | Rules read facts, so somebody must own the facts | Who sets each attribute, and can the user change it? |
+| [ReBAC and policy engines](./rebac-and-policy-engines.md) | Sharing is a graph, and policy can live in one reviewed place | How fast does a removed person lose what was shared? |
+| [Keycloak: realms, clients, roles, groups and tokens](./keycloak-realms-clients-roles-groups-and-tokens.md) | What reaches a token is a choice you make | What does our token carry, and who runs the server? |
+| [Keycloak Authorization Services](./keycloak-authorization-services.md) | Strategy and enforcement mode change who gets in | What happens when Keycloak doesn't answer? |
+| [Access control for AI agents](./access-control-for-ai-agents.md) | An agent should carry no more than its user's authority | What is the most a tricked agent could read or change? |
 
-**The through-line:** every access decision has the same four inputs: who, what, on which object, and under what conditions. The models differ in which inputs they use and where the rule lives. In this module's view, many failures are not clever attacks. They are a missing check, a default that allows, a token that outlives access, an attribute a user can edit, or an agent with more power than its user. This module stays at the decision level. Neighbouring lessons carry the depth on tools, memory, tenants and agent safety.
+Each decision in this module turns on who is asking, what they want to do, to which object and under what conditions. The models differ in which of those they use and where the rule is kept. My view is that many failures are ordinary ones, such as a check nobody wrote, a default that allows, or a token that outlives the access behind it.
 
-> **Walk-away question:** *"For our most sensitive object: who may read and change it, where is that decided, what is the default when no rule matches, how fast does a removal take effect, and could an AI agent acting for a low-privilege user reach it?"*
+> **Walk-away question:** *"For our most sensitive object: who may read and change it, where is that decided, what happens when no rule matches, how fast does a removal take effect, and could an AI agent working for a low-privilege user reach it?"*
 
-If yes, access is a feature you can stand behind. If no, you know which lesson to reread.
+If your team can answer all five, you have something you can put in front of a customer's security review. If it can't, you know which lesson to reread.
 
 ## Test yourself
 
-1. **What is the difference between authentication and authorization?**
-   <details><summary>Answer</summary>Authentication proves who someone is. Authorization decides what that verified person may do on a specific object. A verified user is not a permitted user. (<a href="./authentication-authorization-and-the-access-control-model.md">Lesson 1</a>)</details>
+1. **A customer says a signed-in user saw another company's invoice. Which check do you ask about first?**
+   <details><summary>Answer</summary>The authorization check on the object. Login proves who the user is, and the server must also confirm that this user may read this invoice. (<a href="./authentication-authorization-and-the-access-control-model.md">Lesson 1</a>)</details>
 2. **Name the four parts of an authorization system and what each does.**
    <details><summary>Answer</summary>The enforcement point stops or allows the request. The decision point evaluates the policy. The information point supplies attributes and relationships. The administration point is where policy is written and changed. (<a href="./authentication-authorization-and-the-access-control-model.md">Lesson 1</a>)</details>
-3. **Which token should an API accept as proof of access, and which should it not?**
-   <details><summary>Answer</summary>It should accept an access token issued for it. It should not accept an ID token, which is for the client app. It must check signature, issuer, audience, expiry and scope. (<a href="./oauth-openid-connect-and-tokens.md">Lesson 2</a>)</details>
-4. **Why does token lifetime matter when someone loses access?**
-   <details><summary>Answer</summary>A signed token keeps working until it expires. The lifetime sets how long a removed person can still act, unless the API checks the server live for risky actions. (<a href="./oauth-openid-connect-and-tokens.md">Lesson 2</a>)</details>
+3. **Your API checks a token's signature and expiry. What else is missing?**
+   <details><summary>Answer</summary>At least the issuer and the audience, and then your own decision about the scope and the user's permission. Without the audience check, a token meant for another service can pass. (<a href="./oauth-openid-connect-and-tokens.md">Lesson 2</a>)</details>
+4. **A contract promises that removed users lose access at once. Access tokens last five minutes. What do you do?**
+   <details><summary>Answer</summary>Change the promise or add a live check for the actions that need it. A service that only checks signature and expiry can accept the token until it expires. (<a href="./oauth-openid-connect-and-tokens.md">Lesson 2</a>)</details>
 5. **What is role explosion, and how do you avoid it?**
-   <details><summary>Answer</summary>Roles multiply as each exception becomes a new role. Avoid it by keeping a short list of job roles and moving object and context limits into attribute or relationship rules. (<a href="./rbac-roles-groups-and-where-it-breaks.md">Lesson 3</a>)</details>
-6. **A rule says "editors may edit reports in their own department." The user has no department attribute. What should happen?**
-   <details><summary>Answer</summary>The request is denied. A missing attribute must never be treated as allow, and the default when no rule matches is deny. (<a href="./abac-deciding-with-attributes-and-context.md">Lesson 4</a>)</details>
-7. **When does ReBAC fit better than RBAC or ABAC?**
-   <details><summary>Answer</summary>When access follows sharing, nesting and inheritance, such as folders, groups and ownership chains. A path of stored relationships grants access, and removing one link removes everything that depended on it. (<a href="./rebac-and-policy-engines.md">Lesson 5</a>)</details>
-8. **In Keycloak, a custom user attribute is set but does not appear in the token. Why?**
-   <details><summary>Answer</summary>By default Keycloak only recognises attributes declared in the realm's user profile, so an undeclared attribute is ignored. It must be declared, and a mapper must put it in the token. (<a href="./keycloak-realms-clients-roles-groups-and-tokens.md">Lesson 6</a>)</details>
-9. **A permission has two policies: "is editor" and "in finance." Under which decision strategy does a user who is only an editor get access?**
-   <details><summary>Answer</summary>Under the affirmative strategy, where one passing policy is enough. Under unanimous, the default, all policies must pass, so that user is denied. (<a href="./keycloak-authorization-services.md">Lesson 7</a>)</details>
-10. **Why should an agent use the user's identity, and not one powerful service key, when answering user questions?**
-    <details><summary>Answer</summary>A service key gives every user the agent's full reach, which is the confused deputy problem. With the user's identity the decision is made as that user, so the agent can do no more than they can. (<a href="./access-control-for-ai-agents.md">Lesson 8</a>)</details>
+   <details><summary>Answer</summary>Roles multiply as each exception becomes a new role. Keep a short list of job roles and move object and context limits into attribute or relationship rules. (<a href="./rbac-roles-groups-and-where-it-breaks.md">Lesson 3</a>)</details>
+6. **A rule says editors may edit reports in their own department. A new hire has no department yet. What should happen?**
+   <details><summary>Answer</summary>The request is refused. A missing fact must never read as permission. (<a href="./abac-deciding-with-attributes-and-context.md">Lesson 4</a>)</details>
+7. **When does ReBAC fit better than roles or attributes?**
+   <details><summary>Answer</summary>When access follows sharing, nesting and inheritance, such as folders and groups. A path of stored relationships grants access, so removing a link can remove what depended on it. (<a href="./rebac-and-policy-engines.md">Lesson 5</a>)</details>
+8. **In Keycloak, you set a custom attribute on a user and it never appears in the token. Why might that be?**
+   <details><summary>Answer</summary>By default the server only recognizes attributes declared in the user profile, and a mapper must also put the value in the token. (<a href="./keycloak-realms-clients-roles-groups-and-tokens.md">Lesson 6</a>)</details>
+9. **A permission has two policies, "is editor" and "in finance". Who gets in if the strategy is changed from unanimous to affirmative?**
+   <details><summary>Answer</summary>Anyone who passes either one, including an editor outside finance. Under unanimous, the default, both must pass. (<a href="./keycloak-authorization-services.md">Lesson 7</a>)</details>
+10. **Your agent exchanges the user's token before calling a tool. Why can't you assume the new token can do less?**
+    <details><summary>Answer</summary>In Keycloak's standard exchange the roles can carry over, and by default the request can ask for scopes the original token lacked. Configure narrowing and decode the result to check it. (<a href="./access-control-for-ai-agents.md">Lesson 8</a>)</details>
+
+## Related lessons
+
+- [Multi-tenant isolation](../content/05-safety-multitenancy/multi-tenant-isolation.md): keeping customers' data apart.
+- [Safety, security & governance](../agentic-ai/safety-security-and-governance.md): prompt injection and defences.
+- [Security & privacy sense](../technical-product-sense/security-and-privacy.md): the wider security instincts.
 
 ## Sources
 
-- OWASP, *API Security Top 10, 2023*, API1 Broken Object Level Authorization. The 2023 edition's API1 entry was read in the OWASP API-Security repository on GitHub by an independent reviewer.
-- US Office of the Comptroller of the Currency, Capital One enforcement action (Aug 2020, $80 million civil money penalty); press and law-firm coverage of the 2019 incident. Described from search-result excerpts. The OCC order could not be opened.
-- OpenAI, *March 20 ChatGPT outage: here's what happened* (Mar 2023). Search-result excerpts only; the page could not be opened.
-- Pang et al., *Zanzibar: Google's Consistent, Global Authorization System*, USENIX ATC 2019. Search-result excerpts only.
-- The pay-band assistant and the thirty-two role stories are invented illustrations.
+- OWASP, [*API1:2023 Broken Object Level Authorization*](https://github.com/OWASP/API-Security/blob/master/editions/2023/en/0xa1-broken-object-level-authorization.md) and the [2023 list](https://owasp.org/API-Security/editions/2023/en/0x11-t10/) (as of 2026-12-28).
+- US Department of Justice, [*United States v. Paige Thompson*](https://www.justice.gov/usao-wdwa/united-states-v-paige-thompson), case summary: the complaint's account and the July 2019 discovery (as of 2026-12-28).
+- Office of the Comptroller of the Currency, [Consent Order #2020-036, Capital One](https://www.occ.gov/static/enforcement-actions/ea2020-036.pdf), signed August 2020, Articles II and III: the findings and the penalty (as of 2026-12-28).
+- OpenAI, [*March 20 ChatGPT outage: Here's what happened*](https://openai.com/index/march-20-chatgpt-outage/), March 24, 2023 (as of 2026-12-28).
+- Pang et al., [*Zanzibar: Google's Consistent, Global Authorization System*](https://www.usenix.org/system/files/atc19-pang.pdf), USENIX ATC 2019, Abstract (as of 2026-12-26).
+- The pay-band assistant and the role list stories are invented.
 
 ---
 
