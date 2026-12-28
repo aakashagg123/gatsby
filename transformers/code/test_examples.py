@@ -1,5 +1,5 @@
 """Run every example in this folder. Each file ends with assert lines. A pass means the
-direction of each claim in the lessons still holds. It does not check every quoted number.
+direction of each claim in the lessons still holds, and every number a lesson quotes is reproduced exactly.
 Run: python3 transformers/code/test_examples.py
 """
 import os

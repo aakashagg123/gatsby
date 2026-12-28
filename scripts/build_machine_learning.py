@@ -15,11 +15,11 @@ CFG = {
     "src": os.path.join(ROOT, "machine-learning"),
     "out": os.path.join(ROOT, "machine-learning-html"),
     "brand": "Machine learning",
-    "tagline": "a foundation module",
+    "tagline": "an ML foundations module",
     "title": "Machine learning for the product and technology leader",
-    "lede": "What a learned system is, what it learns from, how it learns, how to trust its "
-            "score, which kind of model to pick, and how to keep it working after launch.",
-    "insight": "A learned model is a bet that the past resembles the future. The costly failures sit in the data, the test and the lifecycle, not in the model.",
+    "lede": "Whether you need a model at all, what it learns from, how it learns, how far to trust "
+            "its score, which kind to pick, and how to keep it working once it ships.",
+    "insight": "A learned model is a bet that the past looks like the future, and most of what goes wrong sits in the data, the test and the months after launch.",
     "meta": ["8 lessons", "+ recap", "runnable code", "knowledge graph", "diagrams included"],
     "callout": "For the product leader",
     "lessons": [

@@ -6,61 +6,19 @@
 <title>Machine learning — recap &amp; real-world examples — Machine learning</title>
 </head>
 <body><header class="topbar">
-  <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>Machine learning</span><em>a foundation module</em></a>
+  <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>Machine learning</span><em>an ML foundations module</em></a>
   <nav class="topnav"><a class="Button" data-variant="ghost" data-color="secondary" data-size="sm" data-pill href="../index.html"><span class="ButtonInner">← All courses</span></a></nav>
 </header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink" href="what-machine-learning-is.html">1 · What machine learning is, and when to use it</a><a class="modlink" href="data-features-labels-and-leakage.html">2 · Data: features, labels, splits and leakage</a><a class="modlink" href="training-loss-and-gradient-descent.html">3 · Training: loss and gradient descent</a><a class="modlink" href="generalization-overfitting-and-bias-variance.html">4 · Generalization: overfitting and the bias–variance tradeoff</a><a class="modlink" href="measuring-a-model.html">5 · Measuring a model: metrics, thresholds and baselines</a><a class="modlink" href="model-families.html">6 · Model families: linear models, trees and neural networks</a><a class="modlink" href="ml-in-production.html">7 · ML in production: drift, skew and the lifecycle</a><a class="modlink" href="learning-and-doing-ml-with-claude-code.html">8 · Learning and doing ML with Claude Code</a><a class="modlink active" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
   <div class="hero">
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Recap</span>
     <h1>Machine learning — recap &amp; real-world examples</h1>
   </div>
-  <div class="MarkdownContent"><h2 id="real-world-examples-war-stories">Real-world examples &amp; war stories</h2>
-<p><strong>Google Flu Trends overshoots (2013).</strong> Google built a model that estimated flu activity from
-search terms, and it was trained to match the reports of the US Centers for Disease Control and
-Prevention (CDC). In February 2013, Nature reported that it was predicting more than double the
-share of doctor visits for influenza-like illness that the CDC reported. Lazer and colleagues
-later argued in <em>Science</em> (2014) that the design invited the error. The team had searched about
-50 million candidate search terms to fit about 1,152 data points. With so many candidates,
-some would track the flu season by chance. 🎯 <em>Takeaway:</em> a model with far more candidate
-signals than cases will find patterns that are not there, and will look fine until the world
-moves. This is <a href="generalization-overfitting-and-bias-variance.html">overfitting</a>, and the drift
-that exposed it is covered in <a href="ml-in-production.html">ML in production</a>.</p>
-<p><strong>A sepsis alert that did not travel (2021).</strong> Epic's original sepsis model (version 1) was
-used in many US hospitals. Researchers at the University of Michigan tested it on 38,455
-hospitalizations and published the result in <em>JAMA Internal Medicine</em> in 2021. They reported
-an AUC of 0.63. At an alert score of 6, which is within the range Epic recommends, the model
-caught 33% of sepsis cases, missed 67%, and raised alerts on 18% of all hospitalized
-patients. Epic disputed how the study defined sepsis and its onset. Epic has since released a
-revised version. As of 2026-10, a multi-hospital study of that version in <em>JAMA Network Open</em>
-reported AUROC between 0.82 and 0.92, with low positive predictive value and a heavy alert
-load. 🎯 <em>Takeaway:</em> a score a vendor reports for one setting is a claim, not a fact about
-your hospital, and it belongs to one version of the model. Test the version you run on your
-own data, and look at the <a href="measuring-a-model.html">confusion matrix and threshold</a>, not only
-one headline number.</p>
-<p><strong>An experimental hiring tool shut down (reported 2018).</strong> Reuters reported in October 2018
-that Amazon had built an experimental tool to score job applicants' resumes, trained on
-patterns in the resumes the company had received. Reuters said engineers found by 2015 that
-it did not rate technical candidates in a gender-neutral way, and that the team was disbanded
-by the start of 2017. Citing people familiar with the effort, it reported that recruiters
-looked at the tool's recommendations but never relied solely on them. Amazon declined to
-comment on the tool's problems. It said the tool "was never used by Amazon recruiters to
-evaluate candidates." 🎯 <em>Takeaway:</em> a model learns the patterns in its history, including the ones you did not want.
-This is the <a href="data-features-labels-and-leakage.html">label and selection problem</a>: the past you
-learn from is not neutral.</p>
-<p><strong>Zillow winds down its home-buying business (2021).</strong> On 2 November 2021, Zillow announced it
-would wind down Zillow Offers. It recorded an inventory write-down of about $304 million in the
-third quarter and said it would cut about 25% of its workforce. Its shareholder letter said
-the unpredictability of forecasting home prices was far greater than the company had
-anticipated. The company had bought 9,680 homes in that quarter. 🎯 <em>Takeaway:</em> a forecast
-that is wrong a little is a rounding error. A forecast that drives large purchases at scale
-turns small error into large loss. Measure the cost of <a href="measuring-a-model.html">each kind of error</a>
-before you let the model act at volume. The post-mortem is Zillow's own account, not an
-independent one, and we do not claim a single cause.</p>
-<p><strong>The unit that changed (an illustration).</strong> A team ships a churn model. Offline, it scores an
-AUC of 0.73. At launch, the serving system passes tenure in days where training used months.
-No error appears. Live performance drops by about 11 points, and the first alert is a
-quarter-end review. The story is invented, and the <a href="ml-in-production.html">numbers come from the lesson-7 code</a>.
-🎯 <em>Takeaway:</em> skew produces no crash, only wrong answers. A check on input spread catches it
-on day one.</p>
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: medium</em></p>
+<p>Imagine you have ten minutes before a review of a model that somebody else built. You won't remember eight lessons, so this page keeps one idea and one question from each, a few cases that show what goes wrong outside the classroom, and a self-test.</p>
+<h2 id="real-world-examples-war-stories">Real-world examples &amp; war stories</h2>
+<p><strong>Google Flu Trends overshoots (2013).</strong> Google built a model, Google Flu Trends, that used search terms to predict flu reports from the US Centers for Disease Control and Prevention (CDC). In February 2013, the journal <em>Nature</em> reported that it was predicting more than double the CDC's proportion of doctor visits for influenza-like illness. David Lazer and colleagues examined the failure in <em>Science</em> in 2014. The first version had searched 50 million search terms for matches to just 1,152 data points, which invited matches by chance, and Google updated the model in 2009. For the later errors, the authors point to changes in Google's own search algorithm as a more likely culprit than a media-driven panic, since such changes can alter what people search for. The takeaway is that the data feeding a model can change under it, even when your own company makes the change. See <a href="generalization-overfitting-and-bias-variance.html">generalization</a> and <a href="ml-in-production.html">ML in production</a>.</p>
+<p><strong>A sepsis alert, tested outside the vendor (2021 and 2026).</strong> A 2021 study in <em>JAMA Internal Medicine</em> tested the Epic Sepsis Model, a proprietary tool then in use at hundreds of US hospitals, on 38,455 hospitalizations at Michigan Medicine. It reported an area under the ROC curve (AUC) of 0.63. At an alert score of 6 or higher, the model raised alerts for 18% of all hospitalized patients and still did not identify 67% of the patients with sepsis. A 2026 study in <em>JAMA Network Open</em> followed an updated version, version 2, across four US health systems. It found improved discrimination, with AUC from 0.82 to 0.92 by site, but positive predictive value (the share of alerts that were right) stayed low, from 0.13 to 0.26. The takeaway is to test the version you run on your own patients or customers, and to read the <a href="measuring-a-model.html">confusion matrix at your threshold</a> as well as the headline score.</p>
+<p><strong>The unit that changed (an illustration).</strong> A team ships a churn model that scores an AUC of 0.727 before launch. The serving system then sends tenure in days where training used months, no error appears, and the AUC falls to 0.621. The story is invented, and the <a href="ml-in-production.html">numbers come from the lesson 7 code</a>. A check on the spread of each input would flag it on the first batch of live rows.</p>
 <h2 id="module-recap">Module recap</h2>
 <table>
 <thead>
@@ -78,162 +36,119 @@ on day one.</p>
 </tr>
 <tr>
 <td><a href="data-features-labels-and-leakage.html">Data: features, labels, splits and leakage</a></td>
-<td>The data is part of the logic. A score that looks too good often has a leak.</td>
+<td>The data is part of the logic. A score that looks too good is a reason to look for a leak.</td>
 <td>For every input, do we know it at prediction time, and was the test split honest?</td>
 </tr>
 <tr>
 <td><a href="training-loss-and-gradient-descent.html">Training: loss and gradient descent</a></td>
-<td>Training is a loop: predict, measure the loss, step downhill, repeat. The learning rate is the setting that matters.</td>
-<td>Did the training and validation curves flatten together?</td>
+<td>Training is a loop: predict, measure the loss, step downhill, repeat. The learning rate sets the size of each step.</td>
+<td>Did training and validation loss flatten together?</td>
 </tr>
 <tr>
 <td><a href="generalization-overfitting-and-bias-variance.html">Generalization: overfitting and bias–variance</a></td>
-<td>A model must work on cases it has not seen. Two charts show whether to buy data, simplicity or better features.</td>
+<td>A model must work on cases it has not seen. Two charts help you choose between more data, a simpler model and better inputs.</td>
 <td>What is the gap between training and validation, and would more data close it?</td>
 </tr>
 <tr>
 <td><a href="measuring-a-model.html">Measuring a model</a></td>
-<td>One number hides the decision. Use a baseline, a confusion matrix, a cost-based cutoff, and a calibration check.</td>
+<td>One number hides the decision. Use a baseline, a confusion matrix, a cost-based cutoff and a calibration check.</td>
 <td>What does each error cost, and where did we set the threshold?</td>
 </tr>
 <tr>
 <td><a href="model-families.html">Model families</a></td>
-<td>A model can only find patterns its shape allows. Tables suit linear models and trees. Perception suits neural networks.</td>
+<td>A model can only find patterns its shape allows. Fit a simple one first and make anything larger earn its place.</td>
 <td>How much better is this family than a linear model on the same data?</td>
 </tr>
 <tr>
 <td><a href="ml-in-production.html">ML in production</a></td>
-<td>Launch is the middle. Skew, drift, feedback loops and silent upstream changes decay a model.</td>
+<td>A model can get worse with no code change, through skew, drift, feedback loops and upstream changes.</td>
 <td>If it got worse next Tuesday, which alarm fires and who owns it?</td>
 </tr>
 <tr>
 <td><a href="learning-and-doing-ml-with-claude-code.html">Learning and doing ML with Claude Code</a></td>
-<td>An agent speeds up the loop and does not change what makes a score honest. You hold the contract, and the checks fail loudly.</td>
+<td>An agent speeds up the loop and leaves the honest score to you. You set the contract and back it with checks.</td>
 <td>How many times did the agent score the test rows, and where is the log?</td>
 </tr>
 </tbody>
 </table>
-<p><strong>The through-line:</strong> a learned model is a bet that the past resembles the future. Every
-lesson tests that bet from a different side. Does the data describe the future (lesson 2)?
-Did the model learn the pattern or the noise (lesson 4)? Does the score mean what we think it
-means (lesson 5)? Will the world stay still (lesson 7)? The model itself, the part that gets
-the attention, is the smallest question. The costly failures sit in the data, the test and
-the lifecycle.</p>
+<p><strong>The through-line:</strong> a learned model is a bet that the future will resemble the data you gave it. Lesson 2 asks whether that data describes the future, and lesson 4 whether the model learned the pattern or the noise. Lesson 5 asks whether the score means what you think, and lesson 7 asks what happens when the world moves. Choosing the model matters, and in this module's judgment the expensive surprises tend to start in the data, the test and the months after launch.</p>
 <blockquote>
-<p><strong>Walk-away question:</strong> <em>"For our most important model: what is the baseline, was the test
-split honest, what does each kind of error cost and where is the threshold, and which alarm
-fires if it decays?"</em></p>
+<p><strong>Walk-away question:</strong> <em>"For our most important model, what is the baseline, was the test split honest, what does each kind of error cost and where is the threshold, and which alarm fires if it gets worse?"</em></p>
 </blockquote>
-<p>If you can answer all four, you can steer the project. If not, you know which lesson to reread.</p>
+<p>If you can answer all of it, you can steer the project. If you can't, you know which lesson to reread.</p>
 <h2 id="test-yourself">Test yourself</h2>
 <ol>
 <li>
 <p><strong>A team proposes a model for a decision that fits on one page of rules. What do you ask?</strong>
  <br />
-<details><summary>Answer</summary>Ask for the best simple rule and its score, and how much better the model is. A model must beat the baseline by enough to pay for its data, upkeep and risk. (<a href="what-machine-learning-is.html">Lesson 1</a>)</details></p>
+<details><summary>Answer</summary>Ask for the best simple rule and its score, and how much better the model is. A model has to beat that baseline by enough to pay for its data, upkeep and risk. (<a href="what-machine-learning-is.html">Lesson 1</a>)</details></p>
 </li>
 <li>
 <p><strong>Name the three parts of every learned system.</strong>
  <br />
-<details><summary>Answer</summary>Data (cases, with features and often a label), a model (a function with adjustable parameters), and an objective (a score of how wrong the model is). (<a href="what-machine-learning-is.html">Lesson 1</a>)</details></p>
+<details><summary>Answer</summary>Data (past cases, with features and often a label), a model (a function with adjustable parameters) and an objective (a score of how wrong the model is). (<a href="what-machine-learning-is.html">Lesson 1</a>)</details></p>
 </li>
 <li>
-<p><strong>A model scores 97% in testing and 50% in production. What is the first suspect?</strong>
+<p><strong>A model scores 97% in testing and 50% in production. What is a good first suspect?</strong>
  <br />
-<details><summary>Answer</summary>Leakage. A feature that is known only after the outcome, or a split that puts the same customer on both sides, makes the test easier than real life. (<a href="data-features-labels-and-leakage.html">Lesson 2</a>)</details></p>
+<details><summary>Answer</summary>Leakage. A feature known only after the outcome, or a split that puts the same customer on both sides, makes the test easier than real life. (<a href="data-features-labels-and-leakage.html">Lesson 2</a>)</details></p>
 </li>
 <li>
-<p><strong>Why must the test set be looked at once?</strong>
+<p><strong>Why should the test set be scored once, at the end?</strong>
  <br />
-<details><summary>Answer</summary>Each choice made by looking at the test score moves information from the test set into the model. Choose on validation rows, and report on the test rows at the end. (<a href="data-features-labels-and-leakage.html">Lesson 2</a>)</details></p>
+<details><summary>Answer</summary>Each choice made by looking at the test score moves a little of the test set into the model. Choose on validation rows and report on the test rows. (<a href="data-features-labels-and-leakage.html">Lesson 2</a>)</details></p>
 </li>
 <li>
 <p><strong>What are the four steps of the training loop, and what happens if the learning rate is far too large?</strong>
  <br />
-<details><summary>Answer</summary>Predict, compute the loss, work out the gradient, update the parameters, and repeat. With a rate far too large the steps overshoot, and the loss jumps around or grows. (<a href="training-loss-and-gradient-descent.html">Lesson 3</a>)</details></p>
+<details><summary>Answer</summary>Predict, compute the loss, work out the gradient and update the parameters, then repeat. With a rate far too large the model never converges, and the loss bounces around or keeps rising. (<a href="training-loss-and-gradient-descent.html">Lesson 3</a>)</details></p>
 </li>
 <li>
 <p><strong>Training loss keeps falling while validation loss rises. What is happening, and what do you try?</strong>
  <br />
-<details><summary>Answer</summary>Overfitting: the model memorizes the training rows. Try more data, a simpler model, regularization, fewer features, or early stopping. (<a href="generalization-overfitting-and-bias-variance.html">Lesson 4</a>)</details></p>
+<details><summary>Answer</summary>Overfitting: the model is memorizing the training rows. Try more data, a simpler model, regularization, fewer features or early stopping. (<a href="generalization-overfitting-and-bias-variance.html">Lesson 4</a>)</details></p>
 </li>
 <li>
 <p><strong>In the worked example, why did the depth-4 tree on 600 rows beat the depth-8 tree on 3,000 rows?</strong>
  <br />
-<details><summary>Answer</summary>The deeper tree overfits, and five times the data only narrowed the gap. A simpler model on less data did better. (<a href="generalization-overfitting-and-bias-variance.html">Lesson 4</a>)</details></p>
+<details><summary>Answer</summary>The depth-8 tree was too flexible. Five times the data narrowed its gap but didn't make up for the wrong depth. (<a href="generalization-overfitting-and-bias-variance.html">Lesson 4</a>)</details></p>
 </li>
 <li>
-<p><strong>About 18% of customers cancel. A model predicting "nobody cancels" is 82% accurate. What do you ask for instead?</strong>
+<p><strong>About 18% of customers cancel, and a model predicting "nobody cancels" is about 82% accurate. What do you ask for instead?</strong>
  <br />
-<details><summary>Answer</summary>A baseline, a confusion matrix, and precision and recall, or a cost. Accuracy rewards the model that does nothing on a rare outcome. (<a href="measuring-a-model.html">Lesson 5</a>)</details></p>
+<details><summary>Answer</summary>A baseline, a confusion matrix, and precision and recall or a total cost. On a rare outcome, accuracy can reward a model that does nothing. (<a href="measuring-a-model.html">Lesson 5</a>)</details></p>
 </li>
 <li>
-<p><strong>A missed churner costs $60 and a wasted offer costs $15. Where does a good cutoff sit, if the scores are calibrated?</strong>
+<p><strong>A missed churner costs $60 and a wasted offer costs $15, both assumed. With calibrated scores and no cost for a correct call, where does the cutoff sit?</strong>
  <br />
-<details><summary>Answer</summary>At 15 ÷ (15 + 60) = 0.20. Flag customers whose risk is 20% or more. The cutoff follows the costs, and it moves when they move. (<a href="measuring-a-model.html">Lesson 5</a>)</details></p>
+<details><summary>Answer</summary>At 15 ÷ (15 + 60) = 0.20, so flag customers whose risk is 20% or more. The cutoff follows the costs, and it moves when they move. (<a href="measuring-a-model.html">Lesson 5</a>)</details></p>
 </li>
 <li>
 <p><strong>Two models have the same AUC. Why might you still prefer one?</strong>
-    <details><summary>Answer</summary>AUC measures ranking only. One model can report probabilities that are far off. If anyone reads the score as a probability, or the cutoff is computed from it, calibration matters too. (<a href="measuring-a-model.html">Lesson 5</a>)</details></p>
+    <details><summary>Answer</summary>AUC measures ranking only. One model can report probabilities that are far off, which matters if anyone reads the score as a probability or computes a cutoff from it. (<a href="measuring-a-model.html">Lesson 5</a>)</details></p>
 </li>
-<li><strong>Why does a linear model fail on a pattern where two scores matter only together?</strong>
-    <details><summary>Answer</summary>A linear model adds up separate effects. It cannot express "same sign". A tree or a small neural network can. In the example, the linear model scored 47% and the tree 91%. (<a href="model-families.html">Lesson 6</a>)</details></li>
-<li><strong>For a customer table with 50,000 rows, which two families do you try first?</strong>
-    <details><summary>Answer</summary>A linear (logistic) model and a boosted tree ensemble. Deep networks are the first choice for text, images and audio, usually pre-trained. (<a href="model-families.html">Lesson 6</a>)</details></li>
-<li><strong>What is training-serving skew, and why does it not crash anything?</strong>
-    <details><summary>Answer</summary>The model sees different inputs live than in training, such as a different unit or a stale lookup. The values are valid numbers, so nothing fails. The answers are just wrong. Share one feature code path and monitor input spread. (<a href="ml-in-production.html">Lesson 7</a>)</details></li>
-<li>
-<p><strong>Why do teams watch inputs, scores and outcomes, not just accuracy?</strong>
-    <details><summary>Answer</summary>Outcomes arrive late, by the label delay. Input and score checks are immediate but cannot prove the model is wrong. You need both. (<a href="ml-in-production.html">Lesson 7</a>)</details></p>
-</li>
-<li>
-<p><strong>An agent tried 36 settings and reports its best test score. Why is the number too good, and what do you ask for?</strong>
-    <details><summary>Answer</summary>Choosing the winner by its test score picks partly on luck, so the score overstates what fresh rows will show. In the lesson-8 example the average overstatement was 2.5 points. Ask for the log of every evaluation, how many times the test rows were scored, and a score on rows that were never used to choose. (<a href="learning-and-doing-ml-with-claude-code.html">Lesson 8</a>)</details></p>
-</li>
-<li><strong>Why is a deny rule on the test file not enough to protect the test rows from an agent?</strong>
-    <details><summary>Answer</summary>A rule limits the agent's own file tools. A script the agent writes and runs can open any file the operating system allows. Keep the final labels out of the agent's reach, and score them through a step you run. (<a href="learning-and-doing-ml-with-claude-code.html">Lesson 8</a>)</details></li>
+<li><strong>Why does a linear model fail when two inputs matter only together?</strong>
+    <details><summary>Answer</summary>A linear model adds up separate effects, so it can't express "same sign". In the lesson's example the linear model scored 47.25% and the tree 90.75%. (<a href="model-families.html">Lesson 6</a>)</details></li>
+<li><strong>You have a customer table. What do you fit first?</strong>
+    <details><summary>Answer</summary>A linear or logistic model as the reference, then boosted trees. These are the lesson's starting points, and a comparison on held-back data decides. For text, images or speech, start from a pre-trained neural network. (<a href="model-families.html">Lesson 6</a>)</details></li>
+<li><strong>What is training-serving skew, and why might nothing crash?</strong>
+    <details><summary>Answer</summary>The model gets different inputs live than in training, such as a different unit or a stale lookup. The values are still valid numbers, so no error fires. Share the feature code, log what you served and monitor input spread. (<a href="ml-in-production.html">Lesson 7</a>)</details></li>
+<li><strong>AUC has fallen, yet the old model still ranks customers about as well as the true risk would. Will retraining help much?</strong>
+    <details><summary>Answer</summary>No. The new mix of customers is harder to tell apart. In the lesson's invented data, a change in mix alone left the old model at 0.696, level with the true-risk ranking. A change in what tickets mean left room to recover. (<a href="ml-in-production.html">Lesson 7</a>)</details></li>
+<li><strong>An agent tried 36 settings and reports its best test score. Why is the number too good, and what do you ask for?</strong>
+    <details><summary>Answer</summary>Picking the winner by its test score picks partly on luck. In the lesson 8 example the average overstatement was 2.5 points. Ask for the log of every evaluation and a score on rows that were never used to choose. (<a href="learning-and-doing-ml-with-claude-code.html">Lesson 8</a>)</details></li>
+<li><strong>Why is a deny rule on the test files not enough to protect the test rows from an agent?</strong>
+    <details><summary>Answer</summary>The rule covers Claude's file tools and some shell commands it recognizes. A script the agent writes can open the file itself. Keep the final labels out of its reach and score them yourself. (<a href="learning-and-doing-ml-with-claude-code.html">Lesson 8</a>)</details></li>
 </ol>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Lazer, Kennedy, King and Vespignani, <em>The Parable of Google Flu: Traps in Big Data Analysis</em>,
-  Science 343, 1203–1205, 14 Mar 2014.
-  <a href="https://doi.org/10.1126/science.1248506">doi.org/10.1126/science.1248506</a>. The February 2013
-  report that Google Flu Trends predicted more than double the CDC's share of doctor visits
-  for influenza-like illness, and the point about about 50 million terms and 1,152 data
-  points. Checked through search-result excerpts, 2026-10.</li>
-<li>Butler, D. <em>When Google got flu wrong</em>, Nature 494, 155–156, 14 Feb 2013. The news report
-  that Lazer et al. cite for the overshoot. Not opened directly; checked through search
-  results, 2026-10.</li>
-<li>Wong et al., <em>External Validation of a Widely Implemented Proprietary Sepsis Prediction Model
-  in Hospitalized Patients</em>, JAMA Internal Medicine 181(8), June 2021
-  (<a href="https://doi.org/10.1001/jamainternmed.2021.2626">doi.org/10.1001/jamainternmed.2021.2626</a>):
-  38,455 hospitalizations, AUC 0.63, 33% sensitivity, 67% of sepsis cases not identified,
-  alerts on 18% of patients, at an alert score of 6. These figures are for the original
-  model, version 1. Epic's response disputed the definition of sepsis onset. Checked through
-  search-result summaries, 2026-10.</li>
-<li>A multicenter external validation of Epic Sepsis Model version 2, <em>JAMA Network Open</em>
-  (<a href="https://jamanetwork.com/journals/jamanetworkopen/article-abstract/2845595">jamanetwork.com/journals/jamanetworkopen/article-abstract/2845595</a>):
-  227,091 inpatient encounters at four US health systems, AUROC between 0.82 and 0.92, high
-  variation between sites, low positive predictive value and a high alert burden. Checked
-  through search-result excerpts, 2026-10. The article was not opened, so read it before you
-  quote it.</li>
-<li>Dastin, J. <em>Amazon scraps secret AI recruiting tool that showed bias against women</em>, Reuters,
-  10 Oct 2018. The project start in 2014, the finding of gender skew by 2015, recruiters not
-  relying on it alone (from people familiar with the effort), the team disbanded by the start
-  of 2017, and Amazon's statement that the tool "was never used by Amazon recruiters to
-  evaluate candidates". The statement is checked through coverage of the Reuters report.
-  Checked through reprints and summaries, 2026-10.</li>
-<li>Zillow Group, third-quarter 2021 results and shareholder letter, 2 Nov 2021, filed as
-  exhibit 99.1 to a Form 8-K (<a href="https://www.sec.gov/Archives/edgar/data/1617640/000161764021000085/q32021991.htm">sec.gov</a>):
-  the decision to wind down Zillow Offers, the inventory write-down of about $304 million
-  in the third quarter, the cut of about 25% of the workforce, the statement about
-  forecasting home prices, and the 9,680 homes bought in the quarter. Checked through
-  search-result excerpts, 2026-10.</li>
-<li>The unit-mismatch story is an invented illustration. All figures from the example data come
-  from <code>machine-learning/code/</code>.</li>
+<li>David Lazer, Ryan Kennedy, Gary King and Alessandro Vespignani, <a href="https://gking.harvard.edu/files/gking/files/0314policyforumff.pdf"><em>The Parable of Google Flu: Traps in Big Data Analysis</em></a>, Science 343, 14 March 2014, authors' copy on Gary King's Harvard page, pages 1203 and 1204: what <em>Nature</em> reported in February 2013, the 50 million terms and 1,152 data points of the first version, the 2009 update and the changes to Google's search algorithm as a likely culprit (as of 2026-12-26).</li>
+<li>Andrew Wong and co-authors, <em>External Validation of a Widely Implemented Proprietary Sepsis Prediction Model in Hospitalized Patients</em>, JAMA Internal Medicine 181(8), 2021, <a href="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&amp;id=34152373&amp;retmode=text&amp;rettype=abstract">abstract from the US National Library of Medicine</a> (PubMed 34152373): hundreds of US hospitals, 38,455 hospitalizations, AUC 0.63, 1,709 of 2,552 sepsis patients (67%) not identified and alerts on 18% of patients at a score of 6 or higher (as of 2026-12-26).</li>
+<li>Andrew Wong and co-authors, <em>Multicenter Prospective Validation of an Updated Proprietary Sepsis Prediction Model</em>, JAMA Network Open 9(2), 2026, <a href="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&amp;id=41758510&amp;retmode=text&amp;rettype=abstract">abstract from the US National Library of Medicine</a> (PubMed 41758510): 227,091 encounters at four health systems, encounter-level AUC from 0.82 to 0.92, positive predictive value from 0.13 to 0.26 and improved discrimination (as of 2026-12-26).</li>
+<li>The unit-mismatch story is an invented illustration. The figures from the lesson examples come from the code in <code>machine-learning/code/</code>.</li>
 </ul>
 <hr /></div>
-  <div class="pagenav"><a class="navcard prev" href="learning-and-doing-ml-with-claude-code.html"><span class="lbl">← Previous</span><span class="ttl">Learning and doing ML with Claude Code</span></a><span></span></div><footer class="foot"><strong>Core insight:</strong> A learned model is a bet that the past resembles the future. The costly failures sit in the data, the test and the lifecycle, not in the model.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
+  <div class="pagenav"><a class="navcard prev" href="learning-and-doing-ml-with-claude-code.html"><span class="lbl">← Previous</span><span class="ttl">Learning and doing ML with Claude Code</span></a><span></span></div><footer class="foot"><strong>Core insight:</strong> A learned model is a bet that the past looks like the future, and most of what goes wrong sits in the data, the test and the months after launch.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
   </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#real-world-examples-war-stories">Real-world examples &amp;amp; war stories</a><a class="h2" href="#module-recap">Module recap</a><a class="h2" href="#test-yourself">Test yourself</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),

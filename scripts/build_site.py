@@ -247,6 +247,34 @@ LANDING = """<!doctype html>
       with the architecture, tradeoffs, and failure modes that shape product decisions.
       38 designs across 15 lessons, from distributed data and caching to ML and GenAI systems, social media and reliability, plus a question bank, runnable code and diagrams.</p>
     </a>
+    <a class="card" href="transformers/index.html">
+      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Foundations</span>
+      <h3>Transformers →</h3>
+      <p>The stack inside the language models you buy, and the hybrids built from it: attention, the block, position and the
+      cost of context, the KV cache, and reading a model card as memory, compute and cost.
+      Runnable code in every lesson.</p>
+    </a>
+    <a class="card" href="machine-learning/index.html">
+      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Foundations</span>
+      <h3>Machine learning →</h3>
+      <p>What a learned system is, what it learns from, how it learns, how to trust its
+      score, which model family to pick, and how to keep it working after launch. Runnable
+      code in every lesson.</p>
+    </a>
+    <a class="card" href="tensors/index.html">
+      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Foundations</span>
+      <h3>Tensors →</h3>
+      <p>What the objects every model works on are, what they cost in memory and compute,
+      how a shape error can run without complaint, and how a library gets the gradient. Runnable
+      code in every lesson.</p>
+    </a>
+    <a class="card" href="cnns/index.html">
+      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Foundations</span>
+      <h3>Convolutional networks →</h3>
+      <p>How a vision model sees, what resolution and depth cost, when to reuse a pre-trained
+      or foundation model, and why vision features break in production. Runnable code in
+      three lessons.</p>
+    </a>
     <a class="card" href="ai/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Module</span>
       <h3>AI engineering →</h3>
@@ -277,34 +305,6 @@ LANDING = """<!doctype html>
       <h3>Knowledge graphs →</h3>
       <p>Treat what the company knows as a product — entities and ontologies, the
       construction pipeline, GraphRAG, governance, and the business case, in product leader language.</p>
-    </a>
-    <a class="card" href="machine-learning/index.html">
-      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Foundations</span>
-      <h3>Machine learning →</h3>
-      <p>What a learned system is, what it learns from, how it learns, how to trust its
-      score, which model family to pick, and how to keep it working after launch. Runnable
-      code in every lesson.</p>
-    </a>
-    <a class="card" href="tensors/index.html">
-      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Foundations</span>
-      <h3>Tensors →</h3>
-      <p>What the objects every model works on are, what they cost in memory and compute,
-      why shape errors are silent, and how a library gets the gradient for free. Runnable
-      code in every lesson.</p>
-    </a>
-    <a class="card" href="cnns/index.html">
-      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Foundations</span>
-      <h3>Convolutional networks →</h3>
-      <p>How a vision model sees, what resolution and depth cost, when to reuse a pre-trained
-      or foundation model, and why vision features break in production. Runnable code in
-      three lessons.</p>
-    </a>
-    <a class="card" href="transformers/index.html">
-      <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Foundations</span>
-      <h3>Transformers →</h3>
-      <p>The stack behind almost every language model: attention, the block, position and the
-      cost of context, the KV cache, and reading a model card as memory, compute and cost.
-      Runnable code in every lesson.</p>
     </a>
     <a class="card" href="ai-assisted-development/index.html">
       <span class="Badge" data-color="secondary" data-variant="soft" data-size="md" data-pill>Craft</span>

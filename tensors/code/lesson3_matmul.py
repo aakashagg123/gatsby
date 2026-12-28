@@ -1,4 +1,4 @@
-"""Lesson 3: matrix multiplication, the workhorse. A layer is one multiply plus a bias.
+"""Lesson 3: matrix multiplication. A layer is one multiply plus a bias.
 
 Run: python3 lesson3_matmul.py
 """
@@ -12,6 +12,9 @@ from tensor import DTYPE_BYTES, Tensor, close, matmul_flops
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "machine-learning", "code"))
 from data import make_customers, standardize  # noqa: E402
 from mlp import TinyNet, sigmoid  # noqa: E402
+
+
+V100_FLOPS_PER_BYTE = 138.9
 
 
 def linear(x, w, b):
@@ -65,12 +68,17 @@ def main():
 
     # 4. Why one big multiply beats many small ones: the weights are read once, not once per input.
     k = n = 4096
-    table = {m: intensity(m, k, n) for m in (1, 8, 64, 512)}
-    weight_bytes = DTYPE_BYTES["float32"] * k * n
+    table = {m: intensity(m, k, n, "float16") for m in (1, 8, 64, 512)}
+    # NVIDIA's guide: a V100 with FP16 inputs and FP32 accumulation does 138.9 FLOPs per byte loaded.
+    crossover = next(m for m in range(1, 1000) if intensity(m, k, n, "float16") > V100_FLOPS_PER_BYTE)
+    guide_small = intensity(8192, 8192, 128, "float16")      # the guide's M x N x K = 8192 x 128 x 8192
+    guide_large = intensity(8192, 8192, 8192, "float16")
+    weight_bytes = DTYPE_BYTES["float16"] * k * n
     one_by_one = 512 * weight_bytes                           # 512 separate (1,k) x (k,n) products
     batched = weight_bytes                                    # one (512,k) x (k,n) product
     return dict(ab=ab, refused=refused, worst=worst, flops=flops, p=p, out3=out3, table=table,
-                ratio=one_by_one / batched)
+                ratio=one_by_one / batched, crossover=crossover, guide_small=guide_small,
+                guide_large=guide_large, weight_bytes=weight_bytes, one_by_one=one_by_one)
 
 
 if __name__ == "__main__":
@@ -88,6 +96,10 @@ if __name__ == "__main__":
     assert r["flops"] == 2 * 200 * 2 * 6 + 2 * 200 * 6 * 1
     assert r["out3"].shape == (2, 3, 5) and r["out3"].tolist()[0][0] == [3.0] * 5      # (0+1+2+3) * 0.5
     t = r["table"]
-    assert t[1] < 1.0 < t[8] < t[64] < t[512] and t[512] > 100
-    assert r["ratio"] == 512
+    assert [round(t[m], 2) for m in (1, 8, 64, 512)] == [1.0, 7.97, 62.06, 409.6]
+    assert t[1] < 1.0 and t[64] < V100_FLOPS_PER_BYTE < t[512] and r["crossover"] == 150
+    assert round(r["guide_small"], 1) == 124.1 and round(r["guide_large"]) == 2731   # the guide prints 124.1 and 2730
+    assert r["ratio"] == 512 and r["weight_bytes"] == 32 * 2 ** 20 and r["one_by_one"] == 16 * 2 ** 30
+    assert r["worst"] < 1e-12 and r["flops"] == 7200
+    assert matmul_flops(8, 4096, 4096) == 268435456
     print("lesson 3 ok")

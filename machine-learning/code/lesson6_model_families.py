@@ -1,6 +1,6 @@
 """Lesson 6: three model families on two kinds of data.
 
-Data A (churn table): every family does about as well.
+Data A (churn table): a linear model and a tree, on the data lesson 5 uses.
 Data B (an interaction): the label depends on two columns TOGETHER. A straight-line model cannot see it.
 
 Run: python3 lesson6_model_families.py
@@ -68,6 +68,8 @@ def main():
     out["B_linear_acc"] = acc(logistic_predict(w, b, te_x), te_y)
     tree = grow(tr_x, tr_y, 5, min_leaf=5)
     out["B_tree_acc"] = acc([proba(tree, x) for x in te_x], te_y)
+    shallow = grow(tr_x, tr_y, 3, min_leaf=5)
+    out["B_tree3_acc"] = acc([proba(shallow, x) for x in te_x], te_y)
     net = TinyNet(n_hidden=6, seed=0)
     out["grad_check"] = gradient_check(net, tr_x[:40], tr_y[:40])
     curve = net.train(tr_x, tr_y, lr=0.8, epochs=800)
@@ -81,9 +83,11 @@ if __name__ == "__main__":
     r = main()
     for k, v in r.items():
         print(k, (f"{v:.3g}" if k == "grad_check" else round(v, 4)) if isinstance(v, float) else v)
-    assert r["grad_check"] < 1e-5                          # backprop matches the numerical slope
-    assert abs(r["A_linear_auc"] - r["A_tree_auc"]) < 0.08  # table data: families are close
-    assert r["B_linear_acc"] < 0.62                        # a straight line cannot see the interaction
-    assert r["B_tree_acc"] > 0.8 and r["B_net_acc"] > 0.85
-    assert r["net_loss_end"] < r["net_loss_start"] / 2
+    # Every number quoted in lesson 6.
+    assert round(r["A_linear_auc"], 3) == 0.760 and round(r["A_tree_auc"], 3) == 0.704
+    assert round(100 * r["B_linear_acc"], 2) == 47.25
+    assert round(100 * r["B_tree_acc"], 2) == 90.75 and round(100 * r["B_tree3_acc"], 1) == 81.0
+    assert round(100 * r["B_net_acc"], 1) == 89.5 and r["params"] == 25
+    assert round(r["net_loss_start"], 3) == 0.911 and round(r["net_loss_end"], 3) == 0.217
+    assert round(r["grad_check"] * 1e10) == 2              # "about 2 parts in 10 billion"
     print("lesson 6 ok")

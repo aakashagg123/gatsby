@@ -51,4 +51,18 @@ if __name__ == "__main__":
     assert d["kv_per_token"] == 4 * g["kv_per_token"]                   # 32 key-value heads down to 8
     assert m["total"] > 3.5 * m["active"] and 12e9 < m["active"] < 13.5e9   # memory of a large model, compute of a smaller one
     assert r["cache_sizes"][0] == 4 * r["cache_sizes"][1]
+    # Every number the lesson quotes, exactly as printed.
+    B, G = 1e9, 2 ** 30
+    row = lambda c: (f"{c['total'] / B:.2f}", f"{c['active'] / B:.2f}", f"{c['weight_bytes'] / G:.1f}", f"{c['kv_per_token'] / 2 ** 20:.3f}")
+    assert row(d) == ("6.74", "6.61", "12.6", "0.500")
+    assert row(g) == ("5.93", "5.80", "11.1", "0.125")
+    assert row(m) == ("46.70", "12.75", "87.0", "0.125")
+    assert (DENSE["d_ff"], GQA["d_ff"], MOE["d_ff"]) == (11_008, 11_008, 14_336)
+    assert f"{(d['total'] - g['total']) / B:.1f}" == "0.8"           # weights removed by 8 key-value heads
+    assert f"{m['total'] / d['total']:.1f}" == "6.9" and f"{m['active'] / d['active']:.2f}" == "1.93"
+    assert f"{m['total'] / m['active']:.2f}" == "3.66" and m["weight_bytes"] / G > 80
+    # The mixture's extra compute has two causes: two experts per token, and each expert wider than the dense layer.
+    assert f"{14_336 / 11_008:.2f}" == "1.30"
+    assert r["cache_sizes"] == [384, 96]
+    assert 80 / 3 > 26                                                  # Qwen3-Next: 80B total, 3B active (derived ratio)
     print("lesson 6 ok")

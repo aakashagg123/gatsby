@@ -25,7 +25,7 @@
 </style>
 <div class="cn"><span class="cn-chip">Patches</span>
 <h4>A ViT reads an image as tokens</h4>
-<p class="cn-sub">ViT-B/16 at 224 pixels. Counts from cnns/code/lesson5_patches.py.</p>
+<p class="cn-sub">ViT-B/16, 224-pixel input, 16-pixel patches.</p>
 <div class="cn-row cn-c4"><div class="cn-card "><h5>Image</h5><p><span class="cn-mono">224 x 224 x 3</span></p></div><div class="cn-card cn-info"><h5>Patches</h5><p>16 x 16 pixels<br>14 x 14 = 196</p></div><div class="cn-card cn-info"><h5>Tokens</h5><p>196 + 1 class token<br>= 197, with positions</p></div><div class="cn-card cn-warn"><h5>Attention</h5><p>197 x 197 = 38,809<br>scores per head per layer</p></div></div>
 <div class="cn-arrow">↓</div>
 <div class="cn-row cn-c2"><div class="cn-card cn-warn"><h5>At 448 pixels</h5><p>785 tokens · 616,225 scores<br>about 15.9 times as many</p></div><div class="cn-card cn-ok"><h5>A conv layer at 448</h5><p>4 times the compute<br>same weights</p></div></div>

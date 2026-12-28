@@ -78,4 +78,12 @@ if __name__ == "__main__":
     assert r["numbers"] == r["formula"]
     assert r["slow_kv"] > 3 * r["fast_kv"]
     assert r["gpt2"] == 37_748_736 and r["big"] == 4 * 2 ** 30 and r["big_gqa"] == 2 ** 30
+    # Every number the lesson quotes, exactly as printed.
+    assert r["tokens"] == 16 and (r["slow_kv"], r["fast_kv"]) == (107_520, 15_360) and round(r["slow_kv"] / r["fast_kv"], 1) == 7.0
+    assert r["numbers"] == 960 == 2 * 2 * 16 * 15
+    assert round(mib(r["gpt2"])) == 36
+    (fd, wd, cd), (fg, wg, cg) = r["fit_dense"], r["fit_gqa"]
+    assert (fd, round(wd, 1), round(cd, 1)) == (16, 12.6, 4.0) and (fg, round(wg, 1), round(cg, 1)) == (68, 11.1, 1.0)
+    assert f"{80 - wd:.1f}" == "67.4" and f"{80 - wg:.1f}" == "68.9"   # memory left after the weights
+    assert fg / fd == 4.25                                           # "more than four times as many"
     print("lesson 5 ok")

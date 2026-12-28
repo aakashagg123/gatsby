@@ -3,25 +3,29 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Tensors — recap &amp; real-world examples — Tensors</title>
+<title>Tensors: recap and real-world examples — Tensors</title>
 </head>
 <body><header class="topbar">
-  <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>Tensors</span><em>a foundation module</em></a>
+  <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>Tensors</span><em>an ML foundations module</em></a>
   <nav class="topnav"><a class="Button" data-variant="ghost" data-color="secondary" data-size="sm" data-pill href="../index.html"><span class="ButtonInner">← All courses</span></a></nav>
 </header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink" href="what-a-tensor-is.html">1 · What a tensor is: shape, rank and dtype</a><a class="modlink" href="operations-and-broadcasting.html">2 · Operations and broadcasting</a><a class="modlink" href="matrix-multiplication.html">3 · Matrix multiplication: the workhorse</a><a class="modlink" href="batching-memory-and-precision.html">4 · Batching, memory and precision</a><a class="modlink" href="automatic-differentiation.html">5 · Automatic differentiation</a><a class="modlink active" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
   <div class="hero">
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Recap</span>
-    <h1>Tensors — recap &amp; real-world examples</h1>
+    <h1>Tensors: recap and real-world examples</h1>
   </div>
-  <div class="MarkdownContent"><h2 id="real-world-examples-war-stories">Real-world examples &amp; war stories</h2>
-<p>These are documented practices from the sources, not incidents. Where a story is invented to show a failure, it says so.</p>
-<p><strong>NumPy's own warning about broadcasting.</strong> The NumPy documentation praises broadcasting for vectorizing array operations "without making needless copies of data". It also says there are cases where broadcasting is a bad idea, because it leads to inefficient use of memory that slows computation. 🎯 <em>Takeaway:</em> the feature that makes code short can make a result much larger than you meant. Check the output shape of any operation that mixes a column and a row. This is <a href="operations-and-broadcasting.html">lesson 2</a>.</p>
-<p><strong>Why mixed-precision training keeps a float32 copy.</strong> The 2018 <em>Mixed Precision Training</em> paper trains with float16 for the forward and backward passes. It keeps a float32 master copy of the weights for the update, and it scales the loss so small gradients survive float16's limited range. 🎯 <em>Takeaway:</em> a smaller number format is a tradeoff with a known repair, not a free saving. Ask which parts of training stay in float32. This is <a href="batching-memory-and-precision.html">lesson 4</a>.</p>
-<p><strong>A format chosen for range.</strong> Google describes bfloat16 as a 16-bit format with the same dynamic range as float32, which it uses for its TPU hardware. A study by Kalamkar and colleagues found that training with bfloat16 matched float32 results without hyper-parameter changes. 🎯 <em>Takeaway:</em> two 16-bit formats are not interchangeable. One keeps precision, and the other keeps range. <a href="batching-memory-and-precision.html">Lesson 4</a> shows the difference in numbers.</p>
-<p><strong>Memory, counted by pile.</strong> The ZeRO paper starts from an accounting: for mixed-precision training with the Adam optimizer, each parameter needs 2 bytes for its float16 weight, 2 for its float16 gradient and 12 for optimizer state. Memory for the model state is therefore about 16 bytes per parameter, before activations. 🎯 <em>Takeaway:</em> the file size of a model understates what it takes to train it by a large factor. Ask for the budget by pile.</p>
-<p><strong>One input at a time is memory bound.</strong> NVIDIA's matrix multiplication guide notes that a matrix-vector product, where one of the sizes is 1, has an arithmetic intensity below 1 for numbers of 2 or 4 bytes. It is limited by memory, not compute. 🎯 <em>Takeaway:</em> serving single requests wastes most of a modern accelerator. Batching is the lever. This is <a href="matrix-multiplication.html">lesson 3</a>.</p>
-<p><strong>The loss that averaged over the wrong axis (an illustration).</strong> A team computes the squared error between predictions of shape <code>(n, 1)</code> and labels of shape <code>(n,)</code>. The code runs. The loss is 4.6 times the right value on the example data, and even a perfect model would score 0.295 under it, so progress is hidden. The story is invented, and the <a href="operations-and-broadcasting.html">numbers come from the lesson-2 code</a>. 🎯 <em>Takeaway:</em> a shape bug can look like a hard problem. Assert shapes, and test on a non-square input.</p>
-<p><strong>The layer that never trained (an illustration).</strong> A team copies a hidden layer's output out of the autograd graph. Training loss falls, because the output layer learns. The hidden layer's gradient is zero, so it cannot change. The story is invented, and the <a href="automatic-differentiation.html">numbers come from the lesson-5 code</a>. 🎯 <em>Takeaway:</em> log the gradient size per layer, and alarm on a zero.</p>
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: medium</em></p>
+<!-- voice: human -->
+
+<p>Suppose you have ten minutes before a planning review where someone will propose training a model on hardware you already own. What would you ask? This page collects the questions, with a documented case or a labelled illustration behind each one.</p>
+<h2 id="real-world-examples-and-war-stories">Real-world examples and war stories</h2>
+<p>The first five come from documentation and papers. The last two are invented to show a failure, and say so.</p>
+<p><strong>NumPy warns about its own feature.</strong> The NumPy documentation says broadcasting avoids needless copies and usually leads to efficient code. It also says there are cases where it is a bad idea, because it uses memory inefficiently and slows computation. So ask for the output shape of any operation that mixes a column and a row. <a href="operations-and-broadcasting.html">Lesson 2</a> shows one going wrong.</p>
+<p><strong>Sixteen bits with a safety net.</strong> The <em>Mixed Precision Training</em> paper runs the forward and backward passes in float16, keeps a float32 master copy of the weights, and scales the loss so small gradients survive. The authors note that not every network needs the master copy. Treat a smaller format as a tradeoff with known repairs, which <a href="batching-memory-and-precision.html">lesson 4</a> walks through.</p>
+<p><strong>A format chosen for range.</strong> Google's account of bfloat16 says it has the same dynamic range as float32. Kalamkar and colleagues emulated it across several kinds of model and matched their float32 results without changing hyper-parameters. Two 16-bit formats can behave quite differently, so ask which one you are getting.</p>
+<p><strong>Memory, counted by pile.</strong> The ZeRO authors count 16 bytes per parameter for mixed-precision training with the Adam optimizer, before activations. Their 1.5 billion parameter example needs at least 24 GB for that, against 3 GB for the float16 weights alone. Ask for the budget by pile, not the file size.</p>
+<p><strong>One input at a time.</strong> NVIDIA's matrix multiplication guide says a matrix-vector product is always memory limited. Serving requests one by one puts you in that case, and batching is the way out. <a href="matrix-multiplication.html">Lesson 3</a> works through the numbers.</p>
+<p><strong>The loss that rewarded a shrug (an illustration).</strong> A team subtracts labels of shape <code>(n,)</code> from predictions of shape <code>(n, 1)</code>. The code runs, and on our invented data a model that gives everyone the same guess scores better than a perfect one. The <a href="operations-and-broadcasting.html">numbers come from the lesson 2 code</a>.</p>
+<p><strong>The layer that never trained (an illustration).</strong> A team takes a hidden layer's output out of the gradient graph. On our invented data the loss still falls from 0.816 to 0.396, close to the 0.385 of the intact network, while the hidden weights never change. The <a href="automatic-differentiation.html">numbers come from the lesson 5 code</a>.</p>
 <h2 id="module-recap">Module recap</h2>
 <table>
 <thead>
@@ -34,104 +38,101 @@
 <tbody>
 <tr>
 <td><a href="what-a-tensor-is.html">What a tensor is</a></td>
-<td>A tensor is a grid of numbers with a shape. Size times bytes per number is its memory.</td>
-<td>What are the shapes and dtypes of our biggest tensors, and what do they cost in bytes?</td>
+<td>A grid of numbers with a shape, and its memory is count times bytes.</td>
+<td>What are the shapes and dtypes of our biggest tensors?</td>
 </tr>
 <tr>
 <td><a href="operations-and-broadcasting.html">Operations and broadcasting</a></td>
-<td>Shapes line up from the right. A wrong axis can still be legal, and then the bug is silent.</td>
+<td>A wrong axis can still be legal.</td>
 <td>Which operations rely on broadcasting, and what test fails if an axis is wrong?</td>
 </tr>
 <tr>
 <td><a href="matrix-multiplication.html">Matrix multiplication</a></td>
-<td>A layer is one multiply and a bias. It costs 2 FLOPs per weight per input. A batch reuses the weights.</td>
-<td>What is our batch size, and how much of the hardware does it use?</td>
+<td>A batch reuses the weights it reads.</td>
+<td>What is our batch size, and what delay does it cost?</td>
 </tr>
 <tr>
 <td><a href="batching-memory-and-precision.html">Batching, memory and precision</a></td>
-<td>Training keeps weights, gradients, optimizer state and activations. Smaller formats trade range or precision for bytes.</td>
-<td>What is the memory budget by pile, and which format does each part use?</td>
+<td>Training keeps four piles of numbers.</td>
+<td>What is the budget by pile, and which format does each use?</td>
 </tr>
 <tr>
 <td><a href="automatic-differentiation.html">Automatic differentiation</a></td>
-<td>The library records the forward pass and replays it backward. It costs memory and fails quietly when the graph is cut.</td>
+<td>A cut graph can hide behind a falling loss.</td>
 <td>How do we know every parameter gets a gradient?</td>
 </tr>
 </tbody>
 </table>
-<p><strong>The through-line:</strong> a model is arithmetic on tensors, so most questions about it are counting questions. How many numbers? How many bytes each? How many multiplies? How many of them do we keep for the backward pass? Shape errors and graph errors do not crash. They produce a model that is wrong in a way no log shows. Counting, asserting shapes and checking gradients are the habits that catch them.</p>
+<p>The thread running through all five is that many questions about a model are counting questions. You count numbers, bytes, multiplications and what has to be kept for the backward pass. Some mistakes stop the program, and the expensive ones are those that don't, which is why shape checks and gradient checks belong in the code.</p>
 <blockquote>
-<p><strong>Walk-away question:</strong> <em>"For our biggest model: what are the shapes and formats of the large tensors, what is the memory budget by pile for training and for serving, what is the batch size and what does it buy, and how do we know every part of the model receives a gradient?"</em></p>
+<p><strong>Walk-away question:</strong> "For our biggest model, what are the shapes and formats of the large tensors, what is the memory budget for training and for serving, what batch size do we run, and how do we know every part receives a gradient?"</p>
 </blockquote>
-<p>If you can answer all four, you can steer the work. If not, you know which lesson to reread.</p>
 <h2 id="test-yourself">Test yourself</h2>
 <ol>
 <li>
-<p><strong>A batch of 16 images, 3 colour channels, 256 by 256 pixels, is stored as float32. How many bytes is it?</strong>
+<p><strong>A batch of 16 images with 3 colour channels, 256 by 256 pixels, is stored as float32. How much memory is that?</strong>
  <br />
-<details><summary>Answer</summary>Shape (16, 3, 256, 256) has 16 × 3 × 256 × 256 = 3,145,728 numbers. At 4 bytes each that is 12,582,912 bytes, which is 12 MiB. At float16 it is 6 MiB. (<a href="what-a-tensor-is.html">Lesson 1</a>)</details></p>
+<details><summary>Answer</summary>16 × 3 × 256 × 256 = 3,145,728 numbers. At 4 bytes each that is 12,582,912 bytes, or 12 MiB, and float16 would take 6 MiB. (<a href="what-a-tensor-is.html">Lesson 1</a>)</details></p>
 </li>
 <li>
-<p><strong>What is the difference between reshaping a tensor and copying it?</strong>
+<p><strong>A cleanup step reshapes an array and then overwrites some values. Why might the original change too?</strong>
  <br />
-<details><summary>Answer</summary>A reshape is a view when the layout allows it. It reads the same flat list of numbers with a new shape and strides, so it copies nothing, and a change through one name shows in the other. If the layout does not allow it, the library makes a copy. A copy duplicates the numbers. (<a href="what-a-tensor-is.html">Lesson 1</a>)</details></p>
+<details><summary>Answer</summary>A reshape returns a view where it can, and a view shares the data. If the step needs its own data, it has to copy. (<a href="what-a-tensor-is.html">Lesson 1</a>)</details></p>
 </li>
 <li>
-<p><strong>State the broadcasting rule.</strong>
+<p><strong>Predictions of shape (n, 1) are compared with labels of shape (n,). What shape results, and what does it do to a squared-error loss?</strong>
  <br />
-<details><summary>Answer</summary>Line the shapes up from the right. Each pair of sizes must be equal, or one must be 1, or one must be missing. The result takes the larger size. If any pair fails, the operation raises an error. (<a href="operations-and-broadcasting.html">Lesson 2</a>)</details></p>
+<details><summary>Answer</summary>The result is (n, n), so each prediction is compared with every label. The loss is wrong and memory grows with n squared. Reshape the predictions to (n,). (<a href="operations-and-broadcasting.html">Lesson 2</a>)</details></p>
 </li>
 <li>
-<p><strong>Predictions of shape (n, 1) are subtracted from labels of shape (n,). What shape results, and why is that a problem?</strong>
+<p><strong>Your tests use a 4 by 4 input and pass. Why is that weak evidence for the axis choice?</strong>
  <br />
-<details><summary>Answer</summary>The result is (n, n). Each prediction is compared with every label. A loss averaged over it is wrong, and memory grows with n squared. Reshape the predictions to (n,) first. (<a href="operations-and-broadcasting.html">Lesson 2</a>)</details></p>
+<details><summary>Answer</summary>On a square input, a mean over rows and a mean over columns have the same shape, so the wrong axis is also legal. Use a non-square input. (<a href="operations-and-broadcasting.html">Lesson 2</a>)</details></p>
 </li>
 <li>
-<p><strong>Why does a shape bug often hide on a square table?</strong>
+<p><strong>How many FLOPs does the multiply in a 4,096-by-4,096 layer need for a batch of 8?</strong>
  <br />
-<details><summary>Answer</summary>On a 4 by 4 table, a mean over rows and a mean over columns both have shape (4,). Subtracting either is legal, so a wrong axis raises no error. On a 5 by 4 table the same slip fails. Test with non-square inputs. (<a href="operations-and-broadcasting.html">Lesson 2</a>)</details></p>
+<details><summary>Answer</summary>2 × 8 × 4,096 × 4,096 = 268,435,456, about 0.27 billion. (<a href="matrix-multiplication.html">Lesson 3</a>)</details></p>
 </li>
 <li>
-<p><strong>How many FLOPs does a layer with 4,096 inputs and 4,096 outputs need for a batch of 8?</strong>
+<p><strong>Your team proposes a batch of 8 to fix low GPU use. What would you ask next?</strong>
  <br />
-<details><summary>Answer</summary>2 × 8 × 4,096 × 4,096 = 268,435,456 FLOPs, about 0.27 billion. That is two FLOPs per weight per input. (<a href="matrix-multiplication.html">Lesson 3</a>)</details></p>
+<details><summary>Answer</summary>How the arithmetic intensity at that batch compares with the hardware's ratio, and how much delay a larger batch would add. In the invented layer of lesson 3, a batch of 8 is still memory limited by the guide's V100 ratio. (<a href="matrix-multiplication.html">Lesson 3</a>)</details></p>
 </li>
 <li>
-<p><strong>Why is one batched multiply cheaper than many single-input multiplies, if the FLOPs are the same?</strong>
+<p><strong>About how much memory does the training state of a 1.5 billion parameter model take in mixed precision with Adam?</strong>
  <br />
-<details><summary>Answer</summary>The weights are read from memory once for the whole batch, not once per input. The FLOPs per byte moved go up, so the hardware spends less time waiting on memory. A single input has an intensity below 1, so it is memory limited. (<a href="matrix-multiplication.html">Lesson 3</a>)</details></p>
+<details><summary>Answer</summary>16 bytes per parameter gives 24 billion bytes, about 22.4 GiB, before activations. (<a href="batching-memory-and-precision.html">Lesson 4</a>)</details></p>
 </li>
 <li>
-<p><strong>A 1.5 billion parameter model is trained in mixed precision with Adam. About how much memory does the model state take?</strong>
+<p><strong>Training runs out of memory only on long inputs. Which pile is the first suspect, and what are two remedies?</strong>
  <br />
-<details><summary>Answer</summary>About 16 bytes per parameter: 2 for the float16 weight, 2 for the float16 gradient and 12 for optimizer state. That is about 24 GB, before activations. The weights alone at float16 are 3 GB. (<a href="batching-memory-and-precision.html">Lesson 4</a>)</details></p>
+<details><summary>Answer</summary>Activations, which grow with input length and batch size. You can cut the batch, or recompute some activations in the backward pass at extra compute cost. (<a href="batching-memory-and-precision.html">Lesson 4</a>)</details></p>
 </li>
 <li>
-<p><strong>Which memory pile grows with the batch size, and which do not?</strong>
+<p><strong>float16 or bfloat16: which has float32's range, and which is finer near 1.0?</strong>
  <br />
-<details><summary>Answer</summary>Activations grow with the batch. Weights, gradients and optimizer state depend on the number of parameters only. Halving the batch frees activation memory and leaves the other three unchanged. (<a href="batching-memory-and-precision.html">Lesson 4</a>)</details></p>
+<details><summary>Answer</summary>bfloat16 has about float32's range. float16 has the finer step near 1.0 and a much smaller range, which is why Google says it typically needs loss scaling. (<a href="batching-memory-and-precision.html">Lesson 4</a>)</details></p>
 </li>
 <li>
-<p><strong>How do float16 and bfloat16 differ, and what goes wrong with float16 in training?</strong>
-    <details><summary>Answer</summary>float16 has 5 exponent bits and 10 fraction bits: a small range and more precision. bfloat16 has 8 exponent bits and 7 fraction bits: the range of float32 and less precision. In float16, values above 65,504 overflow and tiny values round to zero, so gradients vanish. Loss scaling and a float32 master copy of the weights are the usual repairs. (<a href="batching-memory-and-precision.html">Lesson 4</a>)</details></p>
+<p><strong>Training loss is falling, but one layer's gradient is zero at every step. What do you suspect?</strong>
+    <details><summary>Answer</summary>A likely cause is that the graph is cut after that layer, for example by a detached value. Layers after the cut still learn, so the loss can fall. (<a href="automatic-differentiation.html">Lesson 5</a>)</details></p>
 </li>
-<li><strong>What does automatic differentiation record, and what does the backward pass do?</strong>
-    <details><summary>Answer</summary>It records each operation during the forward pass, and saves the values the backward rules will need. The backward pass starts at the loss with a gradient of 1 and passes gradients back through the operations in reverse order, using one small rule per operation. (<a href="automatic-differentiation.html">Lesson 5</a>)</details></li>
-<li><strong>Training loss falls, but one layer's gradient is exactly zero at every step. What is the likely cause?</strong>
-    <details><summary>Answer</summary>The autograd graph is cut before that layer, for example by copying a value out of the graph. The layers after the cut learn, so the loss falls. The layers before it never change. Log the gradient size per layer and alarm on a zero. (<a href="automatic-differentiation.html">Lesson 5</a>)</details></li>
 </ol>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>NumPy documentation, <a href="https://numpy.org/doc/stable/user/basics.broadcasting.html">Broadcasting</a>: vectorizing "without making needless copies of data", and the warning that broadcasting can lead to inefficient use of memory. Read from the documentation source on GitHub, 2026-10.</li>
-<li>Micikevicius et al., <em>Mixed Precision Training</em>, ICLR 2018 (<a href="https://arxiv.org/abs/1710.03740">arxiv.org/abs/1710.03740</a>): float16 forward and backward passes, a float32 master copy of the weights, and loss scaling. Checked through search-result excerpts, 2026-10.</li>
-<li>Google Cloud, <a href="https://cloud.google.com/blog/products/ai-machine-learning/bfloat16-the-secret-to-high-performance-on-cloud-tpus">bfloat16: the secret to high performance on Cloud TPUs</a>, and Kalamkar et al., <em>A Study of BFLOAT16 for Deep Learning Training</em>, 2019 (<a href="https://arxiv.org/abs/1905.12322">arxiv.org/abs/1905.12322</a>): range equal to float32, and training that matched float32 without hyper-parameter changes. Checked through search-result excerpts, 2026-10.</li>
-<li>Rajbhandari et al., <em>ZeRO: Memory Optimizations Toward Training Trillion Parameter Models</em>, 2020 (<a href="https://arxiv.org/abs/1910.02054">arxiv.org/abs/1910.02054</a>): the 2 + 2 + 12 byte accounting for mixed-precision Adam. Checked through search-result excerpts, 2026-10.</li>
-<li>NVIDIA, <a href="https://docs.nvidia.com/deeplearning/performance/dl-performance-matrix-multiplication/index.html">Matrix Multiplication Background User's Guide</a>: matrix-vector products always have an arithmetic intensity below 1. Checked through search-result excerpts, 2026-10.</li>
-<li>The two illustrations are invented. All figures from the example data come from <code>tensors/code/</code>.</li>
+<li>NumPy v2.5 manual, <a href="https://numpy.org/doc/stable/user/basics.broadcasting.html">Broadcasting</a>, as of 2026-12-26: the introduction, on avoiding needless copies and on cases where broadcasting uses memory inefficiently.</li>
+<li>Micikevicius et al., <a href="https://arxiv.org/abs/1710.03740"><em>Mixed Precision Training</em></a>, ICLR 2018, as of 2026-12-26: sections 3.1 and 3.2, the float32 master copy, that not every network needs it, and loss scaling.</li>
+<li>Google Cloud, <a href="https://cloud.google.com/blog/products/ai-machine-learning/bfloat16-the-secret-to-high-performance-on-cloud-tpus">BFloat16: The secret to high performance on Cloud TPUs</a>, 2019, as of 2026-12-26: the same dynamic range as FP32.</li>
+<li>Kalamkar et al., <a href="https://arxiv.org/abs/1905.12322"><em>A Study of BFLOAT16 for Deep Learning Training</em></a>, 2019, as of 2026-12-26: abstract, emulated bfloat16 matching float32 results with no hyper-parameter changes.</li>
+<li>Rajbhandari et al., <a href="https://arxiv.org/abs/1910.02054"><em>ZeRO: Memory Optimizations Toward Training Trillion Parameter Models</em></a>, arXiv version 3, 2020, as of 2026-12-26: section 3.1, 16 bytes per parameter and the 24 GB and 3 GB figures.</li>
+<li>NVIDIA, <a href="https://docs.nvidia.com/deeplearning/performance/dl-performance-matrix-multiplication/index.html">Matrix Multiplication Background User's Guide</a>, as of 2026-12-26: section 2, matrix-vector products are always memory limited.</li>
+<li>The illustrations and test questions are invented. Their figures come from <code>tensors/code/</code>.</li>
 </ul>
-<hr /></div>
-  <div class="pagenav"><a class="navcard prev" href="automatic-differentiation.html"><span class="lbl">← Previous</span><span class="ttl">Automatic differentiation</span></a><span></span></div><footer class="foot"><strong>Core insight:</strong> A model is arithmetic on tensors, so most questions about it are counting questions, and shape errors fail silently instead of crashing.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#real-world-examples-war-stories">Real-world examples &amp;amp; war stories</a><a class="h2" href="#module-recap">Module recap</a><a class="h2" href="#test-yourself">Test yourself</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+<hr />
+<p>Back to <a href="index.html">module overview</a></p></div>
+  <div class="pagenav"><a class="navcard prev" href="automatic-differentiation.html"><span class="lbl">← Previous</span><span class="ttl">Automatic differentiation</span></a><span></span></div><footer class="foot"><strong>Core insight:</strong> A model is arithmetic on tensors, so many questions about it are counting questions, and some shape errors run without any error message.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#real-world-examples-and-war-stories">Real-world examples and war stories</a><a class="h2" href="#module-recap">Module recap</a><a class="h2" href="#test-yourself">Test yourself</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');

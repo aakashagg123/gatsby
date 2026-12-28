@@ -33,6 +33,6 @@
     <div class="dgm-pc-c dgm-pc-caution"><h5>8,192 tokens</h5><span class="dgm-pc-t">67 million pairs</span><p>64 times more than the baseline.</p></div>
     <div class="dgm-pc-c dgm-pc-danger"><h5>131,072 tokens</h5><span class="dgm-pc-t">17 billion pairs</span><p>16,384 times more than the baseline.</p></div>
   </div>
-  <div class="dgm-pc-note"><b>Crossover:</b> attention costs 2n²d, and projections plus feed-forward cost 12nd². They are equal at n = 6 × d_model. For d_model = 4,096 that is 24,576 tokens.</div>
+  <div class="dgm-pc-note"><b>Crossover:</b> attention costs 2n²d, and projections plus feed-forward cost 12nd². They are equal at n = 6 × d_model, a simplification that assumes a feed-forward width of 4 × d_model and no saving from the mask. For d_model = 4,096 that is 24,576 tokens.</div>
   <p class="dgm-pc-foot">Tiled attention saves memory. The compute still grows with the square.</p>
 </div>

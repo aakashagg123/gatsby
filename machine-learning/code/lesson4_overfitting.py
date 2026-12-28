@@ -5,6 +5,8 @@ Chart 2 (learning curve): with more training rows, the gap between the two score
 
 Run: python3 lesson4_overfitting.py
 """
+import math
+
 from data import make_customers
 from lesson1_rules_vs_learning import balanced_accuracy
 from tree import depth_of, grow, proba
@@ -39,11 +41,22 @@ def main():
     best_depth = max(complexity, key=lambda d: complexity[d][1])
     tree = grow(train[0], train[1], best_depth, min_leaf=1)
     final = scores(tree, cut, train, test)[1]
-    return complexity, curve, best_depth, final
+
+    # How noisy is a score on 1,500 rows? A rough standard error for the depth-4 validation score.
+    catch = [proba(tree, x) >= cut for x, y in zip(*valid) if y == 1]
+    leave = [proba(tree, x) < cut for x, y in zip(*valid) if y == 0]
+    r, s = sum(catch) / len(catch), sum(leave) / len(leave)
+    error = 0.5 * math.sqrt(r * (1 - r) / len(catch) + s * (1 - s) / len(leave))
+
+    # The fair comparison for chart 2: give the depth-4 tree the same 3,000 rows.
+    big = (rows[:3000], labels[:3000])
+    shallow = scores(grow(big[0], big[1], 4, min_leaf=1), sum(big[1]) / 3000, big, valid)
+    noise = dict(churners=len(catch), error=error, shallow_3000=shallow)
+    return complexity, curve, best_depth, final, noise
 
 
 if __name__ == "__main__":
-    complexity, curve, best_depth, final = main()
+    complexity, curve, best_depth, final, noise = main()
     print("depth  train  valid")
     for d, (a, b) in complexity.items():
         print(f"{d:5d}  {a:.3f}  {b:.3f}")
@@ -51,10 +64,17 @@ if __name__ == "__main__":
     for n, (a, b) in curve.items():
         print(f"{n:5d}  {a:.3f}  {b:.3f}  {a - b:.3f}")
     print(f"best depth on the validation rows: {best_depth}; score on the untouched test rows: {final:.3f}")
-    assert complexity[12][0] > 0.9                      # the deep tree nearly memorizes the 600 rows
-    assert complexity[12][1] < complexity[4][1]         # and does worse on rows it has not seen
-    assert best_depth in (3, 4, 6)
-    assert abs(final - complexity[best_depth][1]) < 0.05    # the test rows agree with validation
-    assert curve[50][0] - curve[50][1] > curve[3000][0] - curve[3000][1]   # the gap closes
-    assert curve[3000][1] > curve[50][1]
+    print(f"churners in validation {noise['churners']}, standard error {noise['error']:.3f}, "
+          f"depth 4 on 3,000 rows {noise['shallow_3000'][1]:.3f}")
+    # Every number quoted in lesson 4.
+    pct = lambda pair: tuple(round(100 * v, 1) for v in pair)
+    assert {d: pct(v) for d, v in complexity.items()} == {
+        1: (64.4, 60.8), 2: (67.7, 63.7), 3: (69.8, 63.9), 4: (74.5, 65.1),
+        6: (79.5, 63.7), 8: (83.7, 59.2), 12: (95.5, 54.2)}
+    assert best_depth == 4 and round(100 * final, 1) == 66.5
+    assert {n: pct(curve[n]) for n in (50, 200, 800, 1600, 3000)} == {
+        50: (100.0, 53.7), 200: (94.0, 55.3), 800: (88.3, 59.7), 1600: (81.9, 64.6), 3000: (76.3, 62.6)}
+    assert [round(100 * (curve[n][0] - curve[n][1]), 1) for n in (50, 200, 800, 1600, 3000)] == [46.3, 38.7, 28.6, 17.3, 13.7]
+    assert noise["churners"] == 270 and round(100 * noise["error"], 1) == 1.5
+    assert pct(noise["shallow_3000"]) == (69.3, 66.7)
     print("lesson 4 ok")

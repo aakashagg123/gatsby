@@ -2,27 +2,15 @@
 
 *Part of [Tensors for the product and technology leader](./README.md)*
 
-*Last reviewed: 2026-10 · Volatility: medium*
+*Last reviewed: 2026-12 · Volatility: medium*
 
-## TL;DR
+<!-- voice: human -->
 
-Will it fit? That question is answered by counting tensors. Training keeps four kinds of numbers on the device: the **weights**, the **gradients**, the **optimizer state** and the **activations**. The first three scale with the number of parameters. The last scales with the batch.
+Say a team wants to fine-tune a model they already serve comfortably on one machine. Someone looks at the size of the weights file, sees that it fits with plenty of room, and books the same hardware for training. The first run stops with an out-of-memory error. Where did the memory go?
 
-With the Adam optimizer, a common setup needs about 16 bytes per parameter for the first three. A model with 1.5 billion parameters needs about 24 gigabytes (GB) before it stores a single activation. Serving the same model in float16 needs the weights, about 3 GB, plus the cache for each request.
+Training keeps far more on the chip than serving does. If you can name the parts and roughly size each one, you can catch this in a planning meeting instead of in a failed run.
 
-The number format is the other lever. float16 and bfloat16 use half the bytes of float32. They cannot store every number float32 can. float16 cannot hold values above 65,504 and loses very small numbers. bfloat16 keeps float32's range and gives up precision. These limits are why training keeps a float32 copy of the weights.
-
-> 🎯 **For the product leader**
->
-> **Why it matters** — Memory decides what hardware a project needs, and so what it costs. A model that serves on one device may need many to train. The difference is the gradient, the optimizer state and the activations.
->
-> **What it changes in your decisions** — You ask for a memory budget by part, not a single "model size". You see that a request to train, to fine-tune or to serve is three different memory problems. You expect a number-format choice to be tested on quality, not assumed.
->
-> **Ask your eng team** — *"What is the memory budget for training, split into weights, gradients, optimizer state and activations, and which number format does each part use?"*
->
-> **Risk if ignored** — A plan that sizes hardware from the model's file size and finds, in the first run, that training needs about four times a float32 file, or eight times a float16 file, before activations. Or a switch to a smaller format that quietly degrades the model.
-
-## The mental model: four piles of numbers
+## Four piles of numbers
 
 ```mermaid
 flowchart TB
@@ -36,146 +24,130 @@ flowchart TB
   A --> T
 ```
 
-Three piles grow with the model. One grows with the batch. When memory runs out, you can shrink the batch, shrink the numbers or spread the piles over more devices. You cannot shrink a pile that is not the problem.
+- **Weights** are the model's parameters, one number each.
+- **Gradients** say how to nudge each weight, so there is one per parameter. [Automatic differentiation](./automatic-differentiation.md) produces them.
+- **Optimizer state** is what the update rule remembers between steps. Momentum keeps one extra number per parameter, and Adam, a common optimizer, keeps two.
+- **Activations** are each layer's intermediate results, saved so the backward pass can use them. They grow with the batch size and the length of the input.
 
-## Mechanics
+The first three grow with the size of the model, and the fourth grows with what you feed it. When memory runs out, you can shrink the batch, shrink the numbers or spread the piles over more devices, and each remedy touches different piles.
 
-### What training keeps
+Serving needs the weights plus working memory for each request, including [the cache that grows with context](../content/01-inference-internals/kv-cache-management.md). It has no gradients and no optimizer state.
 
-- **Weights.** The parameters. One number each.
-- **Gradients.** One number per parameter, from [automatic differentiation](./automatic-differentiation.md). Gradient descent needs them for the update.
-- **Optimizer state.** Plain gradient descent keeps nothing extra. Momentum keeps one number per parameter. Adam keeps two: a running average of the gradient and of its square.
-- **Activations.** The outputs of each layer, kept so the backward pass can use them. PyTorch's documentation says some operations "need intermediary results to be saved during the forward pass in order to execute the backward pass". These grow with the batch size, the layer count and the width.
+## Bytes per parameter
 
-### Bytes per parameter
+The authors of ZeRO, a method for spreading training memory across devices, give a clear accounting. In mixed-precision training with Adam, weights and gradients are held in 16-bit floating point (float16), at 2 bytes each. The optimizer state takes another 12 bytes per parameter: a 32-bit copy of the weights and Adam's two 32-bit numbers. The total is 16 bytes per parameter.
 
-The ZeRO paper counts the memory for mixed-precision training with Adam. The weights and gradients are kept in float16, which is 2 + 2 bytes. The optimizer state is 12 bytes per parameter: a float32 copy of the weights, plus Adam's two float32 numbers. The total is 16 bytes per parameter.
+Their example is GPT-2 with 1.5 billion parameters, which needs at least 24 GB (gigabytes, here billions of bytes) for those three piles, about 22.4 GiB, against 3 GB for the float16 weights alone. Activations come on top. The same paper reports that training this model at a sequence length of 1K and a batch of 32 takes about 60 GB of activations, roughly 56 GiB.
 
-Plain float32 training with Adam also comes to 16 bytes: 4 for the weights, 4 for the gradients and 8 for Adam's two numbers. Mixed precision does not shrink these piles. It speeds up the arithmetic and cuts activation memory, since activations are kept in half the bytes.
+So activations can be the biggest pile. **Activation checkpointing** trades compute for memory by recomputing some results during the backward pass. The ZeRO paper puts the cost at 33% recomputation and says it would bring that example down to about 8 GB, roughly 7.5 GiB.
 
-### Inference is smaller
+## Smaller numbers, and what they give up
 
-Serving a model needs the weights, in whatever format you chose, plus the cache for the request. There is no gradient and no optimizer state. [Quantization formats](../content/01-inference-internals/quantization-formats.md) and [KV cache management](../content/01-inference-internals/kv-cache-management.md) cover serving in depth.
+```text
+format     bits   exponent   fraction   largest value    smallest step near 1.0
+float32     32       8          23       about 3.4e38        about 1.2e-7
+float16     16       5          10       65,504              about 9.8e-4
+bfloat16    16       8           7       about 3.4e38        about 7.8e-3
+```
 
-### Number formats
+The exponent bits set how large and how small a number can be, while the fraction bits set how finely you can tell two numbers apart. **float16** has a narrow range. **bfloat16** keeps float32's exponent size, so it has about the same range, and pays for it with coarser steps.
 
-| Format | Bits | Exponent bits | Fraction bits | Largest value | Smallest step near 1.0 |
-| --- | --- | --- | --- | --- | --- |
-| float32 | 32 | 8 | 23 | about 3.4e38 | about 1.2e−7 |
-| float16 | 16 | 5 | 10 | 65,504 | about 9.8e−4 |
-| bfloat16 | 16 | 8 | 7 | about 3.4e38 | about 7.8e−3 |
+Coarse steps matter because a training update can be tiny next to the weight it changes. Add 0.0001 to 1.0 in either 16-bit format and you get 1.0 back. The Mixed Precision Training paper, by researchers at Baidu and NVIDIA, keeps a float32 **master copy** of the weights for this reason. It notes that not every network needs one, though a number do.
 
-The exponent bits set the range. The fraction bits set the precision. bfloat16 keeps float32's exponent, so it has the same range, and keeps only 7 fraction bits. Google describes it as having the same dynamic range as float32, and builds it into its tensor processing units (TPUs). float16 has a small range and more precision.
+Narrow range matters because gradients can be very small. The same paper says any value smaller than 2⁻²⁴, about 6 × 10⁻⁸, becomes zero in float16. **Loss scaling** multiplies the loss by a constant before the backward pass, which lifts every gradient, and divides it out before the update.
 
-Two failures follow, both from float16. A number too large for float16 overflows. Round-to-nearest sends values up to about 65,519 back to 65,504, and larger ones to infinity. A very small number rounds to zero. The smallest positive float16 number is about 6 × 10⁻⁸.
+Two sources suggest bfloat16 can skip that step. Google's account of its tensor processing units (TPUs) says bfloat16 comes close to being a drop-in replacement for float32, without the loss scaling that float16 typically needs. Kalamkar and colleagues, emulating bfloat16 across image, speech, language and recommendation models, matched their float32 results with no changes to hyper-parameters. Those are their workloads, so test yours.
 
-### Why training keeps a float32 copy
+## Worked example: will the fine-tune fit?
 
-A weight update is often tiny next to the weight. Add 0.0001 to 1.0 in float16. The smallest step near 1.0 is about 0.001, so the sum rounds back to 1.0. The update vanishes. The mixed precision paper keeps a float32 master copy of the weights for this reason. Each step updates the master copy, then makes a float16 copy for the next forward and backward pass.
+*This example is invented. The device, the models and the batch are made up, and `tensors/code/lesson4_memory.py` asserts every number.*
 
-Gradients can vanish too. Many gradients are small. In float16, a gradient smaller than the smallest float16 number, about 6 × 10⁻⁸, is lost. Values below half of it round to zero. **Loss scaling** multiplies the loss by a constant before the backward pass, which scales every gradient up. The gradients are divided by the same constant before the update. This is also from the mixed precision paper.
+**A 1.5 billion parameter model.** We size the three fixed piles under four setups.
 
-## Tradeoffs and decisions
+| Training setup | Bytes per parameter | Memory |
+| --- | --- | --- |
+| float32 + plain gradient descent | 8 | 11.2 GiB |
+| float32 + momentum | 12 | 16.8 GiB |
+| float32 + Adam | 16 | 22.4 GiB |
+| mixed precision + Adam | 16 | 22.4 GiB |
 
-- **Batch size vs. memory.** A bigger batch uses the hardware better and costs activation memory. The batch you can afford is whatever is left after the three fixed piles.
-- **Precision vs. quality.** Smaller formats save bytes and bandwidth and can hurt quality. Test on your task.
-- **float16 vs. bfloat16.** float16 has more precision and a small range, so it needs loss scaling. bfloat16 has float32's range and less precision. Kalamkar and colleagues found bfloat16 training matched float32 without hyper-parameter changes in their study.
-- **Spread vs. squeeze.** More devices hold more of each pile. Compression keeps the piles on fewer devices. Each costs something else.
-- **Train vs. serve.** Plan the two separately. They need different memory.
+The last two rows surprise people. By this count, mixed precision does not shrink the model's training state, because the float32 master copy takes back what the 16-bit copies saved. Its gains are faster arithmetic and smaller activations. Serving the same model in float16 takes about 2.8 GiB of weights.
 
-## Failure modes
+**A 7 billion parameter model.** Serving needs about 13.0 GiB of float16 weights. Training with mixed precision and Adam needs 104.3 GiB before any activations, so it can't fit on one of our invented 80 GiB devices.
 
-- **Sizing training from the file size.** The weights are one pile of four.
-- **An out-of-memory error on the largest input.** Activations grew with the batch and the length.
-- **A format that overflows.** A value of about 65,520 or more in float16 becomes infinity.
-- **Vanishing gradients in float16.** Training stalls with no error. Loss scaling is the usual fix.
-- **A stalled update.** Small updates round away. The weights never change.
-- **A format change judged on speed alone.** Quality is checked later, or never.
+**The largest batch.** A 1 billion parameter model has 14.9 GiB of state, which leaves 65.1 GiB on the 80 GiB device. Our invented activation model has 32 layers, 2,048 tokens, width 4,096 and one float16 output saved per layer, which is 0.5 GiB per sample. The largest batch is 130. Halve the activations per sample and it rises to 260, while the state stays put. Real networks save more than one tensor per layer, so treat 130 as a ceiling.
 
-## Under the hood
+**The formats.** The code rounds numbers into each format.
 
-The file is `tensors/code/lesson4_memory.py`. Part A is a calculator for the piles.
+| Test | float16 | bfloat16 | float32 |
+| --- | --- | --- | --- |
+| Store 70,000 | infinity | 70,144 | 70,000 |
+| Store 10⁻⁸ | 0 | about 1.0012 × 10⁻⁸ | about 10⁻⁸ |
+| Add 0.0001 to 1.0, 10,000 times | 1.0 | 1.0 | 2.0002 |
+
+The exact sum in the last row is 2.0, so float32 drifts a little while the 16-bit formats never move. Loss scaling rescues the second row: multiply 10⁻⁸ by 1,024, store it in float16, divide it back, and you get about 1.0012 × 10⁻⁸.
+
+## What you trade
+
+A bigger batch uses the hardware better and takes activation memory, so the batch you can afford is whatever the fixed piles leave behind. Checkpointing buys memory with compute time. Spreading the piles over more devices buys capacity with hardware cost and communication between devices.
+
+A smaller format saves bytes and bandwidth and can change quality. Would you accept a format change that nobody had scored against your own evaluation set?
+
+## Where it goes wrong
+
+- **Sizing training from the weights file:** the weights are one pile of four.
+- **A crash on the longest input:** activations grew with length and batch.
+- **Infinity in float16:** a value far above 65,504 overflows.
+- **A stalled weight:** small updates round away in a 16-bit copy, with no error raised.
+- **A format chosen on speed alone:** quality gets checked late, or not at all.
+
+## Run it yourself
+
+The memory calculator in `tensors/code/lesson4_memory.py` is a table and one line.
 
 ```python
 SCHEMES = {
     "fp32 + SGD":            {"weights": 4, "gradients": 4},
     "fp32 + SGD momentum":   {"weights": 4, "gradients": 4, "momentum": 4},
     "fp32 + Adam":           {"weights": 4, "gradients": 4, "adam_m": 4, "adam_v": 4},
-    "mixed precision + Adam": {"weights fp16": 2, "gradients fp16": 2, "master weights fp32": 4,
-                               "adam_m": 4, "adam_v": 4},
+    "mixed precision + Adam": {"weights fp16": 2, "gradients fp16": 2, "master weights fp32": 4, "adam_m": 4, "adam_v": 4},
 }
 
 def state_bytes(params, scheme):
     return params * sum(SCHEMES[scheme].values())
 ```
 
-Part B rounds numbers to each format with the standard library. float16 and float32 use `struct`. bfloat16 is the top 16 bits of a float32, rounded.
+The same file rounds numbers with the standard library. bfloat16 is the top half of a float32, rounded.
 
 ```python
 def round_bf16(x):
     bits = struct.unpack("<I", struct.pack("<f", x))[0]
-    bits += 0x7FFF + ((bits >> 16) & 1)          # round to nearest, ties to even
+    bits += 0x7FFF + ((bits >> 16) & 1)            # round to nearest, ties to even
     return struct.unpack("<f", struct.pack("<I", bits & 0xFFFF0000))[0]
 ```
 
-Habits to adopt:
+## What to do next
 
-- **Budget by pile.** Write weights, gradients, optimizer state and activations as four lines.
-- **Size for the worst input.** Activations scale with batch and length.
-- **Test a format change on quality**, not only on speed and memory.
-- **Log the dtype** of every large tensor.
-
-## Worked example: a 1.5 billion parameter model, then a 7 billion one
-
-*This example is invented. Sizes are in decimal gigabytes. The code is in `tensors/code/lesson4_memory.py`.*
-
-**Model state for 1.5 billion parameters.**
-
-| Training setup | Bytes per parameter | Memory |
-| --- | --- | --- |
-| float32 + SGD | 8 | 12 GB |
-| float32 + SGD with momentum | 12 | 18 GB |
-| float32 + Adam | 16 | 24 GB |
-| mixed precision + Adam | 16 | 24 GB |
-
-The weights alone at float16 are 3 GB. Training needs eight times that. The last two rows show that mixed precision does not cut the state. Both come to 16 bytes per parameter.
-
-**A 7 billion parameter model.** Serving at float16 needs 14 GB for the weights. Training state with mixed precision and Adam is 112 GB, before any activations. The state alone exceeds an invented 80 GB device. Training this model needs the state spread over several devices.
-
-**Activations.** We use an invented model: 32 layers, 2,048 tokens and width 4,096, with one `(tokens, width)` output kept per layer in float16. That is 0.54 GB per sample. Real networks keep several tensors per layer, so this is a lower bound.
-
-**What fits.** A 1 billion parameter model on the 80 GB device has 16 GB of state. The rest, 64 GB, is for activations. At 0.54 GB per sample, the largest batch is 119. If a change halves the activation memory per sample, the batch doubles to 238. The state did not change.
-
-**Number formats.** The smallest step near 1.0 is about 1.2 × 10⁻⁷ in float32, 9.8 × 10⁻⁴ in float16 and 7.8 × 10⁻³ in bfloat16.
-- 65,504 is held exactly in float16. 70,000 overflows to infinity. bfloat16 holds 70,000 as 70,144.
-- 10⁻⁸ becomes 0 in float16. bfloat16 keeps it as 1.001 × 10⁻⁸.
-- Loss scaling works. Multiply 10⁻⁸ by 1,024, store it in float16, then divide. The result is 1.0012 × 10⁻⁸, within 0.2% of the original.
-- Adding 0.0001 to 1.0, ten thousand times, in float16 leaves 1.0. In float32 it reaches 2.0002. The exact sum is 2.0, so the extra 0.0002 is float32 rounding drift. This is the stalled update, and the reason for a float32 master copy.
-
-## Practitioner checklist
-
-- [ ] Do we have a memory budget by pile: weights, gradients, optimizer state, activations?
-- [ ] Is training sized separately from serving?
-- [ ] Do we size activations for the largest batch and the longest input?
-- [ ] Do we know the dtype of each large tensor?
-- [ ] Was any format change tested on task quality?
-- [ ] If we train in float16, do we use loss scaling and a float32 master copy?
+- [ ] Ask for the memory budget as separate lines: weights, gradients, optimizer state, activations.
+- [ ] Size training, fine-tuning and serving separately.
+- [ ] Size activations for your largest batch and longest input.
+- [ ] Ask which number format each pile uses, and whether a master copy and loss scaling are in place.
+- [ ] Require a quality score on your own task before any format change ships.
 
 ## Related lessons
 
-- [What a tensor is](./what-a-tensor-is.md) — bytes from shape and dtype.
-- [Matrix multiplication](./matrix-multiplication.md) — what the batch buys in speed.
-- [Automatic differentiation](./automatic-differentiation.md) — where the gradients and the saved activations come from.
-- [Quantization formats](../content/01-inference-internals/quantization-formats.md) — number formats for a served model.
-- [KV cache management](../content/01-inference-internals/kv-cache-management.md) — the serving cache that grows with context.
-- [Cost optimization](../cost-optimization/README.md) — what memory and compute cost over a model's life.
+- [What a tensor is](./what-a-tensor-is.md): bytes from shape and dtype.
+- [Matrix multiplication](./matrix-multiplication.md): what the batch buys in speed.
+- [Automatic differentiation](./automatic-differentiation.md): where gradients and saved activations come from.
+- [Quantization formats](../content/01-inference-internals/quantization-formats.md): number formats for a served model.
+- [KV cache management](../content/01-inference-internals/kv-cache-management.md): the serving cache that grows with context.
+- [Cost optimization](../cost-optimization/README.md): what memory and compute cost over a model's life.
 
 ## Sources
 
-- Rajbhandari, Rasley, Ruwase and He, *ZeRO: Memory Optimizations Toward Training Trillion Parameter Models*, SC20 (2020) ([arxiv.org/abs/1910.02054](https://arxiv.org/abs/1910.02054)): the memory accounting for mixed-precision Adam training, with 2 + 2 bytes for the float16 weights and gradients and `K = 12` bytes of optimizer state per parameter. The 24 GB figure for 1.5 billion parameters is this lesson's own arithmetic (16 bytes × 1.5 billion). Checked through search-result excerpts, 2026-10.
-- Micikevicius et al., *Mixed Precision Training*, International Conference on Learning Representations, 2018 ([arxiv.org/abs/1710.03740](https://arxiv.org/abs/1710.03740)): a float32 master copy of the weights, a float16 copy for the forward and backward passes, and loss scaling. Checked through search-result excerpts, 2026-10.
-- Kalamkar et al., *A Study of BFLOAT16 for Deep Learning Training*, 2019 ([arxiv.org/abs/1905.12322](https://arxiv.org/abs/1905.12322)): bfloat16 has the range of float32, and training matched float32 without hyper-parameter changes. Checked through search-result excerpts, 2026-10.
-- Google Cloud, [bfloat16: the secret to high performance on Cloud TPUs](https://cloud.google.com/blog/products/ai-machine-learning/bfloat16-the-secret-to-high-performance-on-cloud-tpus): bfloat16 as one sign bit, eight exponent bits and seven mantissa bits, with the same dynamic range as float32. Checked through search-result excerpts, 2026-10.
-- Institute of Electrical and Electronics Engineers (IEEE) 754-2008 binary16 (half precision): five exponent bits, ten stored fraction bits, largest finite value 65,504, smallest positive subnormal 2⁻²⁴. Checked through documentation that quotes the standard, 2026-10.
-- PyTorch documentation, [Autograd mechanics](https://pytorch.org/docs/stable/notes/autograd.html): "Some operations need intermediary results to be saved during the forward pass in order to execute the backward pass." Read from the documentation source on GitHub (release 2.5.0), 2026-10.
-- The 80 GB device, the 32-layer model and every figure are invented. They come from `tensors/code/lesson4_memory.py` and can be reproduced with it.
+- Rajbhandari, Rasley, Ruwase and He, [*ZeRO: Memory Optimizations Toward Training Trillion Parameter Models*](https://arxiv.org/abs/1910.02054), arXiv version 3, 2020, as of 2026-12-26: section 3.1, 16 bytes per parameter for mixed-precision Adam and the 1.5 billion parameter example (24 GB, against 3 GB of float16 parameters); section 3.2, about 60 GB of activations at sequence length 1K and batch 32, and checkpointing to about 8 GB at 33% recomputation.
+- Micikevicius et al., [*Mixed Precision Training*](https://arxiv.org/abs/1710.03740), International Conference on Learning Representations (ICLR) 2018, as of 2026-12-26: section 3.1, the float32 master copy, that not every network needs it, halved activation storage, and values smaller than 2⁻²⁴ becoming zero; section 3.2, loss scaling and 65,504 as the float16 maximum.
+- Kalamkar et al., [*A Study of BFLOAT16 for Deep Learning Training*](https://arxiv.org/abs/1905.12322), 2019, as of 2026-12-26: abstract and introduction, emulated bfloat16 matching float32 results across the studied workloads with no hyper-parameter changes.
+- Google Cloud, [BFloat16: The secret to high performance on Cloud TPUs](https://cloud.google.com/blog/products/ai-machine-learning/bfloat16-the-secret-to-high-performance-on-cloud-tpus), 2019, as of 2026-12-26: one sign, eight exponent and seven mantissa bits, the same dynamic range as FP32, and the comparison with FP16 loss scaling.
+- Python documentation, [struct: interpret bytes as packed binary data](https://docs.python.org/3/library/struct.html), as of 2026-12-26: the note on IEEE 754 half precision, with a 5-bit exponent and 10 explicitly stored fraction bits.
+- The 80 GiB device, the models, the activation shape and the computed values are invented and come from `tensors/code/lesson4_memory.py`. The GiB conversions of the paper's figures are our arithmetic.

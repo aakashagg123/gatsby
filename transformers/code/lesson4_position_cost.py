@@ -75,4 +75,13 @@ if __name__ == "__main__":
     assert attn == rest                                             # the two costs meet at 6 x d_model tokens
     assert r["below"][0] < r["below"][1] and r["above"][0] > r["above"][1]
     assert r["sizes"][1024] == 64 * 2 ** 20 and r["sizes"][8192] == 4 * 2 ** 30 and r["sizes"][131072] == 2 ** 40
+    # Every number the lesson quotes, exactly as printed.
+    assert b["none"] == 0.0 and round(b["learned"], 1) == 11.9
+    assert [round(x, 6) for x in (a, c, d)] == [-5.144915, -5.144915, -0.512778]
+    assert (attn, rest, n) == (36_864, 36_864, 48) and 12 * n * 8 ** 2 == rest and 2 * n ** 2 * 8 == attn
+    assert r["below"] == (9_216, 18_432) and r["above"] == (147_456, 73_728)
+    assert 6 * 4_096 == 24_576                                       # the crossover for a hidden size of 4,096
+    pairs = {k: k * k for k in (1024, 8192, 131072)}
+    assert pairs == {1024: 1_048_576, 8192: 67_108_864, 131072: 17_179_869_184}
+    assert pairs[8192] // pairs[1024] == 64 and pairs[131072] // pairs[1024] == 16_384
     print("lesson 4 ok")

@@ -1,5 +1,5 @@
-"""Lesson 2: operations and broadcasting. Most framework bugs are shape bugs, and the worst
-ones run without an error.
+"""Lesson 2: operations and broadcasting. Some shape bugs stop the program with an
+error, and the worse ones run without one.
 
 Run: python3 lesson2_broadcasting.py
 """
@@ -50,6 +50,11 @@ def main():
     perfect_wrong_loss = (perfect_wrong * perfect_wrong).mean()
     right_loss = (right_diff * right_diff).mean()
 
+    # Under the wrong shape, predicting the leave rate for everyone beats a perfect model.
+    rate = sum(labels[:n]) / n
+    flat_guess = Tensor.full((n, 1), rate) - y
+    flat_wrong_loss = (flat_guess * flat_guess).mean()
+
     # A shape that cannot work is refused, which is the good case.
     try:
         Tensor.full((3,)) + Tensor.full((4,))
@@ -59,7 +64,7 @@ def main():
     return dict(rule=rule, shape=centered.shape, after=after.data, strides=stretched_strides,
                 row_means_right=row_means_right, row_means_wrong=row_means_wrong,
                 taller_failed=taller_failed, wrong_shape=wrong_diff.shape, right_shape=right_diff.shape,
-                wrong_loss=wrong_loss, right_loss=right_loss, perfect_wrong_loss=perfect_wrong_loss, refused=refused, n=n)
+                flat_wrong_loss=flat_wrong_loss, rate=rate, leavers=int(sum(labels[:n])), wrong_loss=wrong_loss, right_loss=right_loss, perfect_wrong_loss=perfect_wrong_loss, refused=refused, n=n)
 
 
 if __name__ == "__main__":
@@ -72,6 +77,7 @@ if __name__ == "__main__":
     print("the same slip on a 5x4 table raises an error:", r["taller_failed"])
     print(f"predictions (n,1) minus labels (n,) -> shape {r['wrong_shape']} ({r['wrong_shape'][0] * r['wrong_shape'][1]:,} numbers, not {r['n']})")
     print(f"squared-error loss: wrong {r['wrong_loss']:.4f}, right {r['right_loss']:.4f}")
+    print(f"guessing the leave rate {r['rate']:.2f} for everyone scores {r['flat_wrong_loss']:.4f} under the wrong shape")
     print(f"a perfect model still scores {r['perfect_wrong_loss']:.4f} under the wrong shape")
     assert r["rule"] == (8, 7, 6, 5)
     assert r["shape"] == (1000, 4) and all(abs(v) < 1e-9 for v in r["after"])
@@ -82,4 +88,11 @@ if __name__ == "__main__":
     assert r["wrong_shape"] == (300, 300) and r["right_shape"] == (300,)
     assert abs(r["wrong_loss"] - r["right_loss"]) > 0.01           # same code path, a different number
     assert r["perfect_wrong_loss"] > 0.1                           # the wrong loss has a high floor, even for a perfect model
+    assert [round(v, 6) for v in r["row_means_wrong"]] == [-5.625, -3.125, -8.125, 16.875]
+    assert round(r["wrong_loss"], 4) == 0.1881 and round(r["right_loss"], 4) == 0.0405
+    assert round(r["wrong_loss"] / r["right_loss"], 1) == 4.6
+    assert round(r["perfect_wrong_loss"], 4) == 0.2952
+    assert r["leavers"] == 54 and round(r["flat_wrong_loss"], 4) == 0.1476
+    assert round(r["rate"] * (1 - r["rate"]), 4) == 0.1476                  # the same guess scores the same when shapes match
+    assert r["flat_wrong_loss"] < r["wrong_loss"] and r["flat_wrong_loss"] < r["perfect_wrong_loss"]
     print("lesson 2 ok")

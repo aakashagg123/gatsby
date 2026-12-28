@@ -65,4 +65,14 @@ if __name__ == "__main__":
     scores, rule = main()
     assert scores["do nothing"] == 0.5                        # a do-nothing rule is a coin flip
     assert scores["learned rule"] > scores["hand-written rule"] > scores["do nothing"]
+    # Pin every figure the lesson and the README quote.
+    rows, labels = make_customers(4000)
+    tr_x, tr_y, te_x, te_y = split(rows, labels)
+    assert (len(tr_y), len(te_y)) == (3000, 1000)
+    assert sum(labels) == 727                                 # 727 of 4,000 cancel: about 18%
+    assert round(100 * sum(labels) / len(labels)) == 18
+    assert round(100 * (1 - sum(te_y) / len(te_y)), 1) == 81.3   # stay share of the test set
+    assert round(100 * scores["hand-written rule"], 1) == 58.9
+    assert round(100 * scores["learned rule"], 1) == 59.7
+    assert (FEATURES[rule[0]], rule[1], rule[2]) == ("tickets_90d", 2, 1)   # "2 or more tickets"
     print("lesson 1 ok")

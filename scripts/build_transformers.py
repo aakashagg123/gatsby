@@ -15,11 +15,11 @@ CFG = {
     "src": os.path.join(ROOT, "transformers"),
     "out": os.path.join(ROOT, "transformers-html"),
     "brand": "Transformers",
-    "tagline": "a foundation module",
+    "tagline": "an ML foundations module",
     "title": "Transformers for the product and technology leader",
-    "lede": "The stack behind almost every language model: attention, the block, position and the cost of "
-            "context, the KV cache, and how to read a model card as memory, compute and cost.",
-    "insight": "A transformer is one block repeated, so almost every question about it is a counting question: parameters, multiply-adds and cache.",
+    "lede": "The stack inside the language models you buy, and the hybrids built from it: attention, the block, "
+            "position and the cost of context, the KV cache, and how to read a model card as memory, compute and cost.",
+    "insight": "A transformer is one block repeated, so the questions you bring to a model review, about memory, speed and cost, come down to counting parameters, multiply-adds and cache.",
     "meta": ["6 lessons", "+ recap", "runnable code", "knowledge graph", "diagrams included"],
     "callout": "For the product leader",
     "lessons": [

@@ -2,40 +2,15 @@
 
 *Part of [Machine learning for the product and technology leader](./README.md)*
 
-*Last reviewed: 2026-10 · Volatility: medium*
+*Last reviewed: 2026-12 · Volatility: medium*
 
-## TL;DR
+<!-- voice: human -->
 
-"The model is 83% accurate" is almost never enough to decide anything. A model does two
-separate jobs, and each needs its own measure.
+"The model is 83% accurate." Someone says it in a launch review, people nod, and the meeting moves to the rollout date. Would you approve it? You can't yet, because you don't know what a model that does nothing would score, which mistakes it makes, or what each of them costs you.
 
-The first job is **ranking**. The model gives each case a score. Good ranking puts the
-cases that matter, such as customers about to leave, near the top. The second job is
-**deciding**. A **threshold** turns the score into an action: flag, block, call. The
-scikit-learn guide draws the same line. Learning to predict probabilities is a statistical
-problem. Acting on them is a decision problem.
+A model that predicts yes or no does two jobs, and they need separate measures. First it gives each case a score, which should put the cases that matter near the top. Then something turns that score into an action, such as flag, block or call. The scikit-learn guide draws the same line, between the statistical problem of estimating a probability and the decision problem of acting on it. The line that does the deciding is called the **threshold**, and you own it more than your data scientists do.
 
-So you need four things. A **baseline** to beat. A **confusion matrix**, which counts each
-kind of mistake. A **threshold** chosen from what each mistake costs. And a check that the
-scores are honest probabilities, which is called **calibration**. Offline scores are only a
-forecast. The final test is a live experiment on the business number you care about.
-
-> 🎯 **For the product leader**
->
-> **Why it matters** — The metric the team reports sets what the model optimizes and what
-> you approve. A model can lift accuracy by one point and change nothing for the business.
->
-> **What it changes in your decisions** — You stop asking "how accurate is it?" You ask what
-> a missed case costs, what a false alarm costs, and how many cases your team can act on in
-> a week. The threshold follows from those answers.
->
-> **Ask your eng team** — *"What is the baseline, what does each kind of error cost, and
-> where did we set the threshold and why?"*
->
-> **Risk if ignored** — You ship a model with a good-looking score that catches almost
-> nothing. Or you flood a team with alerts it cannot work.
-
-## The mental model: score, then cutoff, then action
+## Score, then cutoff, then action
 
 ```mermaid
 flowchart LR
@@ -48,173 +23,95 @@ flowchart LR
   A --> O["Online result<br/>the business metric"]
 ```
 
-The model does not decide. The threshold decides. Moving the threshold changes who gets
-flagged without changing the model at all.
+Moving the threshold changes who gets flagged without changing the model at all. That's why a debate about "the model" can turn out to be a debate about a number somebody left at its default.
 
-## The confusion matrix: four kinds of outcome
+## Four kinds of outcome
 
-For a yes-or-no prediction, every case lands in one of four cells. In churn terms:
+Every yes-or-no prediction lands in one of four boxes, together called the **confusion matrix**. In churn terms it looks like this.
 
 | | Customer **left** | Customer **stayed** |
 | --- | --- | --- |
 | **We flagged** | True positive: we caught a leaver | False positive: a wasted offer |
 | **We did not flag** | False negative: a leaver slipped through | True negative: correctly left alone |
 
-Two rates come from the matrix.
-
-- **Precision.** Of the customers we flag, what share really leave? It measures how clean
-  the flagged list is.
-- **Recall.** Of the customers who leave, what share did we flag? It measures how many we
-  catch.
-
-Raise the threshold and the list gets shorter. Recall never rises, and precision usually
-does. Lower it and the reverse happens. In practice you trade one for the other. You choose
-a point on the curve.
-
-[Retrieval quality](../rag-vector-databases/retrieval-quality.md) uses the same two words
-for a search system. The idea is the same.
+Two rates come out of it. **Precision** asks what share of the flagged customers really leave, so it tells you how clean the list is. **Recall** asks what share of all leavers you flagged, so it tells you how many you catch. Raise the threshold and the list gets shorter, which means recall can only fall or hold. Precision tends to improve as you raise it, though nothing guarantees that at every step. [Retrieval quality](../rag-vector-databases/retrieval-quality.md) uses the same two words for search.
 
 ## Why accuracy misleads
 
-**Accuracy** is the share of cases the model gets right. When one outcome is rare, it
-flatters a model that does nothing. About 18% of our example customers leave. A program that
-predicts "nobody leaves" is right 81.7% of the time, and it catches no one.
+**Accuracy** is the share of cases the model gets right. When one outcome is rare, a model can score well by ignoring it. In our invented churn data, where about 18% of customers leave, a program that predicts "nobody leaves" is right 81.7% of the time and catches no one. **Balanced accuracy**, which you met in [lesson 1](./what-machine-learning-is.md), averages the catch rate with the leave-alone rate, so doing nothing scores 50% on it.
 
-Use measures that separate the two kinds of case. **Balanced accuracy**, from lesson 1,
-averages the catch rate and the leave-alone rate. **Precision and recall** describe the
-flagged list. **AUC** and **capture rate**, below, describe ranking.
-
-## Ranking quality: AUC and capture rate
-
-**AUC**, the area under the receiver operating characteristic curve, has a plain meaning. Pick one customer who left and
-one who stayed at random. AUC is the chance the model scored the leaver higher. A coin flip
-gives 0.5. Perfect gives 1.0. AUC does not depend on any threshold.
-
-**Capture rate at the top** answers a capacity question. Your retention team can call only
-so many customers. If it can call the top 10% by score, what share of all leavers does that
-list hold? A random list holds 10%. A good model holds much more.
+For the ranking job there are two other measures. **AUC**, the area under the receiver operating characteristic (ROC) curve, has a plain reading: pick one customer who left and one who stayed at random, and AUC is the chance that the model scored the leaver higher. A coin flip gives 0.5 and a perfect ranking gives 1.0, with no threshold involved. **Capture rate at the top** answers a capacity question. If your retention team can call only the top 10% by score, what share of all the leavers is on their list? A random list would hold about 10% of them.
 
 ## The threshold comes from the cost of each mistake
 
-Suppose a missed leaver costs the company $60 in lost margin, and a retention offer sent to
-a customer who would have stayed costs $15. These numbers are invented. A false negative
-costs four times a false positive.
-
-If the model's scores are well calibrated, and a correct decision costs nothing, a simple
-rule gives the best cutoff. Flag a customer when the chance of leaving is at least
+Suppose, and these figures are invented, that a leaver you fail to flag costs $60 in lost margin, and a retention offer sent to someone who would have stayed costs $15. Charles Elkan's 2001 paper on cost-sensitive learning shows where to put the cutoff when you know each case's probability. With nothing charged for a correct decision, flag a customer when the chance of leaving is at least
 
 `cost of a false alarm ÷ (cost of a false alarm + cost of a miss)`
 
-Here that is 15 ÷ (15 + 60) = 0.20. Flag anyone with a risk of 20% or more. The cutoff is a
-business fact, not a modelling choice. It moves when your costs move.
+Here that's 15 ÷ (15 + 60) = 0.20, so anyone with a risk of 20% or more gets flagged. Nothing in that sum came from the model. If the offer gets cheaper or a lost customer gets more expensive, the cutoff should move, and somebody needs to own moving it.
 
-The scikit-learn guide notes that its default cutoff of 0.5 is hard-coded and "most
-certainly not ideal for most use cases". It offers a tool, `TunedThresholdClassifierCV`, to
-tune the cutoff against a score you choose.
+The formula is only as good as two assumptions. The scores must behave like real probabilities, and the costs must be right. Ours also quietly assumes that an offer sent to a real leaver costs nothing and always keeps them, which is generous. Write your own version of that sentence before you trust any total.
 
-## Calibration: do the probabilities mean what they say?
+Your library won't do this for you. The scikit-learn guide says its classifiers use a hard-coded cut-off of 0.5 for two-class probabilities, and that such defaults are "most certainly not ideal for most use cases". It offers `TunedThresholdClassifierCV` to tune the cutoff against a score you choose.
 
-A model is **calibrated** when its scores behave like probabilities. Among the customers it
-scores near 0.3, about 30% should leave. The scikit-learn guide gives this test with an
-example at 0.8.
+## Calibration: do the numbers mean what they say?
 
-Calibration matters when you use the number itself. You add the scores to forecast how many
-customers will leave. You compute the cutoff from costs, as above. Or you show a risk figure
-to a person. A model can rank perfectly and still report scores that are too high or too
-low. Ranking measures like AUC cannot see this.
+A model is **calibrated** when its scores behave like probabilities. The guide's example is that among cases scored close to 0.8, about 80% should turn out positive. You need this when someone uses the number itself: to forecast how many customers will leave, to set a cutoff from costs, or to show a risk figure to a person. A model can rank customers well while every number it reports is too high or too low, and AUC won't notice.
 
-## Offline versus online
+## Offline scores are a forecast
 
-Everything above is **offline**: scored on past data you hold out. It forecasts, and it
-cannot prove that the product improves. Two gaps remain.
+Everything so far is **offline**, measured on past data you held back. Two gaps remain between that and the business result. A churn model predicts who will leave, and it says nothing about whom an offer will keep. Some flagged customers would have stayed anyway and others will leave whatever you send, so the offer pays off only on the ones it changes. And live traffic differs from your history, partly because your own actions change what customers do.
 
-- **The score may not match the goal.** A churn model predicts who will leave. It does not
-  say whom an offer will keep. Some customers would have stayed anyway. Others would leave
-  whatever you do. The offer pays off only on those it changes. Measuring that takes an
-  experiment with a control group.
-- **The world differs from the data.** Live traffic, new customers and your own actions
-  change the picture.
+The way to find out is an experiment. Give a random group the model-driven action, hold another group back, and compare the business number, such as retained revenue. [Metrics and experimentation](../technical-product-management/metrics-and-experimentation.md) covers how.
 
-So run an online test. Split live customers into a group that gets the model-driven action
-and a group that does not. Compare the business number, such as retained revenue.
-[Metrics and experimentation](../technical-product-management/metrics-and-experimentation.md)
-covers how.
+## Worked example: from 83% to a cost-based cutoff
 
-## Worked example: from an 83% score to a cost-based cutoff
+*This example is invented. The customers and costs are made up, and every number can be reproduced with `python3 machine-learning/code/lesson5_metrics.py`.*
 
-*This example is invented. The data and the costs are made up. The code is in
-`machine-learning/code/lesson5_metrics.py`.*
+We train the kind of model from [lesson 3](./training-loss-and-gradient-descent.md) on 4,000 customers. We choose the cutoff on a separate 4,000 validation customers, and we report results on another 4,000 test customers that played no part in either. In the test group 734 left, about 18%.
 
-We use the kind of churn model from lesson 3. This time we make 8,000 invented customers.
-We train on 4,000 of them and score the other 4,000, which the model has never seen. Of
-those, 734 left, which is 18.3%.
+**Step 1, accuracy.** At the default cutoff of 0.5 the model is 83.1% accurate, while doing nothing scores 81.7%. It looks 1.4 points better.
 
-**Step 1: accuracy.** At the default cutoff of 0.5, accuracy is 83.1%. The do-nothing
-baseline scores 81.7%. The model looks only 1.4 points better.
-
-**Step 2: the confusion matrix at 0.5.**
+**Step 2, the confusion matrix at 0.5.**
 
 | | Left | Stayed |
 | --- | --- | --- |
 | Flagged | 109 | 52 |
 | Not flagged | 625 | 3,214 |
 
-Precision is 67.7%: 109 of the 161 flagged really leave. Recall is only 14.9%: the model
-catches 109 of 734 leavers. It misses 85% of them. Accuracy hid this.
+Precision is 67.7%, since 109 of the 161 flagged customers really leave. Recall is only 14.9%: the model catches 109 of the 734 leavers and misses the rest. A single accuracy figure hid that.
 
-**Step 3: ranking.** AUC is 0.76. The top 10% by score holds 30.7% of all leavers, about
-three times a random list.
+**Step 3, ranking.** AUC is 0.76, and the top 10% by score holds 30.7% of all leavers, about three times what a random list would hold. The ranking is useful even though the default decision is poor.
 
-**Step 4: pick the cutoff from costs.** We try every cutoff from 0.01 to 0.99 and add up
-the invented costs.
+**Step 4, the cutoff.** On the validation customers we try every cutoff from 0.01 to 0.99 and add up the invented costs. The cheapest is 0.19, close to the 0.20 from the formula. Then we apply it to the test customers.
 
-| Policy | Flagged | Leavers caught | Total cost |
+| Policy, on the test customers | Flagged | Leavers caught | Total cost |
 | --- | --- | --- | --- |
 | Do nothing | 0 | 0 of 734 | $44,040 |
 | Cutoff 0.5 (the default) | 161 | 109 of 734 | $38,280 |
 | **Cutoff 0.19** | 1,420 | 490 of 734 | **$28,590** |
 
-The best cutoff, 0.19, sits close to the 0.20 the formula gave. It costs $15,450 less than doing nothing. At that cutoff precision
-falls to 34.5% and recall rises to 66.8%. The list is dirtier, and the policy is far
-cheaper. The cheapest policy is not the most accurate one. It is the one that matches the
-costs.
+Each total is the missed leavers times $60 plus the wasted offers times $15. The new cutoff costs $15,450 less than doing nothing, with the generous assumption about offers noted above. Precision drops to 34.5% and recall rises to 66.8%. The list is much dirtier and the policy is much cheaper. Could your team work a list of 1,420 people? If it can call only 400, the cost table doesn't apply as it stands, and capacity sets the cutoff.
 
-**Step 5: calibration.** We take the same scores and square each one. The ranking does not
-change, so AUC stays at 0.76. The calibration error, the average gap between the stated
-risk and the observed rate, jumps from 1.4 points to 13.1 points. A team that checked only
-AUC would not see that the numbers had become untrue.
+**Step 5, calibration.** Now square every score. The ranking stays the same, so AUC stays at 0.76. But the calibration error, the average gap between stated risk and observed rate across ten score bands, rises from 1.4 points to 13.1. A team that watched only AUC would not see that the numbers had stopped meaning anything.
 
-The next stop is an online test, because $28,590 is still a forecast on invented costs and
-a model that cannot tell who an offer will save.
+## Choosing what to report
 
-## Tradeoffs and decisions
+A fraud team that can review 200 cases a day needs a different cutoff from one that can review 20,000, even with the same model. You might also use two cutoffs, acting automatically above the higher one and sending the cases between them to a person, which buys safety with reviewer time. Ask for scores by segment as well, because a good average can hide a group where the model fails, and the price of looking is a set of smaller, noisier numbers.
 
-- **Precision vs. recall.** Pick by the cost of each error and by your team's capacity to
-  act. A fraud team that can review 200 cases a day needs a different cutoff from one that
-  can review 20,000.
-- **One cutoff vs. tiers.** Many products use two cutoffs: act automatically above one,
-  send to a person between them, and ignore below.
-- **Global vs. per-segment metrics.** An average can hide a segment where the model fails.
-  Score important segments on their own.
-- **A better metric vs. a simpler story.** AUC, lift and cost each tell the truth about a
-  different thing. Choose the one that matches the decision.
+## Where it goes wrong
 
-## Failure modes
+- **Accuracy on a rare outcome:** a model that does nothing looks good.
+- **The default cutoff:** nobody chose 0.5, and it came with the library.
+- **The cutoff tuned on the test set:** the reported cost is then a little too kind.
+- **AUC alone:** the ranking is fine while the probabilities are wrong.
+- **No baseline:** a score means nothing without something to beat.
+- **A proxy that improves alone:** the offline metric rises and the business number doesn't move.
+- **No control group:** you can't separate the effect of the offer from the customers who would have stayed.
 
-- **Accuracy on a rare outcome.** A useless model scores 80% or more.
-- **The default cutoff.** Nobody chose 0.5. It came with the library.
-- **Reporting only AUC.** Ranking can be perfect while the probabilities are wrong.
-- **No baseline.** A score has no meaning without a comparison.
-- **Optimizing the proxy.** The offline metric rises while the business number does not move.
-- **Ignoring capacity.** The list is longer than the team can work, so the model's best
-  cases are never reached.
-- **No control group.** You cannot tell the effect of the action from the effect of the
-  model.
+## Run it yourself
 
-## Under the hood
-
-The core functions are short. `confusion` counts the four cells. `best_threshold` tries every
-cutoff and keeps the cheapest.
+These three functions from `machine-learning/code/lesson5_metrics.py` count the four boxes, price them and try every cutoff. Feed `best_threshold` your validation scores, never your test scores.
 
 ```python
 def confusion(pred, truth):
@@ -238,50 +135,30 @@ def best_threshold(scores, truth):
     return best
 ```
 
-AUC is computed from ranks: count how often a random leaver outscores a random stayer. For
-calibration, group the scores into ten bands, and in each band compare the average score
-with the observed rate. Weight the gaps by band size.
+Treat the cutoff as part of the model: version it, and count a changed cutoff as a new release. Log the scores as well as the flags, so you can change the cutoff later without training again.
 
-Practical habits:
+## What to do next
 
-- **Choose the threshold on validation rows**, then report cost on the test rows.
-- **Version the cutoff** with the model. A model with a new cutoff is a new release.
-- **Log scores, not just flags.** You can change the cutoff later without retraining.
-- **Plot the calibration table** for any model whose number a person will read.
-
-## Practitioner checklist
-
-- [ ] Is there a baseline, scored on the same data with the same function?
-- [ ] Do we have the confusion matrix, not only a single score?
-- [ ] Did we write down the cost of a miss and the cost of a false alarm?
-- [ ] Was the cutoff chosen from those costs, on validation rows?
-- [ ] Do we know how many cases the team can act on each week?
-- [ ] Are the scores calibrated, if anyone reads them as probabilities?
-- [ ] Did we check key segments, not only the average?
-- [ ] Is there an online test with a control group planned?
+- [ ] Ask for the baseline, scored on the same data with the same code.
+- [ ] Ask for the confusion matrix at the proposed cutoff, not one summary score.
+- [ ] Write down the cost of a miss and of a false alarm, including what you're assuming about the action.
+- [ ] Find out how many cases your team can act on each week.
+- [ ] Check that the cutoff was chosen on validation data, and the result reported on test data.
+- [ ] Ask for a calibration check if anyone will read the score as a probability.
+- [ ] Plan the online test with a control group before launch.
 
 ## Related lessons
 
-- [Generalization](./generalization-overfitting-and-bias-variance.md) — why these scores
-  must come from held-out rows.
-- [ML in production](./ml-in-production.md) — keeping the numbers true after launch.
-- [Retrieval quality](../rag-vector-databases/retrieval-quality.md) — precision and recall
-  for search.
-- [Evaluation and observability](../evaluation-and-observability/README.md) — an eval set
-  for LLM features, which plays the role the test set plays here.
-- [Metrics and experimentation](../technical-product-management/metrics-and-experimentation.md)
-  — the online test.
+- [Generalization](./generalization-overfitting-and-bias-variance.md): why these scores must come from rows the model never saw.
+- [ML in production](./ml-in-production.md): keeping the numbers true after launch.
+- [Retrieval quality](../rag-vector-databases/retrieval-quality.md): precision and recall for search.
+- [Evaluation and observability](../evaluation-and-observability/README.md): the eval set that plays this role for LLM features.
+- [Metrics and experimentation](../technical-product-management/metrics-and-experimentation.md): running the online test.
 
 ## Sources
 
-- scikit-learn user guide, [Tuning the decision threshold for class prediction](https://scikit-learn.org/stable/modules/classification_threshold.html):
-  the split between the statistical problem and the decision problem, the hard-coded 0.5
-  cutoff and its limits, and `TunedThresholdClassifierCV`. Read from the guide's source text
-  in the scikit-learn repository, 2026-10.
-- scikit-learn user guide, [Model evaluation](https://scikit-learn.org/stable/modules/model_evaluation.html):
-  balanced accuracy as the average recall per class, and its use on imbalanced data. Same
-  reading.
-- scikit-learn user guide, [Probability calibration](https://scikit-learn.org/stable/modules/calibration.html):
-  the definition of a well-calibrated classifier, with the 0.8 example. Same reading.
-- The churn data, the costs ($60 and $15), the cutoff and every score are invented. They come
-  from `machine-learning/code/lesson5_metrics.py` and can be reproduced with it.
+- scikit-learn 1.10.0 user guide, [3.3. Tuning the decision threshold for class prediction](https://scikit-learn.org/stable/modules/classification_threshold.html): the split between the statistical problem and the decision problem, the hard-coded 0.5 probability cut-off, the quoted "most certainly not ideal for most use cases", and `TunedThresholdClassifierCV` (as of 2026-12-26).
+- scikit-learn 1.10.0 user guide, [3.4. Metrics and scoring](https://scikit-learn.org/stable/modules/model_evaluation.html): section 3.4.4.4 balanced accuracy, 3.4.4.6 confusion matrix, 3.4.4.9 precision and recall, 3.4.4.15 ROC and ROC AUC (as of 2026-12-26).
+- Charles Elkan, [*The Foundations of Cost-Sensitive Learning*](https://cseweb.ucsd.edu/~elkan/rescale.pdf), International Joint Conference on Artificial Intelligence, 2001, section 1.3 and equation 2 (page 2): the cost-optimal probability threshold, which reduces to the ratio used here when correct decisions cost nothing (as of 2026-12-26).
+- scikit-learn 1.10.0 user guide, [1.16. Probability calibration](https://scikit-learn.org/stable/modules/calibration.html): the definition of a well calibrated classifier, with the 0.8 example (as of 2026-12-26).
+- The churn data, the costs of $60 and $15, the cutoffs and every score are invented and come from `machine-learning/code/lesson5_metrics.py`, which reproduces them and asserts each quoted value.

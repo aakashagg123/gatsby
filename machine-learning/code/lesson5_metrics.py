@@ -68,7 +68,10 @@ def calibration_error(scores, truth, bins=10):
 def main():
     rows, labels = make_customers(8000)
     tr_x, tr_y, te_x, te_y = split(rows, labels, test_fraction=0.5)
-    tr_x, te_x = standardize(tr_x, [te_x])
+    # 4,000 more customers to choose the cutoff on. Same seed, so the first 8,000 are unchanged.
+    more_rows, more_labels = make_customers(12000)
+    va_x, va_y = more_rows[8000:], more_labels[8000:]
+    tr_x, te_x, va_x = standardize(tr_x, [te_x, va_x])
     w, b, _ = train_logistic(tr_x, tr_y)
     scores = predict(w, b, te_x)
 
@@ -80,9 +83,13 @@ def main():
     out["confusion_half"] = confusion(half, te_y)
     out["pr_half"] = precision_recall(half, te_y)
     out["auc"] = auc(scores, te_y)
-    t, c = best_threshold(scores, te_y)
-    chosen = [1 if s >= t else 0 for s in scores]
-    out.update(threshold=t, cost_best=c, cost_half=total_cost(half, te_y), cost_nobody=total_cost(nobody, te_y),
+    t, _ = best_threshold(predict(w, b, va_x), va_y)          # chosen on validation rows
+    chosen = [1 if s >= t else 0 for s in scores]             # reported on test rows
+    formula = [1 if s >= 0.2 else 0 for s in scores]
+    out["leavers"], out["validation_leavers"] = sum(te_y), sum(va_y)
+    out["cost_formula"] = total_cost(formula, te_y)
+    out.update(threshold=t, cost_best=total_cost(chosen, te_y), cost_half=total_cost(half, te_y),
+               cost_nobody=total_cost(nobody, te_y),
                pr_best=precision_recall(chosen, te_y), confusion_best=confusion(chosen, te_y))
     out["capture_top10"] = capture_at_top(scores, te_y, 0.10)
     # Same ranking, wrong probabilities: square every score. AUC cannot tell. Calibration can.
@@ -96,9 +103,16 @@ if __name__ == "__main__":
     r = main()
     for k, v in r.items():
         print(k, v if not isinstance(v, float) else round(v, 3))
-    assert r["acc_nobody"] > 0.8 and abs(r["acc_nobody"] - r["acc_half"]) < 0.04     # accuracy barely moves
-    assert r["cost_best"] < r["cost_half"] < r["cost_nobody"]
-    assert 0.5 < r["auc"] < 1.0
-    assert abs(r["auc"] - r["auc_squashed"]) < 1e-9 and r["cal_squashed"] > 3 * r["cal"]
-    assert r["capture_top10"] > 0.10
+    # Every number quoted in lesson 5.
+    assert r["leavers"] == 734 and r["base_rate"] == 734 / 4000       # "about 18%"
+    assert round(100 * r["acc_half"], 1) == 83.1 and round(100 * r["acc_nobody"], 1) == 81.7
+    assert r["confusion_half"] == (109, 52, 625, 3214)
+    assert [round(100 * v, 1) for v in r["pr_half"]] == [67.7, 14.9]
+    assert round(r["auc"], 2) == 0.76 and round(100 * r["capture_top10"], 1) == 30.7
+    assert r["validation_leavers"] == 723 and r["threshold"] == 0.19
+    assert r["confusion_best"] == (490, 930, 244, 2336)
+    assert [round(100 * v, 1) for v in r["pr_best"]] == [34.5, 66.8]
+    assert (r["cost_nobody"], r["cost_half"], r["cost_best"], r["cost_formula"]) == (44040, 38280, 28590, 29010)
+    assert abs(r["auc"] - r["auc_squashed"]) < 1e-9
+    assert round(100 * r["cal"], 1) == 1.4 and round(100 * r["cal_squashed"], 1) == 13.1
     print("lesson 5 ok")

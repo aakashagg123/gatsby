@@ -108,6 +108,9 @@ def main():
     assert (h, w) == (224, 224)
     assert params == 1_792
     assert flops == 173_408_256
+    assert flops // 2 == 86_704_128                    # the same work counted as multiply-accumulates
+    assert h * w == 50_176 and 3 * 3 * 3 * 64 == 1_728  # positions, and weights without biases
+    assert 2 * 1_728 * 50_176 == flops
     assert (inputs, outputs) == (150_528, 3_211_264)
     assert dense == 483_385_147_392
     assert dense // params == 269_746_176 and dense % params == 0
@@ -116,6 +119,8 @@ def main():
     flops_448 = conv_flops(448, 448, 64, 3, 3)
     assert flops_448 == 4 * flops == 693_633_024
     assert conv_params(3, 3, 64) == params
+    assert round((512 / 224) ** 2, 1) == 5.2           # train at 224, serve at 512
+    assert round(2 * 224 / 4000, 3) == 0.112           # a 2-pixel crack on a 4,000-pixel-wide photo
 
     # 7. The CS231n AlexNet first-layer numbers: 55*55*96 positions, 11*11*3 + 1 per position.
     assert 55 * 55 * 96 * (11 * 11 * 3 + 1) == 105_705_600   # without sharing

@@ -67,7 +67,9 @@ def main():
     bal = balanced_accuracy([1 if p >= cut else 0 for p in predict(w, b, te_x)], te_y)
     _, _, slow = train_logistic(tr_x, tr_y, lr=0.01, epochs=150)
     _, _, wild = train_logistic(tr_x, tr_y, lr=60.0, epochs=20)
-    return dict(path=one_knob(), curve=curve, baseline_loss=baseline_loss, test_loss=test_loss,
+    # Loss on the held-back rows after 1, 10 and 150 passes. Watched only: no choice is made from it.
+    held = {e: log_loss(*train_logistic(tr_x, tr_y, epochs=e)[:2], te_x, te_y) for e in (1, 10, 150)}
+    return dict(held=held, path=one_knob(), curve=curve, baseline_loss=baseline_loss, test_loss=test_loss,
                 balanced=bal, weights=w, slow=slow, wild=wild)
 
 
@@ -81,9 +83,18 @@ if __name__ == "__main__":
     print(f"wild learning rate: first losses {[round(x, 2) for x in r['wild'][:6]]}, "
           f"range over {len(r['wild'])} epochs {min(r['wild']):.2f} to {max(r['wild']):.2f}")
     assert all(a >= b - 1e-12 for a, b in zip(r["curve"], r["curve"][1:]))   # loss only falls
-    assert r["test_loss"] < r["baseline_loss"]
-    assert r["slow"][-1] > r["curve"][-1]                                    # too small: still far behind
-    assert max(r["wild"]) > r["wild"][0]                                     # too big: loss gets worse
-    assert round(min(r["wild"]), 2) == 0.92 and round(max(r["wild"]), 2) == 3.69   # the range quoted in the lesson
-    assert r["path"][-1] > 1.9 and r["path"][-1] < 3.0
+    # Every number quoted in lesson 3 (and 67.4 in lesson 1, the weights in the glossary).
+    assert r["path"] == [0.0, 0.6, 1.08, 1.464, 1.7712, 2.017]
+    assert [round(r["curve"][i], 3) for i in (0, 9, 99, 149)] == [0.636, 0.453, 0.403, 0.403]
+    assert {e: round(v, 3) for e, v in r["held"].items()} == {1: 0.638, 10: 0.466, 150: 0.424}
+    assert round(r["baseline_loss"], 3) == 0.482 and round(r["test_loss"], 3) == 0.424
+    assert [round(w, 2) for w in r["weights"]] == [-0.70, 0.69, -0.41, 0.13]
+    assert round(100 * r["balanced"], 1) == 67.4
+    assert len(r["slow"]) == 150 and round(r["slow"][-1], 3) == 0.563
+    assert len(r["wild"]) == 20 and round(min(r["wild"]), 2) == 0.92 and round(max(r["wild"]), 2) == 3.69
+    last = r["wild"][-5:]                                                     # still swinging at the end
+    assert (round(min(last), 2), round(max(last), 2)) == (0.94, 2.23)
+    assert round(math.log(2), 3) == 0.693 and round(-math.log(0.02), 2) == 3.91   # log-loss examples
+    rows, labels = make_customers(4000)
+    assert sum(split(rows, labels)[1]) == 540                                 # cutoff = 540 / 3,000 = 18%
     print("lesson 3 ok")

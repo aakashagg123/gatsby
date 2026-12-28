@@ -1,7 +1,7 @@
 # Machine learning — module plan
 
-A new standalone module, `machine-learning/`. It is the first of three foundation modules
-(Machine learning, then Tensors, then CNNs). It sits under the Generative AI family: a
+A new standalone module, `machine-learning/`. It is the first of four ML foundations modules
+(Machine learning, then Tensors, CNNs and transformers). It sits under the Generative AI family: a
 language model is the same learning loop run at very large scale, so this module is where a
 reader learns the loop.
 

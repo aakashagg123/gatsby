@@ -2,141 +2,113 @@
 
 *Part of [Convolutional networks for the product and technology leader](./README.md)*
 
-*Last reviewed: 2026-10 · Volatility: medium*
+*Last reviewed: 2026-12 · Volatility: medium*
 
-## TL;DR
+<!-- voice: human -->
 
-One convolution layer sees a 3 by 3 window. A network that recognises a dog must see the whole dog. Depth closes the gap. Each layer looks at a small window of the layer before it, so the patch of the original image that a value depends on grows with every layer. That patch is the **receptive field**. Downsampling makes it grow faster.
+Your team takes a model trained on everyday photos, and puts a new final step on it to spot scratches in metal parts. The score stalls well short of what you need. The first suspicion may fall on the labels. It could also be that the model is being asked at the wrong depth, using features built to tell dogs from cars when the job is to notice a thin bright line.
 
-What the layers learn follows the same path. Early layers respond to simple local patterns such as edges and colour blobs. Later layers respond to larger, more specific patterns. The CS231n course notes describe early features as generic and useful for many tasks, and later features as specific to the data the network was trained on.
+One convolution layer sees a small window, such as 3 by 3 pixels, yet a network that recognises a dog has to take in the whole dog. Stacking layers closes that gap. Each layer looks at a small window of the layer beneath it, so the patch of the original image that any one value depends on keeps growing. That patch is called the **receptive field**, and it is the thing to compare with the size of whatever you need to detect.
 
-Depth has a cost. A deeper network is slower per image. **Residual connections**, the "skip" paths in ResNet, are one well-known design for deep networks. They let each block add a correction to its input instead of replacing it. ResNet, built on them, won the 2015 ImageNet challenge.
-
-For a product leader, this decides two things: how much model you need, and which layers of a pre-trained model to reuse for your data.
-
-> 🎯 **For the product leader**
->
-> **Why it matters** — The layer you reuse decides what you inherit. Early layers carry more generic features, such as edges, that are useful for many tasks. Late layers carry the original dataset's ideas of what matters, which may not fit your images.
->
-> **What it changes in your decisions** — You stop treating a pre-trained model as one block. You ask which layers the team keeps, which it retrains, and why. You also treat "this neuron detects X" pictures as illustrations, not proof.
->
-> **Ask your eng team** — *"Our images look nothing like the pre-training data. Which layer are we taking features from, and did we compare it with an earlier one?"*
->
-> **Risk if ignored** — A medical or industrial team bolts a classifier onto the last layer of an everyday-photo model. The features describe pets and cars, not defects. The model plateaus, and the team blames the labels.
-
-## The mental model: a growing view
+## A view that widens layer by layer
 
 ```mermaid
 flowchart LR
   L1["Layer 1<br/>sees 3 x 3 pixels<br/>edges, colour blobs"] --> L2["Layer 2<br/>sees 5 x 5<br/>small local patterns"]
   L2 --> L3["Deeper layers<br/>after downsampling<br/>larger, more specific patterns"]
-  L3 --> L4["Last layers<br/>most of the image<br/>whole objects"]
+  L3 --> L4["Last layers<br/>very wide view<br/>whole objects"]
 ```
 
-Think of a team reading a large map through small windows. The first reader sees a few streets. The next reads summaries from several first readers, so covers a neighbourhood. A few levels up, one reader covers the city.
+Think of people reading a huge map through small windows. The first readers each see a few streets, the next ones read summaries from several of them and so cover a neighbourhood, and a few levels up someone covers the city. The picture breaks because nobody hands these readers their topics. The network learns what each layer responds to, and a single unit often has no clean meaning. The CS231n course notes warn that individual neurons "do not necessarily have any semantic meaning by themselves."
 
-The analogy breaks in one way. Nobody assigns the readers their topics. The network learns what each layer responds to, and a single unit often has no clean meaning on its own. The CS231n notes warn that individual neurons "do not necessarily have any semantic meaning by themselves."
+## How the view grows
 
-## Mechanics
+With a stride of 1, a second 3 by 3 layer sees three values of the first, which together cover 5 pixels, and a third covers 7. In general n such layers see 2n + 1 pixels. The CS231n notes compare that stack of three with a single 7 by 7 layer that sees the same patch. The stack applies a non-linear step (a bend that lets the network express more than weighted sums) after each layer. It also needs 27C² weights against 49C², where C is the number of channels.
 
-### The receptive field grows with depth
+Growth speeds up when the network **downsamples**, shrinking the grid with a stride of 2 or a pooling layer. After that, each step on the smaller grid spans two pixels of the grid before it. Torchvision's ResNet begins with a 7 by 7 convolution at stride 2 followed by a 3 by 3 max pool at stride 2. After those two steps each value already sees 11 by 11 pixels, and one more 3 by 3 layer takes it to 19. By the last stage a 224 by 224 image has become a 7 by 7 grid, 32 times smaller on each side.
 
-A 3 by 3 layer sees 3 pixels across. A second 3 by 3 layer on top sees 3 values of the first, which together cover 5 pixels. A third covers 7. With stride 1, n layers of 3 by 3 kernels see 2n + 1 pixels.
+A receptive field counts every pixel that *can* affect a value, which is more generous than what matters in practice. Luo and colleagues studied this and found that the **effective** receptive field, the region with real influence, occupies only a fraction of the theoretical one. So treat the figures below as upper limits.
 
-The CS231n notes compare three 3 by 3 layers with one 7 by 7 layer. Both see 7 by 7. The stack has three non-linear steps instead of one, so it can express more. It also needs fewer weights: 27C² against 49C², where C is the number of channels.
+## What the layers pick up
 
-### Downsampling makes it grow faster
+The CS231n notes show the first-layer weights of a trained AlexNet, which look like clean little patterns, and describe them as "very nice and smooth". Deeper down, the notes show the images that most strongly activate particular units in the fifth pooling layer of AlexNet. Some of those units respond to upper bodies, to text or to glints of light, each drawing on a large part of the image.
 
-A stride of 2 or a pooling layer halves the grid. After that, a 3 by 3 window spans twice as much of the original image. Torchvision's ResNet starts with a 7 by 7 convolution at stride 2 and a 3 by 3 max pool at stride 2. After those two steps each value sees 11 by 11 pixels. One more 3 by 3 layer takes it to 19 by 19. Four 3 by 3 layers without downsampling reach only 9 by 9.
+The practical conclusion comes from the same course's notes on transfer learning, which means reusing a trained model for a new task. Early features are generic, such as edge and colour-blob detectors, and useful for many tasks. Later features grow more specific to the classes in the original dataset. So the layer you take features from decides how much of someone else's idea of what matters you inherit.
 
-By the last stage, a 224 by 224 input has become a 7 by 7 grid, 32 times smaller on each side. Each of those 49 positions summarises a large part of the image.
+## Why very deep networks use shortcuts
 
-### What the layers respond to
+A plain block of layers replaces its input with something new, written y = F(x). A **residual block** adds to its input instead, y = x + F(x), and Torchvision's ResNet code does this in one line, `out += identity`. If the weights in F were all zero, the formula would pass the input through untouched, whereas a plain block would pass on nothing. Torchvision's block applies a ReLU after that addition, which zeroes any negative values. Each block therefore only has to learn a correction, which is the idea Kaiming He and colleagues used to train much deeper networks. Their paper reports that an ensemble of these networks, the **ResNet** family, took first place in the classification task of the 2015 ImageNet competition (ILSVRC).
 
-The CS231n notes on visualising networks describe the first-layer weights of a trained network as "very nice and smooth". In deeper layers, they show images that most strongly activate single units of AlexNet's fifth pooling layer. Those units respond to things like upper bodies, text and specular highlights, and each one depends on a large part of the image. The transfer-learning notes draw the practical conclusion. Early features are generic, such as edge and colour-blob detectors. Later features are more specific to the classes of the original dataset.
+## Worked example: how far does each stage see?
 
-### Residual connections
+*This example is invented. The scratch size and the team are assumed. The layer layout follows Torchvision's ResNet-50, and `cnns/code/lesson3_receptive_field.py` computes the figures.*
 
-A plain block replaces its input: y = F(x). A residual block adds to it: y = x + F(x). Torchvision's ResNet code shows this as one line, `out += identity`. If a residual block's weights are all zero, it passes its input through unchanged. A plain block with zero weights passes nothing. So a residual block can keep its input and learn only a correction on top of it.
+A defect-inspection team works with 224 by 224 images of metal parts, and the scratches it needs to catch are about 30 pixels long. ResNet-50 has an opening pair of steps (the stem) and then four stages, which the code calls `layer1` to `layer4`.
 
-The ResNet family, from Kaiming He and colleagues at Microsoft Research Asia, won the ImageNet challenge (ILSVRC) in 2015, according to the CS231n notes. Its authors' repository releases the original ResNet-50, ResNet-101 and ResNet-152 models.
+| Features taken after | Grid size | Pixels between neighbouring values | Receptive field |
+| --- | --- | --- | --- |
+| Stem | 56 x 56 | 4 | 11 |
+| `layer1` | 56 x 56 | 4 | 35 |
+| `layer2` | 28 x 28 | 8 | 91 |
+| `layer3` | 14 x 14 | 16 | 267 |
+| `layer4` | 7 x 7 | 32 | 427 |
 
-## Worked example: how far each layer sees
+Partway through `layer1`, after its first block, each value sees only 19 pixels, which is less than a scratch. By the end of that stage it sees 35, enough in principle to cover one, on a fine 56 by 56 grid. At the other end, a value from `layer4` can draw on more than the whole image. Its neighbours sit 32 pixels apart (about one scratch length), and its features were shaped by the classes of the original photos.
 
-*This example is illustrative. The layer stacks are common patterns. The code is in `cnns/code/lesson3_receptive_field.py`.*
+So the team should try features from an early or middle stage rather than only the last one. Because the effective view is smaller than the table says, it makes sense to compare `layer1` with `layer2`, and both with `layer4`, on images held back for that purpose. The table gives you a shortlist and the held-back images give you the answer.
 
-**Step 1: small stacks.** Three 3 by 3 layers at stride 1 see 3, then 5, then 7 pixels.
+Depth is paid for on every image. Torchvision lists compute of 1.814 for ResNet-18 and 4.089 for ResNet-50 (billions of operations, under a "GFLOPS" heading), so the deeper model lists more than twice the arithmetic. Compare those two with each other only, for the counting reason given in [lesson 2](./how-a-convolution-sees.md). Whether the extra depth earns its latency on your images is something to measure.
 
-**Step 2: the weight bill.** With 64 channels in and out, three 3 by 3 layers need 3 × 64 × 3 × 3 × 64 = 110,592 weights. One 7 by 7 layer with the same view needs 64 × 7 × 7 × 64 = 200,704. The stack sees as far for 55% of the weights.
+## Where it goes wrong
 
-**Step 3: add downsampling.** The ResNet stem (7 by 7 at stride 2, then a 3 by 3 pool at stride 2) reaches 11 pixels. One more 3 by 3 layer reaches 19. Without downsampling, four 3 by 3 layers reach only 9.
+- **Features from the wrong depth.** The team uses only the last stage on images unlike the pre-training photos, and the score stalls.
+- **Small objects washed out.** After repeated downsampling a tiny defect is a small part of what each value sees. If your product hunts small things, ask which higher-resolution grid the model keeps for them.
+- **A story built on one unit.** Someone shows a picture and says "this neuron detects wheels", a claim goes into a deck, and the same unit turns out to fire on other round things.
+- **Dead filters.** The CS231n notes warn that feature maps that stay at zero across many different inputs can indicate dead filters, sometimes from a learning rate set too high.
+- **A bigger model for nothing.** The deeper network is slower and its gain sits within the noise of your test set.
 
-**Step 4: the grid shrinks.** Through torchvision's ResNet layout, a 224-pixel side becomes 112, then 56, 28, 14 and 7.
+## Run it yourself
 
-**Step 5: the end of the first stage.** In ResNet-50, the first stage (`layer1`) adds three blocks after the stem. Each block has one 3 by 3 convolution, and its 1 by 1 convolutions do not widen the view. At that point the grid has a step of 4 pixels, so each 3 by 3 layer adds 2 × 4 = 8 pixels. The view grows from 11 to 19, 27 and then 35 pixels. The map is still 56 by 56, so each position covers 4 by 4 pixels of the image.
-
-**The decision.** A defect-inspection team has 30-pixel scratches on 224-pixel images. After the stem and one layer, each value sees only 19 pixels, less than a scratch. By the end of the first stage it sees 35, enough to cover one, on a 56 by 56 map. At the last stage one cell of the 7 by 7 grid spans 32 pixels, so a scratch fills about one cell and is mixed with everything else in it. The team takes features from an early or middle stage of a pre-trained ResNet, not the last one. This choice is a hypothesis. The team tests features from both stages on a held-out set before it commits.
-
-## Tradeoffs and decisions
-
-- **Depth vs. speed.** More layers see more and cost more time per image. A 50-layer model is slower than an 18-layer one on the same hardware. In torchvision's tables, ResNet-18 lists a compute figure of 1.814 and ResNet-50 lists 4.089, in a column labelled "GFLOPS" by torchvision's documentation generator (as of 2026-10). Compare them with each other, not with the FLOPs counted in [lesson 2](./how-a-convolution-sees.md); torchvision's figure may be a multiply-accumulate count.
-- **Early features vs. late features.** Early features are more generic and useful for many tasks. Late layers carry the original task's ideas. For images unlike the pre-training data, an earlier layer may serve better, at the cost of training more on top.
-- **Downsampling vs. small detail.** Each halving speeds up every later layer and blurs small objects. If the product must find small objects, ask how the model keeps a higher-resolution map for them.
-- **Interpretability pictures vs. evidence.** Feature visualisations help a team debug. They are not a guarantee of what the model relies on. Test behaviour on your data instead.
-
-## Failure modes
-
-- **Features from the wrong depth.** The team uses only the final layer on images unlike the pre-training set. Accuracy stalls.
-- **Small objects lost to downsampling.** The defect fits in one cell of the last grid, next to a large background. The signal is diluted.
-- **"This neuron detects wheels."** A team builds a product claim on one visualised unit. The unit also fires on other round things.
-- **Dead filters.** The CS231n notes warn that activation maps that stay at zero for many inputs can mean dead filters, sometimes from too high a learning rate. Part of the network does nothing.
-- **Depth added, nothing gained.** A deeper backbone is slower and the accuracy gain is within noise. Measure before you pay for the bigger model.
-
-## Under the hood
-
-The file is `cnns/code/lesson3_receptive_field.py`. The receptive field follows a short recurrence. Each layer adds (kernel − 1) times the current step between neighbouring values, and each stride multiplies that step.
+This function from `cnns/code/lesson3_receptive_field.py` computes a receptive field. Each layer adds (kernel − 1) times the current gap between neighbouring values, and each stride multiplies the gap.
 
 ```python
 def receptive_field(layers):
+    """layers: list of (kernel, stride). Returns the receptive field in input pixels.
+    Each layer adds (kernel - 1) times the current step between neighbouring values."""
     r, jump = 1, 1
-    for k, s in layers:          # (kernel size, stride) per layer
+    for k, s in layers:
         r += (k - 1) * jump
         jump *= s
     return r
-
-assert receptive_field([(3, 1)] * 3) == 7
-assert receptive_field([(7, 2), (3, 2)]) == 11          # ResNet stem
-assert receptive_field([(7, 2), (3, 2), (3, 1)]) == 19
 ```
 
-This counts every pixel that can affect a value. It does not say how much each pixel matters.
+The receptive-field calculation leaves out ResNet's 1 by 1 convolutions and shortcuts, since neither widens the view. It also checks that y = x + F(x) with all-zero weights returns its input, without the ReLU that Torchvision adds afterwards. To reuse a middle stage in Torchvision, you take the output of one of the named stages, `layer1` to `layer4`, instead of the final layer.
 
-The residual block is one addition. Torchvision's ResNet code ends each block with `out += identity`, then a ReLU. The file checks the arithmetic: with all-zero weights, `x + F(x)` returns `x`, and a plain block returns zeros.
+## What to do next
 
-To reuse a middle stage, take the output of a named layer instead of the last one. In torchvision's ResNet these stages are `layer1` to `layer4`. Their outputs for a 224-pixel input are 56, 28, 14 and 7 positions on a side.
+- [ ] Set the receptive field at your chosen layer beside the size, in pixels, of what you need to detect.
+- [ ] Compare features from at least two depths on your own held-back images.
+- [ ] For small objects, check that a higher-resolution feature map survives.
+- [ ] Use pictures of what units respond to for debugging, and test behaviour before you claim anything about it.
+- [ ] Measure the latency a deeper model adds before you accept its gain.
 
-## Practitioner checklist
-
-- [ ] Do we know the receptive field at the layer we take features from, compared with the size of what we detect?
-- [ ] Have we compared features from more than one depth on our own held-out images?
-- [ ] For small objects, do we keep a higher-resolution feature map?
-- [ ] Do we treat feature visualisations as debugging aids, not as evidence?
-- [ ] Have we measured whether a deeper backbone pays for its extra latency?
+Then ask your engineering team: our images look unlike the pre-training photos, so which layer are we taking features from, and did we compare it with an earlier one?
 
 ## Related lessons
 
-- [How a convolution sees](./how-a-convolution-sees.md) — one layer, the window and the stride.
-- [Transfer learning and labels](./transfer-learning-and-labels.md) — choosing what to freeze and what to retrain.
-- [Automatic differentiation](../tensors/automatic-differentiation.md) — how gradients flow back through these layers.
-- [Batching, memory and precision](../tensors/batching-memory-and-precision.md) — why deeper networks cost more memory to train.
-- [Model families](../machine-learning/model-families.md) — neural networks next to linear models and trees.
+- [How a convolution sees](./how-a-convolution-sees.md): one layer, its window and its stride.
+- [Transfer learning and labels](./transfer-learning-and-labels.md): choosing what to freeze and what to retrain.
+- [Automatic differentiation](../tensors/automatic-differentiation.md): how gradients flow back through these layers.
+- [Batching, memory and precision](../tensors/batching-memory-and-precision.md): why training takes so much memory.
+- [Model families](../machine-learning/model-families.md): neural networks next to linear models and trees.
 
 ## Sources
 
-- CS231n course notes, *Convolutional Neural Networks* ([GitHub source, master branch](https://github.com/cs231n/cs231n.github.io/blob/master/convolutional-networks.md)): three stacked 3 by 3 layers see 7 by 7, with 27C² parameters against 49C² for one 7 by 7 layer; ResNet "developed by Kaiming He et al. was the winner of ILSVRC 2015", with skip connections. Read 2026-10.
-- CS231n course notes, *Visualizing what ConvNets learn* ([GitHub source, master branch](https://github.com/cs231n/cs231n.github.io/blob/master/understanding-cnn.md)): first-layer weights described as "very nice and smooth"; AlexNet POOL5 units responding to upper bodies, text and specular highlights over large parts of the image; neurons without semantic meaning on their own; all-zero activation maps as a sign of dead filters. Read 2026-10.
-- CS231n course notes, *Transfer learning* ([GitHub source, master branch](https://github.com/cs231n/cs231n.github.io/blob/master/transfer-learning.md)): early features are generic (edge and colour-blob detectors) "that should be useful to many tasks", later features are specific to the original dataset. Read 2026-10.
-- Kaiming He et al., *Deep Residual Networks* README ([GitHub, master branch](https://github.com/KaimingHe/deep-residual-networks/blob/master/README.md)): the original ResNet-50, ResNet-101 and ResNet-152 models from the paper "Deep Residual Learning for Image Recognition", Microsoft Research Asia. Read 2026-10.
-- PyTorch torchvision source, `torchvision/models/resnet.py` ([GitHub, main branch](https://github.com/pytorch/vision/blob/main/torchvision/models/resnet.py)): `out += identity` in each block; the 7 by 7 stride-2 first convolution and 3 by 3 stride-2 max pool; stride 2 at the start of `layer2` to `layer4`; listed compute (`_ops`) of 1.814 for ResNet-18 and 4.089 for ResNet-50. Read 2026-10.
-- PyTorch torchvision source, `docs/source/conf.py` ([GitHub, main branch](https://github.com/pytorch/vision/blob/main/docs/source/conf.py)): the documentation generator labels the `_ops` field "GFLOPS" (`ops_name`). Read 2026-10.
-- The layer stacks, the scratch example and every computed figure are illustrative. They come from `cnns/code/lesson3_receptive_field.py`, which ends in `assert` lines.
+- Stanford CS231n, [*Convolutional Neural Networks (CNNs / ConvNets)*](https://cs231n.github.io/convolutional-networks/), section "ConvNet Architectures": three stacked 3 by 3 layers have a 7 by 7 view, with non-linearities in between, and 27C² parameters against 49C² for one 7 by 7 layer (as of 2026-12-26).
+- Stanford CS231n, [*Visualizing what ConvNets learn*](https://cs231n.github.io/understanding-cnn/): first-layer weights "very nice and smooth". AlexNet POOL5 neurons responsive to "upper bodies, text, or specular highlights". ReLU neurons without semantic meaning on their own, and all-zero activation maps as a possible sign of dead filters and high learning rates (as of 2026-12-26).
+- Stanford CS231n, [*Transfer Learning*](https://cs231n.github.io/transfer-learning/): earlier features are more generic, later layers more specific to the classes of the original dataset (as of 2026-12-26).
+- Wenjie Luo, Yujia Li, Raquel Urtasun and Richard Zemel, [*Understanding the Effective Receptive Field in Deep Convolutional Neural Networks*](https://arxiv.org/abs/1701.04128), abstract: the effective receptive field "only occupies a fraction of the full theoretical receptive field" (as of 2026-12-26).
+- Kaiming He, Xiangyu Zhang, Shaoqing Ren and Jian Sun, [*Deep Residual Learning for Image Recognition*](https://arxiv.org/abs/1512.03385), abstract: layers reformulated as learning residual functions, easing the training of much deeper networks; 1st place on the ILSVRC 2015 classification task (as of 2026-12-26).
+- PyTorch torchvision, [`torchvision/models/resnet.py`](https://github.com/pytorch/vision/blob/main/torchvision/models/resnet.py): `out += identity`, followed by a ReLU. The 7 by 7 stride-2 first convolution and 3 by 3 stride-2 max pool. Four stages of 3, 4, 6 and 3 blocks for ResNet-50, with the stage's stride on a 3 by 3 convolution. Also `_ops` of 1.814 for ResNet-18 and 4.089 for ResNet-50 (as of 2026-12-26).
+- PyTorch torchvision, [`docs/source/conf.py`](https://github.com/pytorch/vision/blob/main/docs/source/conf.py): the column for `_ops` is named "GFLOPS" (as of 2026-12-26).
+- The inspection team and the scratch are invented. The receptive fields are computed in `cnns/code/lesson3_receptive_field.py`.

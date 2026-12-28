@@ -15,7 +15,7 @@ CFG = {
     "src": os.path.join(ROOT, "cnns"),
     "out": os.path.join(ROOT, "cnns-html"),
     "brand": "Convolutional networks",
-    "tagline": "a foundation module",
+    "tagline": "an ML foundations module",
     "title": "Convolutional networks for the product and technology leader",
     "lede": "How a vision model sees, what resolution and depth cost, when to reuse a pre-trained "
             "or foundation model, and why vision features break in production.",

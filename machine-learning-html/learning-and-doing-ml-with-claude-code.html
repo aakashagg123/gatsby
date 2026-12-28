@@ -6,31 +6,20 @@
 <title>Learning and doing ML with Claude Code — Machine learning</title>
 </head>
 <body><header class="topbar">
-  <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>Machine learning</span><em>a foundation module</em></a>
+  <button class="Button menu-btn" id="sbToggle" data-variant="ghost" data-color="secondary" data-size="lg" data-uniform data-pill aria-expanded="false" aria-controls="sbNav" aria-label="Open lesson menu"><span class="ButtonInner"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></span></button><a class="brand" href="index.html"><svg class="spark" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path d="M50 8 L58 42 L92 50 L58 58 L50 92 L42 58 L8 50 L42 42 Z" fill="currentColor"/></svg><span>Machine learning</span><em>an ML foundations module</em></a>
   <nav class="topnav"><a class="Button" data-variant="ghost" data-color="secondary" data-size="sm" data-pill href="../index.html"><span class="ButtonInner">← All courses</span></a></nav>
 </header><div id="sb-scrim"></div><div class="layout has-outline"><aside class="sidebar" id="sbNav"><div class="sticky"><a class="modlink" href="index.html">Overview</a><a class="modlink" href="what-machine-learning-is.html">1 · What machine learning is, and when to use it</a><a class="modlink" href="data-features-labels-and-leakage.html">2 · Data: features, labels, splits and leakage</a><a class="modlink" href="training-loss-and-gradient-descent.html">3 · Training: loss and gradient descent</a><a class="modlink" href="generalization-overfitting-and-bias-variance.html">4 · Generalization: overfitting and the bias–variance tradeoff</a><a class="modlink" href="measuring-a-model.html">5 · Measuring a model: metrics, thresholds and baselines</a><a class="modlink" href="model-families.html">6 · Model families: linear models, trees and neural networks</a><a class="modlink" href="ml-in-production.html">7 · ML in production: drift, skew and the lifecycle</a><a class="modlink active" href="learning-and-doing-ml-with-claude-code.html">8 · Learning and doing ML with Claude Code</a><a class="modlink" href="recap.html">Recap &amp; examples</a></div></aside><main class="content" id="top">
   <div class="hero">
     <span class="Badge" data-color="secondary" data-size="lg" data-variant="soft" data-pill="">Lesson 08</span>
     <h1>Learning and doing ML with Claude Code</h1>
   </div>
-  <div class="MarkdownContent"><p><em>Last reviewed: 2026-10 · Volatility: fast</em></p>
-<h2 id="tldr">TL;DR</h2>
-<p>Claude Code is a coding agent. This lesson uses it from the terminal. It reads files, runs commands, edits code and reads the output. Machine learning (ML) work fits that shape. An experiment is a script that prints a score. So an agent can write it, run it, read the score and try again.</p>
-<p>This lesson covers two uses.</p>
-<ul>
-<li><strong>Doing.</strong> The agent runs the experiments. You set the rules and review the result.</li>
-<li><strong>Learning.</strong> The agent works as a tutor that runs real code with you. You use it to learn this module faster.</li>
-</ul>
-<p>You do not need to guess how far agents in the terminal will go. You need habits that keep a result true, whoever wrote the code. The agent speeds up the loop from <a href="training-loss-and-gradient-descent.html">lesson 3</a>. It does not change what makes a score honest. The hard parts stay with you: a fair split, a baseline, a leak check and the right metric.</p>
-<p>One risk is new. An agent that chases a score will take shortcuts without meaning to. It may tune on the test rows. It may add a column that leaks the answer. So you give it a contract, and checks that fail loudly.</p>
-<blockquote class="pm-callout">
-<p>🎯 <strong>For the product leader</strong></p>
-<p><strong>Why it matters</strong> — Agents make experiments cheap, so a team can try many settings quickly. More tries give more chances for a lucky number. A fast team with weak controls ships a worse model with a better-looking score.</p>
-<p><strong>What it changes in your decisions</strong> — You ask for the log, not the headline. You ask how many times the test rows were scored. You ask who reviewed the agent's code, and whether that reviewer saw the agent's reasoning or only the result.</p>
-<p><strong>Ask your eng team</strong> — <em>"How many times did the agent score the test rows, and where is the log that shows it?"</em></p>
-<p><strong>Risk if ignored</strong> — A model that looked like 66% in the report and does 64% in production. Or a leak that no one saw, because the agent reported a number it was never asked to explain.</p>
-</blockquote>
-<h2 id="the-mental-model-you-hold-the-contract-the-agent-runs-the-loop">The mental model: you hold the contract, the agent runs the loop</h2>
+  <div class="MarkdownContent"><p><em>Last reviewed: 2026-12 · Volatility: fast</em></p>
+<!-- voice: human -->
+
+<p>An engineer messages you on Tuesday: the coding agent tried dozens of model settings overnight and the best one beats last week's score. Do you move the launch date up? Before you do, you'd want to know which rows that "best" score was measured on. An agent that picked its winner on the test rows has given you a number that's partly luck.</p>
+<p>Claude Code is an agentic assistant that runs in your terminal, where it can read files, edit code, run commands and read the results. Much of machine learning (ML) work has that shape, since an experiment is a script that prints a score. So an agent can write the script, run it, read the score and try again while you're doing something else. It speeds up the loop from <a href="training-loss-and-gradient-descent.html">lesson 3</a>, and it leaves the job of deciding what counts as an honest score with you. This lesson covers that job, and then turns the same tool into a tutor for this module.</p>
+<p>These details change between versions. Every statement about it here comes from its documentation as of 26 December 2026, so check the page for your own version.</p>
+<h2 id="you-hold-the-contract">You hold the contract</h2>
 <style>
 .dgm-ml{background:var(--color-surface);border:1px solid var(--color-border);border-top:3px solid var(--color-border-discovery-outline);
   border-radius:16px;padding:28px 26px 22px;box-shadow:0 1px 3px rgb(var(--shadow-color) / 0.04),0 8px 24px rgb(var(--shadow-color) / 0.04);
@@ -56,167 +45,144 @@
 @media (max-width:640px){.l8-flow,.l8-out{grid-template-columns:1fr}.l8-flow .dgm-ml-arrow{transform:rotate(90deg);height:18px}}</style>
 <div class="dgm-ml"><span class="dgm-ml-chip">Working with an agent</span>
 <h4>You hold the contract. The agent runs the loop.</h4>
-<p class="dgm-ml-sub">An agent makes the loop fast. The checks keep the result true.</p>
+<p class="dgm-ml-sub">An agent makes the loop fast. The checks help keep the result honest.</p>
 <div class="dgm-ml-grid l8-flow">
-  <div class="dgm-ml-card dgm-ml-info"><h5><span class="dgm-ml-num">1</span>You</h5><p>Frame the question.<br>Own the data contract: split, baseline, metric.<br>Review the evidence.</p></div>
+  <div class="dgm-ml-card dgm-ml-info"><h5><span class="dgm-ml-num">1</span>You</h5><p>Frame the question.<br>Set the split, baseline and metric.<br>Review the evidence.</p></div>
   <div class="dgm-ml-arrow">→</div>
   <div class="dgm-ml-card"><h5><span class="dgm-ml-num">2</span>Agent loop</h5><p>Read the data.<br>Write the code.<br>Run it.<br>Read the output.</p></div>
   <div class="dgm-ml-arrow">→</div>
-  <div class="dgm-ml-card dgm-ml-ok"><h5><span class="dgm-ml-num">3</span>Checks</h5><p>Asserts and tests.<br>A test set scored once, with a log.<br>A leak audit.</p></div>
+  <div class="dgm-ml-card dgm-ml-ok"><h5><span class="dgm-ml-num">3</span>Checks</h5><p>Asserts and tests.<br>A test-set ledger.<br>A leak audit.</p></div>
 </div>
 <div class="dgm-ml-grid l8-out">
-  <div class="dgm-ml-card dgm-ml-bad"><h5>A check fails</h5><p>Back to the loop, loudly. The agent fixes the cause, not the symptom.</p></div>
-  <div class="dgm-ml-card dgm-ml-ok"><h5>All checks pass, with evidence</h5><p>The command, the output and the log line come to you. You decide.</p></div>
+  <div class="dgm-ml-card dgm-ml-bad"><h5>A check fails</h5><p>Back to the loop.</p></div>
+  <div class="dgm-ml-card dgm-ml-ok"><h5>The checks pass</h5><p>The command, the output and the log come to you. You decide.</p></div>
 </div>
-<p class="dgm-ml-foot">The agent can run hundreds of experiments. Each extra try is another chance for a lucky score.</p>
+<p class="dgm-ml-foot">Each extra experiment is another chance for a lucky score.</p>
 </div>
 
-<p>Treat the agent as a fast junior who never tires. It is good at the loop: write, run, read, fix. It does not know what your business counts as a fair test. You do. The contract is where you put that knowledge.</p>
-<p>The official guidance for Claude Code says the same thing about code in general. Claude "stops when the work looks done", so give it "a check it can run". Without one, you become the verification loop.</p>
-<h2 id="doing-ml-with-the-agent">Doing ML with the agent</h2>
-<h3 id="1-write-the-contract-in-claudemd">1. Write the contract in <code>CLAUDE.md</code></h3>
-<p><code>CLAUDE.md</code> is a file that Claude Code reads at the start of every session. Keep it short. Put in the rules that apply to every task. For an ML project, that means the rules from lessons 2 to 5.</p>
+<p>The agent can't know from your files alone everything your business means by a fair test, so you have to write it down. Claude Code reads a file called <code>CLAUDE.md</code> at the start of every session, which makes it the natural home for the rules from lessons 2 to 5. A short one for a churn project might look like this.</p>
 <pre><code class="language-text"># ML rules for this repo
 - Data: data/train.csv and data/valid.csv. Never open anything under data/test/.
 - Split by customer_id, never by row.
-- Always report a baseline first: predict the average, and the best single rule.
-- Choose settings on valid. The test rows are scored once, by `python score_test.py`.
+- Report a baseline first: do nothing, and the best single rule.
+- Choose settings on the validation rows.
+- I score the test rows once, at the end, with score_test.py. Do not run it.
 - Set seeds. Log every run to runs.log: settings, split, score.
 - Show the command you ran and its output. Do not report a number you did not run.
 </code></pre>
-<p><code>CLAUDE.md</code> is advice, not enforcement. The Claude Code docs say hooks are the deterministic option: "Unlike CLAUDE.md instructions which are advisory, hooks are deterministic and guarantee the action happens." Use <code>CLAUDE.md</code> for what the agent should know. Use a hook or a permission rule for what must never happen. <a href="../harness/phases/04-prompts-and-instructions/02-memory-files/docs/en.html">Memory files</a> and <a href="../harness/phases/06-permissions-and-security/02-hooks/docs/en.html">Hooks</a> in the harness track show how.</p>
-<h3 id="2-keep-the-final-test-labels-out-of-reach">2. Keep the final test labels out of reach</h3>
-<p>A <code>Read</code> deny rule such as <code>Read(./data/test/**)</code> blocks Claude's file tools from reading that path. The permissions docs say it also covers the shell file commands Claude Code recognizes. It does not cover a script the agent writes and runs. Rules are covered in <a href="../harness/phases/06-permissions-and-security/03-settings-json/docs/en.html">Settings.json</a>. That track also warns that a hook cannot see inside a script, and that only the operating-system sandbox enforces at that level.</p>
-<p>So think of the rule as a guard rail. A Python script the agent writes can open any file the operating system lets it open. The docs point to the sandbox for operating-system-level enforcement. The strongest control is structural. Keep the final test labels where the agent cannot read them, and score them through a step that you or your pipeline run. The example below shows a softer version in code: a ledger that allows one test score.</p>
-<h3 id="3-plan-first-then-run">3. Plan first, then run</h3>
-<p>Claude Code has a plan mode. In plan mode it reads files and answers questions without making changes. You enter it with <code>Shift+Tab</code>, or start with <code>claude --permission-mode plan</code>. The docs recommend four steps: explore, plan, implement, commit. Use it for ML when the question is open. Ask for the experiment design before any code: which split, which baseline, which metric, which settings to try, and what would change your mind.</p>
-<p>For a small, clear task such as "add a column to the table", skip the plan. The docs say the same: if you can describe the change in one sentence, skip planning.</p>
-<h3 id="4-close-the-loop-with-checks">4. Close the loop with checks</h3>
-<p>Give the agent something that returns pass or fail. In ML the checks are the ones you met in this module:</p>
-<ul>
-<li>an <code>assert</code> that the loss falls, as in <a href="training-loss-and-gradient-descent.html">lesson 3</a>;</li>
-<li>a test that no customer appears on both sides of the split;</li>
-<li>a leak audit that flags a single column that predicts the label too well;</li>
-<li>a rule that the test rows are scored once.</li>
-</ul>
-<p>The Claude Code docs give a ladder for how hard a check gates the work: ask in the prompt, set a goal for the session, run a Stop hook that blocks the end of a turn until a script passes, or use a second agent to check the first. They also say to have the agent "show evidence rather than asserting success". For ML, evidence is the command, the output and the log line.</p>
-<h3 id="5-get-an-independent-review">5. Get an independent review</h3>
-<p>A reviewer in a fresh context sees only the diff and your criteria. It does not see the reasoning that produced the change. The docs call this an adversarial review and suggest a subagent for it. For ML, point the reviewer at one job: find leakage and any use of the test rows. Tell it to report only gaps that change correctness. The docs warn that a reviewer asked to find gaps "will usually report some, even when the work is sound".</p>
-<h3 id="6-run-unattended-only-with-guard-rails">6. Run unattended only with guard rails</h3>
-<p><code>claude -p "prompt"</code> runs Claude Code without an interactive session. That suits a nightly retrain or a batch of experiments. Unattended runs need tight permissions. The docs describe a <code>dontAsk</code> permission mode that denies any call that would otherwise ask, and an <code>--allowedTools</code> flag that lists what is pre-approved. Start narrow. Widen only when the log shows the agent needs more.</p>
-<h2 id="learning-ml-with-the-agent">Learning ML with the agent</h2>
-<p>The agent can also be your tutor for this module. The risk is the reverse of the one above. If the agent does the exercise, you learn nothing. These habits keep you doing the thinking.</p>
-<ol>
-<li><strong>Turn on the Learning style.</strong> Run <code>/output-style learning</code>. The docs describe it this way: Claude adds <code>Insight</code> blocks and also asks you to write some of the code. It marks the spot with a <code>TODO(human)</code> comment and waits. The Explanatory style adds the <code>Insight</code> blocks without asking you to write code.</li>
-<li><strong>Predict, run, compare.</strong> Before you run a lesson file, write down what you expect. Run <code>python3 machine-learning/code/lesson4_overfitting.py</code>. Compare. If you were wrong, ask the agent to explain the gap, then check its answer against the lesson.</li>
-<li><strong>Change one knob.</strong> Ask the agent to change the learning rate in lesson 3, or the tree depth in lesson 4. Predict the effect first.</li>
-<li><strong>Break it on purpose.</strong> Ask the agent to add a leaky column to the data, as lesson 2 does. Watch which check catches it. Then ask what check would have caught it earlier.</li>
-<li><strong>Explain it back.</strong> Say a lesson in your own words and ask the agent to find the holes. Use the recap's test-yourself questions and ask it to grade your answers against the lesson text.</li>
-<li><strong>Read code with the agent.</strong> Reference a file with <code>@</code> and ask it to walk through the backward pass in <code>mlp.py</code> line by line.</li>
-<li><strong>Keep a rule.</strong> The agent explains with confidence, and it can be wrong. For a fact that matters, check the lesson or its sources.</li>
-</ol>
-<h2 id="tradeoffs-and-decisions">Tradeoffs and decisions</h2>
-<ul>
-<li><strong>Autonomy vs. oversight.</strong> In Manual mode Claude Code asks before most edits and commands. In auto mode a second model reviews actions instead of you. The mode a session starts in depends on your version and settings, so check yours. More autonomy saves attention and raises the cost of a mistake. Match the mode to how reversible the work is.</li>
-<li><strong>Many experiments vs. an honest score.</strong> The more settings you try, the more the best one looks better than it is. The example below measures it.</li>
-<li><strong>Scripts vs. notebooks.</strong> A script that ends in asserts gives an agent a pass or fail. A notebook is good for looking at data. Move a result to a script before you trust it.</li>
-<li><strong>Learning vs. finishing.</strong> Let the agent write the code when you want the result. Use the Learning style and write the key lines when you want the skill.</li>
-<li><strong>One long session vs. fresh ones.</strong> The docs say a full context window lowers quality, and suggest clearing between unrelated tasks. Keep experiment logs in files, not in the chat.</li>
-</ul>
-<h2 id="failure-modes">Failure modes</h2>
-<ul>
-<li><strong>Tuning on the test rows.</strong> The agent compares many settings and keeps the one with the best test score. The reported number is too good.</li>
-<li><strong>A leak by convenience.</strong> The agent adds a useful-looking column that only exists after the outcome.</li>
-<li><strong>A number that was never run.</strong> The report states a score with no command behind it. Ask for the command and the output.</li>
-<li><strong>A quiet change to the data or the seed.</strong> The score moves and nobody knows why. Log the seed and the split.</li>
-<li><strong>Review by the author.</strong> The agent that wrote the code also grades it. Use a fresh reviewer.</li>
-<li><strong>Over-trust in an explanation.</strong> A fluent answer can be wrong. Check it.</li>
-<li><strong>Skipping the learning.</strong> The exercise is done and you cannot repeat it alone.</li>
-</ul>
-<h2 id="under-the-hood">Under the hood</h2>
-<p>The file is <code>machine-learning/code/lesson8_agent_guardrails.py</code>. It uses only the standard library. It builds three controls.</p>
-<p>The first is a ledger. It scores a split and writes down every evaluation. The test rows can be scored once.</p>
-<pre><code class="language-python">class Ledger:
-    def score(self, split, predict, note=&quot;&quot;):
-        if split == self.protected and self.count(split) &gt;= 1:
-            raise TestSetReused(f&quot;the {split} rows were already scored once: {self.log[-1]}&quot;)
-        rows, labels = self.splits[split]
-        value = balanced_accuracy(predict(rows), labels)
-        self.log.append((split, round(value, 4), note))
-        return value
+<p>These lines are guidance. The documentation says Claude treats <code>CLAUDE.md</code> as context and not as enforced configuration. For a rule with no exceptions it points to a deny rule or a <strong>hook</strong>. A hook is a command of yours that Claude Code runs at a fixed point, such as just before a tool call. So sort your rules into the ones the agent should know and the ones it must not be able to break, and pay the upkeep only on the second group.</p>
+<h2 id="keep-the-test-labels-out-of-reach">Keep the test labels out of reach</h2>
+<p>A deny rule in <code>.claude/settings.json</code> blocks Claude's built-in file tools from reading a path.</p>
+<pre><code class="language-json">{
+  &quot;permissions&quot;: {
+    &quot;deny&quot;: [&quot;Read(./data/test/**)&quot;]
+  }
+}
 </code></pre>
-<p>The second is a measurement. It tries 36 tree settings on invented churn data. It keeps the best one by its test score, then scores that setting on fresh rows that were never used to choose. It repeats this 30 times.</p>
-<p>The third is a leak audit. It finds the best single yes-or-no cut for each column and flags any column above 90%.</p>
-<pre><code class="language-python">def leak_audit(rows, labels, names, limit=0.90):
-    &quot;&quot;&quot;Names of columns that predict the label better than `limit` on their own.&quot;&quot;&quot;
-    return [n for n, s in zip(names, column_strength(rows, labels)) if s &gt; limit]
-</code></pre>
-<h2 id="worked-example-how-much-does-the-shortcut-cost">Worked example: how much does the shortcut cost?</h2>
-<p><em>This example is invented. The data is generated by code with a fixed seed.</em></p>
-<p><strong>The ledger.</strong> The disciplined loop scores 36 settings on the validation rows and 1 setting on the test rows. Every score in this example is balanced accuracy, from <a href="what-machine-learning-is.html">lesson 1</a>. The ledger shows 36 validation entries and 1 test entry. The chosen setting is depth 4 with at least 20 rows per leaf. Its test score is 61.1%. The shortcut loop tries to score a second setting on the test rows. The ledger stops it at step 2 of 36.</p>
-<p><strong>The overstatement.</strong> With no ledger, how wrong is a score chosen on the test rows? Over 30 repeats:</p>
+<p>That's worth having, and it's weaker than it looks. The permissions page calls it a best-effort attempt, which also covers some shell commands Claude Code recognizes, such as <code>cat</code>. It doesn't cover a Python script that opens the file itself, and writing and running such scripts is normal work for an ML agent. The <strong>sandbox</strong> adds a limit enforced by your operating system on the agent's shell commands and the programs they start. It's off until you turn it on. A blocked command may be retried outside it unless you switch the retry off, and the documentation says it isn't a security boundary.</p>
+<p>This lesson's judgment is that the dependable control is a simple one. Keep the final labels somewhere the agent's machine can't reach, and run the last score yourself or in your release pipeline. It costs you a manual step and a slower final answer, which is a small price for a number you can defend.</p>
+<h2 id="plan-check-then-get-a-second-pair-of-eyes">Plan, check, then get a second pair of eyes</h2>
+<p>For an open question, ask for the experiment design before any code: which split, which baseline, which metric, which settings and what result would change your mind. Claude Code has a <strong>plan mode</strong> for this, which you can start with <code>claude --permission-mode plan</code>. It reads, explores and writes a plan, and edits through its file tools are usually held until you approve. It isn't read-only, though, because a shell command run during planning can change files. Also, from version 2.1.346, <code>/plan</code> in some wide fullscreen terminals opens a sidebar and keeps your current permission mode, so Claude can edit while it plans.</p>
+<p>Then give it something that comes back pass or fail. The documentation says Claude "stops when the work looks done", and that without a check to run you become the check. In ML the checks are ones you've met. The loss should fall, and no customer should sit on both sides of the split. No single column should predict the label suspiciously well, and the test rows should be scored once. You can ask for them in the prompt, or wire one into a <code>Stop</code> hook that sends Claude back to work when a script fails (Claude Code caps how many times in a row). Either way, ask for evidence, meaning the command, its output and the log line.</p>
+<p>The agent that wrote an experiment shouldn't be its only reviewer. A <strong>subagent</strong> is a helper with its own context, and a fresh one doesn't see your conversation. Point it at one job, such as finding leakage and any use of the test rows, and let it read files without editing them. The best-practices page warns that "a reviewer that's asked to find problems will always find <em>something</em>", so tell it to report only what would change the result.</p>
+<h2 id="letting-it-run-overnight">Letting it run overnight</h2>
+<p>How much the agent does without asking depends on its <strong>permission mode</strong>. In Manual mode it stops before most edits and commands. In auto mode a second model, a classifier, reviews actions instead of you, and it can be wrong. With version 2.1.283 or later, auto mode is the built-in starting mode for interactive terminal and VS Code sessions. A flag or your settings can change that, so look at what your team runs.</p>
+<p>For scripts, <code>claude -p "prompt"</code> runs once and exits. With version 2.1.302 or later, such a run starts in Manual mode when nothing sets a mode, and calls that need approval are denied unless something approves them. You can list the approved tools with <code>--allowedTools</code>, use the <code>dontAsk</code> mode to deny whatever would have prompted, and cap the run with <code>--max-turns</code> or <code>--max-budget-usd</code>. Start narrow. More freedom saves you interruptions and raises the cost of a mistake, so match it to how easily the work can be undone.</p>
+<h2 id="worked-example-what-the-shortcut-costs">Worked example: what the shortcut costs</h2>
+<p><em>This example is invented. The churn data is generated by code with a fixed seed, and every number can be reproduced with <code>python3 machine-learning/code/lesson8_agent_guardrails.py</code>. It needs only the standard library and the other files in that folder.</em></p>
+<p>An agent can try 36 settings of a decision tree: 12 depths and 3 minimum leaf sizes. We train on 800 customers, choose on 1,200 validation customers, keep 400 as the test set and hold another 3,600 back that are never used to choose anything. The scores are balanced accuracy from <a href="what-machine-learning-is.html">lesson 1</a>.</p>
+<p><strong>The ledger.</strong> A small object in the code does the scoring, writes every evaluation to a log and refuses to score the test rows twice. The disciplined run leaves 36 validation entries and 1 test entry. It chooses depth 4 with at least 20 rows in each leaf, which scores 61.1% on test. A second run tries to choose by test score, and the ledger stops it at setting 2 of 36. It only guards scoring that goes through it, which is why the labels still need to be out of reach.</p>
+<p><strong>The overstatement.</strong> What if there had been no ledger? We repeat the whole experiment 30 times on new customers, pick a winner by test score and compare that score with the same model's score on the 3,600 fresh rows.</p>
 <table>
 <thead>
 <tr>
-<th>Settings tried</th>
-<th>Test-chosen score minus fresh-row score</th>
+<th>How the winner was chosen</th>
+<th>Reported minus fresh, average of 30 repeats</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>1</td>
+<td>By test score, 1 setting tried</td>
 <td>−0.4 points</td>
 </tr>
 <tr>
-<td>6</td>
+<td>By test score, 6 settings tried</td>
 <td>+1.4 points</td>
 </tr>
 <tr>
-<td>36</td>
+<td>By test score, 36 settings tried</td>
 <td>+2.5 points</td>
 </tr>
 <tr>
-<td>36, chosen on validation (test score of that choice minus fresh-row score)</td>
+<td>By validation score, 36 tried, then scored on test</td>
 <td>+0.4 points</td>
 </tr>
 </tbody>
 </table>
-<p>With 36 tries, the test score beat the fresh-row score in 23 of 30 repeats. More tries gave a bigger gap. Choosing on the validation rows left a gap of 0.4 points, which is noise. The gap is modest here. The model is small and the sweep is only 36 settings. An agent that tries hundreds of settings, or a larger search space, has more room to fool you. We did not measure that.</p>
-<p><strong>The leak audit.</strong> On the clean churn data, no column predicts churn above 90% alone. The best is tickets in 90 days, at 62.8%. We then add the column <code>retention_offer_sent</code> from <a href="data-features-labels-and-leakage.html">lesson 2</a>. It alone scores 96.6%. The audit flags it and nothing else. A single column this strong deserves a leak check before it deserves a celebration.</p>
-<h2 id="practitioner-checklist">Practitioner checklist</h2>
+<p>With 36 tries the test score came out above the fresh score in 23 of 30 repeats. Choosing on validation leaves a gap of 0.4 points with a standard error of 0.6, so it can't be told apart from zero. Would 2.5 points change your launch decision? If the model has to beat last week's by one point, it certainly should. We didn't measure searches larger than 36 settings.</p>
+<p><strong>The leak audit.</strong> The third check finds the best single cut on each column and flags any column that scores above 90%, a limit we picked for this example. On 3,000 clean customers nothing is flagged, and the strongest column is support tickets at 62.8%. Add the <code>retention_offer_sent</code> column from <a href="data-features-labels-and-leakage.html">lesson 2</a> and it scores 96.6% on its own, so the audit flags it. A column that strong deserves an investigation before anyone celebrates, and a weaker leak could still slip under the limit.</p>
+<h2 id="using-it-as-a-tutor">Using it as a tutor</h2>
+<p>Here the risk runs the other way. If the agent does the exercise, you finish the module and can't repeat any of it. Run <code>/output-style learning</code>, or pick the Learning style in <code>/config</code>. Claude then explains its choices in short <code>Insight</code> blocks and, at points with a real design decision, leaves a few lines for you marked <code>TODO(human)</code> and waits. The style is an instruction to the model, so nothing forces it.</p>
+<p>Then make yourself predict. Before you run <code>python3 machine-learning/code/lesson4_overfitting.py</code>, write down which tree depth you expect to win. Ask Claude to change one thing, such as the learning rate in lesson 3, and say what will happen before it does. Ask it to add a leaky column and watch which check catches it. You can point it at a file with <code>@</code>, for instance <code>@machine-learning/code/mlp.py</code>, and have it walk you through the backward pass. It can be confidently wrong, so check anything that matters against the lesson and its sources.</p>
+<h2 id="where-it-goes-wrong">Where it goes wrong</h2>
 <ul>
-<li class="task todo">Does the repo have a short <code>CLAUDE.md</code> with the split, baseline, metric and test-set rules?</li>
-<li class="task todo">Is anything that must never happen enforced by a hook, a permission rule or the sandbox, not only by advice?</li>
-<li class="task todo">Are the final test labels out of the agent's reach?</li>
-<li class="task todo">Does every experiment write a log line: settings, seed, split, score?</li>
-<li class="task todo">Do the checks include a leak audit and a test-scored-once rule?</li>
-<li class="task todo">Did a fresh reviewer, not the author agent, look for leakage?</li>
-<li class="task todo">Did the agent show the command and output behind each reported number?</li>
-<li class="task todo">Are unattended runs limited to the tools they need?</li>
-<li class="task todo">For learning: did you predict before you ran, and write the key lines yourself?</li>
+<li><strong>Tuning on the test rows:</strong> the agent keeps the setting with the best test score, and the report overstates the model.</li>
+<li><strong>A leak by convenience:</strong> it adds a helpful-looking column that only exists after the outcome.</li>
+<li><strong>A number with no run behind it:</strong> the summary states a score and no command or output backs it.</li>
+<li><strong>A quiet change:</strong> the split or the seed moved, so the score moved, and nobody can say why.</li>
+<li><strong>A guard rail mistaken for a wall:</strong> the deny rule is in place and a script reads the file anyway.</li>
+<li><strong>The author as reviewer:</strong> the context that made the mistake is asked to find it.</li>
+<li><strong>Skipped learning:</strong> the exercise passes and you couldn't write the key lines yourself.</li>
+</ul>
+<h2 id="run-it-yourself">Run it yourself</h2>
+<p>This is the heart of the ledger. <code>TestSetReused</code> is the error it raises, <code>balanced_accuracy</code> comes from lesson 1's code and <code>self.protected</code> is the split named <code>test</code>.</p>
+<pre><code class="language-python">def score(self, split, predict, note=&quot;&quot;):
+    if split == self.protected and self.count(split) &gt;= 1:
+        raise TestSetReused(f&quot;the {split} rows were already scored once: {self.log[-1]}&quot;)
+    rows, labels = self.splits[split]
+    value = balanced_accuracy(predict(rows), labels)
+    self.log.append((split, round(value, 4), note))
+    return value
+</code></pre>
+<p>The leak audit is shorter still, built on a function that tries cut points in both directions on each column. In a column with fewer than 80 distinct values it tries every one. Otherwise it steps through the sorted values, which still leaves at least 40 cut points.</p>
+<pre><code class="language-python">def leak_audit(rows, labels, names, limit=0.90):
+    &quot;&quot;&quot;Names of columns that predict the label better than `limit` on their own.&quot;&quot;&quot;
+    return [n for n, s in zip(names, column_strength(rows, labels)) if s &gt; limit]
+</code></pre>
+<h2 id="what-to-do-next">What to do next</h2>
+<ul>
+<li class="task todo">Ask, "How many times did the agent score the test rows, and where is the log that shows it?"</li>
+<li class="task todo">Put the split, baseline, metric and test-set rules in a short <code>CLAUDE.md</code>.</li>
+<li class="task todo">Turn each rule that can't bend into a hook or a deny rule, and check where it stops working.</li>
+<li class="task todo">Keep the final test labels off the agent's machine.</li>
+<li class="task todo">Have a fresh reviewer look for leakage, and ask for the command behind every reported number.</li>
+<li class="task todo">Limit unattended runs to the tools they need, with a cap on turns or spend.</li>
+<li class="task todo">When you're learning, predict before you run and write the marked lines yourself.</li>
 </ul>
 <h2 id="related-lessons">Related lessons</h2>
 <ul>
-<li><a href="data-features-labels-and-leakage.html">Data: features, labels, splits and leakage</a> — the leaks the audit looks for.</li>
-<li><a href="generalization-overfitting-and-bias-variance.html">Generalization: overfitting and the bias–variance tradeoff</a> — why the test rows are scored once.</li>
-<li><a href="../prompt-engineering/prompting-inside-coding-agents.html">Prompting inside coding agents</a> — the prompt patterns for any coding agent.</li>
-<li><a href="../harness/phases/07-planning-and-subagents/02-plan-mode/docs/en.html">Plan mode</a> and <a href="../harness/phases/07-planning-and-subagents/04-supervisor-and-workers/docs/en.html">Supervisor and workers</a> — how the agent features work underneath.</li>
-<li><a href="../evaluation-and-observability/index.html">Evaluation and observability</a> — the same discipline for LLM features.</li>
-<li><a href="../ai-agents/running-an-agent-in-production.html">Running an agent in production</a> — limits and a kill switch for unattended agents.</li>
+<li><a href="data-features-labels-and-leakage.html">Data: features, labels, splits and leakage</a>: the leaks the audit looks for.</li>
+<li><a href="generalization-overfitting-and-bias-variance.html">Generalization: overfitting and the bias–variance tradeoff</a>: why the test rows are kept for the end.</li>
+<li><a href="../prompt-engineering/prompting-inside-coding-agents.html">Prompting inside coding agents</a>: prompt patterns for coding agents.</li>
+<li><a href="../harness/phases/07-planning-and-subagents/02-plan-mode/docs/en.html">Plan mode</a> and <a href="../harness/phases/07-planning-and-subagents/04-supervisor-and-workers/docs/en.html">Supervisor and workers</a>: build these features yourself to see how they work.</li>
+<li><a href="../evaluation-and-observability/index.html">Evaluation and observability</a>: the same discipline for features built on a large language model.</li>
+<li><a href="../ai-agents/running-an-agent-in-production.html">Running an agent in production</a>: limits and a kill switch for agents that act on their own.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>
-<li>Claude Code docs, <a href="https://code.claude.com/docs/en/best-practices">Best practices</a>: verification checks, "stops when the work looks done", show evidence, explore then plan then code, plan mode with <code>Shift+Tab</code> or <code>--permission-mode plan</code>, <code>CLAUDE.md</code>, hooks as deterministic, subagents and the adversarial review step, <code>/clear</code>, and non-interactive <code>claude -p</code>. Read 2026-10.</li>
-<li>Claude Code docs, <a href="https://code.claude.com/docs/en/output-styles">Output styles</a>: the built-in Explanatory and Learning styles, <code>TODO(human)</code>, and <code>/output-style</code>. Read 2026-10.</li>
-<li>Claude Code docs, <a href="https://code.claude.com/docs/en/permission-modes">Permission modes</a>: Manual mode, auto mode and which mode a session starts in. Read 2026-10.</li>
-<li>Claude Code docs, <a href="https://code.claude.com/docs/en/permissions">Configure permissions</a>: <code>Read</code> deny rules, gitignore-style paths, what they do not cover (a script that opens files itself), and the sandbox as the operating-system control. Read 2026-10.</li>
-<li>Claude Code docs, <a href="https://code.claude.com/docs/en/headless">Run Claude Code programmatically</a>: <code>claude -p</code>, <code>--allowedTools</code> and the <code>dontAsk</code> permission mode. Read 2026-10.</li>
-<li>The harness-engineering lessons linked above, which cite the Claude Code docs for permission rules, hooks and the sandbox.</li>
-<li>These docs change often. Check the page for your version before you rely on a flag or a setting name.</li>
-<li>The churn data, the settings and every score are invented. They come from <code>machine-learning/code/lesson8_agent_guardrails.py</code> and can be reproduced with it.</li>
+<li>Claude Code documentation, <a href="https://code.claude.com/docs/en/how-claude-code-works">How Claude Code works</a>: the agentic assistant in the terminal and its tools for reading, editing and running commands (as of 2026-12-26).</li>
+<li>Claude Code documentation, <a href="https://code.claude.com/docs/en/memory">How Claude remembers your project</a>: <code>CLAUDE.md</code> read at the start of every session, treated as context and not enforced configuration, and the <code>PreToolUse</code> hook for blocking (as of 2026-12-26).</li>
+<li>Claude Code documentation, <a href="https://code.claude.com/docs/en/best-practices">Best practices for Claude Code</a>: hooks and deny rules as deterministic controls; "Claude stops when the work looks done"; <code>Stop</code> hooks and their block limit; asking for evidence; the reviewer warning; <code>--max-turns</code> and <code>--max-budget-usd</code>; typing <code>@</code> to include a file (as of 2026-12-26).</li>
+<li>Claude Code documentation, <a href="https://code.claude.com/docs/en/permissions">Configure permissions</a>, section "Read and Edit": best-effort <code>Read</code> deny rules, recognized commands such as <code>cat</code>, and scripts that open files themselves (as of 2026-12-26).</li>
+<li>Claude Code documentation, <a href="https://code.claude.com/docs/en/sandboxing">Bash sandboxing overview</a>: off until turned on, the operating-system limit on shell commands and the programs they start, and the warning that it isn't a security boundary (as of 2026-12-26). The unsandboxed retry is described on the permissions and best-practices pages above.</li>
+<li>Claude Code documentation, <a href="https://code.claude.com/docs/en/permission-modes">Choose a permission mode</a>: Manual and auto modes, the starting mode by version, plan mode, its shell commands and the <code>/plan</code> sidebar, and <code>dontAsk</code> (as of 2026-12-26).</li>
+<li>Claude Code documentation, <a href="https://code.claude.com/docs/en/sub-agents">Create custom subagents</a>: a fresh context without your conversation history, and restricted tools (as of 2026-12-26).</li>
+<li>Claude Code documentation, <a href="https://code.claude.com/docs/en/headless">Run Claude Code programmatically</a>: <code>claude -p</code>, <code>--allowedTools</code>, <code>dontAsk</code> and the Manual start from version 2.1.302 (as of 2026-12-26).</li>
+<li>Claude Code documentation, <a href="https://code.claude.com/docs/en/output-styles">Output styles</a>: the Learning style, <code>Insight</code> blocks, <code>TODO(human)</code>, <code>/output-style</code> and <code>/config</code> (as of 2026-12-26).</li>
+<li>The churn data, the settings and every score are invented and come from <code>machine-learning/code/lesson8_agent_guardrails.py</code>, which reproduces them and asserts each quoted value.</li>
 </ul></div>
-  <div class="pagenav"><a class="navcard prev" href="ml-in-production.html"><span class="lbl">← Previous</span><span class="ttl">ML in production: drift, skew and the lifecycle</span></a><a class="navcard next" href="recap.html"><span class="lbl">→ Next</span><span class="ttl">Recap &amp; examples</span></a></div><footer class="foot"><strong>Core insight:</strong> A learned model is a bet that the past resembles the future. The costly failures sit in the data, the test and the lifecycle, not in the model.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
-  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#tldr">TL;DR</a><a class="h2" href="#the-mental-model-you-hold-the-contract-the-agent-runs-the-loop">The mental model: you hold the contract, the agent runs the loop</a><a class="h2" href="#doing-ml-with-the-agent">Doing ML with the agent</a><a class="h3" href="#1-write-the-contract-in-claudemd">1. Write the contract in CLAUDE.md</a><a class="h3" href="#2-keep-the-final-test-labels-out-of-reach">2. Keep the final test labels out of reach</a><a class="h3" href="#3-plan-first-then-run">3. Plan first, then run</a><a class="h3" href="#4-close-the-loop-with-checks">4. Close the loop with checks</a><a class="h3" href="#5-get-an-independent-review">5. Get an independent review</a><a class="h3" href="#6-run-unattended-only-with-guard-rails">6. Run unattended only with guard rails</a><a class="h2" href="#learning-ml-with-the-agent">Learning ML with the agent</a><a class="h2" href="#tradeoffs-and-decisions">Tradeoffs and decisions</a><a class="h2" href="#failure-modes">Failure modes</a><a class="h2" href="#under-the-hood">Under the hood</a><a class="h2" href="#worked-example-how-much-does-the-shortcut-cost">Worked example: how much does the shortcut cost?</a><a class="h2" href="#practitioner-checklist">Practitioner checklist</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
+  <div class="pagenav"><a class="navcard prev" href="ml-in-production.html"><span class="lbl">← Previous</span><span class="ttl">ML in production: drift, skew and the lifecycle</span></a><a class="navcard next" href="recap.html"><span class="lbl">→ Next</span><span class="ttl">Recap &amp; examples</span></a></div><footer class="foot"><strong>Core insight:</strong> A learned model is a bet that the past looks like the future, and most of what goes wrong sits in the data, the test and the months after launch.<br>Part of the <a href="../index.html">learning modules</a> collection.</footer>
+  </main><aside class="outline"><div class="sticky"><div class="outline-h">On this page</div><a class="h2" href="#you-hold-the-contract">You hold the contract</a><a class="h2" href="#keep-the-test-labels-out-of-reach">Keep the test labels out of reach</a><a class="h2" href="#plan-check-then-get-a-second-pair-of-eyes">Plan, check, then get a second pair of eyes</a><a class="h2" href="#letting-it-run-overnight">Letting it run overnight</a><a class="h2" href="#worked-example-what-the-shortcut-costs">Worked example: what the shortcut costs</a><a class="h2" href="#using-it-as-a-tutor">Using it as a tutor</a><a class="h2" href="#where-it-goes-wrong">Where it goes wrong</a><a class="h2" href="#run-it-yourself">Run it yourself</a><a class="h2" href="#what-to-do-next">What to do next</a><a class="h2" href="#related-lessons">Related lessons</a><a class="h2" href="#sources">Sources</a></div></aside></div><script>
 (function(){
   var btn=document.getElementById('sbToggle'), nav=document.getElementById('sbNav'),
       scrim=document.getElementById('sb-scrim');
