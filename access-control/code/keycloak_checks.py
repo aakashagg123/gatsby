@@ -323,7 +323,8 @@ def check_agents(users):
     assert "act" not in token and token["exp"] <= before["exp"]
     assert set(token["realm_access"]["roles"]) == set(before["realm_access"]["roles"])      # roles not narrowed
     wider = claims(exchanged(subject, audience="docs-api", scope="openid phone address"))
-    assert {"phone", "address"} <= set(wider["scope"].split()) and "phone" not in before["scope"]
+    assert {"phone", "address"} <= set(wider["scope"].split()) 
+    assert not {"phone", "address"} & set(before["scope"].split())     # the original token had neither
 
     def via_agent(name):
         return exchanged(access(users, name), audience="docs-api")
